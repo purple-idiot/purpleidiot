@@ -1,5 +1,5 @@
 name: Purple Idiot - CI
-run-name: Validate runtime, AI and Creative modules
+run-name: Validate core, AI agents, providers and Creative modules
 
 on:
   push:
@@ -37,6 +37,9 @@ jobs:
 
       - name: Install built wheel
         run: python -m pip install dist/*.whl
+
+      - name: Compile package
+        run: python -m compileall -q src
 
       - name: Run unit tests
         run: python -m unittest discover -s tests -v

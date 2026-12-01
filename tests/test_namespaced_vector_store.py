@@ -5,6 +5,7 @@ import unittest
 from idiot.ai import (
     AIService,
     Document,
+    InMemoryVectorStore,
     NamespacedVectorStore,
     RAGService,
     SQLiteVectorStore,
@@ -74,6 +75,20 @@ class NamespacedVectorStoreTests(unittest.TestCase):
                 ])
         finally:
             backing.close()
+
+
+    def test_rag_catalogue_works_with_process_local_backing_store(self):
+        backing = InMemoryVectorStore()
+        alpha = RAGService(make_ai(), NamespacedVectorStore(backing, "alpha"))
+        beta = RAGService(make_ai(), NamespacedVectorStore(backing, "beta"))
+        alpha.ingest(Document("same", "Alpha content."))
+        beta.ingest(Document("same", "Beta content."))
+
+        self.assertEqual(alpha.get_document("same").id, "same")
+        self.assertEqual(beta.get_document("same").id, "same")
+        self.assertEqual(alpha.delete_document("same"), 1)
+        self.assertIsNone(alpha.get_document("same"))
+        self.assertEqual(beta.retrieve("content")[0].record.text, "Beta content.")
 
     def test_rag_catalogue_and_document_ids_are_isolated(self):
         directory = tempfile.TemporaryDirectory()

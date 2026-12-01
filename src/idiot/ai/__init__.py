@@ -14,7 +14,11 @@ from .memory_intelligence import (
     MemoryDecision,
     MemoryIntelligence,
 )
-from .memory_extraction import MemoryExtractionResult, MemoryExtractionService
+from .memory_extraction import (
+    MemoryExtractionResult,
+    MemoryExtractionService,
+    ModelBackedMemoryCandidateExtractor,
+)
 from .sqlite_memory_store import SQLiteMemoryStore
 from .providers import OpenAICompatibleEmbeddingProvider, OpenAICompatibleProvider
 from .rag import Document, DocumentChunk, GroundedAnswer, IngestionResult, RAGService, TextChunker
@@ -39,6 +43,7 @@ __all__ = [
     "MemoryIntelligence",
     "MemoryExtractionResult",
     "MemoryExtractionService",
+    "ModelBackedMemoryCandidateExtractor",
     "AIService",
     "Agent",
     "AgentProtocolError",

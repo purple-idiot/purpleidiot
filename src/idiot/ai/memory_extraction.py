@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from .memory_intelligence import (
+    MemoryAssessment,
     MemoryCandidate,
     MemoryCandidateExtractor,
     MemoryIntelligence,
@@ -16,7 +17,7 @@ from .memory_intelligence import (
 def _required_text(value, name):
     if not isinstance(value, str) or not value.strip():
         raise ValueError("{} must be a non-empty string".format(name))
-    return value.strip()
+    return value
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,8 @@ class MemoryExtractionResult:
             raise ValueError("each candidate must have exactly one assessment")
         if any(not isinstance(item, MemoryCandidate) for item in candidates):
             raise TypeError("candidates must contain MemoryCandidate instances")
+        if any(not isinstance(item, MemoryAssessment) for item in assessments):
+            raise TypeError("assessments must contain MemoryAssessment instances")
         object.__setattr__(self, "candidates", candidates)
         object.__setattr__(self, "assessments", assessments)
 

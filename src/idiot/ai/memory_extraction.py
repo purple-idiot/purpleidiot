@@ -157,7 +157,7 @@ class ModelBackedMemoryCandidateExtractor:
 
         request = TextGenerationRequest(
             prompt=json.dumps(
-                {"source_ref": source_ref, "source_text": text},
+                {"source_text": text},
                 ensure_ascii=False,
                 separators=(",", ":"),
             ),

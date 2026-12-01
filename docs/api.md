@@ -61,6 +61,29 @@ The AI service exposes an independent embedding service at `ai.embeddings`. Embe
 
 The embedding registry is separate from the text-generation provider registry, so a provider can support either capability without name collisions. The service validates result count and requested dimensions. No vector database, embedding model, network client, or external dependency is bundled; storage and concrete adapters remain separate optional integrations.
 
+## Vector storage
+
+Applications can implement the `VectorStore` protocol or use `InMemoryVectorStore` for local development and tests. Records contain a stable ID, source text, a finite non-zero vector, and metadata. The in-memory backend supports batch upsert, cosine-similarity search, equality-based metadata filters, and deletion.
+
+    from idiot.ai import InMemoryVectorStore, VectorRecord
+
+    store = InMemoryVectorStore()
+    store.upsert([
+        VectorRecord(
+            id="document-1",
+            text="Purple Idiot is modular.",
+            vector=[0.9, 0.1, 0.0],
+            metadata={"source": "overview"},
+        )
+    ])
+    matches = store.search(
+        [1.0, 0.0, 0.0],
+        top_k=5,
+        metadata_filter={"source": "overview"},
+    )
+
+Search results are ordered by descending cosine similarity, with record ID as a deterministic tie-breaker. All records in one in-memory collection must use the same vector dimensions. The backend is process-local and non-persistent; database adapters, durable storage, advanced filtering, and RAG orchestration remain separate capabilities.
+
 ## Agent orchestration
 
 Agents use the AI service to make bounded decisions and invoke explicitly registered Tool instances. Tool handlers receive keyword arguments and may declare required arguments. Agent model responses must follow the JSON decision contract; arbitrary model-generated code is never evaluated. The maximum number of tool steps is configurable.

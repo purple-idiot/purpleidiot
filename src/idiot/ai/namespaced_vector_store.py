@@ -99,7 +99,25 @@ class NamespacedVectorStore:
             raise TypeError("ids must be a sequence of non-empty strings")
         if any(not isinstance(item, str) or not item.strip() for item in ids):
             raise ValueError("ids must contain non-empty strings")
-        return self.vector_store.delete(tuple(self._physical_id(item) for item in ids))
+        physical_ids = tuple(self._physical_id(item) for item in ids)
+        deleted = self.vector_store.delete(physical_ids)
+        if not self._has_catalog and deleted:
+            removed = set(physical_ids)
+            for document_id, entry in tuple(self._memory_catalog.items()):
+                remaining = tuple(
+                    item for item in entry.chunk_ids if item not in removed
+                )
+                if remaining != tuple(entry.chunk_ids):
+                    self._memory_catalog[document_id] = DocumentCatalogEntry(
+                        id=entry.id,
+                        title=entry.title,
+                        source=entry.source,
+                        metadata=entry.metadata,
+                        chunk_ids=remaining,
+                        content_hash=entry.content_hash,
+                        updated_at=entry.updated_at,
+                    )
+        return deleted
 
     def get_document(self, document_id):
         if not self._has_catalog:

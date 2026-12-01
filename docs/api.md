@@ -189,3 +189,19 @@ The AI package includes a provider-neutral RAG service that connects the embeddi
 `RAGService` uses the separately configured `ai.embeddings` provider for both ingestion and queries. A text-generation provider is required only for `answer`. The answer includes the retrieved source records and asks the model to cite their stable IDs. If retrieval returns no sources, the service abstains without calling the text model. Context size is bounded by `max_context_chars`.
 
 The default chunker uses character windows with overlap; it is a simple baseline rather than a language-aware or token-aware splitter. When paired with `SQLiteVectorStore`, RAG persists a document catalogue containing each document's ID, title, source, metadata, SHA-256 content hash, update timestamp, and ordered chunk-ID manifest. Re-ingestion after a process restart atomically replaces the document's chunks and catalogue entry; `get_document`, `list_documents`, and `delete_document` expose its lifecycle. The vector updates and catalogue changes share one SQLite transaction. Older vector chunks created before the catalogue existed are also discovered by their `document_id` metadata during replacement and deletion. With other vector-store implementations, the service retains the original process-local chunk tracking behavior. No external dependencies or model providers are bundled.
+
+### Workspace and tenant namespaces
+
+A shared vector backend can be wrapped in `NamespacedVectorStore` to isolate records and RAG document catalogues by an application-defined namespace. The adapter prefixes physical record/document IDs and applies a reserved namespace constraint to every search; callers continue to use their normal logical IDs.
+
+    from idiot.ai import NamespacedVectorStore, RAGService, SQLiteVectorStore
+
+    with SQLiteVectorStore("knowledge.sqlite3") as shared_store:
+        workspace_store = NamespacedVectorStore(
+            shared_store,
+            namespace="workspace-123",
+        )
+        rag = RAGService(ai, workspace_store)
+        rag.ingest(Document(id="handbook", text="Workspace-specific content"))
+
+Use a separate adapter instance for each workspace or tenant. The namespace must be derived from trusted authenticated application context, not accepted directly from an untrusted request. With a backing store that has no persistent document catalogue, document lifecycle tracking remains process-local. This adapter enforces storage scoping but does not authenticate users, authorize workspace membership, encrypt data, or provide per-namespace embedding dimensions. A shared SQLite database also remains a shared operational failure and backup domain; separate database files may be preferable where stronger operational separation is required. The reserved internal namespace metadata key cannot be supplied by callers.

@@ -9,6 +9,7 @@ from .rag import Document, DocumentChunk, GroundedAnswer, IngestionResult, RAGSe
 from .service import AIService
 from .vector_store import InMemoryVectorStore, VectorRecord, VectorSearchResult, VectorStore
 from .sqlite_vector_store import SQLiteVectorStore
+from .namespaced_vector_store import NamespacedVectorStore
 
 __all__ = [
     "AIModule",
@@ -27,6 +28,7 @@ __all__ = [
     "EmbeddingService",
     "InMemoryVectorStore",
     "SQLiteVectorStore",
+    "NamespacedVectorStore",
     "VectorRecord",
     "VectorSearchResult",
     "VectorStore",

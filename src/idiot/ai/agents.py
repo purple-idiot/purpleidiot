@@ -151,12 +151,18 @@ class Agent:
         )
 
     def _build_prompt(self, task, history):
+        history_payload = [
+            {
+                "tool": step.tool_name,
+                "arguments": dict(step.arguments),
+                "result": step.result,
+            }
+            for step in history
+        ]
         return (
             f"Task:\n{task}\n\n"
             f"Available tools:\n{json.dumps(self.tools.describe(), default=str)}\n\n"
-            f"Previous tool executions:\n{json.dumps(["
-            f"{'tool': step.tool_name, 'arguments': dict(step.arguments), 'result': step.result}"
-            f" for step in history], default=str)}\n\n"
+            f"Previous tool executions:\n{json.dumps(history_payload, default=str)}\n\n"
             "Return exactly one JSON object. For a tool call use "
             '{"type":"tool_call","tool":"tool_name","arguments":{}}. '
             'When the task is complete use {"type":"final","output":"result"}.'

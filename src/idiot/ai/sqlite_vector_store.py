@@ -208,6 +208,7 @@ class SQLiteVectorStore:
         with self._lock:
             self._ensure_open()
             with self._connection:
+                self._connection.execute("BEGIN IMMEDIATE")
                 previous = self._connection.execute(
                     "SELECT chunk_ids_json FROM idiot_documents WHERE id = ?",
                     (entry.id,),
@@ -281,6 +282,7 @@ class SQLiteVectorStore:
             self._ensure_open()
             deleted = 0
             with self._connection:
+                self._connection.execute("BEGIN IMMEDIATE")
                 row = self._connection.execute(
                     "SELECT chunk_ids_json FROM idiot_documents WHERE id = ?",
                     (document_id,),

@@ -271,5 +271,43 @@ class MemoryIntelligenceTests(unittest.TestCase):
         self.assertEqual(self.memory.list(), ())
 
 
+    def test_commit_rejects_memory_changed_after_assessment(self):
+        candidate = self.candidate()
+        assessment = self.intelligence.assess(candidate, existing=self.memory.list())
+        decision = self.intelligence.decide(
+            assessment, action="approve", reviewer="owner"
+        )
+        self.memory.remember(
+            "A new fact arrived after review.",
+            kind="semantic",
+            memory_id="concurrent-memory",
+        )
+
+        with self.assertRaisesRegex(ValueError, "memory changed after assessment"):
+            self.intelligence.commit(candidate, decision, self.memory)
+        self.assertEqual(len(self.memory.list()), 1)
+
+    def test_decision_is_bound_to_candidate_contents_not_only_id(self):
+        candidate = self.candidate()
+        assessment = self.intelligence.assess(candidate)
+        decision = self.intelligence.decide(
+            assessment, action="approve", reviewer="owner"
+        )
+        altered = self.candidate(content="A different statement with the same ID.")
+        with self.assertRaisesRegex(ValueError, "reviewed candidate contents"):
+            self.intelligence.commit(altered, decision, self.memory)
+        self.assertEqual(self.memory.list(), ())
+
+    def test_atomic_snapshot_write_succeeds_when_reviewed_state_is_unchanged(self):
+        candidate = self.candidate()
+        assessment = self.intelligence.assess(candidate, existing=self.memory.list())
+        decision = self.intelligence.decide(
+            assessment, action="approve", reviewer="owner"
+        )
+        saved = self.intelligence.commit(candidate, decision, self.memory)
+        self.assertEqual(saved.content, candidate.content)
+        self.assertEqual(len(self.memory.list()), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

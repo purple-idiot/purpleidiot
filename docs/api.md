@@ -259,7 +259,9 @@ The AI package includes a provider-neutral review layer for proposed memories. I
         rationale="The user explicitly stated this.",
         fact_key="project.language",
     )
-    assessment = intelligence.assess(candidate, existing=memory.list())
+    # Include the complete active scope so the review snapshot is exhaustive.
+    reviewed_memories = memory.list(limit=1000000)
+    assessment = intelligence.assess(candidate, existing=reviewed_memories)
     if assessment.status == "ready":
         decision = intelligence.decide(
             assessment,
@@ -271,6 +273,6 @@ The AI package includes a provider-neutral review layer for proposed memories. I
 
 Assessment is deterministic and conservative: it detects exact normalized-content duplicates within the same memory kind and detects conflicts only when an existing record carries the same explicitly supplied fact_key with different content. It does not infer semantic equivalence, identify facts automatically, or resolve contradictions. The default confidence threshold is 0.65.
 
-The decision stage supports approve, reject, and defer. Duplicate candidates cannot be approved. Low-confidence or conflicting candidates require an explicit override and non-empty reason; applications should expose that review to an authorized human. A decision is bound to its candidate ID. Only an approved decision can be passed to commit(), which writes through the supplied MemoryService and records the candidate provenance, confidence, rationale, and approver in metadata.
+The decision stage supports approve, reject, and defer. Duplicate candidates cannot be approved. Low-confidence or conflicting candidates require an explicit override and non-empty reason; applications should expose that review to an authorized human. A decision is bound to both a fingerprint of the complete candidate contents and a digest of the memory snapshot used during assessment. Commit requires a backing store with an atomic conditional-write operation. The SQLite backend acquires a write transaction, recomputes the active owner/workspace snapshot, and inserts only if it is unchanged; otherwise it rejects the stale approval and requires a fresh assessment. This also closes the check-then-write race between concurrent writers. The snapshot supplied to assessment must include the complete active scope (for example, use a sufficiently large explicit list limit); incomplete snapshots fail closed. Non-SQLite stores must implement the atomic conditional-write contract or commits are rejected. Only an approved, current decision can be committed.
 
 Sensitivity is supplied by the candidate producer; this module does not detect sensitive information. Personal and sensitive candidates are blocked by default and require explicit allow_personal=True or allow_sensitive=True at commit time. Candidates marked secret are never persisted by this API. These flags are policy controls, not a substitute for application authentication, user consent, or security review. The MemoryCandidateExtractor protocol is an extension point only; no LLM-backed extractor or autonomous write path is included in this milestone.

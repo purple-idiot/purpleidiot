@@ -11,6 +11,7 @@ from .memory import (
     MemoryEntry,
     _validate_scope_value,
     _validate_timestamp,
+    memory_snapshot_digest,
 )
 
 
@@ -148,6 +149,56 @@ class SQLiteMemoryStore:
                         entry.created_at, entry.expires_at,
                     ),
                 )
+        return entry
+
+    def put_if_snapshot(self, entry, *, expected_snapshot):
+        """Compare the complete active scope and insert in one write transaction."""
+        if not isinstance(entry, MemoryEntry):
+            raise TypeError("entry must be a MemoryEntry")
+        if not isinstance(expected_snapshot, str) or len(expected_snapshot) != 64:
+            raise ValueError("expected_snapshot must be a SHA-256 hex digest")
+        try:
+            metadata_json = json.dumps(
+                _thaw_metadata(entry.metadata), allow_nan=False,
+                sort_keys=True, separators=(",", ":"),
+            )
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("memory metadata must contain JSON-serializable values") from exc
+        with self._lock:
+            self._ensure_open()
+            self._connection.execute("BEGIN IMMEDIATE")
+            try:
+                now = datetime.now(timezone.utc).isoformat()
+                rows = self._connection.execute(
+                    """
+                    SELECT namespace, owner_id, id, kind, content, metadata_json,
+                           source, created_at, expires_at
+                    FROM idiot_memories
+                    WHERE namespace = ? AND owner_id = ?
+                      AND (expires_at IS NULL OR expires_at > ?)
+                    """,
+                    (entry.namespace, entry.owner_id, now),
+                ).fetchall()
+                current = tuple(self._entry_from_row(row) for row in rows)
+                if memory_snapshot_digest(current) != expected_snapshot:
+                    raise ValueError("memory changed after assessment; candidate must be reviewed again")
+                self._connection.execute(
+                    """
+                    INSERT INTO idiot_memories (
+                        namespace, owner_id, id, kind, content, metadata_json,
+                        source, created_at, expires_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        entry.namespace, entry.owner_id, entry.id, entry.kind,
+                        entry.content, metadata_json, entry.source,
+                        entry.created_at, entry.expires_at,
+                    ),
+                )
+                self._connection.commit()
+            except Exception:
+                self._connection.rollback()
+                raise
         return entry
 
     def get(self, memory_id, *, owner_id, namespace):

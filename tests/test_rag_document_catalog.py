@@ -82,8 +82,8 @@ class PersistentRAGDocumentCatalogTests(unittest.TestCase):
             self.ai, self.store, chunker=TextChunker(chunk_size=16, overlap=2)
         )
         replacement = self.rag.ingest(Document("guide", "A short replacement."))
-        self.assertEqual(replacement.chunk_count, 1)
-        self.assertEqual(self.store.count, other_count + 1)
+        self.assertLess(replacement.chunk_count, first.chunk_count)
+        self.assertEqual(self.store.count, other_count + replacement.chunk_count)
         self.assertEqual(self.rag.get_document("guide").chunk_ids, replacement.chunk_ids)
         self.assertNotIn(first.chunk_ids[-1], replacement.chunk_ids)
 

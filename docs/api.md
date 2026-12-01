@@ -59,7 +59,20 @@ The AI service exposes an independent embedding service at `ai.embeddings`. Embe
         dimensions=3,
     )
 
-The embedding registry is separate from the text-generation provider registry, so a provider can support either capability without name collisions. The service validates result count and requested dimensions. No vector database, embedding model, network client, or external dependency is bundled; storage and concrete adapters remain separate optional integrations.
+The embedding registry is separate from the text-generation provider registry, so a provider can support either capability without name collisions. The service validates result count and requested dimensions. The built-in `OpenAICompatibleEmbeddingProvider` sends batches to an OpenAI-compatible `/embeddings` endpoint using the standard-library HTTP client. It supports an environment-based API key, custom hosted or local `base_url`, per-request model overrides, and optional output dimensions. The adapter validates response indexes and vectors and normalizes HTTP, connection, encoding, and payload failures to `ProviderRequestError`; it does not retry automatically. No external SDK or runtime dependency is added.
+
+    from idiot.ai import OpenAICompatibleEmbeddingProvider
+
+    ai.embeddings.register_provider(
+        OpenAICompatibleEmbeddingProvider(
+            model="text-embedding-3-small",
+            # Optional for local endpoints; defaults to OPENAI_API_KEY.
+            api_key_env="OPENAI_API_KEY",
+        )
+    )
+    vectors = ai.embeddings.embed(["Purple Idiot", "A modular framework"], dimensions=1536)
+
+For a local server, set `base_url` to its OpenAI-compatible API root and provide `api_key=""` when authentication is not required. The adapter appends `/embeddings` to that root.
 
 ## Vector storage
 

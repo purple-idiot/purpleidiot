@@ -22,19 +22,26 @@ The built-in AI and Creative modules are available from the runtime module regis
     ai = runtime.modules.get("ai").service
     creative = runtime.modules.get("creative").service
 
-## AI provider contract
+## AI providers
 
 AI providers implement the TextGenerationProvider protocol. A provider exposes a stable name and a generate_text method that accepts TextGenerationRequest and returns TextGenerationResponse.
 
-Register a compatible provider through the shared runtime provider registry before starting the runtime:
+OpenAI-compatible chat-completions endpoints can use the built-in OpenAICompatibleProvider. It supports hosted endpoints and local inference servers that implement the same request format. API keys can be supplied directly or through the OPENAI_API_KEY environment variable.
 
+    from idiot.ai import OpenAICompatibleProvider
+
+    provider = OpenAICompatibleProvider(
+        model="your-model",
+        api_key_env="OPENAI_API_KEY",
+        base_url="https://api.openai.com/v1",
+    )
     runtime.providers.register(provider)
 
-The AI service uses the runtime provider registry after module initialization. Provider implementations are responsible for their own transport, authentication, model selection, retries, and vendor-specific error handling.
+The AI service uses the shared runtime provider registry after module initialization. Provider implementations are responsible for their own transport, authentication, model selection, retries, and vendor-specific error handling.
 
 ## Agent orchestration
 
-Agents use the AI service to make bounded decisions and invoke explicitly registered Tool instances. Tool handlers receive validated keyword arguments. Agent model responses must follow the JSON decision contract; arbitrary model-generated code is never evaluated.
+Agents use the AI service to make bounded decisions and invoke explicitly registered Tool instances. Tool handlers receive keyword arguments and may declare required arguments. Agent model responses must follow the JSON decision contract; arbitrary model-generated code is never evaluated. The maximum number of tool steps is configurable.
 
 ## Creative project model
 

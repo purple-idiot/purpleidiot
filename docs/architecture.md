@@ -19,7 +19,7 @@ The initial implementation is Python-first. Public contracts are designed to rem
 
 ### AI
 
-The AI module defines provider-neutral text-generation requests, responses, and adapter contracts. Its agent layer performs bounded tool orchestration using explicitly registered tools and structured JSON decisions. Applications register an implementation for a hosted or local model provider. Credentials and vendor-specific SDKs remain outside the core package.
+The AI module defines provider-neutral text-generation requests, responses, and adapter contracts. Its agent layer performs bounded tool orchestration using explicitly registered tools and structured JSON decisions. The built-in OpenAI-compatible adapter supports hosted and local inference endpoints without adding a third-party SDK dependency.
 
 ### Creative
 

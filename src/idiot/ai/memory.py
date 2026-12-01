@@ -1,3 +1,5 @@
+import hashlib
+import json
 import math
 import uuid
 from collections.abc import Mapping
@@ -101,11 +103,38 @@ class MemoryEntry:
                 raise ValueError("expires_at must be later than created_at")
             object.__setattr__(self, "expires_at", expires.isoformat())
 
+def memory_snapshot_digest(entries):
+    """Return a stable digest for the exact set of memory entries reviewed."""
+    def thaw(value):
+        if isinstance(value, Mapping):
+            return {key: thaw(item) for key, item in value.items()}
+        if isinstance(value, tuple):
+            return [thaw(item) for item in value]
+        return value
+
+    records = []
+    for entry in entries:
+        if not isinstance(entry, MemoryEntry):
+            raise TypeError("snapshot entries must be MemoryEntry instances")
+        records.append({
+            "id": entry.id, "owner_id": entry.owner_id,
+            "namespace": entry.namespace, "kind": entry.kind,
+            "content": entry.content, "metadata": thaw(entry.metadata),
+            "source": entry.source, "created_at": entry.created_at,
+            "expires_at": entry.expires_at,
+        })
+    records.sort(key=lambda item: (item["owner_id"], item["namespace"], item["id"]))
+    payload = json.dumps(records, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
 
 class MemoryStore(Protocol):
     """Storage contract for owner- and namespace-scoped memory records."""
 
     def put(self, entry: MemoryEntry) -> MemoryEntry:
+        ...
+
+    def put_if_snapshot(self, entry: MemoryEntry, *, expected_snapshot: str) -> MemoryEntry:
         ...
 
     def get(self, memory_id: str, *, owner_id: str, namespace: str) -> Optional[MemoryEntry]:
@@ -191,6 +220,42 @@ class MemoryService:
             expires_at=expires_at,
         )
         return self.store.put(entry)
+
+    def remember_if_snapshot(
+        self, content, *, expected_snapshot, kind="episodic", memory_id=None,
+        source=None, metadata=None, ttl_seconds=None
+    ):
+        """Persist only if the complete active memory snapshot is unchanged.
+
+        The backing store must provide an atomic put_if_snapshot() operation;
+        unsupported stores fail closed rather than performing a racy check/write.
+        """
+        if not callable(getattr(self.store, "put_if_snapshot", None)):
+            raise TypeError("store must implement atomic put_if_snapshot()")
+        if not isinstance(kind, str) or kind not in MEMORY_KINDS:
+            raise ValueError("kind must be episodic, semantic, or working")
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError("content must be a non-empty string")
+        if memory_id is None:
+            memory_id = uuid.uuid4().hex
+        if metadata is None:
+            metadata = {}
+        now = datetime.now(timezone.utc)
+        if ttl_seconds is None and kind == "working":
+            ttl_seconds = self.working_ttl_seconds
+        expires_at = None
+        if ttl_seconds is not None:
+            ttl_seconds = _positive_seconds(ttl_seconds, "ttl_seconds")
+            try:
+                expires_at = (now + timedelta(seconds=ttl_seconds)).isoformat()
+            except OverflowError:
+                raise ValueError("ttl_seconds is too large")
+        entry = MemoryEntry(
+            id=memory_id, owner_id=self.owner_id, namespace=self.namespace,
+            kind=kind, content=content, metadata=metadata, source=source,
+            created_at=now.isoformat(), expires_at=expires_at,
+        )
+        return self.store.put_if_snapshot(entry, expected_snapshot=expected_snapshot)
 
     def get(self, memory_id):
         return self.store.get(

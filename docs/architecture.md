@@ -72,3 +72,11 @@ The scope is a storage partition, not authentication or authorization. Host appl
 The AI memory-intelligence layer accepts provider-neutral MemoryCandidate records and produces deterministic assessments. Duplicate detection uses normalized exact content within the same memory kind. Conflict detection requires an explicit fact_key shared with an existing record; differing content is surfaced for review rather than automatically overwritten. Confidence thresholds are configurable. The layer records provenance and rationale and supports approve, reject, and defer decisions.
 
 Persistent writes require a decision explicitly bound to the candidate. Duplicate candidates cannot be approved; low-confidence and conflicting candidates require a deliberate override with a reason. Personal and sensitive classifications are blocked by default at commit time, while secret-classified candidates are never persisted through this API. Sensitivity is a producer-supplied label, not an automated detector. The extractor protocol is an extension point; no model-backed extraction, autonomous approval, semantic deduplication, or automatic conflict resolution is implemented. Authentication, authorization, user consent, and final review UX remain responsibilities of the host application.
+
+
+
+### Memory extraction orchestration
+
+`MemoryExtractionService` connects a caller-supplied `MemoryCandidateExtractor` to the deterministic memory-intelligence review layer. It accepts source text and a required source reference, validates that the extractor returns a finite sequence of candidates, enforces exact source-reference provenance and unique candidate IDs, and returns each candidate with its assessment. Empty extraction results are valid.
+
+The extraction service has no persistence dependency and exposes no approval or commit operation. The host application must present candidates for review and invoke the existing approval/commit boundary separately. Extractor implementations are trusted application integrations but their output is still validated as untrusted data. They must treat source text as data, not instructions, and should produce only directly supported candidate facts with calibrated confidence and rationale. This release supplies orchestration and the adapter contract, not a built-in LLM extractor or automatic connection to live conversation history.

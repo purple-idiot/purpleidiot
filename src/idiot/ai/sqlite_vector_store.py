@@ -362,12 +362,38 @@ class SQLiteVectorStore:
         with self._lock:
             self._ensure_open()
             deleted = 0
+            removed_ids = set(normalized)
             with self._connection:
-                for record_id in set(normalized):
+                self._connection.execute("BEGIN IMMEDIATE")
+                for record_id in removed_ids:
                     cursor = self._connection.execute(
                         "DELETE FROM idiot_vectors WHERE id = ?", (record_id,)
                     )
                     deleted += max(cursor.rowcount, 0)
+                if deleted:
+                    rows = self._connection.execute(
+                        "SELECT id, chunk_ids_json FROM idiot_documents"
+                    ).fetchall()
+                    updated_at = datetime.now(timezone.utc).isoformat()
+                    for document_id, chunk_ids_json in rows:
+                        chunk_ids = json.loads(chunk_ids_json)
+                        remaining_ids = [
+                            chunk_id for chunk_id in chunk_ids
+                            if chunk_id not in removed_ids
+                        ]
+                        if len(remaining_ids) != len(chunk_ids):
+                            self._connection.execute(
+                                """
+                                UPDATE idiot_documents
+                                SET chunk_ids_json = ?, updated_at = ?
+                                WHERE id = ?
+                                """,
+                                (
+                                    json.dumps(remaining_ids, separators=(",", ":")),
+                                    updated_at,
+                                    document_id,
+                                ),
+                            )
             return deleted
 
     def close(self):

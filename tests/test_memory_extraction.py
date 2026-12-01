@@ -42,11 +42,11 @@ class MemoryExtractionTests(unittest.TestCase):
         )
 
         result = service.extract(
-            "Purple Idiot is Python-first.",
+            "  Purple Idiot is Python-first.  ",
             source_ref="conversation:turn-42",
         )
 
-        self.assertEqual(extractor.received_text, "Purple Idiot is Python-first.")
+        self.assertEqual(extractor.received_text, "  Purple Idiot is Python-first.  ")
         self.assertEqual(extractor.received_source_ref, "conversation:turn-42")
         self.assertEqual(result.candidates, (candidate,))
         self.assertEqual(len(result.assessments), 1)

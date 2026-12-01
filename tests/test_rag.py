@@ -137,8 +137,15 @@ class RAGServiceTests(unittest.TestCase):
         self.assertTrue(all(item.record.metadata["kind"] == "guide" for item in results))
 
     def test_answer_uses_retrieved_context_and_returns_sources(self):
-        self.rag.ingest(Document("guide", "Purple Idiot is a modular framework.", title="Guide"))
-        answer = self.rag.answer("What is Purple Idiot?")
+        answer_rag = RAGService(
+            self.ai,
+            self.store,
+            chunker=TextChunker(chunk_size=100, overlap=10),
+        )
+        answer_rag.ingest(
+            Document("guide", "Purple Idiot is a modular framework.", title="Guide")
+        )
+        answer = answer_rag.answer("What is Purple Idiot?")
         self.assertIsInstance(answer, GroundedAnswer)
         self.assertEqual(answer.answer, "The framework is modular.")
         self.assertFalse(answer.abstained)

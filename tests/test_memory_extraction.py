@@ -2,6 +2,7 @@ import unittest
 
 from idiot.ai import (
     MemoryCandidate,
+    MemoryEntry,
     MemoryExtractionService,
     MemoryIntelligence,
 )
@@ -93,16 +94,8 @@ class MemoryExtractionTests(unittest.TestCase):
 
     def test_existing_memories_are_used_for_duplicate_assessment(self):
         candidate = self.candidate()
-        existing = MemoryCandidate(
-            content="placeholder",
-            proposed_kind="semantic",
-            source_ref="conversation:old",
-            confidence=0.9,
-            rationale="test",
-        )
         # Existing memory entries are validated by MemoryIntelligence; use a
         # minimal MemoryEntry to exercise duplicate matching.
-        from idiot.ai import MemoryEntry
         entry = MemoryEntry(
             id="existing-1",
             owner_id="owner",

@@ -1,0 +1,37 @@
+import unittest
+
+from idiot.ai import AIService, TextGenerationResponse
+from idiot.exceptions import ProviderNotConfiguredError
+
+
+class FakeProvider:
+    name = "fake"
+
+    def generate_text(self, request):
+        return TextGenerationResponse(
+            text="Generated content",
+            provider=self.name,
+            model="fake-model",
+        )
+
+
+class AITests(unittest.TestCase):
+    def test_provider_registration_and_generation(self):
+        service = AIService()
+        service.register_provider(FakeProvider(), default=True)
+        response = service.generate_text("Create a concept")
+        self.assertEqual(response.text, "Generated content")
+        self.assertEqual(response.provider, "fake")
+
+    def test_generation_requires_a_provider(self):
+        with self.assertRaises(ProviderNotConfiguredError):
+            AIService().generate_text("Create a concept")
+
+    def test_provider_can_be_selected(self):
+        service = AIService()
+        service.register_provider(FakeProvider())
+        self.assertEqual(service.use_provider("fake").default_provider, "fake")
+
+
+if __name__ == "__main__":
+    unittest.main()

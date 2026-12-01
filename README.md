@@ -1,37 +1,30 @@
 # Purple Idiot
 
-Purple Idiot is a modular development framework designed to make complex technology accessible through simple, consistent interfaces.
+Purple Idiot is a modular development ecosystem designed to make complex technology accessible through simple, consistent interfaces.
 
-## Current status
+## Architecture
 
-The repository currently contains the initial Python package foundation. The core architecture and public APIs are still under development.
+The framework is Python-first and multi-language by design. Its core provides runtime lifecycle management, module registration, dependency ordering, provider interfaces, configuration, and event delivery.
 
-## Development setup
+## Built-in modules
 
-Python is not required on your local machine to contribute documentation or inspect the repository. Package builds and tests run in GitHub Actions.
+- **AI** provides provider-neutral generative AI contracts and service orchestration.
+- **Creative** provides creative project and scene management with AI-assisted scene drafting.
 
-For local Python development, use Python 3.9 or newer.
+The AI module is provider-neutral. A compatible hosted or local model adapter must be registered before generation is available.
 
-## Quick start
+## Package
 
-After the package is built and installed:
+The distribution package is `purple-idot`. The Python import namespace is `idiot`.
 
-```python
-import idiot
+## Project status
 
-idiot.hello()
-```
+The core runtime and initial AI and Creative module foundations are under active development. Production integrations for model providers and professional media production workflows are planned as subsequent releases.
 
-Expected output:
+## Documentation
 
-```text
-Hello World!
-Welcome to Purple Idiot.
-```
-
-## Project direction
-
-Purple Idiot is being designed as a multi-language ecosystem with a Python-first initial implementation. Its core should provide stable contracts for runtimes, modules, providers, dependencies, and events.
+- [Architecture](docs/architecture.md)
+- [Roadmap](docs/roadmap.md)
 
 ## License
 

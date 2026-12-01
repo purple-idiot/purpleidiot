@@ -1,0 +1,92 @@
+from typing import Dict, Generic, Optional, Tuple, TypeVar
+
+from ..exceptions import (
+    CircularModuleDependencyError,
+    DuplicateModuleError,
+    DuplicateProviderError,
+    MissingModuleDependencyError,
+    ModuleNotFoundError,
+    ProviderNotFoundError,
+)
+
+T = TypeVar("T")
+_MISSING = object()
+
+
+class ProviderRegistry(Generic[T]):
+    def __init__(self):
+        self._providers: Dict[str, T] = {}
+
+    def register(self, provider: T, name: Optional[str] = None):
+        provider_name = name or getattr(provider, "name", None)
+        if not provider_name:
+            raise ValueError("provider must expose a name or be registered with one")
+        if provider_name in self._providers:
+            raise DuplicateProviderError(f"provider '{provider_name}' is already registered")
+        self._providers[provider_name] = provider
+        return provider
+
+    def get(self, name: str) -> T:
+        try:
+            return self._providers[name]
+        except KeyError as exc:
+            raise ProviderNotFoundError(name) from exc
+
+    def list(self) -> Tuple[T, ...]:
+        return tuple(self._providers.values())
+
+    def names(self) -> Tuple[str, ...]:
+        return tuple(self._providers)
+
+
+class ModuleRegistry:
+    def __init__(self):
+        self._modules = {}
+
+    def register(self, module):
+        metadata = getattr(module, "metadata", None)
+        if metadata is None or not getattr(metadata, "name", None):
+            raise TypeError("module must expose valid ModuleMetadata")
+        if metadata.name in self._modules:
+            raise DuplicateModuleError(f"module '{metadata.name}' is already registered")
+        self._modules[metadata.name] = module
+        return module
+
+    def get(self, name: str, default=_MISSING):
+        if name in self._modules:
+            return self._modules[name]
+        if default is not _MISSING:
+            return default
+        raise ModuleNotFoundError(name)
+
+    def list(self) -> Tuple[object, ...]:
+        return tuple(self._modules.values())
+
+    def names(self) -> Tuple[str, ...]:
+        return tuple(self._modules)
+
+    def ordered(self) -> Tuple[object, ...]:
+        pending = dict(self._modules)
+        ordered = []
+        resolved = set()
+        while pending:
+            ready = [
+                name for name, module in pending.items()
+                if all(dependency in resolved for dependency in module.metadata.dependencies)
+            ]
+            if not ready:
+                missing = sorted({
+                    dependency
+                    for module in pending.values()
+                    for dependency in module.metadata.dependencies
+                    if dependency not in self._modules
+                })
+                if missing:
+                    raise MissingModuleDependencyError(
+                        "unregistered module dependencies: " + ", ".join(missing)
+                    )
+                raise CircularModuleDependencyError("module dependency cycle detected")
+            for name in ready:
+                ordered.append(pending.pop(name))
+                resolved.add(name)
+        return tuple(ordered)

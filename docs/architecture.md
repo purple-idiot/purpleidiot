@@ -1,0 +1,38 @@
+# Purple Idiot Architecture
+
+## Product architecture
+
+Purple Idiot is a modular development ecosystem. The core provides shared lifecycle, configuration, module discovery, provider registration, and event services. Domain modules build on those contracts without coupling the core to a specific industry or AI vendor.
+
+The initial implementation is Python-first. Public contracts are designed to remain portable so future SDKs and services can participate through versioned interfaces and language-neutral communication boundaries.
+
+## Core boundaries
+
+- Runtime: owns application lifecycle and shared registries.
+- Module: defines metadata, initialization, and shutdown behavior.
+- Module registry: validates registrations and resolves declared dependencies.
+- Provider registry: manages named technology adapters.
+- Event bus: provides in-process event publication and subscription.
+- Configuration: supplies immutable runtime environment and settings.
+
+## Built-in modules
+
+### AI
+
+The AI module defines provider-neutral text-generation requests, responses, and adapter contracts. Applications register an implementation for a hosted or local model provider. Credentials and vendor-specific SDKs remain outside the core package.
+
+### Creative
+
+The Creative module provides project and scene models, project operations, and AI-assisted scene drafting through the AI service contract. Production-grade screenplay, media, editing, rendering, and asset pipelines will be delivered as subsequent capabilities.
+
+## Lifecycle
+
+A runtime is created in the created state. Modules are registered before startup. Startup resolves dependencies and initializes modules in dependency order. Shutdown runs in reverse initialization order. A failed initialization marks the runtime as failed and rolls back modules that initialized successfully.
+
+## Compatibility strategy
+
+The core targets Python 3.9 and newer. Cross-language support will be introduced through explicit protocol and service boundaries rather than embedding Python assumptions in domain APIs.
+
+## Security principles
+
+Provider credentials must be supplied by the application through a secure configuration mechanism. Core modules do not log secrets. Third-party modules and adapters must be versioned, reviewed, and installed from trusted sources.

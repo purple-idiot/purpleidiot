@@ -286,9 +286,6 @@ class MemoryIntelligenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "memory changed after assessment"):
             self.intelligence.commit(candidate, decision, self.memory)
         self.assertEqual(len(self.memory.list()), 1)
-        self.assertIsNone(
-            self.memory.search("The project uses Python.", kind="semantic")
-        ) if False else None
 
     def test_decision_is_bound_to_candidate_contents_not_only_id(self):
         candidate = self.candidate()

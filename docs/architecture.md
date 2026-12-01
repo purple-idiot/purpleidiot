@@ -11,7 +11,7 @@ The initial implementation is Python-first. Public contracts are designed to rem
 - Runtime: owns application lifecycle and shared registries.
 - Module: defines metadata, initialization, and shutdown behavior.
 - Module registry: validates registrations, discovers installed modules through explicit Python entry points, and resolves declared dependencies.
-- Provider registry: manages named technology adapters.
+- Provider registry: manages named technology adapters shared across modules.
 - Event bus: provides in-process event publication and subscription.
 - Configuration: supplies immutable runtime environment and settings.
 
@@ -19,7 +19,7 @@ The initial implementation is Python-first. Public contracts are designed to rem
 
 ### AI
 
-The AI module defines provider-neutral text-generation requests, responses, and adapter contracts. Applications register an implementation for a hosted or local model provider. Credentials and vendor-specific SDKs remain outside the core package.
+The AI module defines provider-neutral text-generation requests, responses, and adapter contracts. Its agent layer performs bounded tool orchestration using explicitly registered tools and structured JSON decisions. Applications register an implementation for a hosted or local model provider. Credentials and vendor-specific SDKs remain outside the core package.
 
 ### Creative
 
@@ -35,4 +35,4 @@ The core targets Python 3.9 and newer. Cross-language support will be introduced
 
 ## Security principles
 
-Module discovery is explicit and loads code already installed in the environment. Provider credentials must be supplied by the application through a secure configuration mechanism. Core modules do not log secrets. Third-party modules and adapters must be versioned, reviewed, and installed from trusted sources.
+Module discovery is explicit and loads code already installed in the environment. Agent tools are executable only when explicitly registered by the application; model output cannot introduce executable code. Provider credentials must be supplied by the application through a secure configuration mechanism. Core modules do not log secrets. Third-party modules and adapters must be versioned, reviewed, and installed from trusted sources.

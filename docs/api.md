@@ -32,6 +32,10 @@ Register a compatible provider through the shared runtime provider registry befo
 
 The AI service uses the runtime provider registry after module initialization. Provider implementations are responsible for their own transport, authentication, model selection, retries, and vendor-specific error handling.
 
+## Agent orchestration
+
+Agents use the AI service to make bounded decisions and invoke explicitly registered Tool instances. Tool handlers receive validated keyword arguments. Agent model responses must follow the JSON decision contract; arbitrary model-generated code is never evaluated.
+
 ## Creative project model
 
 CreativeService manages projects, characters, locations, and scenes. Project and scene management do not require a configured AI provider.

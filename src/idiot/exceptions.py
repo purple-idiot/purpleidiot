@@ -30,6 +30,22 @@ class ProviderNotConfiguredError(PurpleIdiotError):
     pass
 
 
+class AgentError(PurpleIdiotError):
+    pass
+
+
+class AgentProtocolError(AgentError):
+    pass
+
+
+class AgentToolError(AgentError):
+    pass
+
+
+class AgentStepLimitError(AgentError):
+    pass
+
+
 class RuntimeErrorBase(PurpleIdiotError):
     pass
 

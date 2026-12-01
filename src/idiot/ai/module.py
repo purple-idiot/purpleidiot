@@ -6,7 +6,7 @@ class AIModule:
     metadata = ModuleMetadata(
         name="ai",
         version="0.2.0",
-        description="Provider-neutral generative AI services.",
+        description="Provider-neutral generative AI and agent orchestration services.",
     )
 
     def __init__(self):

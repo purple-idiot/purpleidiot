@@ -1,8 +1,9 @@
+import json
 import unittest
 
 import idiot
 from idiot.ai import TextGenerationResponse
-from idiot.creative import CreativeService
+from idiot.creative import CreativeService, project_from_json, project_to_dict
 from idiot.exceptions import ProviderNotConfiguredError
 
 
@@ -78,6 +79,34 @@ class CreativeTests(unittest.TestCase):
         project = service.create_project("Unconfigured")
         with self.assertRaises(ProviderNotConfiguredError):
             service.draft_scene(project, "Write a scene.")
+
+    def test_project_round_trip_preserves_ids_and_references(self):
+        service = CreativeService()
+        project = service.create_project("Round Trip")
+        character = service.add_character(project, "Mira", "Engineer")
+        location = service.add_location(project, "Signal Room")
+        scene = service.add_scene(
+            project, "INT. SIGNAL ROOM - NIGHT", "Mira enters.",
+            location_id=location.location_id,
+            character_ids=(character.character_id,),
+        )
+        restored = service.load_project(service.save_project(project))
+        self.assertEqual(project_to_dict(restored), project_to_dict(project))
+        self.assertEqual(restored.scenes[0].scene_id, scene.scene_id)
+        self.assertEqual(restored.scenes[0].character_ids, (character.character_id,))
+
+    def test_project_import_rejects_unknown_schema(self):
+        with self.assertRaises(ValueError):
+            project_from_json(json.dumps({"schema_version": 99, "project": {}}))
+
+    def test_fountain_export_contains_title_and_scenes(self):
+        service = CreativeService()
+        project = service.create_project("Night Signal")
+        service.add_scene(project, "INT. SIGNAL ROOM - NIGHT", "A light flickers.")
+        screenplay = service.export_screenplay(project)
+        self.assertIn("NIGHT SIGNAL", screenplay)
+        self.assertIn("INT. SIGNAL ROOM - NIGHT", screenplay)
+        self.assertTrue(screenplay.endswith("\n"))
 
 
 if __name__ == "__main__":

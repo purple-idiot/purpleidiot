@@ -64,6 +64,12 @@ CreativeService manages projects, characters, locations, and scenes. Project and
     character = creative.add_character(project, "Mira")
     location = creative.add_location(project, "Signal Room")
 
+Projects can be saved as versioned JSON documents and loaded back with their IDs and scene references intact. Screenplays can be exported as Fountain-compatible plain text.
+
+    document = creative.save_project(project)
+    restored = creative.load_project(document)
+    screenplay = creative.export_screenplay(restored)
+
 AI-assisted scene drafting uses the AI service associated with the built-in AI module. A compatible text-generation provider must be registered before drafting is requested.
 
 ## Stability

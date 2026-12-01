@@ -1,4 +1,5 @@
 from .models import Character, CreativeProject, Location, Scene
+from .serialization import export_fountain, project_from_json, project_to_json
 
 
 class CreativeService:
@@ -69,3 +70,12 @@ class CreativeService:
             metadata={"provider": response.provider, "model": response.model},
         )
         return project.add_scene(scene)
+
+    def save_project(self, project: CreativeProject, *, indent=2):
+        return project_to_json(project, indent=indent)
+
+    def load_project(self, document: str):
+        return project_from_json(document)
+
+    def export_screenplay(self, project: CreativeProject):
+        return export_fountain(project)

@@ -1,5 +1,7 @@
 import json
+import socket
 import unittest
+from urllib.error import HTTPError, URLError
 from unittest.mock import patch
 
 from idiot.ai import OpenAICompatibleProvider, TextGenerationRequest
@@ -8,7 +10,7 @@ from idiot.exceptions import ProviderRequestError
 
 class FakeResponse:
     def __init__(self, payload):
-        self.payload = json.dumps(payload).encode("utf-8")
+        self.payload = payload if isinstance(payload, bytes) else json.dumps(payload).encode("utf-8")
 
     def __enter__(self):
         return self
@@ -68,14 +70,95 @@ class OpenAICompatibleProviderTests(unittest.TestCase):
         self.assertNotIn("Authorization", sent.headers)
         self.assertEqual(result.text, "Local result")
 
-    def test_invalid_provider_response_is_rejected(self):
+    def test_multimodal_text_content_is_joined(self):
         provider = OpenAICompatibleProvider("test-model")
+        payload = {
+            "choices": [{
+                "message": {
+                    "content": [
+                        {"type": "text", "text": "Hello "},
+                        {"type": "image", "image_url": "ignored"},
+                        {"type": "text", "text": "world"},
+                    ]
+                }
+            }]
+        }
         with patch(
             "idiot.ai.providers.openai_compatible.urlopen",
-            return_value=FakeResponse({"choices": []}),
+            return_value=FakeResponse(payload),
         ):
-            with self.assertRaises(ProviderRequestError):
+            result = provider.generate_text(TextGenerationRequest("Hello"))
+        self.assertEqual(result.text, "Hello world")
+
+    def test_http_errors_are_normalized_without_exposing_body(self):
+        provider = OpenAICompatibleProvider("test-model")
+        error = HTTPError(
+            "https://example.test",
+            429,
+            "rate limited",
+            hdrs=None,
+            fp=None,
+        )
+        with patch("idiot.ai.providers.openai_compatible.urlopen", side_effect=error):
+            with self.assertRaisesRegex(ProviderRequestError, "HTTP 429"):
                 provider.generate_text(TextGenerationRequest("Hello"))
+
+    def test_connection_and_timeout_errors_are_normalized(self):
+        provider = OpenAICompatibleProvider("test-model")
+        for error in (URLError("offline"), socket.timeout("timed out"), OSError("socket failed")):
+            with self.subTest(error=error):
+                with patch("idiot.ai.providers.openai_compatible.urlopen", side_effect=error):
+                    with self.assertRaisesRegex(ProviderRequestError, "connection failed"):
+                        provider.generate_text(TextGenerationRequest("Hello"))
+
+    def test_invalid_json_and_non_object_payloads_are_rejected(self):
+        provider = OpenAICompatibleProvider("test-model")
+        for payload in (b"not-json", b"[]", b"null"):
+            with self.subTest(payload=payload):
+                with patch(
+                    "idiot.ai.providers.openai_compatible.urlopen",
+                    return_value=FakeResponse(payload),
+                ):
+                    with self.assertRaises(ProviderRequestError):
+                        provider.generate_text(TextGenerationRequest("Hello"))
+
+    def test_malformed_completion_and_metadata_are_rejected(self):
+        provider = OpenAICompatibleProvider("test-model")
+        payloads = (
+            {"choices": []},
+            {"choices": [{"message": {"content": [{"type": "text", "text": 4}]}}]},
+            {"choices": [{"message": {"content": "ok"}}], "usage": []},
+            {"choices": [{"message": {"content": "ok"}}], "model": 42},
+        )
+        for payload in payloads:
+            with self.subTest(payload=payload):
+                with patch(
+                    "idiot.ai.providers.openai_compatible.urlopen",
+                    return_value=FakeResponse(payload),
+                ):
+                    with self.assertRaises(ProviderRequestError):
+                        provider.generate_text(TextGenerationRequest("Hello"))
+
+    def test_provider_configuration_is_validated(self):
+        invalid = (
+            {"model": ""},
+            {"model": "m", "base_url": "file:///tmp/model"},
+            {"model": "m", "base_url": "https://user:pass@example.test/v1"},
+            {"model": "m", "base_url": "https://example.test/v1?key=x"},
+            {"model": "m", "timeout": 0},
+            {"model": "m", "timeout": True},
+            {"model": "m", "timeout": float("inf")},
+            {"model": "m", "api_key_env": ""},
+        )
+        for kwargs in invalid:
+            with self.subTest(kwargs=kwargs):
+                with self.assertRaises((TypeError, ValueError)):
+                    OpenAICompatibleProvider(**kwargs)
+
+    def test_request_type_is_checked(self):
+        provider = OpenAICompatibleProvider("test-model")
+        with self.assertRaises(TypeError):
+            provider.generate_text("not a request")
 
 
 if __name__ == "__main__":

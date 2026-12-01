@@ -242,3 +242,35 @@ A `MemoryService` is bound at construction to one trusted `owner_id` and `namesp
 Records include an ID, owner, namespace, kind, content, optional source/provenance, metadata, creation time, and optional expiry time. Episodic and semantic records do not expire by default; working records expire after 24 hours by default. Applications can set `ttl_seconds` per record and configure the working-memory default with `working_ttl_seconds`. Expired entries are hidden from normal `get`, list, and search results and can be physically removed with `purge_expired()`. Metadata accepts JSON-compatible values and is recursively frozen when a `MemoryEntry` is created, so nested mappings and sequences cannot be mutated through the entry. `clear()` removes only records in the service's bound owner/workspace scope.
 
 The initial search implementation is deterministic case-insensitive substring matching, not semantic/vector search. Memory storage is independent of the RAG document catalogue and vector store. SQLite uses the standard library and stores metadata as JSON. This initial backend does not encrypt data, authenticate callers, or detect secrets; applications should avoid storing credentials or sensitive personal data unless they add appropriate consent, access, encryption, and retention controls. Back up the database and apply filesystem permissions appropriate to the deployment.
+
+
+## Memory intelligence and controlled writes
+
+The AI package includes a provider-neutral review layer for proposed memories. It does not extract candidates from conversations or call a model. An application or future extractor supplies MemoryCandidate values with content, proposed kind, source reference, confidence, rationale, and optional fact key and sensitivity classification.
+
+    from idiot.ai import MemoryCandidate, MemoryIntelligence
+
+    intelligence = MemoryIntelligence(minimum_confidence=0.7)
+    candidate = MemoryCandidate(
+        content="The project uses Python.",
+        proposed_kind="semantic",
+        source_ref="conversation:turn-12",
+        confidence=0.95,
+        rationale="The user explicitly stated this.",
+        fact_key="project.language",
+    )
+    assessment = intelligence.assess(candidate, existing=memory.list())
+    if assessment.status == "ready":
+        decision = intelligence.decide(
+            assessment,
+            action="approve",
+            reviewer="authenticated-user-id",
+            reason="Confirmed by the user.",
+        )
+        saved = intelligence.commit(candidate, decision, memory)
+
+Assessment is deterministic and conservative: it detects exact normalized-content duplicates within the same memory kind and detects conflicts only when an existing record carries the same explicitly supplied fact_key with different content. It does not infer semantic equivalence, identify facts automatically, or resolve contradictions. The default confidence threshold is 0.65.
+
+The decision stage supports approve, reject, and defer. Duplicate candidates cannot be approved. Low-confidence or conflicting candidates require an explicit override and non-empty reason; applications should expose that review to an authorized human. A decision is bound to its candidate ID. Only an approved decision can be passed to commit(), which writes through the supplied MemoryService and records the candidate provenance, confidence, rationale, and approver in metadata.
+
+Sensitivity is supplied by the candidate producer; this module does not detect sensitive information. Personal and sensitive candidates are blocked by default and require explicit allow_personal=True or allow_sensitive=True at commit time. Candidates marked secret are never persisted by this API. These flags are policy controls, not a substitute for application authentication, user consent, or security review. The MemoryCandidateExtractor protocol is an extension point only; no LLM-backed extractor or autonomous write path is included in this milestone.

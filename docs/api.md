@@ -19,7 +19,7 @@ The runtime also supports context-manager lifecycle management.
 
 AI providers implement the TextGenerationProvider protocol. A provider exposes a stable name and a generate_text method that accepts TextGenerationRequest and returns TextGenerationResponse.
 
-The built-in OpenAICompatibleProvider supports hosted and local chat-completions endpoints. API keys are read from the OPENAI_API_KEY environment variable by default.
+The built-in OpenAICompatibleProvider supports hosted and local chat-completions endpoints. API keys are read from the OPENAI_API_KEY environment variable by default. Provider HTTP failures, connection failures, timeouts, invalid JSON, and malformed completion payloads are normalized to ProviderRequestError. Error messages intentionally omit response bodies and credentials.
 
     from idiot.ai import OpenAICompatibleProvider
 
@@ -32,7 +32,9 @@ The built-in OpenAICompatibleProvider supports hosted and local chat-completions
     ai = runtime.modules.get("ai").service
     response = ai.generate_text("Create a short concept")
 
-The provider can also be configured with a custom base_url for local inference servers that implement the OpenAI-compatible chat-completions format.
+The provider can also be configured with a custom base_url for local inference servers that implement the OpenAI-compatible chat-completions format. Only HTTP and HTTPS URLs are accepted; credentials, query strings, and fragments must not be embedded in the base URL. Local endpoints can omit an API key.
+
+TextGenerationRequest and TextGenerationResponse validate their public fields and expose immutable metadata/usage mappings. The provider adapter does not retry requests automatically; callers retain control over retry and backoff policy.
 
 ## Agent orchestration
 

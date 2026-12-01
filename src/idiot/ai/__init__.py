@@ -4,6 +4,7 @@ from .contracts import TextGenerationProvider, TextGenerationRequest, TextGenera
 from .embeddings import EmbeddingProvider, EmbeddingRequest, EmbeddingResponse, EmbeddingService
 from .module import AIModule
 from .providers import OpenAICompatibleProvider
+from .rag import Document, DocumentChunk, GroundedAnswer, IngestionResult, RAGService, TextChunker
 from .service import AIService
 from .vector_store import InMemoryVectorStore, VectorRecord, VectorSearchResult, VectorStore
 
@@ -25,6 +26,12 @@ __all__ = [
     "VectorRecord",
     "VectorSearchResult",
     "VectorStore",
+    "Document",
+    "DocumentChunk",
+    "TextChunker",
+    "IngestionResult",
+    "GroundedAnswer",
+    "RAGService",
     "TextGenerationProvider",
     "TextGenerationRequest",
     "TextGenerationResponse",

@@ -7,6 +7,7 @@ from .providers import OpenAICompatibleEmbeddingProvider, OpenAICompatibleProvid
 from .rag import Document, DocumentChunk, GroundedAnswer, IngestionResult, RAGService, TextChunker
 from .service import AIService
 from .vector_store import InMemoryVectorStore, VectorRecord, VectorSearchResult, VectorStore
+from .sqlite_vector_store import SQLiteVectorStore
 
 __all__ = [
     "AIModule",
@@ -24,6 +25,7 @@ __all__ = [
     "EmbeddingResponse",
     "EmbeddingService",
     "InMemoryVectorStore",
+    "SQLiteVectorStore",
     "VectorRecord",
     "VectorSearchResult",
     "VectorStore",

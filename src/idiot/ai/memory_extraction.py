@@ -118,6 +118,7 @@ class ModelBackedMemoryCandidateExtractor:
         max_tokens=1200,
         max_source_chars=12000,
         max_candidates=20,
+        max_response_chars=100000,
     ):
         if not callable(getattr(provider, "generate_text", None)):
             raise TypeError("provider must implement generate_text()")
@@ -131,6 +132,7 @@ class ModelBackedMemoryCandidateExtractor:
             (max_tokens, "max_tokens"),
             (max_source_chars, "max_source_chars"),
             (max_candidates, "max_candidates"),
+            (max_response_chars, "max_response_chars"),
         ):
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
                 raise ValueError("{} must be a positive integer".format(name))
@@ -138,6 +140,7 @@ class ModelBackedMemoryCandidateExtractor:
         self.max_tokens = max_tokens
         self.max_source_chars = max_source_chars
         self.max_candidates = max_candidates
+        self.max_response_chars = max_response_chars
 
     def extract(self, text, *, source_ref):
         """Call the configured provider and return validated candidates."""
@@ -166,10 +169,28 @@ class ModelBackedMemoryCandidateExtractor:
         if not isinstance(response, TextGenerationResponse):
             raise TypeError("text providers must return TextGenerationResponse")
 
+        if len(response.text) > self.max_response_chars:
+            raise ValueError("memory extractor response exceeds max_response_chars")
+
+        def reject_constant(value):
+            raise ValueError("non-standard JSON constant: {}".format(value))
+
+        def reject_duplicate_keys(pairs):
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    raise ValueError("duplicate JSON object key: {}".format(key))
+                result[key] = value
+            return result
+
         try:
-            payload = json.loads(response.text)
+            payload = json.loads(
+                response.text,
+                object_pairs_hook=reject_duplicate_keys,
+                parse_constant=reject_constant,
+            )
         except (TypeError, ValueError) as exc:
-            raise ValueError("memory extractor returned invalid JSON") from exc
+            raise ValueError("memory extractor returned invalid or non-strict JSON") from exc
         if not isinstance(payload, dict) or set(payload) != {"candidates"}:
             raise ValueError("memory extractor response must contain only a candidates array")
         proposed = payload["candidates"]

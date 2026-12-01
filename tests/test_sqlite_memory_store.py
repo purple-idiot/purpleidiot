@@ -1,0 +1,192 @@
+import os
+import tempfile
+import unittest
+
+from idiot.ai import MemoryEntry, MemoryService, SQLiteMemoryStore
+
+
+class SQLiteMemoryStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.path = os.path.join(self.directory.name, "memory.sqlite3")
+        self.store = SQLiteMemoryStore(self.path)
+        self.memory = MemoryService(
+            self.store, owner_id="user-a", namespace="workspace-a",
+            working_ttl_seconds=3600,
+        )
+
+    def tearDown(self):
+        self.store.close()
+        self.directory.cleanup()
+
+    def test_records_persist_after_reopening_database(self):
+        saved = self.memory.remember(
+            "The user prefers concise technical updates.",
+            kind="semantic",
+            memory_id="preference-1",
+            source="explicit-user-preference",
+            metadata={"confidence": "explicit"},
+        )
+        self.store.close()
+        self.store = SQLiteMemoryStore(self.path)
+        self.memory = MemoryService(
+            self.store, owner_id="user-a", namespace="workspace-a"
+        )
+
+        restored = self.memory.get("preference-1")
+        self.assertEqual(restored, saved)
+        self.assertEqual(restored.source, "explicit-user-preference")
+        self.assertEqual(restored.metadata["confidence"], "explicit")
+
+    def test_owner_and_namespace_are_enforced_for_all_reads_and_deletes(self):
+        self.memory.remember("Alpha workspace memory", memory_id="same-id")
+        other_owner = MemoryService(
+            self.store, owner_id="user-b", namespace="workspace-a"
+        )
+        other_workspace = MemoryService(
+            self.store, owner_id="user-a", namespace="workspace-b"
+        )
+        other_owner.remember("Other owner memory", memory_id="same-id")
+        other_workspace.remember("Other workspace memory", memory_id="same-id")
+
+        self.assertEqual(self.memory.get("same-id").content, "Alpha workspace memory")
+        self.assertIsNone(other_owner.get("not-present"))
+        self.assertEqual(
+            [item.content for item in other_owner.list()],
+            ["Other owner memory"],
+        )
+        self.assertEqual(
+            [item.content for item in other_workspace.search("workspace")],
+            ["Other workspace memory"],
+        )
+        self.assertTrue(self.memory.forget("same-id"))
+        self.assertIsNone(self.memory.get("same-id"))
+        self.assertEqual(other_owner.get("same-id").content, "Other owner memory")
+        self.assertEqual(
+            other_workspace.get("same-id").content, "Other workspace memory"
+        )
+
+    def test_memory_kinds_and_working_default_retention(self):
+        episodic = self.memory.remember("A meeting happened", kind="episodic")
+        semantic = self.memory.remember("The project uses Python", kind="semantic")
+        working = self.memory.remember("Current task context", kind="working")
+
+        self.assertIsNone(episodic.expires_at)
+        self.assertIsNone(semantic.expires_at)
+        self.assertIsNotNone(working.expires_at)
+        self.assertEqual(
+            {item.kind for item in self.memory.list()},
+            {"episodic", "semantic", "working"},
+        )
+        self.assertEqual(
+            [item.kind for item in self.memory.list(kind="working")],
+            ["working"],
+        )
+
+    def test_search_is_scoped_case_insensitive_and_kind_filterable(self):
+        self.memory.remember(
+            "Purple Idiot uses a modular architecture",
+            kind="semantic",
+            source="architecture.md",
+        )
+        self.memory.remember("A conversation about lunch", kind="episodic")
+        matches = self.memory.search("PURPLE IDIOT", kind="semantic")
+        self.assertEqual(len(matches), 1)
+        self.assertEqual(matches[0].source, "architecture.md")
+        self.assertEqual(self.memory.search("purple idiot", kind="episodic"), ())
+
+    def test_expired_entries_are_hidden_and_can_be_purged(self):
+        entry = self.memory.remember(
+            "Temporary working context", kind="working", ttl_seconds=30
+        )
+        self.assertEqual(len(self.memory.list()), 1)
+        self.assertEqual(
+            self.store.purge_expired(
+                owner_id="user-a",
+                namespace="workspace-a",
+                now=entry.expires_at,
+            ),
+            1,
+        )
+        self.assertIsNone(self.memory.get(entry.id))
+        self.assertEqual(self.memory.list(include_expired=True), ())
+
+
+    def test_expired_records_are_hidden_from_default_list_and_search(self):
+        expired = MemoryEntry(
+            id="expired",
+            owner_id="user-a",
+            namespace="workspace-a",
+            kind="working",
+            content="Old task context",
+            created_at="2020-01-01T00:00:00+00:00",
+            expires_at="2020-01-02T00:00:00+00:00",
+        )
+        self.store.put(expired)
+
+        self.assertEqual(self.memory.list(), ())
+        self.assertEqual(self.memory.search("Old task"), ())
+        self.assertEqual(
+            [item.id for item in self.memory.list(include_expired=True)],
+            ["expired"],
+        )
+
+    def test_expiry_purge_cannot_delete_another_scope(self):
+        expired = MemoryEntry(
+            id="expired-other",
+            owner_id="user-b",
+            namespace="workspace-a",
+            kind="working",
+            content="Other owner's old context",
+            created_at="2020-01-01T00:00:00+00:00",
+            expires_at="2020-01-02T00:00:00+00:00",
+        )
+        self.store.put(expired)
+        self.assertEqual(self.memory.purge_expired(), 0)
+        self.assertIsNotNone(
+            self.store.get(
+                "expired-other", owner_id="user-b", namespace="workspace-a"
+            )
+        )
+
+    def test_clear_only_removes_the_bound_scope(self):
+        self.memory.remember("One")
+        self.memory.remember("Two")
+        other = MemoryService(
+            self.store, owner_id="user-a", namespace="workspace-b"
+        )
+        other.remember("Keep this")
+        self.assertEqual(self.memory.clear(), 2)
+        self.assertEqual(self.memory.list(), ())
+        self.assertEqual(len(other.list()), 1)
+
+    def test_validation_rejects_invalid_scope_kind_and_retention(self):
+        with self.assertRaises(ValueError):
+            MemoryService(self.store, owner_id="", namespace="workspace-a")
+        with self.assertRaises(ValueError):
+            self.memory.remember("content", kind="working-memory")
+        with self.assertRaises(ValueError):
+            self.memory.remember("content", ttl_seconds=0)
+        with self.assertRaises(ValueError):
+            self.memory.list(limit=0)
+        with self.assertRaises(ValueError):
+            self.memory.search(" ")
+        with self.assertRaises(TypeError):
+            self.memory.remember("content", metadata=[])
+
+    def test_non_json_metadata_is_rejected_without_writing(self):
+        with self.assertRaises(ValueError):
+            self.memory.remember(
+                "This must not be persisted", metadata={"not-json": object()}
+            )
+        self.assertEqual(self.memory.list(), ())
+
+    def test_close_is_idempotent_and_operations_after_close_fail(self):
+        self.store.close()
+        self.store.close()
+        with self.assertRaises(RuntimeError):
+            self.memory.list()
+
+
+if __name__ == "__main__":
+    unittest.main()

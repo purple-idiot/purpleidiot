@@ -205,3 +205,40 @@ A shared vector backend can be wrapped in `NamespacedVectorStore` to isolate rec
         rag.ingest(Document(id="handbook", text="Workspace-specific content"))
 
 Use a separate adapter instance for each workspace or tenant. The namespace must be derived from trusted authenticated application context, not accepted directly from an untrusted request. With a backing store that has no persistent document catalogue, document lifecycle tracking remains process-local. This adapter enforces storage scoping but does not authenticate users, authorize workspace membership, encrypt data, or provide per-namespace embedding dimensions. A shared SQLite database also remains a shared operational failure and backup domain; separate database files may be preferable where stronger operational separation is required. The reserved internal namespace metadata key cannot be supplied by callers.
+
+## Persistent memory
+
+The AI package provides a separate memory subsystem for durable facts and interaction context. It distinguishes three record kinds:
+
+- `episodic`: events and interaction records.
+- `semantic`: durable facts and knowledge.
+- `working`: temporary context for an active task; it defaults to a 24-hour TTL.
+
+A `MemoryService` is bound at construction to one trusted `owner_id` and `namespace`. Reads, searches, deletion, expiry cleanup, and clearing are always scoped to both values. The host application must authenticate the caller and derive these values from trusted server-side context; never construct a service from untrusted owner or workspace identifiers.
+
+    from idiot.ai import MemoryService, SQLiteMemoryStore
+
+    with SQLiteMemoryStore("assistant-memory.sqlite3") as store:
+        memory = MemoryService(
+            store,
+            owner_id=authenticated_user.id,
+            namespace=authorized_workspace.id,
+        )
+        memory.remember(
+            "The service prefers concise technical status reports.",
+            kind="semantic",
+            source="explicit-user-preference",
+            metadata={"confidence": "explicit"},
+        )
+        memory.remember(
+            "Investigating the current build failure",
+            kind="working",
+        )
+        relevant = memory.search("technical status", kind="semantic")
+        saved = memory.list()
+        memory.forget(saved[0].id)
+        memory.purge_expired()
+
+Records include an ID, owner, namespace, kind, content, optional source/provenance, metadata, creation time, and optional expiry time. Episodic and semantic records do not expire by default; working records expire after 24 hours by default. Applications can set `ttl_seconds` per record and configure the working-memory default with `working_ttl_seconds`. Expired entries are hidden from normal list/search results and can be physically removed with `purge_expired()`. `clear()` removes only records in the service's bound owner/workspace scope.
+
+The initial search implementation is deterministic case-insensitive substring matching, not semantic/vector search. Memory storage is independent of the RAG document catalogue and vector store. SQLite uses the standard library and stores metadata as JSON. This initial backend does not encrypt data, authenticate callers, or detect secrets; applications should avoid storing credentials or sensitive personal data unless they add appropriate consent, access, encryption, and retention controls. Back up the database and apply filesystem permissions appropriate to the deployment.

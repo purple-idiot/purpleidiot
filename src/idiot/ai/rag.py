@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Optional
 
+from .document_catalog import DocumentCatalogEntry
 from .embeddings import EmbeddingService
 from .vector_store import VectorRecord, VectorSearchResult, VectorStore
 
@@ -162,6 +163,15 @@ class RAGService:
         self.vector_store = vector_store
         self.chunker = chunker or TextChunker()
         self._document_chunk_ids = {}
+        self._document_catalog = {}
+        self.document_catalog = (
+            vector_store
+            if all(
+                callable(getattr(vector_store, method, None))
+                for method in ("get_document", "list_documents", "replace_document", "delete_document")
+            )
+            else None
+        )
 
     def ingest(self, document):
         if not isinstance(document, Document):
@@ -187,19 +197,49 @@ class RAGService:
                     metadata=metadata,
                 )
             )
-        stored_count = self.vector_store.upsert(records)
-        previous_ids = set(self._document_chunk_ids.get(document.id, ()))
-        current_ids = {chunk.id for chunk in chunks}
-        stale_ids = previous_ids - current_ids
-        if stale_ids:
-            self.vector_store.delete(tuple(stale_ids))
-        self._document_chunk_ids[document.id] = tuple(current_ids)
+        chunk_ids = tuple(chunk.id for chunk in chunks)
+        entry = DocumentCatalogEntry.from_document(document, chunk_ids)
+        if self.document_catalog is not None:
+            # SQLiteVectorStore commits vector replacement and catalogue update atomically.
+            stored_count = self.document_catalog.replace_document(entry, records)
+        else:
+            stored_count = self.vector_store.upsert(records)
+            previous_ids = set(self._document_chunk_ids.get(document.id, ()))
+            current_ids = set(chunk_ids)
+            stale_ids = previous_ids - current_ids
+            if stale_ids:
+                self.vector_store.delete(tuple(stale_ids))
+            self._document_chunk_ids[document.id] = chunk_ids
+        self._document_catalog[document.id] = entry
         return IngestionResult(
             document_id=document.id,
             chunk_count=len(chunks),
             stored_count=stored_count,
-            chunk_ids=tuple(chunk.id for chunk in chunks),
+            chunk_ids=chunk_ids,
         )
+
+    def get_document(self, document_id):
+        if not isinstance(document_id, str) or not document_id.strip():
+            raise ValueError("document_id must be a non-empty string")
+        if self.document_catalog is not None:
+            return self.document_catalog.get_document(document_id)
+        return self._document_catalog.get(document_id)
+
+    def list_documents(self):
+        if self.document_catalog is not None:
+            return self.document_catalog.list_documents()
+        return tuple(self._document_catalog[key] for key in sorted(self._document_catalog))
+
+    def delete_document(self, document_id):
+        if not isinstance(document_id, str) or not document_id.strip():
+            raise ValueError("document_id must be a non-empty string")
+        if self.document_catalog is not None:
+            deleted = self.document_catalog.delete_document(document_id)
+        else:
+            chunk_ids = self._document_chunk_ids.pop(document_id, ())
+            deleted = self.vector_store.delete(tuple(chunk_ids)) if chunk_ids else 0
+        self._document_catalog.pop(document_id, None)
+        return deleted
 
     def retrieve(self, query, *, top_k=5, metadata_filter=None):
         if not isinstance(query, str) or not query.strip():

@@ -120,8 +120,6 @@ class NamespacedVectorStore:
         return deleted
 
     def get_document(self, document_id):
-        if not self._has_catalog:
-            raise NotImplementedError("backing vector store has no document catalogue")
         if not isinstance(document_id, str) or not document_id.strip():
             raise ValueError("document_id must be a non-empty string")
         physical_id = self._physical_id(document_id)
@@ -133,8 +131,6 @@ class NamespacedVectorStore:
         return self._restore_entry(entry) if entry is not None else None
 
     def list_documents(self):
-        if not self._has_catalog:
-            raise NotImplementedError("backing vector store has no document catalogue")
         entries = (
             self.vector_store.list_documents()
             if self._has_catalog
@@ -147,8 +143,6 @@ class NamespacedVectorStore:
         )
 
     def replace_document(self, entry, records):
-        if not self._has_catalog:
-            raise NotImplementedError("backing vector store has no document catalogue")
         if not isinstance(entry, DocumentCatalogEntry):
             raise TypeError("entry must be a DocumentCatalogEntry")
         prepared = [self._prepare_record(record) for record in records]
@@ -174,8 +168,6 @@ class NamespacedVectorStore:
         return stored_count
 
     def delete_document(self, document_id):
-        if not self._has_catalog:
-            raise NotImplementedError("backing vector store has no document catalogue")
         if not isinstance(document_id, str) or not document_id.strip():
             raise ValueError("document_id must be a non-empty string")
         physical_id = self._physical_id(document_id)

@@ -143,10 +143,16 @@ class SQLiteMemoryStoreTests(unittest.TestCase):
         )
         self.store.put(expired)
         self.assertEqual(self.memory.purge_expired(), 0)
-        self.assertIsNotNone(
-            self.store.get(
-                "expired-other", owner_id="user-b", namespace="workspace-a"
-            )
+        self.assertEqual(
+            [
+                item.id
+                for item in self.store.list(
+                    owner_id="user-b",
+                    namespace="workspace-a",
+                    include_expired=True,
+                )
+            ],
+            ["expired-other"],
         )
 
     def test_clear_only_removes_the_bound_scope(self):
@@ -187,6 +193,64 @@ class SQLiteMemoryStoreTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.memory.list()
 
+
+
+    def test_expired_records_are_hidden_from_direct_get(self):
+        expired = MemoryEntry(
+            id="expired-direct",
+            owner_id="user-a",
+            namespace="workspace-a",
+            kind="working",
+            content="Expired direct lookup",
+            created_at="2020-01-01T00:00:00+00:00",
+            expires_at="2020-01-02T00:00:00+00:00",
+        )
+        self.store.put(expired)
+
+        self.assertIsNone(self.memory.get("expired-direct"))
+        self.assertEqual(
+            [item.id for item in self.memory.list(include_expired=True)],
+            ["expired-direct"],
+        )
+
+    def test_metadata_is_deeply_immutable_and_detached_from_input(self):
+        labels = ["one"]
+        original = {"nested": {"labels": labels}}
+        saved = self.memory.remember("Nested metadata", metadata=original)
+
+        labels.append("mutated-after-save")
+        original["nested"]["extra"] = "also mutated"
+
+        self.assertEqual(saved.metadata["nested"]["labels"], ("one",))
+        self.assertNotIn("extra", saved.metadata["nested"])
+        with self.assertRaises(TypeError):
+            saved.metadata["nested"]["extra"] = "blocked"
+        with self.assertRaises(AttributeError):
+            saved.metadata["nested"]["labels"].append("blocked")
+
+        restored = self.memory.get(saved.id)
+        self.assertEqual(restored.metadata["nested"]["labels"], ("one",))
+        self.assertNotIn("extra", restored.metadata["nested"])
+
+    def test_metadata_rejects_non_json_values_and_non_string_keys(self):
+        with self.assertRaises(ValueError):
+            MemoryEntry(
+                id="bad-metadata",
+                owner_id="user-a",
+                namespace="workspace-a",
+                kind="semantic",
+                content="Invalid metadata",
+                metadata={"nested": {1: "not a JSON object key"}},
+            )
+        with self.assertRaises(ValueError):
+            MemoryEntry(
+                id="bad-float",
+                owner_id="user-a",
+                namespace="workspace-a",
+                kind="semantic",
+                content="Invalid metadata",
+                metadata={"score": float("nan")},
+            )
 
 if __name__ == "__main__":
     unittest.main()

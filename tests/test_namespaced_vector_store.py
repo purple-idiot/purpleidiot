@@ -77,6 +77,17 @@ class NamespacedVectorStoreTests(unittest.TestCase):
             backing.close()
 
 
+
+    def test_direct_delete_updates_process_local_document_manifest(self):
+        backing = InMemoryVectorStore()
+        scoped = NamespacedVectorStore(backing, "alpha")
+        rag = RAGService(make_ai(), scoped)
+        result = rag.ingest(Document("guide", "A small document for deletion checks."))
+        self.assertEqual(len(result.chunk_ids), 1)
+
+        self.assertEqual(scoped.delete(result.chunk_ids), 1)
+        self.assertEqual(scoped.get_document("guide").chunk_ids, ())
+
     def test_rag_catalogue_works_with_process_local_backing_store(self):
         backing = InMemoryVectorStore()
         alpha = RAGService(make_ai(), NamespacedVectorStore(backing, "alpha"))

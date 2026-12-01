@@ -13,11 +13,9 @@ The framework is Python-first and multi-language by design. Its core provides ru
 
 The AI module is provider-neutral. A compatible hosted or local model adapter must be registered before generation is available. No vendor credentials or model SDKs are required by the core package.
 
-## Public API
+## Package
 
 The distribution package is `purple-idot`. The Python import namespace is `idiot`.
-
-A runtime registers the built-in modules at creation and initializes them through its lifecycle. Creative project operations are available without an AI provider; AI-assisted generation becomes available after a provider adapter is registered.
 
 ## Project status
 
@@ -26,6 +24,7 @@ The core runtime and initial AI and Creative module foundations are under active
 ## Documentation
 
 - [Architecture](docs/architecture.md)
+- [Public API](docs/api.md)
 - [Roadmap](docs/roadmap.md)
 
 ## License

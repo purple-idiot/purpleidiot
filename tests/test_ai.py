@@ -1,5 +1,6 @@
 import unittest
 
+import idiot
 from idiot.ai import AIService, TextGenerationResponse
 from idiot.exceptions import DuplicateProviderError, ProviderNotConfiguredError
 
@@ -37,6 +38,14 @@ class AITests(unittest.TestCase):
         service.register_provider(FakeProvider())
         with self.assertRaises(DuplicateProviderError):
             service.register_provider(FakeProvider())
+
+    def test_runtime_provider_registry_is_shared_with_ai(self):
+        runtime = idiot.create()
+        runtime.providers.register(FakeProvider())
+        runtime.start()
+        response = runtime.modules.get("ai").service.generate_text("Use shared registry")
+        self.assertEqual(response.provider, "fake")
+        runtime.stop()
 
 
 if __name__ == "__main__":

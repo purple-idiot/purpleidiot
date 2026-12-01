@@ -15,6 +15,7 @@ class AIModule:
 
     def initialize(self, runtime):
         self._runtime = runtime
+        self.service.bind_provider_registry(runtime.providers)
 
     def shutdown(self):
         self._runtime = None

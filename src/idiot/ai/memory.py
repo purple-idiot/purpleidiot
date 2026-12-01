@@ -46,7 +46,7 @@ class MemoryEntry:
         _validate_scope_value(self.id, "id")
         _validate_scope_value(self.owner_id, "owner_id")
         _validate_scope_value(self.namespace, "namespace")
-        if self.kind not in MEMORY_KINDS:
+        if not isinstance(self.kind, str) or self.kind not in MEMORY_KINDS:
             raise ValueError("kind must be episodic, semantic, or working")
         if not isinstance(self.content, str) or not self.content.strip():
             raise ValueError("content must be a non-empty string")
@@ -57,13 +57,14 @@ class MemoryEntry:
         object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
         if self.created_at is None:
             created = datetime.now(timezone.utc)
-            object.__setattr__(self, "created_at", created.isoformat())
         else:
             created = _validate_timestamp(self.created_at, "created_at")
+        object.__setattr__(self, "created_at", created.isoformat())
         if self.expires_at is not None:
             expires = _validate_timestamp(self.expires_at, "expires_at")
             if expires <= created:
                 raise ValueError("expires_at must be later than created_at")
+            object.__setattr__(self, "expires_at", expires.isoformat())
 
 
 class MemoryStore(Protocol):
@@ -122,7 +123,7 @@ class MemoryService:
         self, content, *, kind="episodic", memory_id=None, source=None,
         metadata=None, ttl_seconds=None
     ):
-        if kind not in MEMORY_KINDS:
+        if not isinstance(kind, str) or kind not in MEMORY_KINDS:
             raise ValueError("kind must be episodic, semantic, or working")
         if not isinstance(content, str) or not content.strip():
             raise ValueError("content must be a non-empty string")

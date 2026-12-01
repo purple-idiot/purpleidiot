@@ -107,6 +107,16 @@ class PersistentRAGDocumentCatalogTests(unittest.TestCase):
         )
         self.assertEqual(current_ids, original_ids)
 
+    def test_direct_chunk_deletion_updates_persisted_manifest(self):
+        result = self.rag.ingest(
+            Document("guide", "A longer guide has multiple chunks to track.")
+        )
+        self.assertGreater(len(result.chunk_ids), 1)
+        self.assertEqual(self.store.delete([result.chunk_ids[0]]), 1)
+        entry = self.rag.get_document("guide")
+        self.assertEqual(entry.chunk_ids, result.chunk_ids[1:])
+        self.assertEqual(self.store.count, len(result.chunk_ids) - 1)
+
     def test_delete_document_removes_catalogue_and_all_chunks(self):
         self.rag.ingest(Document("guide", "This is a document to delete from the catalogue."))
         self.rag.ingest(Document("other", "Keep this other document."))

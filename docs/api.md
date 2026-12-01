@@ -36,6 +36,31 @@ The provider can also be configured with a custom base_url for local inference s
 
 TextGenerationRequest and TextGenerationResponse validate their public fields and expose immutable metadata/usage mappings. The provider adapter does not retry requests automatically; callers retain control over retry and backoff policy.
 
+## Embeddings
+
+The AI service exposes an independent embedding service at `ai.embeddings`. Embedding providers implement the `EmbeddingProvider` protocol and return an `EmbeddingResponse` containing one finite, consistently sized numeric vector per input text.
+
+    from idiot.ai import EmbeddingResponse
+
+    class LocalEmbeddingProvider:
+        name = "local-embeddings"
+
+        def embed(self, request):
+            # Replace with the model's inference call.
+            return EmbeddingResponse(
+                vectors=[[0.1, 0.2, 0.3] for _ in request.texts],
+                provider=self.name,
+                model=request.model or "local-model",
+            )
+
+    ai.embeddings.register_provider(LocalEmbeddingProvider())
+    result = ai.embeddings.embed(
+        ["Purple Idiot", "Provider-neutral architecture"],
+        dimensions=3,
+    )
+
+The embedding registry is separate from the text-generation provider registry, so a provider can support either capability without name collisions. The service validates result count and requested dimensions. No vector database, embedding model, network client, or external dependency is bundled; storage and concrete adapters remain separate optional integrations.
+
 ## Agent orchestration
 
 Agents use the AI service to make bounded decisions and invoke explicitly registered Tool instances. Tool handlers receive keyword arguments and may declare required arguments. Agent model responses must follow the JSON decision contract; arbitrary model-generated code is never evaluated. The maximum number of tool steps is configurable.

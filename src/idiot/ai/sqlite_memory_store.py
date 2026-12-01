@@ -3,6 +3,7 @@ import math
 import os
 import sqlite3
 import threading
+from collections.abc import Mapping
 from datetime import datetime, timezone
 
 from .memory import (
@@ -11,6 +12,14 @@ from .memory import (
     _validate_scope_value,
     _validate_timestamp,
 )
+
+
+def _thaw_metadata(value):
+    if isinstance(value, Mapping):
+        return {key: _thaw_metadata(item) for key, item in value.items()}
+    if isinstance(value, tuple):
+        return [_thaw_metadata(item) for item in value]
+    return value
 
 
 class SQLiteMemoryStore:
@@ -109,7 +118,7 @@ class SQLiteMemoryStore:
             raise TypeError("entry must be a MemoryEntry")
         try:
             metadata_json = json.dumps(
-                dict(entry.metadata),
+                _thaw_metadata(entry.metadata),
                 allow_nan=False,
                 sort_keys=True,
                 separators=(",", ":"),
@@ -145,6 +154,7 @@ class SQLiteMemoryStore:
         _validate_scope_value(memory_id, "memory_id")
         _validate_scope_value(owner_id, "owner_id")
         _validate_scope_value(namespace, "namespace")
+        now = datetime.now(timezone.utc).isoformat()
         with self._lock:
             self._ensure_open()
             row = self._connection.execute(
@@ -153,8 +163,9 @@ class SQLiteMemoryStore:
                        source, created_at, expires_at
                 FROM idiot_memories
                 WHERE namespace = ? AND owner_id = ? AND id = ?
+                  AND (expires_at IS NULL OR expires_at > ?)
                 """,
-                (namespace, owner_id, memory_id),
+                (namespace, owner_id, memory_id, now),
             ).fetchone()
         return self._entry_from_row(row)
 

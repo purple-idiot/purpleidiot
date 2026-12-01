@@ -24,18 +24,19 @@ class SQLiteMemoryStore:
     def __init__(self, path, *, timeout=5.0):
         if not isinstance(path, (str, os.PathLike)) or not os.fspath(path).strip():
             raise ValueError("path must be a non-empty filesystem path")
-        if (
-            isinstance(timeout, bool)
-            or not isinstance(timeout, (int, float))
-            or not math.isfinite(timeout)
-            or timeout < 0
-        ):
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
+            raise ValueError("timeout must be a non-negative finite number")
+        try:
+            timeout = float(timeout)
+        except (OverflowError, ValueError):
+            raise ValueError("timeout must be a non-negative finite number")
+        if not math.isfinite(timeout) or timeout < 0:
             raise ValueError("timeout must be a non-negative finite number")
         self.path = os.fspath(path)
         self._lock = threading.RLock()
         self._closed = False
         self._connection = sqlite3.connect(
-            self.path, timeout=float(timeout), check_same_thread=False
+            self.path, timeout=timeout, check_same_thread=False
         )
         self._connection.execute(
             """

@@ -16,6 +16,18 @@ def _validate_scope_value(value, name):
     return value
 
 
+def _positive_seconds(value, name):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError("{} must be a positive finite number".format(name))
+    try:
+        numeric = float(value)
+    except (OverflowError, ValueError):
+        raise ValueError("{} must be a positive finite number".format(name))
+    if not math.isfinite(numeric) or numeric <= 0:
+        raise ValueError("{} must be a positive finite number".format(name))
+    return numeric
+
+
 def _validate_timestamp(value, name):
     if not isinstance(value, str) or not value.strip():
         raise ValueError("{} must be a non-empty ISO-8601 timestamp".format(name))
@@ -108,16 +120,19 @@ class MemoryService:
             if not callable(getattr(store, method, None)):
                 raise TypeError("store must implement {}".format(method))
         self.store = store
-        self.owner_id = _validate_scope_value(owner_id, "owner_id")
-        self.namespace = _validate_scope_value(namespace, "namespace")
-        if (
-            isinstance(working_ttl_seconds, bool)
-            or not isinstance(working_ttl_seconds, (int, float))
-            or not math.isfinite(working_ttl_seconds)
-            or working_ttl_seconds <= 0
-        ):
-            raise ValueError("working_ttl_seconds must be a positive finite number")
-        self.working_ttl_seconds = float(working_ttl_seconds)
+        self.working_ttl_seconds = _positive_seconds(
+            working_ttl_seconds, "working_ttl_seconds"
+        )
+        self._owner_id = _validate_scope_value(owner_id, "owner_id")
+        self._namespace = _validate_scope_value(namespace, "namespace")
+
+    @property
+    def owner_id(self):
+        return self._owner_id
+
+    @property
+    def namespace(self):
+        return self._namespace
 
     def remember(
         self, content, *, kind="episodic", memory_id=None, source=None,
@@ -136,14 +151,11 @@ class MemoryService:
             ttl_seconds = self.working_ttl_seconds
         expires_at = None
         if ttl_seconds is not None:
-            if (
-                isinstance(ttl_seconds, bool)
-                or not isinstance(ttl_seconds, (int, float))
-                or not math.isfinite(ttl_seconds)
-                or ttl_seconds <= 0
-            ):
-                raise ValueError("ttl_seconds must be a positive finite number")
-            expires_at = (now + timedelta(seconds=ttl_seconds)).isoformat()
+            ttl_seconds = _positive_seconds(ttl_seconds, "ttl_seconds")
+            try:
+                expires_at = (now + timedelta(seconds=ttl_seconds)).isoformat()
+            except OverflowError:
+                raise ValueError("ttl_seconds is too large")
         entry = MemoryEntry(
             id=memory_id,
             owner_id=self.owner_id,

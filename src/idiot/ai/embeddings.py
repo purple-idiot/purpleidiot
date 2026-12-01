@@ -4,6 +4,9 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Optional, Protocol
 
+from ..core.registry import ProviderRegistry
+from ..exceptions import ProviderNotConfiguredError, ProviderNotFoundError
+
 
 @dataclass(frozen=True)
 class EmbeddingRequest:
@@ -92,3 +95,75 @@ class EmbeddingProvider(Protocol):
 
     def embed(self, request: EmbeddingRequest) -> EmbeddingResponse:
         ...
+
+
+
+class EmbeddingService:
+    """Routes embedding requests to an explicitly registered provider."""
+
+    def __init__(self, provider_registry=None):
+        self._providers = provider_registry if provider_registry is not None else ProviderRegistry()
+        self._default_provider = None
+
+    @property
+    def provider_names(self):
+        return tuple(
+            provider.name
+            for provider in self._providers.list()
+            if callable(getattr(provider, "embed", None))
+        )
+
+    @property
+    def default_provider(self):
+        return self._default_provider
+
+    def register_provider(self, provider, *, default=False):
+        if not callable(getattr(provider, "embed", None)):
+            raise TypeError("embedding provider must implement embed")
+        self._providers.register(provider)
+        if default or self._default_provider is None:
+            self._default_provider = provider.name
+        return provider
+
+    def use_provider(self, name):
+        try:
+            provider = self._providers.get(name)
+        except ProviderNotFoundError as exc:
+            raise ProviderNotConfiguredError(
+                "embedding provider '{}' is not registered".format(name)
+            ) from exc
+        if not callable(getattr(provider, "embed", None)):
+            raise ProviderNotConfiguredError(
+                "provider '{}' does not support embeddings".format(name)
+            )
+        self._default_provider = name
+        return self
+
+    def embed(self, texts, *, model=None, dimensions=None, metadata=None):
+        if self._default_provider is None:
+            raise ProviderNotConfiguredError(
+                "no embedding provider has been configured"
+            )
+        request = EmbeddingRequest(
+            texts=texts,
+            model=model,
+            dimensions=dimensions,
+            metadata={} if metadata is None else metadata,
+        )
+        provider = self._providers.get(self._default_provider)
+        response = provider.embed(request)
+        if not isinstance(response, EmbeddingResponse):
+            raise TypeError("embedding providers must return EmbeddingResponse")
+        if len(response.vectors) != len(request.texts):
+            raise ValueError(
+                "embedding provider returned {} vectors for {} input texts".format(
+                    len(response.vectors), len(request.texts)
+                )
+            )
+        if request.dimensions is not None and response.dimensions != request.dimensions:
+            raise ValueError(
+                "embedding provider returned {} dimensions; {} were requested".format(
+                    response.dimensions, request.dimensions
+                )
+            )
+        return response

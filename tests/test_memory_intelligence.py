@@ -49,6 +49,31 @@ class MemoryIntelligenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.candidate(proposed_kind="unknown")
 
+    def test_evidence_is_bound_to_review_fingerprint(self):
+        candidate = self.candidate(evidence="The project uses Python.")
+        assessment = self.intelligence.assess(candidate)
+        decision = self.intelligence.decide(
+            assessment, action="approve", reviewer="owner"
+        )
+        altered = self.candidate(evidence="The project uses Java.")
+        with self.assertRaisesRegex(ValueError, "reviewed candidate contents"):
+            self.intelligence.commit(altered, decision, self.memory)
+
+    def test_evidence_is_persisted_with_approved_memory(self):
+        candidate = self.candidate(evidence="The project uses Python.")
+        decision = self.intelligence.decide(
+            self.intelligence.assess(candidate), action="approve", reviewer="owner"
+        )
+        saved = self.intelligence.commit(candidate, decision, self.memory)
+        self.assertEqual(saved.metadata["evidence"], "The project uses Python.")
+
+    def test_candidate_positional_constructor_remains_compatible(self):
+        candidate = MemoryCandidate(
+            "A fact.", "semantic", "source:1", 0.9, "Reason", "legacy-id"
+        )
+        self.assertEqual(candidate.candidate_id, "legacy-id")
+        self.assertIsNone(candidate.evidence)
+
     def test_candidate_metadata_is_recursively_immutable(self):
         source = {"nested": {"labels": ["one"]}}
         candidate = self.candidate(metadata=source)

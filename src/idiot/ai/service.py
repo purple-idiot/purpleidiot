@@ -33,6 +33,14 @@ class AIService:
             else:
                 registry.register(provider)
         self._providers = registry
+        if self._default_provider is None:
+            available = [
+                provider.name
+                for provider in registry.list()
+                if callable(getattr(provider, "generate_text", None))
+            ]
+            if available:
+                self._default_provider = available[0]
         return self
 
     def register_provider(self, provider, *, default=False):

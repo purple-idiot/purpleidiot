@@ -1,9 +1,86 @@
-"""Purple Idiot - Universal Development Framework."""
+"""Purple Idiot public package interface."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
+
+from .core import (
+    Event,
+    EventBus,
+    Module,
+    ModuleMetadata,
+    ModuleRegistry,
+    Provider,
+    ProviderRegistry,
+    Runtime,
+    RuntimeConfig,
+)
+from .core.runtime import RuntimeState
+from .exceptions import (
+    AgentError,
+    AgentProtocolError,
+    AgentStepLimitError,
+    AgentToolError,
+    CircularModuleDependencyError,
+    DuplicateModuleError,
+    DuplicateProviderError,
+    MissingModuleDependencyError,
+    ModuleNotFoundError,
+    ProviderNotConfiguredError,
+    ProviderNotFoundError,
+    ProviderRequestError,
+    PurpleIdiotError,
+    RuntimeErrorBase,
+    RuntimeShutdownError,
+    RuntimeStartError,
+    RuntimeStateError,
+)
+
+
+def create(name="purple-idiot", *, config=None, include_builtins=True):
+    runtime = Runtime(name=name, config=config)
+    if include_builtins:
+        from .ai import AIModule
+        from .creative import CreativeModule
+
+        runtime.register_module(AIModule())
+        runtime.register_module(CreativeModule())
+    return runtime
 
 
 def hello():
     message = "Hello World!\nWelcome to Purple Idiot."
     print(message)
     return message
+
+
+__all__ = [
+    "AgentError",
+    "AgentProtocolError",
+    "AgentStepLimitError",
+    "AgentToolError",
+    "CircularModuleDependencyError",
+    "DuplicateModuleError",
+    "DuplicateProviderError",
+    "Event",
+    "EventBus",
+    "MissingModuleDependencyError",
+    "Module",
+    "ModuleMetadata",
+    "ModuleNotFoundError",
+    "ModuleRegistry",
+    "Provider",
+    "ProviderNotConfiguredError",
+    "ProviderNotFoundError",
+    "ProviderRegistry",
+    "ProviderRequestError",
+    "PurpleIdiotError",
+    "Runtime",
+    "RuntimeConfig",
+    "RuntimeErrorBase",
+    "RuntimeShutdownError",
+    "RuntimeStartError",
+    "RuntimeState",
+    "RuntimeStateError",
+    "__version__",
+    "create",
+    "hello",
+]

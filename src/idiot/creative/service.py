@@ -1,0 +1,81 @@
+from .models import Character, CreativeProject, Location, Scene
+from .serialization import export_fountain, project_from_json, project_to_json
+
+
+class CreativeService:
+    def __init__(self, ai_service=None):
+        self.ai = ai_service
+
+    def create_project(self, title: str, *, format="screenplay"):
+        return CreativeProject(title=title, format=format)
+
+    def add_character(self, project: CreativeProject, name: str, description=""):
+        return project.add_character(Character(name=name, description=description))
+
+    def add_location(self, project: CreativeProject, name: str, description=""):
+        return project.add_location(Location(name=name, description=description))
+
+    def add_scene(
+        self,
+        project: CreativeProject,
+        heading: str,
+        content: str,
+        *,
+        location_id=None,
+        character_ids=(),
+    ):
+        scene = Scene(
+            heading=heading,
+            content=content,
+            location_id=location_id,
+            character_ids=tuple(character_ids),
+        )
+        return project.add_scene(scene)
+
+    def draft_scene(
+        self,
+        project: CreativeProject,
+        brief: str,
+        *,
+        heading="Draft Scene",
+        location_id=None,
+        character_ids=(),
+    ):
+        if self.ai is None:
+            from ..exceptions import ProviderNotConfiguredError
+
+            raise ProviderNotConfiguredError("Creative requires an AI service")
+        character_names = ", ".join(item.name for item in project.characters)
+        location_names = ", ".join(item.name for item in project.locations)
+        prompt = (
+            f"Project: {project.title}\n"
+            f"Format: {project.format}\n"
+            f"Characters: {character_names or 'Not specified'}\n"
+            f"Locations: {location_names or 'Not specified'}\n"
+            f"Scene brief: {brief}"
+        )
+        response = self.ai.generate_text(
+            prompt,
+            system_prompt=(
+                "You are a professional creative development assistant. "
+                "Return a coherent scene draft suitable for the requested project format."
+            ),
+            metadata={"project_id": project.project_id, "project_format": project.format},
+        )
+        scene = Scene(
+            heading=heading,
+            content=response.text,
+            location_id=location_id,
+            character_ids=tuple(character_ids),
+            metadata={"provider": response.provider, "model": response.model},
+        )
+        return project.add_scene(scene)
+
+    def save_project(self, project: CreativeProject, *, indent=2):
+        return project_to_json(project, indent=indent)
+
+    def load_project(self, document: str):
+        return project_from_json(document)
+
+    def export_screenplay(self, project: CreativeProject):
+        return export_fountain(project)

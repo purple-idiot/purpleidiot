@@ -1,46 +1,32 @@
-\# Purple Idiot
+# Purple Idiot
 
+Purple Idiot is a modular development ecosystem designed to make complex technology accessible through simple, consistent interfaces.
 
+## Architecture
 
-A universal, modular development framework.
+The framework is Python-first and multi-language by design. Its core provides runtime lifecycle management, module registration and discovery, dependency ordering, shared provider interfaces, configuration, and event delivery.
 
+## Built-in modules
 
+- **AI** provides provider-neutral generative AI contracts, OpenAI-compatible model connectivity, and bounded agentic tool orchestration.
+- **Creative** provides project, character, location, and scene management with AI-assisted scene drafting.
 
-\## Installation
+The AI module supports hosted and local OpenAI-compatible inference endpoints. Agent tools must be explicitly registered by the application. No external model SDK is required by the core package.
 
+## Package
 
+The distribution package is `purple-idot`. The Python import namespace is `idiot`.
 
-```bash
+## Project status
 
-pip install purple-idot
+The core runtime and initial AI and Creative module foundations are under active development. Production-grade media production workflows and additional provider adapters are planned as subsequent capabilities.
 
+## Documentation
 
+- [Architecture](docs/architecture.md)
+- [Public API](docs/api.md)
+- [Roadmap](docs/roadmap.md)
 
-import idiot
+## License
 
-
-
-idiot.hello()
-
-
-
-
-
-
-
-Save and close.
-
-
-
-\### Step 5 — Install the build tools
-
-
-
-Run:
-
-
-
-```powershell
-
-py -m pip install --upgrade pip build
-
+MIT

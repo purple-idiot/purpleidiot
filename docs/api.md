@@ -1,0 +1,77 @@
+# Public API
+
+## Runtime
+
+Create a runtime with the built-in modules registered:
+
+    import idiot
+
+    runtime = idiot.create()
+    runtime.start()
+
+The runtime exposes module, provider, and event registries. Module registration and installed-module discovery are available before startup. Runtime shutdown invokes module shutdown hooks in reverse initialization order.
+
+    runtime.stop()
+
+The runtime also supports context-manager lifecycle management.
+
+## AI provider
+
+AI providers implement the TextGenerationProvider protocol. A provider exposes a stable name and a generate_text method that accepts TextGenerationRequest and returns TextGenerationResponse.
+
+The built-in OpenAICompatibleProvider supports hosted and local chat-completions endpoints. API keys are read from the OPENAI_API_KEY environment variable by default.
+
+    from idiot.ai import OpenAICompatibleProvider
+
+    runtime = idiot.create()
+    runtime.providers.register(
+        OpenAICompatibleProvider(model="your-model")
+    )
+    runtime.start()
+
+    ai = runtime.modules.get("ai").service
+    response = ai.generate_text("Create a short concept")
+
+The provider can also be configured with a custom base_url for local inference servers that implement the OpenAI-compatible chat-completions format.
+
+## Agent orchestration
+
+Agents use the AI service to make bounded decisions and invoke explicitly registered Tool instances. Tool handlers receive keyword arguments and may declare required arguments. Agent model responses must follow the JSON decision contract; arbitrary model-generated code is never evaluated. The maximum number of tool steps is configurable.
+
+    from idiot.ai import Agent, Tool
+
+    agent = Agent(
+        "research-assistant",
+        ai,
+        tools=[
+            Tool(
+                "word_count",
+                "Count words in a text",
+                lambda text: len(text.split()),
+                ("text",),
+            )
+        ],
+    )
+
+    result = agent.run("Count the words in the phrase Purple Idiot framework")
+
+## Creative project model
+
+CreativeService manages projects, characters, locations, and scenes. Project and scene management do not require a configured AI provider.
+
+    creative = runtime.modules.get("creative").service
+    project = creative.create_project("Untitled Film")
+    character = creative.add_character(project, "Mira")
+    location = creative.add_location(project, "Signal Room")
+
+Projects can be saved as versioned JSON documents and loaded back with their IDs and scene references intact. Screenplays can be exported as Fountain-compatible plain text.
+
+    document = creative.save_project(project)
+    restored = creative.load_project(document)
+    screenplay = creative.export_screenplay(restored)
+
+AI-assisted scene drafting uses the AI service associated with the built-in AI module. A compatible text-generation provider must be registered before drafting is requested.
+
+## Stability
+
+The current 0.2 API is an initial development interface. Public contracts will be versioned before the first stable release.

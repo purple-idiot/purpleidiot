@@ -71,11 +71,11 @@ class MemoryCandidate:
     source_ref: str
     confidence: float
     rationale: str
-    evidence: Optional[str] = None
     candidate_id: str = field(default_factory=lambda: uuid.uuid4().hex)
     fact_key: Optional[str] = None
     sensitivity: str = "ordinary"
     metadata: Mapping[str, Any] = field(default_factory=dict)
+    evidence: Optional[str] = None
 
     def __post_init__(self):
         object.__setattr__(self, "content", _required_text(self.content, "content"))

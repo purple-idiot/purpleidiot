@@ -1,5 +1,5 @@
 name: Purple Idiot - CI
-run-name: Validate package and test suite
+run-name: Validate runtime, AI and Creative modules
 
 on:
   push:

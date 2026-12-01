@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Optional, Protocol, Sequence
 
-from .memory import MEMORY_KINDS, MemoryEntry, MemoryService, _freeze_metadata
+from .memory import MEMORY_KINDS, MemoryEntry, _freeze_metadata
 
 
 MEMORY_SENSITIVITIES = frozenset(("ordinary", "personal", "sensitive", "secret"))

@@ -5,6 +5,15 @@ from .document_catalog import DocumentCatalog, DocumentCatalogEntry
 from .embeddings import EmbeddingProvider, EmbeddingRequest, EmbeddingResponse, EmbeddingService
 from .module import AIModule
 from .memory import MEMORY_KINDS, MemoryEntry, MemoryService, MemoryStore
+from .memory_intelligence import (
+    DECISION_ACTIONS,
+    MEMORY_SENSITIVITIES,
+    MemoryAssessment,
+    MemoryCandidate,
+    MemoryCandidateExtractor,
+    MemoryDecision,
+    MemoryIntelligence,
+)
 from .sqlite_memory_store import SQLiteMemoryStore
 from .providers import OpenAICompatibleEmbeddingProvider, OpenAICompatibleProvider
 from .rag import Document, DocumentChunk, GroundedAnswer, IngestionResult, RAGService, TextChunker
@@ -20,6 +29,13 @@ __all__ = [
     "MemoryService",
     "MemoryStore",
     "SQLiteMemoryStore",
+    "DECISION_ACTIONS",
+    "MEMORY_SENSITIVITIES",
+    "MemoryAssessment",
+    "MemoryCandidate",
+    "MemoryCandidateExtractor",
+    "MemoryDecision",
+    "MemoryIntelligence",
     "AIService",
     "Agent",
     "AgentProtocolError",

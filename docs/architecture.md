@@ -25,6 +25,10 @@ The AI module defines provider-neutral text-generation requests, responses, and 
 
 The AI service contains a separate embedding service with its own provider registry. Embedding requests and responses are provider-neutral contracts. The service validates vector count, dimensional consistency, and requested dimensions. It does not own vector storage or a concrete model adapter; those are independent integrations.
 
+### Vector storage
+
+The AI package defines a provider-neutral `VectorStore` protocol and immutable vector record and search-result contracts. Its in-memory backend supports deterministic cosine-similarity search and is intended for local development and tests. It is process-local and non-persistent; durable database adapters and RAG orchestration remain separate integrations.
+
 ### Creative
 
 The Creative module provides project, character, location, and scene models; project operations; and AI-assisted scene drafting through the AI service contract. Production-grade screenplay, media, editing, rendering, and asset pipelines will be delivered as subsequent capabilities.

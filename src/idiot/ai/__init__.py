@@ -5,6 +5,7 @@ from .embeddings import EmbeddingProvider, EmbeddingRequest, EmbeddingResponse, 
 from .module import AIModule
 from .providers import OpenAICompatibleProvider
 from .service import AIService
+from .vector_store import InMemoryVectorStore, VectorRecord, VectorSearchResult, VectorStore
 
 __all__ = [
     "AIModule",
@@ -20,6 +21,10 @@ __all__ = [
     "EmbeddingRequest",
     "EmbeddingResponse",
     "EmbeddingService",
+    "InMemoryVectorStore",
+    "VectorRecord",
+    "VectorSearchResult",
+    "VectorStore",
     "TextGenerationProvider",
     "TextGenerationRequest",
     "TextGenerationResponse",

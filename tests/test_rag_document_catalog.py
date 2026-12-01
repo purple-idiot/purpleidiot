@@ -1,0 +1,144 @@
+import os
+import tempfile
+import unittest
+
+from idiot.ai import AIService, Document, RAGService, SQLiteVectorStore, TextChunker
+from idiot.ai.embeddings import EmbeddingResponse
+
+
+class MutableEmbeddingProvider:
+    name = "catalogue-test-embeddings"
+
+    def __init__(self):
+        self.dimensions = 2
+
+    def embed(self, request):
+        vector = [1.0] * self.dimensions
+        return EmbeddingResponse(
+            vectors=[vector for _ in request.texts],
+            provider=self.name,
+            model="test-model",
+        )
+
+
+def make_ai():
+    ai = AIService()
+    provider = MutableEmbeddingProvider()
+    ai.embeddings.register_provider(provider)
+    return ai, provider
+
+
+class PersistentRAGDocumentCatalogTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.path = os.path.join(self.directory.name, "rag.sqlite3")
+        self.ai, self.provider = make_ai()
+        self.store = SQLiteVectorStore(self.path)
+        self.rag = RAGService(
+            self.ai, self.store, chunker=TextChunker(chunk_size=16, overlap=2)
+        )
+
+    def tearDown(self):
+        self.store.close()
+        self.directory.cleanup()
+
+    def test_catalogue_and_chunks_survive_service_restart(self):
+        document = Document(
+            "handbook",
+            "Purple Idiot is a modular framework with persistent knowledge storage.",
+            title="Handbook",
+            source="handbook.md",
+            metadata={"workspace": "core"},
+        )
+        result = self.rag.ingest(document)
+        self.assertGreater(result.chunk_count, 1)
+        entry = self.rag.get_document("handbook")
+        self.assertEqual(entry.chunk_ids, result.chunk_ids)
+        self.assertEqual(entry.title, "Handbook")
+        self.assertEqual(entry.metadata["workspace"], "core")
+        self.assertEqual(len(entry.content_hash), 64)
+        self.assertTrue(entry.updated_at)
+
+        self.store.close()
+        self.store = SQLiteVectorStore(self.path)
+        self.rag = RAGService(
+            self.ai, self.store, chunker=TextChunker(chunk_size=16, overlap=2)
+        )
+        restored = self.rag.get_document("handbook")
+        self.assertEqual(restored.chunk_ids, result.chunk_ids)
+        self.assertEqual(self.rag.list_documents(), (restored,))
+        self.assertEqual(self.store.count, result.chunk_count)
+
+    def test_reingestion_after_restart_removes_stale_chunks(self):
+        first = self.rag.ingest(
+            Document("guide", "one two three four five six seven eight nine ten eleven")
+        )
+        self.rag.ingest(Document("other", "A second document remains in the store."))
+        other_count = len(self.rag.get_document("other").chunk_ids)
+
+        self.store.close()
+        self.store = SQLiteVectorStore(self.path)
+        self.rag = RAGService(
+            self.ai, self.store, chunker=TextChunker(chunk_size=16, overlap=2)
+        )
+        replacement = self.rag.ingest(Document("guide", "A short replacement."))
+        self.assertEqual(replacement.chunk_count, 1)
+        self.assertEqual(self.store.count, other_count + 1)
+        self.assertEqual(self.rag.get_document("guide").chunk_ids, replacement.chunk_ids)
+        self.assertNotIn(first.chunk_ids[-1], replacement.chunk_ids)
+
+    def test_failed_reingestion_rolls_back_vectors_and_catalogue(self):
+        self.rag.ingest(Document("guide", "Original guide content that has multiple chunks."))
+        self.rag.ingest(Document("other", "Another document shares the embedding dimensions."))
+        original_entry = self.rag.get_document("guide")
+        original_ids = tuple(
+            item.record.id for item in self.store.search([1.0, 0.0], top_k=100)
+        )
+        original_count = self.store.count
+
+        self.provider.dimensions = 3
+        with self.assertRaises(ValueError):
+            self.rag.ingest(Document("guide", "Replacement content with a different vector size."))
+
+        self.assertEqual(self.store.count, original_count)
+        self.assertEqual(self.rag.get_document("guide"), original_entry)
+        current_ids = tuple(
+            item.record.id for item in self.store.search([1.0, 0.0], top_k=100)
+        )
+        self.assertEqual(current_ids, original_ids)
+
+    def test_delete_document_removes_catalogue_and_all_chunks(self):
+        self.rag.ingest(Document("guide", "This is a document to delete from the catalogue."))
+        self.rag.ingest(Document("other", "Keep this other document."))
+        guide_count = len(self.rag.get_document("guide").chunk_ids)
+        self.assertEqual(self.rag.delete_document("guide"), guide_count)
+        self.assertIsNone(self.rag.get_document("guide"))
+        self.assertEqual(len(self.rag.list_documents()), 1)
+        self.assertEqual(self.rag.get_document("other").id, "other")
+
+    def test_delete_document_also_cleans_legacy_uncatalogued_chunks(self):
+        from idiot.ai import VectorRecord
+
+        self.store.upsert(
+            [
+                VectorRecord(
+                    "legacy-1", "legacy text", [1.0, 0.0],
+                    {"document_id": "legacy", "chunk_index": 0},
+                )
+            ]
+        )
+        self.assertEqual(self.rag.delete_document("legacy"), 1)
+        self.assertEqual(self.store.count, 0)
+
+    def test_document_catalog_operations_validate_ids(self):
+        for method in (
+            self.rag.get_document,
+            self.rag.delete_document,
+        ):
+            with self.subTest(method=method.__name__):
+                with self.assertRaises(ValueError):
+                    method(" ")
+
+
+if __name__ == "__main__":
+    unittest.main()

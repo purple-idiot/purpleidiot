@@ -3,12 +3,14 @@ from typing import Optional
 from ..core.registry import ProviderRegistry
 from ..exceptions import DuplicateProviderError, ProviderNotConfiguredError
 from .contracts import TextGenerationRequest, TextGenerationResponse
+from .embeddings import EmbeddingService
 
 
 class AIService:
     def __init__(self, provider_registry=None):
         self._providers = provider_registry or ProviderRegistry()
         self._default_provider = None
+        self.embeddings = EmbeddingService()
 
     @property
     def provider_names(self):

@@ -30,9 +30,30 @@ class CreativeTests(unittest.TestCase):
     def test_project_and_scene_management(self):
         service = CreativeService()
         project = service.create_project("The First Story")
-        scene = service.add_scene(project, "INT. STUDIO - DAY", "The story begins.")
+        character = service.add_character(project, "Mira", "A railway engineer.")
+        location = service.add_location(project, "Signal Room")
+        scene = service.add_scene(
+            project,
+            "INT. SIGNAL ROOM - NIGHT",
+            "Mira studies the control panel.",
+            location_id=location.location_id,
+            character_ids=(character.character_id,),
+        )
         self.assertEqual(project.title, "The First Story")
         self.assertEqual(project.scenes, [scene])
+        self.assertEqual(project.characters, [character])
+        self.assertEqual(project.locations, [location])
+
+    def test_scene_rejects_unknown_project_references(self):
+        service = CreativeService()
+        project = service.create_project("Reference Validation")
+        with self.assertRaises(ValueError):
+            service.add_scene(
+                project,
+                "EXT. PLATFORM - DAY",
+                "An empty platform.",
+                location_id="unknown-location",
+            )
 
     def test_scene_drafting_uses_ai_service(self):
         service = CreativeService(FakeAI())

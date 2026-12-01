@@ -1,7 +1,7 @@
 import unittest
 
 from idiot.ai import AIService, TextGenerationResponse
-from idiot.exceptions import ProviderNotConfiguredError
+from idiot.exceptions import DuplicateProviderError, ProviderNotConfiguredError
 
 
 class FakeProvider:
@@ -31,6 +31,12 @@ class AITests(unittest.TestCase):
         service = AIService()
         service.register_provider(FakeProvider())
         self.assertEqual(service.use_provider("fake").default_provider, "fake")
+
+    def test_duplicate_provider_is_rejected(self):
+        service = AIService()
+        service.register_provider(FakeProvider())
+        with self.assertRaises(DuplicateProviderError):
+            service.register_provider(FakeProvider())
 
 
 if __name__ == "__main__":

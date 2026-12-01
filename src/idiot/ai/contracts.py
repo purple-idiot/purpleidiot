@@ -29,7 +29,9 @@ class TextGenerationResponse:
     usage: Mapping[str, Any] = field(default_factory=dict)
 
     def __post_init__(self):
-        if not self.provider:
+        if not self.text or not self.text.strip():
+            raise ValueError("response text must not be empty")
+        if not self.provider or not self.provider.strip():
             raise ValueError("provider must not be empty")
         object.__setattr__(self, "usage", MappingProxyType(dict(self.usage)))
 

@@ -23,7 +23,7 @@ The AI module defines provider-neutral text-generation requests, responses, and 
 
 ### Creative
 
-The Creative module provides project and scene models, project operations, and AI-assisted scene drafting through the AI service contract. Production-grade screenplay, media, editing, rendering, and asset pipelines will be delivered as subsequent capabilities.
+The Creative module provides project, character, location, and scene models; project operations; and AI-assisted scene drafting through the AI service contract. Production-grade screenplay, media, editing, rendering, and asset pipelines will be delivered as subsequent capabilities.
 
 ## Lifecycle
 

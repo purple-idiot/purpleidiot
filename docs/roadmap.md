@@ -1,32 +1,35 @@
 # Product Roadmap
 
-## Foundation
+## Foundation delivered in 0.2
 
 - Core runtime and lifecycle management
-- Module metadata, registry, and dependency ordering
-- Provider registry and event bus
-- Runtime configuration
-- Built-in AI and Creative module foundations
-- Automated package build and unit testing
+- Module contracts, registration, entry-point discovery, and dependency ordering
+- Shared provider registry, event bus, and runtime configuration
+- Provider-neutral AI text-generation service
+- OpenAI-compatible hosted and local model adapter
+- Bounded agent orchestration with explicit tool registration
+- Creative projects, characters, locations, scenes, and AI-assisted scene drafting
+- Automated builds and compatibility tests across Python 3.9–3.13
 
-## AI capabilities
+## AI capabilities planned
 
-- Provider adapters for hosted and local models
-- Structured generation and tool invocation
+- Additional native provider adapters
+- Structured generation and model-native tool calling
 - Image, audio, and video generation interfaces
-- Model selection, retries, telemetry, and policy controls
+- Model routing, retries, telemetry, and policy controls
+- Agent memory and multi-agent orchestration
 
-## Creative capabilities
+## Creative capabilities planned
 
-- Screenplay and story development
-- Character, location, and continuity management
-- Scene planning and shot design
+- Screenplay structure and formatting
+- Character relationships and continuity management
+- Scene breakdowns, shot design, and storyboards
 - Media asset management
-- Editing, rendering, and production integrations
+- Editing, rendering, audio, and production integrations
 
-## Ecosystem
+## Ecosystem capabilities planned
 
-- Module distribution and compatibility metadata
-- Secure dependency resolution
+- Secure module distribution and dependency resolution
+- Module compatibility and version policies
 - JavaScript, Dart, C/C++, and Rust integration paths
-- Domain SDKs and developer tooling
+- Developer tooling and project scaffolding

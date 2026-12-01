@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 import idiot
-from idiot.core import Event, EventBus, ModuleMetadata, ModuleRegistry, ProviderRegistry, Runtime
+from idiot.core import Event, EventBus, ModuleMetadata, ModuleRegistry, ProviderRegistry, Runtime, RuntimeConfig
 from idiot.exceptions import (
     CircularModuleDependencyError,
     DuplicateModuleError,
@@ -43,6 +43,14 @@ class CoreTests(unittest.TestCase):
             discovered = registry.discover()
         self.assertEqual(len(discovered), 1)
         self.assertEqual(registry.names(), ("discovered",))
+
+    def test_runtime_configuration_is_deeply_read_only_for_builtin_containers(self):
+        config = RuntimeConfig(settings={"feature": {"flags": ["a", "b"]}})
+        with self.assertRaises(TypeError):
+            config.settings["new"] = True
+        with self.assertRaises(TypeError):
+            config.settings["feature"]["new"] = True
+        self.assertEqual(config.settings["feature"]["flags"], ("a", "b"))
 
     def test_runtime_lifecycle_uses_reverse_shutdown_order(self):
         events = []

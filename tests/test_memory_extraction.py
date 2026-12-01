@@ -227,7 +227,7 @@ class ModelBackedMemoryCandidateExtractorTests(unittest.TestCase):
             FakeTextProvider(self.response([candidate]))
         )
         with self.assertRaises(ValueError):
-            extractor.extract("Source", source_ref="source:1")
+            extractor.extract("Fact", source_ref="source:1")
 
     def test_evidence_must_be_an_exact_source_quote(self):
         invalid = [

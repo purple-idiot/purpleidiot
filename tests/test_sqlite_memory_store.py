@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from idiot.ai import MemoryService, SQLiteMemoryStore
+from idiot.ai import MemoryEntry, MemoryService, SQLiteMemoryStore
 
 
 class SQLiteMemoryStoreTests(unittest.TestCase):
@@ -110,6 +110,44 @@ class SQLiteMemoryStoreTests(unittest.TestCase):
         )
         self.assertIsNone(self.memory.get(entry.id))
         self.assertEqual(self.memory.list(include_expired=True), ())
+
+
+    def test_expired_records_are_hidden_from_default_list_and_search(self):
+        expired = MemoryEntry(
+            id="expired",
+            owner_id="user-a",
+            namespace="workspace-a",
+            kind="working",
+            content="Old task context",
+            created_at="2020-01-01T00:00:00+00:00",
+            expires_at="2020-01-02T00:00:00+00:00",
+        )
+        self.store.put(expired)
+
+        self.assertEqual(self.memory.list(), ())
+        self.assertEqual(self.memory.search("Old task"), ())
+        self.assertEqual(
+            [item.id for item in self.memory.list(include_expired=True)],
+            ["expired"],
+        )
+
+    def test_expiry_purge_cannot_delete_another_scope(self):
+        expired = MemoryEntry(
+            id="expired-other",
+            owner_id="user-b",
+            namespace="workspace-a",
+            kind="working",
+            content="Other owner's old context",
+            created_at="2020-01-01T00:00:00+00:00",
+            expires_at="2020-01-02T00:00:00+00:00",
+        )
+        self.store.put(expired)
+        self.assertEqual(self.memory.purge_expired(), 0)
+        self.assertIsNotNone(
+            self.store.get(
+                "expired-other", owner_id="user-b", namespace="workspace-a"
+            )
+        )
 
     def test_clear_only_removes_the_bound_scope(self):
         self.memory.remember("One")

@@ -143,10 +143,16 @@ class SQLiteMemoryStoreTests(unittest.TestCase):
         )
         self.store.put(expired)
         self.assertEqual(self.memory.purge_expired(), 0)
-        self.assertIsNotNone(
-            self.store.get(
-                "expired-other", owner_id="user-b", namespace="workspace-a"
-            )
+        self.assertEqual(
+            [
+                item.id
+                for item in self.store.list(
+                    owner_id="user-b",
+                    namespace="workspace-a",
+                    include_expired=True,
+                )
+            ],
+            ["expired-other"],
         )
 
     def test_clear_only_removes_the_bound_scope(self):

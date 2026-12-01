@@ -8,10 +8,10 @@ The framework is Python-first and multi-language by design. Its core provides ru
 
 ## Built-in modules
 
-- **AI** provides provider-neutral text-generation and embedding contracts, OpenAI-compatible chat and embeddings connectivity, bounded agentic tool orchestration, vector storage contracts with a deterministic in-memory backend, and a composable RAG ingestion/retrieval service.
+- **AI** provides provider-neutral text-generation and embedding contracts, OpenAI-compatible chat and embeddings connectivity, bounded agentic tool orchestration, vector storage contracts with in-memory and persistent SQLite backends, and a composable RAG ingestion/retrieval service.
 - **Creative** provides project, character, location, and scene management with AI-assisted scene drafting.
 
-The AI module supports hosted and local OpenAI-compatible inference endpoints. Agent tools must be explicitly registered by the application. No external model SDK or vector database is required by the core package.
+The AI module supports hosted and local OpenAI-compatible inference endpoints. Agent tools must be explicitly registered by the application. No external model SDK or vector database is required by the core package. SQLite persistence uses Python's standard library; its exact-search backend is designed for local workloads.
 
 ## Package
 

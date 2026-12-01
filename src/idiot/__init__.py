@@ -2,7 +2,17 @@
 
 __version__ = "0.2.0"
 
-from .core import Event, EventBus, ModuleMetadata, ProviderRegistry, Runtime, RuntimeConfig
+from .core import (
+    Event,
+    EventBus,
+    Module,
+    ModuleMetadata,
+    ModuleRegistry,
+    Provider,
+    ProviderRegistry,
+    Runtime,
+    RuntimeConfig,
+)
 from .core.runtime import RuntimeState
 from .exceptions import (
     CircularModuleDependencyError,
@@ -44,8 +54,11 @@ __all__ = [
     "Event",
     "EventBus",
     "MissingModuleDependencyError",
+    "Module",
     "ModuleMetadata",
     "ModuleNotFoundError",
+    "ModuleRegistry",
+    "Provider",
     "ProviderNotConfiguredError",
     "ProviderNotFoundError",
     "ProviderRegistry",

@@ -1,3 +1,4 @@
+from importlib import metadata as package_metadata
 from typing import Dict, Generic, Optional, Tuple, TypeVar
 
 from ..exceptions import (
@@ -47,10 +48,30 @@ class ModuleRegistry:
         metadata = getattr(module, "metadata", None)
         if metadata is None or not getattr(metadata, "name", None):
             raise TypeError("module must expose valid ModuleMetadata")
+        if not callable(getattr(module, "initialize", None)):
+            raise TypeError("module must implement initialize(runtime)")
+        if not callable(getattr(module, "shutdown", None)):
+            raise TypeError("module must implement shutdown()")
         if metadata.name in self._modules:
             raise DuplicateModuleError(f"module '{metadata.name}' is already registered")
         self._modules[metadata.name] = module
         return module
+
+    def discover(self, group="purple_idiot.modules"):
+        if not group or not group.strip():
+            raise ValueError("entry-point group must not be empty")
+        available = package_metadata.entry_points()
+        selected = (
+            available.select(group=group)
+            if hasattr(available, "select")
+            else available.get(group, ())
+        )
+        discovered = []
+        for entry_point in selected:
+            loaded = entry_point.load()
+            module = loaded() if callable(loaded) else loaded
+            discovered.append(self.register(module))
+        return tuple(discovered)
 
     def get(self, name: str, default=_MISSING):
         if name in self._modules:

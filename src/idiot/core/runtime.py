@@ -35,6 +35,11 @@ class Runtime:
             raise RuntimeStateError("modules can only be registered before the runtime starts")
         return self.modules.register(module)
 
+    def discover_modules(self, group="purple_idiot.modules"):
+        if self._state is not RuntimeState.CREATED:
+            raise RuntimeStateError("modules can only be discovered before the runtime starts")
+        return self.modules.discover(group=group)
+
     def start(self):
         if self._state is RuntimeState.RUNNING:
             return self

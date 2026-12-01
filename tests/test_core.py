@@ -1,7 +1,8 @@
 import unittest
+from unittest.mock import patch
 
 import idiot
-from idiot.core import Event, EventBus, ModuleMetadata, ProviderRegistry, Runtime
+from idiot.core import Event, EventBus, ModuleMetadata, ModuleRegistry, ProviderRegistry, Runtime
 from idiot.exceptions import (
     CircularModuleDependencyError,
     DuplicateModuleError,
@@ -23,10 +24,25 @@ class RecordingModule:
         self.events.append("stop:" + self.metadata.name)
 
 
+class EntryPoint:
+    def load(self):
+        return lambda: RecordingModule("discovered", [])
+
+
 class CoreTests(unittest.TestCase):
     def test_create_registers_builtin_modules(self):
         runtime = idiot.create()
         self.assertEqual(runtime.modules.names(), ("ai", "creative"))
+
+    def test_entry_point_module_discovery(self):
+        registry = ModuleRegistry()
+        with patch(
+            "idiot.core.registry.package_metadata.entry_points",
+            return_value={"purple_idiot.modules": [EntryPoint()]},
+        ):
+            discovered = registry.discover()
+        self.assertEqual(len(discovered), 1)
+        self.assertEqual(registry.names(), ("discovered",))
 
     def test_runtime_lifecycle_uses_reverse_shutdown_order(self):
         events = []

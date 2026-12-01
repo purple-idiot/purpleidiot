@@ -10,7 +10,7 @@ The initial implementation is Python-first. Public contracts are designed to rem
 
 - Runtime: owns application lifecycle and shared registries.
 - Module: defines metadata, initialization, and shutdown behavior.
-- Module registry: validates registrations and resolves declared dependencies.
+- Module registry: validates registrations, discovers installed modules through explicit Python entry points, and resolves declared dependencies.
 - Provider registry: manages named technology adapters.
 - Event bus: provides in-process event publication and subscription.
 - Configuration: supplies immutable runtime environment and settings.
@@ -27,7 +27,7 @@ The Creative module provides project and scene models, project operations, and A
 
 ## Lifecycle
 
-A runtime is created in the created state. Modules are registered before startup. Startup resolves dependencies and initializes modules in dependency order. Shutdown runs in reverse initialization order. A failed initialization marks the runtime as failed and rolls back modules that initialized successfully.
+A runtime is created in the created state. Modules are registered or explicitly discovered before startup. Startup resolves dependencies and initializes modules in dependency order. Shutdown runs in reverse initialization order. A failed initialization marks the runtime as failed and rolls back modules that initialized successfully.
 
 ## Compatibility strategy
 
@@ -35,4 +35,4 @@ The core targets Python 3.9 and newer. Cross-language support will be introduced
 
 ## Security principles
 
-Provider credentials must be supplied by the application through a secure configuration mechanism. Core modules do not log secrets. Third-party modules and adapters must be versioned, reviewed, and installed from trusted sources.
+Module discovery is explicit and loads code already installed in the environment. Provider credentials must be supplied by the application through a secure configuration mechanism. Core modules do not log secrets. Third-party modules and adapters must be versioned, reviewed, and installed from trusted sources.

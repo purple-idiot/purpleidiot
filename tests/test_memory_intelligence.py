@@ -103,7 +103,8 @@ class MemoryIntelligenceTests(unittest.TestCase):
         assessment = self.intelligence.assess(
             self.candidate(), existing=(b, a)
         )
-        self.assertEqual(assessment.status, "conflict")
+        self.assertEqual(assessment.status, "duplicate")
+        self.assertEqual(assessment.duplicate_of, ("b",))
         self.assertEqual(assessment.conflicts_with, ("a",))
 
     def test_low_confidence_candidate_is_flagged(self):

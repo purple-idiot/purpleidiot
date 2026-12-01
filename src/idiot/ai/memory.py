@@ -1,0 +1,190 @@
+import math
+import uuid
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from types import MappingProxyType
+from typing import Any, Optional, Protocol, Sequence
+
+
+MEMORY_KINDS = frozenset(("episodic", "semantic", "working"))
+
+
+def _validate_scope_value(value, name):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("{} must be a non-empty string".format(name))
+    return value
+
+
+def _validate_timestamp(value, name):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("{} must be a non-empty ISO-8601 timestamp".format(name))
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        raise ValueError("{} must be a valid ISO-8601 timestamp".format(name))
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError("{} must include a timezone".format(name))
+    return parsed.astimezone(timezone.utc)
+
+
+@dataclass(frozen=True)
+class MemoryEntry:
+    """An immutable, provenance-aware memory record."""
+
+    id: str
+    owner_id: str
+    namespace: str
+    kind: str
+    content: str
+    metadata: Mapping[str, Any] = field(default_factory=dict)
+    source: Optional[str] = None
+    created_at: Optional[str] = None
+    expires_at: Optional[str] = None
+
+    def __post_init__(self):
+        _validate_scope_value(self.id, "id")
+        _validate_scope_value(self.owner_id, "owner_id")
+        _validate_scope_value(self.namespace, "namespace")
+        if self.kind not in MEMORY_KINDS:
+            raise ValueError("kind must be episodic, semantic, or working")
+        if not isinstance(self.content, str) or not self.content.strip():
+            raise ValueError("content must be a non-empty string")
+        if self.source is not None:
+            _validate_scope_value(self.source, "source")
+        if not isinstance(self.metadata, Mapping):
+            raise TypeError("metadata must be a mapping")
+        object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
+        if self.created_at is None:
+            created = datetime.now(timezone.utc)
+            object.__setattr__(self, "created_at", created.isoformat())
+        else:
+            created = _validate_timestamp(self.created_at, "created_at")
+        if self.expires_at is not None:
+            expires = _validate_timestamp(self.expires_at, "expires_at")
+            if expires <= created:
+                raise ValueError("expires_at must be later than created_at")
+
+
+class MemoryStore(Protocol):
+    """Storage contract for owner- and namespace-scoped memory records."""
+
+    def put(self, entry: MemoryEntry) -> MemoryEntry:
+        ...
+
+    def get(self, memory_id: str, *, owner_id: str, namespace: str) -> Optional[MemoryEntry]:
+        ...
+
+    def list(
+        self, *, owner_id: str, namespace: str, kind: Optional[str] = None,
+        limit: int = 100, include_expired: bool = False
+    ) -> Sequence[MemoryEntry]:
+        ...
+
+    def search(
+        self, query: str, *, owner_id: str, namespace: str,
+        kind: Optional[str] = None, limit: int = 10
+    ) -> Sequence[MemoryEntry]:
+        ...
+
+    def delete(self, memory_id: str, *, owner_id: str, namespace: str) -> bool:
+        ...
+
+    def clear(self, *, owner_id: str, namespace: str) -> int:
+        ...
+
+    def purge_expired(
+        self, *, owner_id: str, namespace: str, now: Optional[str] = None
+    ) -> int:
+        ...
+
+
+class MemoryService:
+    """Memory API bound to one trusted owner and workspace namespace."""
+
+    def __init__(self, store, *, owner_id, namespace, working_ttl_seconds=86400):
+        for method in ("put", "get", "list", "search", "delete", "clear", "purge_expired"):
+            if not callable(getattr(store, method, None)):
+                raise TypeError("store must implement {}".format(method))
+        self.store = store
+        self.owner_id = _validate_scope_value(owner_id, "owner_id")
+        self.namespace = _validate_scope_value(namespace, "namespace")
+        if (
+            isinstance(working_ttl_seconds, bool)
+            or not isinstance(working_ttl_seconds, (int, float))
+            or not math.isfinite(working_ttl_seconds)
+            or working_ttl_seconds <= 0
+        ):
+            raise ValueError("working_ttl_seconds must be a positive finite number")
+        self.working_ttl_seconds = float(working_ttl_seconds)
+
+    def remember(
+        self, content, *, kind="episodic", memory_id=None, source=None,
+        metadata=None, ttl_seconds=None
+    ):
+        if kind not in MEMORY_KINDS:
+            raise ValueError("kind must be episodic, semantic, or working")
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError("content must be a non-empty string")
+        if memory_id is None:
+            memory_id = uuid.uuid4().hex
+        if metadata is None:
+            metadata = {}
+        now = datetime.now(timezone.utc)
+        if ttl_seconds is None and kind == "working":
+            ttl_seconds = self.working_ttl_seconds
+        expires_at = None
+        if ttl_seconds is not None:
+            if (
+                isinstance(ttl_seconds, bool)
+                or not isinstance(ttl_seconds, (int, float))
+                or not math.isfinite(ttl_seconds)
+                or ttl_seconds <= 0
+            ):
+                raise ValueError("ttl_seconds must be a positive finite number")
+            expires_at = (now + timedelta(seconds=ttl_seconds)).isoformat()
+        entry = MemoryEntry(
+            id=memory_id,
+            owner_id=self.owner_id,
+            namespace=self.namespace,
+            kind=kind,
+            content=content,
+            metadata=metadata,
+            source=source,
+            created_at=now.isoformat(),
+            expires_at=expires_at,
+        )
+        return self.store.put(entry)
+
+    def get(self, memory_id):
+        return self.store.get(
+            memory_id, owner_id=self.owner_id, namespace=self.namespace
+        )
+
+    def list(self, *, kind=None, limit=100, include_expired=False):
+        return self.store.list(
+            owner_id=self.owner_id,
+            namespace=self.namespace,
+            kind=kind,
+            limit=limit,
+            include_expired=include_expired,
+        )
+
+    def search(self, query, *, kind=None, limit=10):
+        return self.store.search(
+            query, owner_id=self.owner_id, namespace=self.namespace,
+            kind=kind, limit=limit
+        )
+
+    def forget(self, memory_id):
+        return self.store.delete(
+            memory_id, owner_id=self.owner_id, namespace=self.namespace
+        )
+
+    def clear(self):
+        return self.store.clear(owner_id=self.owner_id, namespace=self.namespace)
+
+    def purge_expired(self):
+        return self.store.purge_expired(
+            owner_id=self.owner_id, namespace=self.namespace
+        )

@@ -4,6 +4,8 @@ from .contracts import TextGenerationProvider, TextGenerationRequest, TextGenera
 from .document_catalog import DocumentCatalog, DocumentCatalogEntry
 from .embeddings import EmbeddingProvider, EmbeddingRequest, EmbeddingResponse, EmbeddingService
 from .module import AIModule
+from .memory import MEMORY_KINDS, MemoryEntry, MemoryService, MemoryStore
+from .sqlite_memory_store import SQLiteMemoryStore
 from .providers import OpenAICompatibleEmbeddingProvider, OpenAICompatibleProvider
 from .rag import Document, DocumentChunk, GroundedAnswer, IngestionResult, RAGService, TextChunker
 from .service import AIService
@@ -13,6 +15,11 @@ from .namespaced_vector_store import NamespacedVectorStore
 
 __all__ = [
     "AIModule",
+    "MEMORY_KINDS",
+    "MemoryEntry",
+    "MemoryService",
+    "MemoryStore",
+    "SQLiteMemoryStore",
     "AIService",
     "Agent",
     "AgentProtocolError",

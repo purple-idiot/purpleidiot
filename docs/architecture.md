@@ -27,7 +27,7 @@ The AI service contains a separate embedding service with its own provider regis
 
 ### Vector storage
 
-The AI package defines a provider-neutral `VectorStore` protocol and immutable vector record and search-result contracts. Its in-memory backend supports deterministic cosine-similarity search and is intended for local development and tests. It is process-local and non-persistent; durable database adapters and RAG orchestration remain separate integrations.
+The AI package defines a provider-neutral `VectorStore` protocol and immutable vector record and search-result contracts. Its in-memory backend supports deterministic cosine-similarity search for tests and ephemeral workloads. `SQLiteVectorStore` adds durable local persistence using Python's standard library, transactional batch upserts, metadata equality filters, and exact cosine search. The SQLite adapter performs a linear scan and is intended for local and moderate-sized collections, not large-scale approximate-nearest-neighbor workloads.
 
 ### Creative
 

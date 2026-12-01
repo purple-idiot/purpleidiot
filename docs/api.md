@@ -95,7 +95,20 @@ Applications can implement the `VectorStore` protocol or use `InMemoryVectorStor
         metadata_filter={"source": "overview"},
     )
 
-Search results are ordered by descending cosine similarity, with record ID as a deterministic tie-breaker. All records in one in-memory collection must use the same vector dimensions. The backend is process-local and non-persistent; database adapters, durable storage, advanced filtering, and RAG orchestration remain separate capabilities.
+Search results are ordered by descending cosine similarity, with record ID as a deterministic tie-breaker. All records in one in-memory collection must use the same vector dimensions. The `SQLiteVectorStore` adapter persists the same records in a local SQLite database using only the Python standard library. It supports reopen-and-resume workflows, transactional batch upserts, cosine-similarity search, equality-based metadata filters, and deletion. Searches are exact linear scans, so this adapter is intended for durable local workloads and small-to-medium collections rather than large-scale approximate-nearest-neighbor search. Both backends require a consistent vector dimension within a non-empty collection.
+
+
+### Persistent SQLite storage
+
+Use `SQLiteVectorStore` when vectors must survive process restarts. It uses Python's built-in SQLite driver and does not add a package dependency.
+
+    from idiot.ai import SQLiteVectorStore
+
+    with SQLiteVectorStore("knowledge.sqlite3") as store:
+        store.upsert(records)
+        matches = store.search(query_vector, top_k=5)
+
+The database is created at the supplied path. Keep the database file in application-managed storage and back it up according to your retention policy. Searches currently scan stored vectors and calculate exact cosine similarity; use a dedicated vector database adapter for large collections or approximate-nearest-neighbor workloads. Metadata must be JSON-serializable. The store serializes operations on its connection and should be closed when no longer needed.
 
 ## Agent orchestration
 

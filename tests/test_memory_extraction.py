@@ -181,7 +181,14 @@ class ModelBackedMemoryCandidateExtractorTests(unittest.TestCase):
         self.assertEqual(candidates, ())
 
     def test_invalid_json_and_non_object_responses_are_rejected(self):
-        for response in ("not json", "[]", '{"items": []}', '{"candidates": {}}'):
+        for response in (
+            "not json",
+            "[]",
+            '{"items": []}',
+            '{"candidates": {}}',
+            '{"candidates": [], "candidates": []}',
+            '{"candidates": [{"content": "x", "proposed_kind": "semantic", "confidence": NaN, "rationale": "y"}]}',
+        ):
             with self.subTest(response=response):
                 extractor = ModelBackedMemoryCandidateExtractor(
                     FakeTextProvider(response)
@@ -236,6 +243,12 @@ class ModelBackedMemoryCandidateExtractorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "max_source_chars"):
             bounded.extract("Long source", source_ref="source:1")
 
+        response_bounded = ModelBackedMemoryCandidateExtractor(
+            FakeTextProvider(self.response([])), max_response_chars=4
+        )
+        with self.assertRaisesRegex(ValueError, "max_response_chars"):
+            response_bounded.extract("Source", source_ref="source:1")
+
     def test_provider_response_type_is_checked(self):
         class InvalidProvider:
             def generate_text(self, request):
@@ -252,6 +265,7 @@ class ModelBackedMemoryCandidateExtractorTests(unittest.TestCase):
             {"max_tokens": 0},
             {"max_source_chars": 0},
             {"max_candidates": True},
+            {"max_response_chars": 0},
         ):
             with self.subTest(kwargs=kwargs):
                 with self.assertRaises(ValueError):

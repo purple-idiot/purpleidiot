@@ -1,6 +1,7 @@
 from ..exceptions import AgentProtocolError, AgentStepLimitError, AgentToolError
 from .agents import Agent, AgentResult, AgentStep, Tool, ToolRegistry
 from .contracts import TextGenerationProvider, TextGenerationRequest, TextGenerationResponse
+from .document_catalog import DocumentCatalog, DocumentCatalogEntry
 from .embeddings import EmbeddingProvider, EmbeddingRequest, EmbeddingResponse, EmbeddingService
 from .module import AIModule
 from .providers import OpenAICompatibleEmbeddingProvider, OpenAICompatibleProvider
@@ -29,6 +30,8 @@ __all__ = [
     "VectorRecord",
     "VectorSearchResult",
     "VectorStore",
+    "DocumentCatalog",
+    "DocumentCatalogEntry",
     "Document",
     "DocumentChunk",
     "TextChunker",

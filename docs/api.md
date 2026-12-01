@@ -180,6 +180,12 @@ The AI package includes a provider-neutral RAG service that connects the embeddi
     matches = rag.retrieve("What does the handbook say?", top_k=4)
     answer = rag.answer("What does the handbook say?", top_k=4)
 
+    # Persistent document lifecycle
+    saved = rag.get_document("handbook")
+    documents = rag.list_documents()
+    removed_chunks = rag.delete_document("handbook")
+    vector_store.close()
+
 `RAGService` uses the separately configured `ai.embeddings` provider for both ingestion and queries. A text-generation provider is required only for `answer`. The answer includes the retrieved source records and asks the model to cite their stable IDs. If retrieval returns no sources, the service abstains without calling the text model. Context size is bounded by `max_context_chars`.
 
-The default chunker uses character windows with overlap; it is a simple baseline rather than a language-aware or token-aware splitter. The in-memory vector store is non-persistent. Re-ingestion removes obsolete chunk IDs tracked by that RAGService instance; durable stores and cross-process document lifecycle management remain future adapter concerns. No external dependencies or model providers are bundled.
+The default chunker uses character windows with overlap; it is a simple baseline rather than a language-aware or token-aware splitter. When paired with `SQLiteVectorStore`, RAG persists a document catalogue containing each document's ID, title, source, metadata, SHA-256 content hash, update timestamp, and ordered chunk-ID manifest. Re-ingestion after a process restart atomically replaces the document's chunks and catalogue entry; `get_document`, `list_documents`, and `delete_document` expose its lifecycle. The vector updates and catalogue changes share one SQLite transaction. Older vector chunks created before the catalogue existed are also discovered by their `document_id` metadata during replacement and deletion. With other vector-store implementations, the service retains the original process-local chunk tracking behavior. No external dependencies or model providers are bundled.

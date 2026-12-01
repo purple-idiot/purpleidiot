@@ -15,6 +15,10 @@ from .core import (
 )
 from .core.runtime import RuntimeState
 from .exceptions import (
+    AgentError,
+    AgentProtocolError,
+    AgentStepLimitError,
+    AgentToolError,
     CircularModuleDependencyError,
     DuplicateModuleError,
     DuplicateProviderError,
@@ -22,6 +26,7 @@ from .exceptions import (
     ModuleNotFoundError,
     ProviderNotConfiguredError,
     ProviderNotFoundError,
+    ProviderRequestError,
     PurpleIdiotError,
     RuntimeErrorBase,
     RuntimeShutdownError,
@@ -48,6 +53,10 @@ def hello():
 
 
 __all__ = [
+    "AgentError",
+    "AgentProtocolError",
+    "AgentStepLimitError",
+    "AgentToolError",
     "CircularModuleDependencyError",
     "DuplicateModuleError",
     "DuplicateProviderError",
@@ -62,6 +71,7 @@ __all__ = [
     "ProviderNotConfiguredError",
     "ProviderNotFoundError",
     "ProviderRegistry",
+    "ProviderRequestError",
     "PurpleIdiotError",
     "Runtime",
     "RuntimeConfig",

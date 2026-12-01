@@ -21,6 +21,10 @@ The initial implementation is Python-first. Public contracts are designed to rem
 
 The AI module defines provider-neutral text-generation requests, responses, and adapter contracts. Its agent layer performs bounded tool orchestration using explicitly registered tools and structured JSON decisions. The built-in OpenAI-compatible adapter supports hosted and local inference endpoints without adding a third-party SDK dependency.
 
+### AI embeddings
+
+The AI service contains a separate embedding service with its own provider registry. Embedding requests and responses are provider-neutral contracts. The service validates vector count, dimensional consistency, and requested dimensions. It does not own vector storage or a concrete model adapter; those are independent integrations.
+
 ### Creative
 
 The Creative module provides project, character, location, and scene models; project operations; and AI-assisted scene drafting through the AI service contract. Production-grade screenplay, media, editing, rendering, and asset pipelines will be delivered as subsequent capabilities.

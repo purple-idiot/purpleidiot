@@ -43,6 +43,8 @@ class MemoryIntelligenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.candidate(confidence=float("nan"))
         with self.assertRaises(ValueError):
+            self.candidate(confidence=10 ** 10000)
+        with self.assertRaises(ValueError):
             self.candidate(source_ref=" ")
         with self.assertRaises(ValueError):
             self.candidate(proposed_kind="unknown")
@@ -189,6 +191,32 @@ class MemoryIntelligenceTests(unittest.TestCase):
         self.assertEqual(saved.metadata["approved_by"], "owner")
         self.assertEqual(saved.metadata["confidence"], 0.9)
         self.assertEqual(len(self.memory.list()), 1)
+
+
+    def test_conflict_requires_explicit_override_and_reason_to_approve(self):
+        existing = self.memory.remember(
+            "The project uses Java.",
+            kind="semantic",
+            metadata={"fact_key": "project.language"},
+        )
+        assessment = self.intelligence.assess(
+            self.candidate(), existing=(existing,)
+        )
+        with self.assertRaises(ValueError):
+            self.intelligence.decide(
+                assessment, action="approve", reviewer="owner"
+            )
+        decision = self.intelligence.decide(
+            assessment,
+            action="approve",
+            reviewer="owner",
+            reason="Verified that the project migrated to Python.",
+            override_review=True,
+        )
+        saved = self.intelligence.commit(
+            self.candidate(), decision, self.memory
+        )
+        self.assertEqual(saved.content, "The project uses Python.")
 
     def test_decision_cannot_be_reused_for_another_candidate(self):
         candidate = self.candidate()

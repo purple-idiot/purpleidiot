@@ -244,6 +244,27 @@ Records include an ID, owner, namespace, kind, content, optional source/provenan
 The initial search implementation is deterministic case-insensitive substring matching, not semantic/vector search. Memory storage is independent of the RAG document catalogue and vector store. SQLite uses the standard library and stores metadata as JSON. This initial backend does not encrypt data, authenticate callers, or detect secrets; applications should avoid storing credentials or sensitive personal data unless they add appropriate consent, access, encryption, and retention controls. Back up the database and apply filesystem permissions appropriate to the deployment.
 
 
+## Model-backed memory extraction
+
+`ModelBackedMemoryCandidateExtractor` implements the provider-neutral `MemoryCandidateExtractor` contract using any configured `TextGenerationProvider`. It is invoked only when the application explicitly calls extraction; it does not read conversation history or persist memory.
+
+    from idiot.ai import (
+        MemoryExtractionService,
+        ModelBackedMemoryCandidateExtractor,
+        OpenAICompatibleProvider,
+    )
+
+    provider = OpenAICompatibleProvider(model="your-model")
+    extractor = ModelBackedMemoryCandidateExtractor(provider)
+    extraction = MemoryExtractionService(extractor)
+    result = extraction.extract(
+        source_text,
+        source_ref="conversation:turn-123",
+        existing=memory.list(limit=1000000),
+    )
+
+The adapter requests a strict JSON object containing a candidates array. It validates required and optional fields, candidate kinds, confidence, sensitivity, response shape, candidate count, source size, and response size. The source reference is assigned locally by the adapter and is not sent to the model. Source text is sent to the configured provider only when `extract()` is called; applications must apply their own consent, data handling, and provider-selection policies. The prompt treats source text as untrusted data, but prompt instructions do not guarantee factual accuracy. Model-reported confidence is a heuristic, not a calibrated probability. Model-generated candidates remain proposals: deterministic assessment and explicit human/application approval are still required before a memory write. Invalid or malformed model output fails closed; no retry or automatic repair is attempted.
+
 ## Memory intelligence and controlled writes
 
 The AI package includes a provider-neutral review layer for proposed memories. It does not extract candidates from conversations or call a model. An application or future extractor supplies MemoryCandidate values with content, proposed kind, source reference, confidence, rationale, and optional fact key and sensitivity classification.
@@ -275,4 +296,4 @@ Assessment is deterministic and conservative: it detects exact normalized-conten
 
 The decision stage supports approve, reject, and defer. Duplicate candidates cannot be approved. Low-confidence or conflicting candidates require an explicit override and non-empty reason; applications should expose that review to an authorized human. A decision is bound to both a fingerprint of the complete candidate contents and a digest of the memory snapshot used during assessment. Commit requires a backing store with an atomic conditional-write operation. The SQLite backend acquires a write transaction, recomputes the active owner/workspace snapshot, and inserts only if it is unchanged; otherwise it rejects the stale approval and requires a fresh assessment. This also closes the check-then-write race between concurrent writers. The snapshot supplied to assessment must include the complete active scope (for example, use a sufficiently large explicit list limit); incomplete snapshots fail closed. Non-SQLite stores must implement the atomic conditional-write contract or commits are rejected. Only an approved, current decision can be committed.
 
-Sensitivity is supplied by the candidate producer; this module does not detect sensitive information. Personal and sensitive candidates are blocked by default and require explicit allow_personal=True or allow_sensitive=True at commit time. Candidates marked secret are never persisted by this API. These flags are policy controls, not a substitute for application authentication, user consent, or security review. The MemoryCandidateExtractor protocol is an extension point only; no LLM-backed extractor or autonomous write path is included in this milestone.
+Sensitivity is supplied by the candidate producer; this module does not detect sensitive information. Personal and sensitive candidates are blocked by default and require explicit allow_personal=True or allow_sensitive=True at commit time. Candidates marked secret are never persisted by this API. These flags are policy controls, not a substitute for application authentication, user consent, or security review. The MemoryCandidateExtractor protocol is provider-neutral. ModelBackedMemoryCandidateExtractor supplies an explicit LLM-backed implementation, but it only proposes candidates; it does not autonomously approve or persist them.

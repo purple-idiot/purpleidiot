@@ -1,3 +1,4 @@
+import json
 import unittest
 
 from idiot.ai import (
@@ -5,6 +6,8 @@ from idiot.ai import (
     MemoryEntry,
     MemoryExtractionService,
     MemoryIntelligence,
+    ModelBackedMemoryCandidateExtractor,
+    TextGenerationResponse,
 )
 
 
@@ -18,6 +21,24 @@ class FakeExtractor:
         self.received_text = text
         self.received_source_ref = source_ref
         return self.candidates
+
+
+
+
+class FakeTextProvider:
+    name = "fake-text-provider"
+
+    def __init__(self, text):
+        self.text = text
+        self.request = None
+
+    def generate_text(self, request):
+        self.request = request
+        return TextGenerationResponse(
+            text=self.text,
+            provider=self.name,
+            model="fake-model",
+        )
 
 
 class MemoryExtractionTests(unittest.TestCase):
@@ -120,6 +141,136 @@ class MemoryExtractionTests(unittest.TestCase):
         self.assertEqual(result.candidates[0].candidate_id, candidate.candidate_id)
         # The extraction service has no memory-store or commit dependency.
         self.assertFalse(hasattr(service, "commit"))
+
+
+class ModelBackedMemoryCandidateExtractorTests(unittest.TestCase):
+    def response(self, candidates):
+        return json.dumps({"candidates": candidates})
+
+    def test_extracts_candidates_through_provider_and_sets_provenance_itself(self):
+        provider = FakeTextProvider(self.response([{
+            "content": "The user prefers Python for backend services.",
+            "proposed_kind": "semantic",
+            "confidence": 0.94,
+            "rationale": "The source directly states this preference.",
+            "fact_key": "preferences.backend_language",
+        }]))
+        extractor = ModelBackedMemoryCandidateExtractor(provider)
+        source = "I prefer Python for backend services."
+        result = MemoryExtractionService(extractor).extract(
+            source, source_ref="conversation:turn-77"
+        )
+
+        self.assertEqual(len(result.candidates), 1)
+        candidate = result.candidates[0]
+        self.assertEqual(candidate.source_ref, "conversation:turn-77")
+        self.assertEqual(candidate.proposed_kind, "semantic")
+        self.assertEqual(candidate.fact_key, "preferences.backend_language")
+        self.assertEqual(result.assessments[0].status, "ready")
+        sent = json.loads(provider.request.prompt)
+        self.assertEqual(sent["source_text"], source)
+        self.assertNotIn("source_ref", sent)
+        self.assertEqual(provider.request.temperature, 0.0)
+        self.assertIn("untrusted data", provider.request.system_prompt)
+
+    def test_empty_candidate_array_is_valid(self):
+        provider = FakeTextProvider(self.response([]))
+        candidates = ModelBackedMemoryCandidateExtractor(provider).extract(
+            "No durable information.", source_ref="conversation:turn-1"
+        )
+        self.assertEqual(candidates, ())
+
+    def test_invalid_json_and_non_object_responses_are_rejected(self):
+        for response in (
+            "not json",
+            "[]",
+            '{"items": []}',
+            '{"candidates": {}}',
+            '{"candidates": [], "candidates": []}',
+            '{"candidates": [{"content": "x", "proposed_kind": "semantic", "confidence": NaN, "rationale": "y"}]}',
+        ):
+            with self.subTest(response=response):
+                extractor = ModelBackedMemoryCandidateExtractor(
+                    FakeTextProvider(response)
+                )
+                with self.assertRaises(ValueError):
+                    extractor.extract("Source", source_ref="source:1")
+
+    def test_model_cannot_override_provenance_or_supply_extra_fields(self):
+        invalid = [
+            {"content": "Fact", "proposed_kind": "semantic", "confidence": 0.9,
+             "rationale": "Evidence", "source_ref": "attacker:source"},
+            {"content": "Fact", "proposed_kind": "semantic", "confidence": 0.9,
+             "rationale": "Evidence", "unexpected": "value"},
+            {"content": "Fact", "proposed_kind": "semantic", "confidence": 0.9},
+        ]
+        for candidate in invalid:
+            with self.subTest(candidate=candidate):
+                extractor = ModelBackedMemoryCandidateExtractor(
+                    FakeTextProvider(self.response([candidate]))
+                )
+                with self.assertRaises(ValueError):
+                    extractor.extract("Source", source_ref="source:1")
+
+    def test_invalid_candidate_values_are_rejected(self):
+        candidate = {
+            "content": "Fact",
+            "proposed_kind": "semantic",
+            "confidence": 2.0,
+            "rationale": "Evidence",
+        }
+        extractor = ModelBackedMemoryCandidateExtractor(
+            FakeTextProvider(self.response([candidate]))
+        )
+        with self.assertRaises(ValueError):
+            extractor.extract("Source", source_ref="source:1")
+
+    def test_candidate_count_and_source_size_are_bounded(self):
+        many = [
+            {"content": "Fact {}".format(i), "proposed_kind": "semantic",
+             "confidence": 0.9, "rationale": "Evidence"}
+            for i in range(3)
+        ]
+        extractor = ModelBackedMemoryCandidateExtractor(
+            FakeTextProvider(self.response(many)), max_candidates=2
+        )
+        with self.assertRaisesRegex(ValueError, "too many candidates"):
+            extractor.extract("Source", source_ref="source:1")
+
+        bounded = ModelBackedMemoryCandidateExtractor(
+            FakeTextProvider(self.response([])), max_source_chars=4
+        )
+        with self.assertRaisesRegex(ValueError, "max_source_chars"):
+            bounded.extract("Long source", source_ref="source:1")
+
+        response_bounded = ModelBackedMemoryCandidateExtractor(
+            FakeTextProvider(self.response([])), max_response_chars=4
+        )
+        with self.assertRaisesRegex(ValueError, "max_response_chars"):
+            response_bounded.extract("Source", source_ref="source:1")
+
+    def test_provider_response_type_is_checked(self):
+        class InvalidProvider:
+            def generate_text(self, request):
+                return "not a TextGenerationResponse"
+
+        extractor = ModelBackedMemoryCandidateExtractor(InvalidProvider())
+        with self.assertRaises(TypeError):
+            extractor.extract("Source", source_ref="source:1")
+
+    def test_extractor_configuration_is_validated(self):
+        provider = FakeTextProvider(self.response([]))
+        for kwargs in (
+            {"temperature": 0.1},
+            {"max_tokens": 0},
+            {"max_source_chars": 0},
+            {"max_candidates": True},
+            {"max_response_chars": 0},
+        ):
+            with self.subTest(kwargs=kwargs):
+                with self.assertRaises(ValueError):
+                    ModelBackedMemoryCandidateExtractor(provider, **kwargs)
+
 
 
 if __name__ == "__main__":

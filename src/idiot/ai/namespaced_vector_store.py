@@ -31,6 +31,7 @@ class NamespacedVectorStore:
             callable(getattr(vector_store, method, None))
             for method in ("get_document", "list_documents", "replace_document", "delete_document")
         )
+        self._memory_catalog = {}
 
     def _physical_id(self, logical_id):
         return self._id_prefix + logical_id
@@ -105,13 +106,22 @@ class NamespacedVectorStore:
             raise NotImplementedError("backing vector store has no document catalogue")
         if not isinstance(document_id, str) or not document_id.strip():
             raise ValueError("document_id must be a non-empty string")
-        entry = self.vector_store.get_document(self._physical_id(document_id))
+        physical_id = self._physical_id(document_id)
+        entry = (
+            self.vector_store.get_document(physical_id)
+            if self._has_catalog
+            else self._memory_catalog.get(physical_id)
+        )
         return self._restore_entry(entry) if entry is not None else None
 
     def list_documents(self):
         if not self._has_catalog:
             raise NotImplementedError("backing vector store has no document catalogue")
-        entries = self.vector_store.list_documents()
+        entries = (
+            self.vector_store.list_documents()
+            if self._has_catalog
+            else tuple(self._memory_catalog.values())
+        )
         return tuple(
             self._restore_entry(entry)
             for entry in entries
@@ -133,14 +143,28 @@ class NamespacedVectorStore:
             content_hash=entry.content_hash,
             updated_at=entry.updated_at,
         )
-        return self.vector_store.replace_document(scoped_entry, prepared)
+        if self._has_catalog:
+            return self.vector_store.replace_document(scoped_entry, prepared)
+        stored_count = self.vector_store.upsert(prepared)
+        previous = self._memory_catalog.get(scoped_entry.id)
+        previous_ids = set(previous.chunk_ids) if previous is not None else set()
+        current_ids = set(scoped_entry.chunk_ids)
+        stale_ids = previous_ids - current_ids
+        if stale_ids:
+            self.vector_store.delete(tuple(stale_ids))
+        self._memory_catalog[scoped_entry.id] = scoped_entry
+        return stored_count
 
     def delete_document(self, document_id):
         if not self._has_catalog:
             raise NotImplementedError("backing vector store has no document catalogue")
         if not isinstance(document_id, str) or not document_id.strip():
             raise ValueError("document_id must be a non-empty string")
-        return self.vector_store.delete_document(self._physical_id(document_id))
+        physical_id = self._physical_id(document_id)
+        if self._has_catalog:
+            return self.vector_store.delete_document(physical_id)
+        entry = self._memory_catalog.pop(physical_id, None)
+        return self.vector_store.delete(tuple(entry.chunk_ids)) if entry else 0
 
     def _restore_entry(self, entry):
         return DocumentCatalogEntry(

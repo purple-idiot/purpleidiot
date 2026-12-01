@@ -103,6 +103,8 @@ class NamespacedVectorStore:
     def get_document(self, document_id):
         if not self._has_catalog:
             raise NotImplementedError("backing vector store has no document catalogue")
+        if not isinstance(document_id, str) or not document_id.strip():
+            raise ValueError("document_id must be a non-empty string")
         entry = self.vector_store.get_document(self._physical_id(document_id))
         return self._restore_entry(entry) if entry is not None else None
 
@@ -140,16 +142,13 @@ class NamespacedVectorStore:
             raise ValueError("document_id must be a non-empty string")
         return self.vector_store.delete_document(self._physical_id(document_id))
 
-    @staticmethod
-    def _restore_entry(entry):
+    def _restore_entry(self, entry):
         return DocumentCatalogEntry(
-            id=entry.id.split(":", 1)[-1],
+            id=self._logical_id(entry.id),
             title=entry.title,
             source=entry.source,
             metadata=entry.metadata,
-            chunk_ids=tuple(
-                item.split(":", 1)[-1] for item in entry.chunk_ids
-            ),
+            chunk_ids=tuple(self._logical_id(item) for item in entry.chunk_ids),
             content_hash=entry.content_hash,
             updated_at=entry.updated_at,
         )

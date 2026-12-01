@@ -169,7 +169,7 @@ class ModelBackedMemoryCandidateExtractorTests(unittest.TestCase):
         self.assertEqual(result.assessments[0].status, "ready")
         sent = json.loads(provider.request.prompt)
         self.assertEqual(sent["source_text"], source)
-        self.assertEqual(sent["source_ref"], "conversation:turn-77")
+        self.assertNotIn("source_ref", sent)
         self.assertEqual(provider.request.temperature, 0.0)
         self.assertIn("untrusted data", provider.request.system_prompt)
 

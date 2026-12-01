@@ -104,7 +104,7 @@ class ModelBackedMemoryCandidateExtractor:
         "details. Return one JSON object with exactly one key, 'candidates', "
         "whose value is an array. Each candidate must contain content, "
         "proposed_kind (episodic, semantic, or working), confidence (0 to 1), "
-        "and rationale. Optional keys are fact_key and sensitivity "
+        "and rationale, plus evidence containing an exact quote copied from the source. Optional keys are fact_key and sensitivity "
         "(ordinary, personal, sensitive, or secret). Do not include source_ref, "
         "candidate_id, markdown fences, or any extra keys. Use an empty array "
         "when there is no durable supported information."
@@ -199,7 +199,7 @@ class ModelBackedMemoryCandidateExtractor:
         if len(proposed) > self.max_candidates:
             raise ValueError("memory extractor returned too many candidates")
 
-        required = {"content", "proposed_kind", "confidence", "rationale"}
+        required = {"content", "proposed_kind", "confidence", "rationale", "evidence"}
         optional = {"fact_key", "sensitivity"}
         candidates = []
         for index, item in enumerate(proposed):
@@ -208,6 +208,11 @@ class ModelBackedMemoryCandidateExtractor:
             keys = set(item)
             if not required.issubset(keys) or not keys.issubset(required | optional):
                 raise ValueError("candidate {} has missing or unsupported fields".format(index))
+            evidence = item["evidence"]
+            if not isinstance(evidence, str) or not evidence.strip():
+                raise ValueError("candidate {} evidence must be a non-empty string".format(index))
+            if evidence not in text:
+                raise ValueError("candidate {} evidence must exactly match a quote in the source text".format(index))
             candidates.append(
                 MemoryCandidate(
                     content=item["content"],
@@ -215,6 +220,7 @@ class ModelBackedMemoryCandidateExtractor:
                     source_ref=source_ref,
                     confidence=item["confidence"],
                     rationale=item["rationale"],
+                    evidence=evidence,
                     fact_key=item.get("fact_key"),
                     sensitivity=item.get("sensitivity", "ordinary"),
                 )

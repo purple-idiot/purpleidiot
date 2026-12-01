@@ -9,6 +9,8 @@ from idiot.exceptions import (
     DuplicateProviderError,
     MissingModuleDependencyError,
     RuntimeStateError,
+    RuntimeShutdownError,
+    RuntimeStartError,
 )
 
 
@@ -22,6 +24,18 @@ class RecordingModule:
 
     def shutdown(self):
         self.events.append("stop:" + self.metadata.name)
+
+
+class FailingModule(RecordingModule):
+    def initialize(self, runtime):
+        self.events.append("start:" + self.metadata.name)
+        raise RuntimeError("initialization failed")
+
+
+class ShutdownFailingModule(RecordingModule):
+    def shutdown(self):
+        self.events.append("stop:" + self.metadata.name)
+        raise RuntimeError("shutdown failed")
 
 
 class EntryPoint:
@@ -63,6 +77,31 @@ class CoreTests(unittest.TestCase):
             events,
             ["start:first", "start:second", "stop:second", "stop:first"],
         )
+
+    def test_startup_failure_rolls_back_initialized_modules_in_reverse_order(self):
+        events = []
+        runtime = Runtime()
+        runtime.register_module(RecordingModule("first", events))
+        runtime.register_module(FailingModule("second", events, ("first",)))
+        with self.assertRaises(RuntimeStartError):
+            runtime.start()
+        self.assertEqual(
+            events,
+            ["start:first", "start:second", "stop:second", "stop:first"],
+        )
+        self.assertEqual(runtime.state.value, "failed")
+
+    def test_shutdown_attempts_every_module_and_aggregates_errors(self):
+        events = []
+        runtime = Runtime()
+        runtime.register_module(ShutdownFailingModule("first", events))
+        runtime.register_module(RecordingModule("second", events, ("first",)))
+        runtime.start()
+        with self.assertRaises(RuntimeShutdownError) as raised:
+            runtime.stop()
+        self.assertEqual(len(raised.exception.errors), 1)
+        self.assertEqual(events, ["start:first", "start:second", "stop:second", "stop:first"])
+        self.assertEqual(runtime.state.value, "stopped")
 
     def test_module_dependencies_are_resolved(self):
         runtime = Runtime()

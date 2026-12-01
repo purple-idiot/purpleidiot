@@ -1,5 +1,5 @@
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any, Callable, Mapping, Optional, Tuple
 
@@ -16,24 +16,44 @@ class Tool:
     description: str
     handler: Callable[..., Any]
     required_arguments: Tuple[str, ...] = ()
+    allowed_arguments: Tuple[str, ...] = ()
 
     def __post_init__(self):
-        if not self.name or not self.name.strip():
+        if not isinstance(self.name, str) or not self.name.strip():
             raise ValueError("tool name must not be empty")
-        if not self.description or not self.description.strip():
+        if not isinstance(self.description, str) or not self.description.strip():
             raise ValueError("tool description must not be empty")
         if not callable(self.handler):
             raise TypeError("tool handler must be callable")
-        object.__setattr__(self, "required_arguments", tuple(self.required_arguments))
+        required = tuple(self.required_arguments)
+        allowed = tuple(self.allowed_arguments)
+        for label, names in (("required", required), ("allowed", allowed)):
+            if any(not isinstance(name, str) or not name.strip() for name in names):
+                raise ValueError(f"{label} argument names must be non-empty strings")
+            if len(set(names)) != len(names):
+                raise ValueError(f"{label} argument names must be unique")
+        if allowed and not set(required).issubset(allowed):
+            raise ValueError("required arguments must be included in allowed arguments")
+        object.__setattr__(self, "required_arguments", required)
+        object.__setattr__(self, "allowed_arguments", allowed)
 
     def invoke(self, arguments: Mapping[str, Any]):
         if not isinstance(arguments, Mapping):
             raise AgentProtocolError("tool arguments must be a JSON object")
-        missing = set(self.required_arguments).difference(arguments)
+        if any(not isinstance(key, str) for key in arguments):
+            raise AgentProtocolError("tool argument names must be strings")
+        supplied = set(arguments)
+        missing = set(self.required_arguments).difference(supplied)
         if missing:
             raise AgentProtocolError(
                 "missing required tool arguments: " + ", ".join(sorted(missing))
             )
+        if self.allowed_arguments:
+            unexpected = supplied.difference(self.allowed_arguments)
+            if unexpected:
+                raise AgentProtocolError(
+                    "unsupported tool arguments: " + ", ".join(sorted(unexpected))
+                )
         try:
             return self.handler(**dict(arguments))
         except Exception as exc:
@@ -64,6 +84,7 @@ class ToolRegistry:
                 "name": tool.name,
                 "description": tool.description,
                 "required_arguments": tool.required_arguments,
+                "allowed_arguments": tool.allowed_arguments,
             }
             for tool in self._tools.values()
         )
@@ -97,10 +118,14 @@ class Agent:
         max_steps=5,
         instructions="Complete the user's task accurately. Use registered tools when needed.",
     ):
-        if not name or not name.strip():
+        if not isinstance(name, str) or not name.strip():
             raise ValueError("agent name must not be empty")
-        if max_steps < 1:
-            raise ValueError("max_steps must be positive")
+        if isinstance(max_steps, bool) or not isinstance(max_steps, int) or max_steps < 1:
+            raise ValueError("max_steps must be a positive integer")
+        if not isinstance(instructions, str) or not instructions.strip():
+            raise ValueError("agent instructions must not be empty")
+        if not callable(getattr(ai_service, "generate_text", None)):
+            raise TypeError("ai_service must implement generate_text()")
         self.name = name
         self.ai = ai_service
         self.max_steps = max_steps
@@ -113,7 +138,7 @@ class Agent:
         return self.tools.register(tool)
 
     def run(self, task: str) -> AgentResult:
-        if not task or not task.strip():
+        if not isinstance(task, str) or not task.strip():
             raise ValueError("agent task must not be empty")
         history = []
         last_response = None
@@ -128,6 +153,8 @@ class Agent:
             decision = self._parse_decision(last_response.text)
             decision_type = decision.get("type")
             if decision_type == "final":
+                if set(decision) != {"type", "output"}:
+                    raise AgentProtocolError("final decision must contain only 'type' and 'output'")
                 output = decision.get("output")
                 if not isinstance(output, str) or not output.strip():
                     raise AgentProtocolError("final decision requires a non-empty output")
@@ -139,9 +166,13 @@ class Agent:
                 )
             if decision_type != "tool_call":
                 raise AgentProtocolError("decision type must be 'tool_call' or 'final'")
+            if set(decision) != {"type", "tool", "arguments"}:
+                raise AgentProtocolError(
+                    "tool_call must contain exactly 'type', 'tool' and 'arguments'"
+                )
             tool_name = decision.get("tool")
-            arguments = decision.get("arguments", {})
-            if not isinstance(tool_name, str) or not tool_name:
+            arguments = decision.get("arguments")
+            if not isinstance(tool_name, str) or not tool_name.strip():
                 raise AgentProtocolError("tool_call requires a tool name")
             tool = self.tools.get(tool_name)
             result = tool.invoke(arguments)

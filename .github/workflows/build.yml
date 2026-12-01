@@ -1,4 +1,4 @@
-name: Purple Idiot - Build and Test
+name: Purple Idiot - CI
 run-name: Validate Purple Idiot package
 
 on:
@@ -14,6 +14,7 @@ permissions:
 jobs:
   build-and-test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:

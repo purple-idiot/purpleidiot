@@ -28,7 +28,10 @@ def _required_text(value, name):
 def _confidence(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError("confidence must be a finite number between 0 and 1")
-    numeric = float(value)
+    try:
+        numeric = float(value)
+    except (OverflowError, ValueError):
+        raise ValueError("confidence must be a finite number between 0 and 1")
     if not math.isfinite(numeric) or numeric < 0.0 or numeric > 1.0:
         raise ValueError("confidence must be a finite number between 0 and 1")
     return numeric
@@ -57,11 +60,11 @@ class MemoryCandidate:
         object.__setattr__(self, "source_ref", _required_text(self.source_ref, "source_ref"))
         object.__setattr__(self, "rationale", _required_text(self.rationale, "rationale"))
         object.__setattr__(self, "candidate_id", _required_text(self.candidate_id, "candidate_id"))
-        if self.proposed_kind not in MEMORY_KINDS:
+        if not isinstance(self.proposed_kind, str) or self.proposed_kind not in MEMORY_KINDS:
             raise ValueError("proposed_kind must be episodic, semantic, or working")
         if self.fact_key is not None:
             object.__setattr__(self, "fact_key", _required_text(self.fact_key, "fact_key"))
-        if self.sensitivity not in MEMORY_SENSITIVITIES:
+        if not isinstance(self.sensitivity, str) or self.sensitivity not in MEMORY_SENSITIVITIES:
             raise ValueError("unsupported sensitivity classification")
         object.__setattr__(self, "confidence", _confidence(self.confidence))
         if not isinstance(self.metadata, Mapping):
@@ -198,8 +201,8 @@ class MemoryIntelligence:
             raise ValueError("decision does not belong to this candidate")
         if decision.action != "approve":
             raise ValueError("only approved candidates can be committed")
-        if not isinstance(memory_service, MemoryService):
-            raise TypeError("memory_service must be a MemoryService")
+        if not callable(getattr(memory_service, "remember", None)):
+            raise TypeError("memory_service must implement remember()")
         if candidate.sensitivity == "secret":
             raise ValueError("secret candidates must never be persisted")
         if candidate.sensitivity == "personal" and not allow_personal:

@@ -44,3 +44,10 @@ The core targets Python 3.9 and newer. Cross-language support will be introduced
 ## Security principles
 
 Module discovery is explicit and loads code already installed in the environment. Agent tools are executable only when explicitly registered by the application; model output cannot introduce executable code. Provider credentials must be supplied by the application through a secure configuration mechanism. Core modules do not log secrets. Third-party modules and adapters must be versioned, reviewed, and installed from trusted sources.
+
+
+### Retrieval-augmented generation
+
+The RAG service composes existing AI capabilities instead of introducing a second provider stack. Documents are validated and split into deterministic overlapping chunks. Each chunk is embedded through the independent embedding provider registry and stored as a vector record with document and source metadata. Retrieval embeds a query and delegates ranking and metadata filtering to the injected VectorStore implementation.
+
+Grounded answer generation assembles a bounded context from retrieved records, includes stable source identifiers for citations, and instructs the model to treat source text as untrusted data rather than instructions. Empty retrieval results cause an explicit abstention without a text-generation call. Chunking, embeddings, vector storage, and text generation remain replaceable boundaries.

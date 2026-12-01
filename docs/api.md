@@ -125,3 +125,35 @@ AI-assisted scene drafting uses the AI service associated with the built-in AI m
 ## Stability
 
 The current 0.2 API is an initial development interface. Public contracts will be versioned before the first stable release.
+
+
+## Retrieval-augmented generation (RAG)
+
+The AI package includes a provider-neutral RAG service that connects the embedding service, a vector store, and the existing text-generation service. `Document` represents source content; `TextChunker` creates bounded overlapping chunks; `RAGService` embeds and stores chunks, retrieves relevant records, and assembles evidence-grounded prompts.
+
+    from idiot.ai import (
+        Document,
+        InMemoryVectorStore,
+        RAGService,
+        TextChunker,
+    )
+
+    rag = RAGService(
+        ai,
+        InMemoryVectorStore(),
+        chunker=TextChunker(chunk_size=1000, overlap=150),
+    )
+    ingested = rag.ingest(
+        Document(
+            id="handbook",
+            title="Team handbook",
+            source="handbook.md",
+            text="The complete source document text goes here.",
+        )
+    )
+    matches = rag.retrieve("What does the handbook say?", top_k=4)
+    answer = rag.answer("What does the handbook say?", top_k=4)
+
+`RAGService` uses the separately configured `ai.embeddings` provider for both ingestion and queries. A text-generation provider is required only for `answer`. The answer includes the retrieved source records and asks the model to cite their stable IDs. If retrieval returns no sources, the service abstains without calling the text model. Context size is bounded by `max_context_chars`.
+
+The default chunker uses character windows with overlap; it is a simple baseline rather than a language-aware or token-aware splitter. The in-memory vector store is non-persistent. Re-ingestion removes obsolete chunk IDs tracked by that RAGService instance; durable stores and cross-process document lifecycle management remain future adapter concerns. No external dependencies or model providers are bundled.

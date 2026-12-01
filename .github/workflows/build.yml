@@ -1,4 +1,5 @@
 name: Purple Idiot - Build and Test
+run-name: Validate Purple Idiot package
 
 on:
   push:

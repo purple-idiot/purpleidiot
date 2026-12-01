@@ -73,7 +73,9 @@ class OpenAICompatibleEmbeddingProviderTests(unittest.TestCase):
         self.assertEqual(sent["dimensions"], 2)
 
     def test_request_model_overrides_configured_model(self):
-        with self._mock_response(response_payload()) as mocked:
+        with self._mock_response(response_payload(data=[
+            {"index": 0, "embedding": [0.1, 0.2]},
+        ])) as mocked:
             self.provider.embed(EmbeddingRequest(texts=["one"], model="override"))
         sent = json.loads(mocked.call_args.args[0].data.decode("utf-8"))
         self.assertEqual(sent["model"], "override")

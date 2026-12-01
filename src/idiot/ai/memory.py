@@ -40,6 +40,29 @@ def _validate_timestamp(value, name):
     return parsed.astimezone(timezone.utc)
 
 
+def _freeze_metadata(value, path="metadata"):
+    """Validate JSON-compatible metadata and recursively make it immutable."""
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError("{} values must be finite".format(path))
+        return value
+    if isinstance(value, Mapping):
+        frozen = {}
+        for key, item in value.items():
+            if not isinstance(key, str):
+                raise ValueError("{} keys must be strings".format(path))
+            frozen[key] = _freeze_metadata(item, "{}.{}".format(path, key))
+        return MappingProxyType(frozen)
+    if isinstance(value, (list, tuple)):
+        return tuple(
+            _freeze_metadata(item, "{}[{}]".format(path, index))
+            for index, item in enumerate(value)
+        )
+    raise ValueError("{} must contain only JSON-compatible values".format(path))
+
+
 @dataclass(frozen=True)
 class MemoryEntry:
     """An immutable, provenance-aware memory record."""
@@ -66,7 +89,7 @@ class MemoryEntry:
             _validate_scope_value(self.source, "source")
         if not isinstance(self.metadata, Mapping):
             raise TypeError("metadata must be a mapping")
-        object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
+        object.__setattr__(self, "metadata", _freeze_metadata(self.metadata))
         if self.created_at is None:
             created = datetime.now(timezone.utc)
         else:

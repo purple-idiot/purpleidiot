@@ -17,7 +17,7 @@ class HelloTests(unittest.TestCase):
         self.assertEqual(output.getvalue().strip(), expected)
 
     def test_package_version_is_available(self):
-        self.assertEqual(idiot.__version__, "0.1.0")
+        self.assertEqual(idiot.__version__, "0.2.0")
 
 
 if __name__ == "__main__":

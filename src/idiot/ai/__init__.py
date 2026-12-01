@@ -3,7 +3,7 @@ from .agents import Agent, AgentResult, AgentStep, Tool, ToolRegistry
 from .contracts import TextGenerationProvider, TextGenerationRequest, TextGenerationResponse
 from .embeddings import EmbeddingProvider, EmbeddingRequest, EmbeddingResponse, EmbeddingService
 from .module import AIModule
-from .providers import OpenAICompatibleProvider
+from .providers import OpenAICompatibleEmbeddingProvider, OpenAICompatibleProvider
 from .rag import Document, DocumentChunk, GroundedAnswer, IngestionResult, RAGService, TextChunker
 from .service import AIService
 from .vector_store import InMemoryVectorStore, VectorRecord, VectorSearchResult, VectorStore
@@ -18,6 +18,7 @@ __all__ = [
     "AgentStepLimitError",
     "AgentToolError",
     "OpenAICompatibleProvider",
+    "OpenAICompatibleEmbeddingProvider",
     "EmbeddingProvider",
     "EmbeddingRequest",
     "EmbeddingResponse",

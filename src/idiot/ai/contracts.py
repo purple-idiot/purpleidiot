@@ -218,7 +218,7 @@ class ToolCall:
     def __post_init__(self):
         if not isinstance(self.id, str) or not self.id.strip():
             raise ValueError("tool call id must be a non-empty string")
-        if not isinstance(self.name, str) or not re.match(r"^[A-Za-z0-9_-]{1,64}$", self.name):
+        if not isinstance(self.name, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", self.name):
             raise ValueError("tool call name must contain 1-64 letters, numbers, underscores, or hyphens")
         if not isinstance(self.arguments, Mapping):
             raise TypeError("tool call arguments must be a JSON object")

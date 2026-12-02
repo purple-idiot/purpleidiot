@@ -76,6 +76,8 @@ class NativeToolContractTests(unittest.TestCase):
                     ToolDefinition(name, "Description", PARAMETERS)
         with self.assertRaises(StructuredOutputValidationError):
             ToolDefinition("lookup", "Description", {"type": "array"})
+        with self.assertRaises(ValueError):
+            ToolCall("call_1", "invalid name", {})
         with self.assertRaises(TypeError):
             ToolCall("call_1", "lookup", ["not", "an", "object"])
 

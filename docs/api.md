@@ -1024,3 +1024,8 @@ Audio clips support `gain_db` (-60 to +24 dB), `pan` (-1.0 left to +1.0 right), 
 ## Deterministic Creative audio mix planning (M33.3)
 
 `build_audio_mix_plan(sequence, assets, sample_rate=48000)` returns an immutable `AudioMixPlan` with exact rational clip placement/source ranges, combined gain and pan, fade durations, stereo planar-float output settings, and the final active audio clip end time. The manifest must exactly match the sequence's referenced assets. Muted audio tracks are omitted; video clips are validated against image/video manifest categories but are not included in the audio plan. The planner does not decode media, access storage, or mutate the sequence.
+
+ 
+## FFmpeg audiovisual rendering (M33.4)
+
+The optional `FFmpegRenderBackend` now renders active audio tracks with video. `RenderProfile` adds `audio_codec` (default `"aac"`), `audio_sample_rate` (default 48000; 44100 and 96000 are also supported), and stereo-only `audio_channels`. Set `audio_codec=None` to explicitly disable audio; a sequence with active audio clips then fails validation rather than silently omitting audio. Video-only requests retain the existing `-an` path. Audio is trimmed/padded to the video duration, with all clip positions remaining anchored to rational sequence time.

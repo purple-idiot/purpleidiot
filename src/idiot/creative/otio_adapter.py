@@ -79,6 +79,26 @@ def _metadata(item):
     return namespace if isinstance(namespace, dict) else {}
 
 
+def _ensure_supported_metadata(item, label):
+    metadata = getattr(item, "metadata", None)
+    if metadata is None:
+        return
+    if not isinstance(metadata, dict):
+        raise OTIOInterchangeError("{} metadata must be an object".format(label))
+    unknown = set(metadata) - {_METADATA_KEY}
+    if unknown:
+        raise OTIOInterchangeError(
+            "{} contains metadata namespaces that this adapter cannot preserve".format(label)
+        )
+    namespace = metadata.get(_METADATA_KEY)
+    if namespace is not None:
+        if not isinstance(namespace, dict):
+            raise OTIOInterchangeError("{} Purple Idiot metadata must be an object".format(label))
+        version = namespace.get("version")
+        if version is not None and version != _METADATA_VERSION:
+            raise OTIOInterchangeError("{} uses an unsupported Purple Idiot metadata version".format(label))
+
+
 def _safe_relative_url(value):
     if not isinstance(value, str) or not value.strip():
         raise ValueError("media URL must be a non-empty relative path")
@@ -269,6 +289,7 @@ class OpenTimelineIOAdapter:
         otio = _load_otio()
         if not isinstance(timeline, otio.schema.Timeline):
             raise TypeError("timeline must be an opentimelineio.schema.Timeline")
+        _ensure_supported_metadata(timeline, "OTIO timeline")
         timeline_metadata = _metadata(timeline)
         numerator = timeline_metadata.get("frame_rate_numerator")
         denominator = timeline_metadata.get("frame_rate_denominator")
@@ -291,10 +312,14 @@ class OpenTimelineIOAdapter:
         for otio_track_index, otio_track in enumerate(timeline.tracks):
             if not isinstance(otio_track, otio.schema.Track):
                 raise OTIOInterchangeError("timeline stack contains an unsupported item")
+            _ensure_supported_metadata(otio_track, "OTIO track")
+            if getattr(otio_track, "effects", ()) or getattr(otio_track, "markers", ()):
+                raise OTIOInterchangeError("OTIO track effects and markers are not supported")
             track_metadata = _metadata(otio_track)
             track_type_value = track_metadata.get("track_type")
             if track_type_value is None:
-                kind_value = str(otio_track.kind).lower()
+                kind = otio_track.kind
+                kind_value = str(getattr(kind, "value", kind)).lower()
                 if kind_value == "audio":
                     track_type_value = "audio"
                 elif kind_value == "video":
@@ -334,6 +359,7 @@ class OpenTimelineIOAdapter:
             cursor = Fraction(0)
             for item in otio_track:
                 if isinstance(item, otio.schema.Gap):
+                    _ensure_supported_metadata(item, "OTIO gap")
                     gap_metadata = _metadata(item)
                     exact_gap = gap_metadata.get("gap_duration")
                     cursor += (
@@ -347,6 +373,9 @@ class OpenTimelineIOAdapter:
                         "OTIO track contains an unsupported item; transitions and effects are not imported"
                     )
 
+                _ensure_supported_metadata(item, "OTIO clip")
+                if getattr(item, "effects", ()) or getattr(item, "markers", ()):
+                    raise OTIOInterchangeError("OTIO clip effects and markers are not supported")
                 clip_metadata = _metadata(item)
                 source_range = item.source_range
                 if source_range is None:
@@ -374,6 +403,8 @@ class OpenTimelineIOAdapter:
 
                 asset_id = clip_metadata.get("asset_id")
                 reference = item.media_reference
+                if reference is not None:
+                    _ensure_supported_metadata(reference, "OTIO media reference")
                 target_url = getattr(reference, "target_url", "") if reference is not None else ""
                 if not isinstance(asset_id, str) or not asset_id.strip():
                     parsed = urlsplit(target_url)

@@ -7,9 +7,13 @@ from .models import (
     CharacterContinuityFact,
     CharacterRelationship,
     CreativeProject,
+    EditSequence,
     Location,
     MediaAsset,
     Scene,
+    TimelineClip,
+    TimelineTime,
+    TimelineTrack,
 )
 from .serialization import export_fountain, project_from_json, project_to_json
 from .assets import validate_assets as _validate_assets
@@ -158,6 +162,13 @@ class CreativeService:
         asset = self._find_asset(project, asset_id)
         if any(item.asset_id == asset_id for item in project.asset_associations):
             raise ValueError("asset must be unassociated before deletion")
+        if any(
+            clip.asset_id == asset_id
+            for sequence in project.sequences
+            for track in sequence.tracks
+            for clip in track.clips
+        ):
+            raise ValueError("asset must be detached from timeline clips before deletion")
         if asset.storage_provider is None or asset.storage_key is None:
             project.remove_asset_record(asset_id)
             return False
@@ -188,6 +199,101 @@ class CreativeService:
         ):
             raise ValueError("stored object is still referenced by a project asset")
         return storage.delete(storage_key)
+
+
+    def create_sequence(
+        self,
+        project: CreativeProject,
+        name: str,
+        frame_rate_numerator: int,
+        frame_rate_denominator: int = 1,
+    ):
+        return project.add_sequence(EditSequence(
+            name=name,
+            frame_rate_numerator=frame_rate_numerator,
+            frame_rate_denominator=frame_rate_denominator,
+        ))
+
+    def add_timeline_track(
+        self,
+        project: CreativeProject,
+        sequence_id: str,
+        name: str,
+        track_type,
+    ):
+        return project.add_track(
+            sequence_id,
+            TimelineTrack(name=name, track_type=track_type),
+        )
+
+    def insert_timeline_clip(
+        self,
+        project: CreativeProject,
+        sequence_id: str,
+        track_id: str,
+        asset_id: str,
+        timeline_start: TimelineTime,
+        source_in: TimelineTime,
+        source_out: TimelineTime,
+        *,
+        clip_id=None,
+    ):
+        values = {
+            "asset_id": asset_id,
+            "timeline_start": timeline_start,
+            "source_in": source_in,
+            "source_out": source_out,
+        }
+        if clip_id is not None:
+            values["clip_id"] = clip_id
+        return project.insert_clip(
+            sequence_id,
+            track_id,
+            TimelineClip(**values),
+        )
+
+    def move_timeline_clip(
+        self,
+        project: CreativeProject,
+        sequence_id: str,
+        track_id: str,
+        clip_id: str,
+        timeline_start: TimelineTime,
+    ):
+        return project.move_clip(sequence_id, track_id, clip_id, timeline_start)
+
+    def trim_timeline_clip(
+        self,
+        project: CreativeProject,
+        sequence_id: str,
+        track_id: str,
+        clip_id: str,
+        source_in: TimelineTime,
+        source_out: TimelineTime,
+    ):
+        return project.trim_clip(
+            sequence_id, track_id, clip_id, source_in, source_out
+        )
+
+    def remove_timeline_clip(
+        self,
+        project: CreativeProject,
+        sequence_id: str,
+        track_id: str,
+        clip_id: str,
+    ):
+        return project.remove_clip(sequence_id, track_id, clip_id)
+
+    def remove_timeline_track(
+        self,
+        project: CreativeProject,
+        sequence_id: str,
+        track_id: str,
+    ):
+        return project.remove_track(sequence_id, track_id)
+
+    def remove_sequence(self, project: CreativeProject, sequence_id: str):
+        return project.remove_sequence(sequence_id)
 
     def add_asset(
         self,

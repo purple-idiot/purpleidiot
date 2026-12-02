@@ -1,7 +1,10 @@
 from .models import (
     Character,
+    CharacterRelationship,
     CreativeProject,
     Location,
+    RelationshipDirectionality,
+    RelationshipType,
     Scene,
     ScreenplayElement,
     ScreenplayElementType,
@@ -18,10 +21,13 @@ from .service import CreativeService
 
 __all__ = [
     "Character",
+    "CharacterRelationship",
     "CreativeModule",
     "CreativeProject",
     "CreativeService",
     "Location",
+    "RelationshipDirectionality",
+    "RelationshipType",
     "Scene",
     "ScreenplayElement",
     "ScreenplayElementType",

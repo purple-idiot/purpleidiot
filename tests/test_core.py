@@ -46,7 +46,7 @@ class EntryPoint:
 class CoreTests(unittest.TestCase):
     def test_create_registers_builtin_modules(self):
         runtime = idiot.create()
-        self.assertEqual(runtime.modules.names(), ("ai", "creative"))
+        self.assertEqual(runtime.modules.names(), ("ai", "creative", "frs"))
 
     def test_entry_point_module_discovery(self):
         registry = ModuleRegistry()

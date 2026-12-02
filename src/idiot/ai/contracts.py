@@ -3,7 +3,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Any, Optional, Protocol
+from typing import Any, Optional, Protocol, Tuple
 
 from ..exceptions import StructuredOutputValidationError
 

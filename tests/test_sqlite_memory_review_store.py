@@ -3,6 +3,8 @@ import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 from idiot.ai import (
     MemoryCandidate,
@@ -443,6 +445,52 @@ class SQLiteMemoryReviewStoreTests(unittest.TestCase):
             )
         finally:
             reopened.close()
+
+
+    def test_concurrent_expiry_and_decision_append_only_one_expiry_event(self):
+        queue = SQLiteMemoryReviewStore(
+            self.review_path, owner_id="owner-a", namespace="workspace-a",
+            pending_ttl_seconds=0,
+        )
+        other = SQLiteMemoryReviewStore(
+            self.review_path, owner_id="owner-a", namespace="workspace-a",
+            pending_ttl_seconds=0,
+        )
+        try:
+            record = queue.enqueue(self.item)
+            decision = MemoryReviewService().decide(
+                record.item, action="approve", reviewer="trusted-session-user"
+            )
+            barrier = Barrier(2)
+
+            def decide():
+                barrier.wait(timeout=5)
+                try:
+                    queue.decide(record.review_id, decision)
+                    return "decided"
+                except ValueError as exc:
+                    self.assertIn("expired", str(exc))
+                    return "expired"
+
+            def expire():
+                barrier.wait(timeout=5)
+                return other.expire_pending()
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                decision_result = pool.submit(decide)
+                expiry_result = pool.submit(expire)
+                self.assertIn(decision_result.result(), ("expired",))
+                self.assertIn(expiry_result.result(), (0, 1))
+
+            expired = queue.get(record.review_id)
+            self.assertEqual(expired.status, "expired")
+            self.assertEqual(
+                [event.event_type for event in expired.events],
+                ["enqueued", "expired"],
+            )
+        finally:
+            other.close()
+            queue.close()
 
 
 if __name__ == "__main__":

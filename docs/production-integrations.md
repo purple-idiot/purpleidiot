@@ -1,6 +1,6 @@
 # M34 Production Integrations — Design Contract
 
-Status: M34.1 architecture and interoperability contract complete; M34.2 OTIO interchange complete; M34.3 portable media package and integrity verification in implementation. M33 Audio Production is complete.
+Status: M34.1 architecture, M34.2 OTIO interchange, and M34.3 portable media package and integrity verification are complete. M34.4.1 selected DaVinci Resolve as the first application adapter and its target-specific design contract is complete. M33 Audio Production is complete.
 
 ## 1. Goal
 
@@ -79,8 +79,12 @@ Existing project assets and sequences are not overwritten implicitly. Conflictin
 
 - M34.1: integration architecture, adapter capabilities, interchange fidelity, package safety, and import conflict policy — complete.
 - M34.2: OTIO interchange adapter for Creative sequence import/export, optional dependency boundary, and loss reporting — in implementation.
-- M34.3: portable media package, sidecar manifest, checksum verification, and confined asset handoff — in implementation.
-- M34.4: first application-specific production adapter, selected after M34.2/M34.3 validation — planned.
+- M34.3: portable media package, sidecar manifest, checksum verification, and confined asset handoff — complete.
+- M34.4: DaVinci Resolve application adapter — active.
+  - M34.4.1 target selection and Resolve-specific integration design contract — complete.
+  - M34.4.2 optional adapter, package handoff, and OTIO import proposal — planned.
+  - M34.4.3 safety, capability, and no-side-effect regression tests — planned.
+  - M34.4.4 evaluate optional direct scripting without weakening manual OTIO handoff — planned.
 - M34.5: integration documentation, end-to-end tests, Python 3.9–3.13 CI, and roadmap closeout — planned.
 
 Each stage is independently reviewed and merged. M34 is complete only when an external-tool handoff can be round-tripped or its documented losses are explicitly reported, with source-project integrity preserved.
@@ -109,3 +113,8 @@ The adapter supports sequence frame rate, video/audio tracks, clip source ranges
 M34.3 implements a portable directory package rather than a machine-specific project dump or archive. The package contains `timeline.otio`, a deterministic `manifest.json`, and copied media under `media/`. Every timeline media reference is a relative path inside the package. The manifest records stable asset IDs, display names, categories, MIME types, byte sizes, and SHA-256 digests; storage provider IDs, opaque storage keys, and source filesystem paths are deliberately excluded.
 
 Package creation requires the exact project asset storage providers and copies referenced assets only. It verifies stored size/checksum metadata when available, writes into a temporary sibling directory, and renames the completed package into a destination that must not already exist. Verification checks the manifest schema, safe relative paths, absence of symlink traversal, regular-file status, byte sizes, and SHA-256 checksums before exposing package paths to the caller. Verification does not mutate a Creative project; the host controls any later asset import or project merge.
+
+
+## 12. M34.4.1 DaVinci Resolve application adapter
+
+DaVinci Resolve is the first application-specific target. The baseline integration is a safe OTIO handoff built on the existing portable production package; Resolve remains optional and is never launched automatically. The adapter will return a verified package and timeline path for the user to import in Resolve. The reverse path accepts a user-exported OTIO timeline, resolves foreign media only through an explicit resolver, and returns a proposed Creative sequence for host review. Direct Resolve scripting is a separately detected optional capability; Workflow Integration plugins are not a baseline requirement. See `docs/davinci-resolve-integration.md` for the full boundary, safety rules, capability model, and acceptance criteria.

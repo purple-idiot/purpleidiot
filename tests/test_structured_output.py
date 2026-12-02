@@ -66,11 +66,11 @@ class StructuredOutputTests(unittest.TestCase):
         self.assertIsInstance(response.value["items"], tuple)
 
     def test_rejects_non_json_and_circular_schema_values(self):
-        with self.assertRaises(TypeError):
+        with self.assertRaises(StructuredOutputValidationError):
             StructuredGenerationRequest(prompt="test", schema={"x": object()})
         circular = {}
         circular["self"] = circular
-        with self.assertRaises(ValueError):
+        with self.assertRaises(StructuredOutputValidationError):
             StructuredGenerationRequest(prompt="test", schema=circular)
 
     def test_schema_validation_supports_documented_subset(self):

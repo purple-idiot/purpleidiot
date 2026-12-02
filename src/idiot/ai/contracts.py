@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Optional, Protocol
 
+from ..exceptions import StructuredOutputValidationError
+
 
 def freeze_json_value(value, *, _seen=None):
     """Return a recursively immutable copy of a JSON-compatible value."""
@@ -125,12 +127,15 @@ class StructuredGenerationRequest:
         ):
             raise ValueError("max_tokens must be a positive integer")
         if not isinstance(self.schema, Mapping):
-            raise TypeError("schema must be a mapping")
+            raise StructuredOutputValidationError("schema must be a JSON object")
         if not isinstance(self.metadata, Mapping):
             raise TypeError("metadata must be a mapping")
-        frozen_schema = freeze_json_value(self.schema)
-        if not isinstance(frozen_schema, Mapping):
-            raise TypeError("schema must be a JSON object")
+        try:
+            frozen_schema = freeze_json_value(self.schema)
+        except (TypeError, ValueError) as exc:
+            raise StructuredOutputValidationError(
+                "schema must contain only finite, acyclic JSON values"
+            ) from exc
         object.__setattr__(self, "schema", frozen_schema)
         object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
 

@@ -572,6 +572,9 @@ The service validates tool parameter schemas before provider invocation and vali
 
 The built-in `OpenAICompatibleProvider` also implements native tool calling through `AIService.generate_with_tools()`. It maps normalized messages and function definitions to Chat Completions, parses each function argument string as one JSON object, and preserves provider call IDs. The service validates returned names and arguments but never executes them. Host applications must authorize each call and return results using matching `tool_call_id` values. See [Native tool-calling contracts](native-tool-calling.md) for the full message lifecycle.
 
+The built-in `AnthropicProvider` also implements native tool calling through `AIService.generate_with_tools()`. It maps `ToolDefinition` values to Messages API tools, assistant tool calls to `tool_use` blocks, and tool results to user messages containing `tool_result` blocks. System messages are mapped to the top-level `system` field, and automatic tool choice is used. Multiple tool results from one assistant turn are returned together in one user content-block collection. The adapter only returns proposed calls: it never executes handlers. `AIService` validates tool names and arguments, and the host/Agent remains responsible for dispatch and authorization. Provider-side strict tool-schema enforcement is not enabled by this initial adapter; local validation remains authoritative. See [Anthropic's tool-use guide](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) and [Native tool-calling contracts](native-tool-calling.md).
+
+
 
 ## Agent native tool mode
 

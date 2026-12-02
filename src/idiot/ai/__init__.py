@@ -64,7 +64,7 @@ from .sqlite_memory_review_store import (
     SQLiteMemoryReviewStore,
 )
 from .sqlite_memory_store import SQLiteMemoryStore
-from .providers import OpenAICompatibleEmbeddingProvider, OpenAICompatibleProvider
+from .providers import AnthropicProvider, OpenAICompatibleEmbeddingProvider, OpenAICompatibleProvider
 from .rag import Document, DocumentChunk, GroundedAnswer, IngestionResult, RAGService, TextChunker
 from .schema_validation import BuiltinJSONSchemaValidator
 from .routing import CircuitBreakerPolicy, ProviderFailureKind, ProviderLifecycleEvent, ProviderOperation, ProviderRoute, ProviderRouter, RetryPolicy, classify_provider_failure
@@ -84,7 +84,7 @@ __all__ = [
     "MemoryExtractionService", "ModelBackedMemoryCandidateExtractor", "MemoryReviewItem",
     "MemoryReviewService", "MemoryReviewEvent", "MemoryReviewRecord", "SQLiteMemoryReviewStore",
     "AIService", "Agent", "AgentMemory", "AgentProtocolError", "AgentResult", "AgentStep",
-    "AgentStepLimitError", "AgentToolError", "OpenAICompatibleProvider",
+    "AgentStepLimitError", "AgentToolError", "AnthropicProvider", "OpenAICompatibleProvider",
     "OpenAICompatibleEmbeddingProvider", "EmbeddingProvider", "EmbeddingRequest",
     "EmbeddingResponse", "EmbeddingService", "InMemoryVectorStore", "SQLiteVectorStore",
     "NamespacedVectorStore", "VectorRecord", "VectorSearchResult", "VectorStore",

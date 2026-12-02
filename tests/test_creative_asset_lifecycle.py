@@ -40,6 +40,82 @@ class CreativeAssetLifecycleTests(unittest.TestCase):
             mime_type="image/png",
         )
 
+
+    def test_full_creative_asset_round_trip_preserves_story_and_storage(self):
+        from idiot.creative import (
+            ScreenplayElement,
+            ScreenplayElementType,
+            SceneBeat,
+            Shot,
+            ShotType,
+            StoryboardPanel,
+            project_to_dict,
+        )
+
+        first_character = self.service.add_character(self.project, "Mira")
+        second_character = self.service.add_character(self.project, "Arun")
+        self.service.add_relationship(
+            self.project,
+            first_character.character_id,
+            second_character.character_id,
+            "friendship",
+            "colleagues",
+        )
+        beat = SceneBeat(description="Mira finds the hidden transmitter.")
+        panel = StoryboardPanel(visual_description="The transmitter beneath the desk.")
+        shot = Shot(
+            shot_type=ShotType.INSERT,
+            description="Reveal the hidden transmitter.",
+            beat_id=beat.beat_id,
+            storyboard_panels=(panel,),
+        )
+        scene = self.service.add_scene(
+            self.project,
+            "INT. CONTROL ROOM - NIGHT",
+            "Mira searches the room.",
+            elements=(ScreenplayElement(
+                kind=ScreenplayElementType.ACTION,
+                text="Mira searches the room.",
+            ),),
+            beats=(beat,),
+            shots=(shot,),
+        )
+        self.service.add_continuity_fact(
+            self.project,
+            first_character.character_id,
+            scene.scene_id,
+            "knows.transmitter_location",
+            "true",
+            10,
+        )
+        asset_bytes = b"full integration media payload"
+        asset = self.service.import_asset(
+            self.project,
+            self.storage,
+            io.BytesIO(asset_bytes),
+            "Transmitter reference",
+            "image",
+            mime_type="image/png",
+            tags=("storyboard", "prop"),
+        )
+        self.service.associate_asset(
+            self.project,
+            asset.asset_id,
+            AssetTargetType.STORYBOARD_PANEL,
+            panel.panel_id,
+            purpose="storyboard visual reference",
+        )
+
+        screenplay_before = self.service.export_screenplay(self.project)
+        document = self.service.save_project(self.project)
+        restored = self.service.load_project(document)
+        self.assertEqual(project_to_dict(restored), project_to_dict(self.project))
+        self.assertEqual(self.service.export_screenplay(restored), screenplay_before)
+        self.assertEqual(self.service.validate_assets(restored), ())
+        with self.service.open_asset(restored, self.storage, asset.asset_id) as stream:
+            self.assertEqual(stream.read(), asset_bytes)
+        self.assertNotIn(asset_bytes.decode("ascii"), document)
+
     def test_import_registers_metadata_only_after_storage_succeeds(self):
         content = b"first version"
         asset = self.import_sample(content)

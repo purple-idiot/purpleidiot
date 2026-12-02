@@ -230,6 +230,70 @@ class SceneBreakdownModelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "shot type"):
             project_from_json(json.dumps(unknown_shot))
 
+    def test_declared_beat_shot_and_panel_order_survives_json_round_trip(self):
+        beat_second = SceneBeat(description="Second authored beat.")
+        beat_first = SceneBeat(description="First authored beat.")
+        panel_b = StoryboardPanel("Second panel.")
+        panel_a = StoryboardPanel("First panel.")
+        shot_second = Shot(
+            "close_up",
+            "Second authored shot.",
+            beat_id=beat_second.beat_id,
+            storyboard_panels=(panel_b, panel_a),
+        )
+        shot_first = Shot(
+            "wide",
+            "First authored shot.",
+            beat_id=beat_first.beat_id,
+        )
+        scene = self.service.add_scene(
+            self.project,
+            "INT. CONTROL ROOM - NIGHT",
+            "Mira studies the display.",
+            beats=(beat_second, beat_first),
+            shots=(shot_second, shot_first),
+        )
+        restored = self.service.load_project(self.service.save_project(self.project))
+        restored_scene = restored.scenes[0]
+        self.assertEqual(
+            [beat.beat_id for beat in restored_scene.beats],
+            [beat_second.beat_id, beat_first.beat_id],
+        )
+        self.assertEqual(
+            [shot.shot_id for shot in restored_scene.shots],
+            [shot_second.shot_id, shot_first.shot_id],
+        )
+        self.assertEqual(
+            [panel.panel_id for panel in restored_scene.shots[0].storyboard_panels],
+            [panel_b.panel_id, panel_a.panel_id],
+        )
+        self.assertEqual(scene.beats, restored_scene.beats)
+
+    def test_fountain_export_does_not_append_production_breakdown_data(self):
+        beat = SceneBeat(description="A beat that belongs only to production planning.")
+        panel = StoryboardPanel("A storyboard frame description.")
+        shot = Shot(
+            "wide",
+            "A production-only wide shot description.",
+            beat_id=beat.beat_id,
+            storyboard_panels=(panel,),
+        )
+        self.service.add_scene(
+            self.project,
+            "INT. SIGNAL ROOM - NIGHT",
+            "Mira studies the signal.",
+            beats=(beat,),
+            shots=(shot,),
+        )
+        screenplay = self.service.export_screenplay(self.project)
+        self.assertEqual(
+            screenplay,
+            "NIGHT SIGNAL\\n\\nINT. SIGNAL ROOM - NIGHT\\nMira studies the signal.\\n",
+        )
+        self.assertNotIn("production-only", screenplay)
+        self.assertNotIn("storyboard frame", screenplay)
+        self.assertNotIn("production planning", screenplay)
+
 
 if __name__ == "__main__":
     unittest.main()

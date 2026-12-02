@@ -1009,3 +1009,8 @@ M32.4 adds FFmpegRenderBackend in the optional creative.ffmpeg_backend module. I
 The local backend stages only the video/image assets in a private temporary directory, invokes FFmpeg with an argument array (never a shell), and composes video tracks in declared track order. It trims source ranges, places clips at rational timeline positions, scales/pads to the requested dimensions, and converts to the selected frame rate. Gaps render as black. Audio is explicitly disabled in the output. No transitions, effects, color grading, or audio mixing are performed.
 
 FFmpegRenderBackend.close() cancels active work and removes temporary job directories. The host must close the backend when finished. The backend is optional and adds no package dependency; the FFmpeg executable remains a separately installed host prerequisite.
+
+
+### M32 rendering closeout
+
+The M32 rendering workflow is complete through M32.5. The public API includes immutable render contracts, manifest-scoped asset access, in-memory render coordination, output registration, and an optional local `FFmpegRenderBackend`. FFmpeg is a separately installed executable and is not a Python package dependency. The initial backend renders video tracks only; audio tracks remain in the edit timeline and are reported as omitted until M33. The repository CI matrix validates Python 3.9–3.13. See [the rendering design contract](creative-rendering.md) for supported behavior and current limitations.

@@ -93,9 +93,9 @@ jobs:
               }
               missing = sorted(required_sdist - names)
               assert not missing, f"Source distribution is missing files: {missing}"
-              pkg_info = [name for name in names if name.endswith("/PKG-INFO")]
-              assert len(pkg_info) == 1, f"Expected one PKG-INFO, found {pkg_info}"
-              metadata = Parser().parsestr(archive.extractfile(pkg_info[0]).read().decode("utf-8"))
+              pkg_info = f"{root}/PKG-INFO"
+              assert pkg_info in names, f"Source distribution is missing top-level PKG-INFO: {pkg_info}"
+              metadata = Parser().parsestr(archive.extractfile(pkg_info).read().decode("utf-8"))
               assert metadata["Name"] == "purple-idiot", metadata["Name"]
               assert metadata["Version"] == "0.2.0", metadata["Version"]
 

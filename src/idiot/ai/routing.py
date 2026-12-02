@@ -96,11 +96,50 @@ class RetryPolicy:
 
 
 @dataclass(frozen=True)
+class CircuitBreakerPolicy:
+    """Opt-in per-provider/operation breaker with one half-open probe at a time."""
+
+    failure_threshold: int = 5
+    reset_timeout_seconds: float = 30.0
+    failure_kinds: Tuple[ProviderFailureKind, ...] = _DEFAULT_RETRYABLE_FAILURES
+
+    def __post_init__(self):
+        if isinstance(self.failure_threshold, bool) or not isinstance(self.failure_threshold, int) or not 1 <= self.failure_threshold <= 1000:
+            raise ValueError("failure_threshold must be an integer between 1 and 1000")
+        if isinstance(self.reset_timeout_seconds, bool) or not isinstance(self.reset_timeout_seconds, (int, float)) or not math.isfinite(self.reset_timeout_seconds):
+            raise TypeError("reset_timeout_seconds must be a finite number")
+        if self.reset_timeout_seconds <= 0:
+            raise ValueError("reset_timeout_seconds must be greater than zero")
+        normalized = []
+        for failure in tuple(self.failure_kinds):
+            try:
+                normalized.append(failure if isinstance(failure, ProviderFailureKind) else ProviderFailureKind(failure))
+            except (TypeError, ValueError) as exc:
+                raise ValueError("failure_kinds contains an unknown failure kind") from exc
+        if len(set(normalized)) != len(normalized):
+            raise ValueError("failure_kinds must not contain duplicates")
+        object.__setattr__(self, "failure_kinds", tuple(normalized))
+
+
+@dataclass(frozen=True)
+class ProviderLifecycleEvent:
+    """Safe lifecycle signal; deliberately contains no request or response content."""
+
+    event_type: str
+    operation: ProviderOperation
+    provider_name: str = None
+    attempt: int = None
+    duration_seconds: float = None
+    failure_kind: ProviderFailureKind = None
+
+
+@dataclass(frozen=True)
 class ProviderRoute:
     operation: ProviderOperation
     provider_names: Tuple[str, ...]
     fallback_enabled: bool = False
     retry_policy: RetryPolicy = field(default_factory=RetryPolicy)
+    circuit_breaker: CircuitBreakerPolicy = None
 
     def __post_init__(self):
         try:
@@ -113,6 +152,8 @@ class ProviderRoute:
             raise ValueError("operation must be text, structured, or tool_calling") from exc
         if not isinstance(self.retry_policy, RetryPolicy):
             raise TypeError("retry_policy must be a RetryPolicy")
+        if self.circuit_breaker is not None and not isinstance(self.circuit_breaker, CircuitBreakerPolicy):
+            raise TypeError("circuit_breaker must be a CircuitBreakerPolicy or None")
         if isinstance(self.provider_names, str):
             raise TypeError("provider_names must be a sequence of provider names")
         names = tuple(self.provider_names)

@@ -610,7 +610,7 @@ Use `classify_provider_failure(error)` from `idiot.ai` to normalize known errors
 
 ### Host-authored multi-agent orchestration contracts (M25.2)
 
-M25.2 adds immutable workflow contracts and validation. It does not yet execute workflows; deterministic scheduling and bounded dependency handoff are delivered in later milestones.
+M25.2 adds immutable workflow contracts and validation. M25.3 adds deterministic sequential execution; bounded dependency handoff and typed partial-failure reporting are delivered in M25.4.
 
     from idiot.ai import AgentRegistry, OrchestrationPlan, OrchestrationTask, validate_plan
 

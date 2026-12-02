@@ -1011,6 +1011,9 @@ class CreativeProject:
             name=track.name,
             track_type=track.track_type,
             clips=clips,
+            gain_db=track.gain_db,
+            pan=track.pan,
+            muted=track.muted,
         )
         updated_tracks = tuple(
             updated_track if item.track_id == track_id else item
@@ -1063,6 +1066,9 @@ class CreativeProject:
             name=track.name,
             track_type=track.track_type,
             clips=clips,
+            gain_db=track.gain_db,
+            pan=track.pan,
+            muted=track.muted,
         )
         updated_tracks = tuple(
             updated_track if item.track_id == track_id else item
@@ -1089,6 +1095,9 @@ class CreativeProject:
             name=track.name,
             track_type=track.track_type,
             clips=remaining,
+            gain_db=track.gain_db,
+            pan=track.pan,
+            muted=track.muted,
         )
         updated_tracks = tuple(
             updated_track if item.track_id == track_id else item

@@ -552,3 +552,10 @@ The service validates tool parameter schemas before provider invocation and vali
 
 
 The built-in `OpenAICompatibleProvider` also implements native tool calling through `AIService.generate_with_tools()`. It maps normalized messages and function definitions to Chat Completions, parses each function argument string as one JSON object, and preserves provider call IDs. The service validates returned names and arguments but never executes them. Host applications must authorize each call and return results using matching `tool_call_id` values. See [Native tool-calling contracts](native-tool-calling.md) for the full message lifecycle.
+
+
+## Agent native tool mode
+
+Set `native_tool_calling=True` on `Agent` to opt into provider-native tool calls. Each registered `Tool` must declare an explicit object JSON Schema using its `parameters` field; argument types are never inferred from Python handlers. The default remains the existing prompt-based JSON protocol.
+
+In native mode, the Agent executes returned calls only through its registered `ToolRegistry`, preserves provider call IDs when appending tool-result messages, supports multiple calls per response in order, and enforces `max_steps` as a total tool-call budget. Memory is retrieved once and passed as untrusted context. See [Native tool-calling contracts](native-tool-calling.md) for the execution lifecycle and trust boundaries.

@@ -20,8 +20,8 @@
   - M23.2 structured output contracts and validator policy: complete
   - M23.3 OpenAI-compatible structured output: complete
   - M23.4 native tool-call contracts: complete
-  - M23.5 OpenAI-compatible native tool calling: in progress
-  - M23.6 Agent native tool mode
+  - M23.5 OpenAI-compatible native tool calling: complete
+  - M23.6 Agent native tool mode: in progress
   - M23.7 reliability, documentation, and Python 3.9–3.13 CI review
 
 ## AI capabilities planned

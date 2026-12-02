@@ -1,6 +1,6 @@
 # M23 Structured Generation and Model-Native Tool Calling
 
-Status: M23.1–M23.4 complete; M23.5 OpenAI-compatible native tool calling in progress.
+Status: M23.1–M23.5 complete; M23.6 Agent native tool mode in progress.
 
 ## 1. Goal
 

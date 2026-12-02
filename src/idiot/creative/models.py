@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from enum import Enum
+from fractions import Fraction
 from math import gcd
 from types import MappingProxyType
 from typing import Any, Dict, List, Optional, Tuple
@@ -783,7 +784,294 @@ class CreativeProject:
                 return existing
         raise ValueError("asset was not found")
 
+
+    def _find_sequence(self, sequence_id):
+        for sequence in self.sequences:
+            if sequence.sequence_id == sequence_id:
+                return sequence
+        raise ValueError("sequence was not found")
+
+    def _replace_sequence(self, replacement):
+        for index, sequence in enumerate(self.sequences):
+            if sequence.sequence_id == replacement.sequence_id:
+                self.sequences[index] = replacement
+                return sequence
+        raise ValueError("sequence was not found")
+
+    def _find_track(self, sequence, track_id):
+        for track in sequence.tracks:
+            if track.track_id == track_id:
+                return track
+        raise ValueError("timeline track was not found")
+
+    def _validate_clip_asset(self, track, clip):
+        asset = next(
+            (item for item in self.assets if item.asset_id == clip.asset_id),
+            None,
+        )
+        if asset is None:
+            raise ValueError("timeline clip must reference an asset in this project")
+        if track.track_type is TimelineTrackType.VIDEO:
+            compatible = asset.category in (
+                MediaAssetCategory.IMAGE,
+                MediaAssetCategory.VIDEO,
+            )
+        else:
+            compatible = asset.category is MediaAssetCategory.AUDIO
+        if not compatible:
+            raise ValueError("asset category is incompatible with timeline track type")
+
+    @staticmethod
+    def _validate_clip_order_and_overlap(clips):
+        ordered = tuple(clips)
+        for previous, current in zip(ordered, ordered[1:]):
+            if current.timeline_start < previous.timeline_start:
+                raise ValueError("timeline clips must be ordered by timeline start")
+            previous_end = previous.timeline_start + previous.duration
+            if current.timeline_start < previous_end:
+                raise ValueError("timeline clips on the same track must not overlap")
+
+    def _existing_track_ids(self):
+        return {
+            track.track_id
+            for sequence in self.sequences
+            for track in sequence.tracks
+        }
+
+    def _existing_clip_ids(self):
+        return {
+            clip.clip_id
+            for sequence in self.sequences
+            for track in sequence.tracks
+            for clip in track.clips
+        }
+
+    def _validate_sequence(self, sequence):
+        track_ids = set()
+        clip_ids = set()
+        existing_track_ids = self._existing_track_ids()
+        existing_clip_ids = self._existing_clip_ids()
+        for track in sequence.tracks:
+            if track.track_id in track_ids or track.track_id in existing_track_ids:
+                raise ValueError("timeline track IDs must be unique within the project")
+            track_ids.add(track.track_id)
+            for clip in track.clips:
+                if clip.clip_id in clip_ids or clip.clip_id in existing_clip_ids:
+                    raise ValueError("timeline clip IDs must be unique within the project")
+                clip_ids.add(clip.clip_id)
+                self._validate_clip_asset(track, clip)
+            self._validate_clip_order_and_overlap(track.clips)
+
     def add_sequence(self, sequence: EditSequence):
+        if not isinstance(sequence, EditSequence):
+            raise TypeError("sequence must be an EditSequence instance")
+        if any(item.sequence_id == sequence.sequence_id for item in self.sequences):
+            raise ValueError("sequence is already part of this project")
+        self._validate_sequence(sequence)
+        self.sequences.append(sequence)
+        return sequence
+
+    def add_track(self, sequence_id: str, track: TimelineTrack):
+        if not isinstance(track, TimelineTrack):
+            raise TypeError("track must be a TimelineTrack instance")
+        sequence = self._find_sequence(sequence_id)
+        if track.track_id in self._existing_track_ids():
+            raise ValueError("timeline track IDs must be unique within the project")
+        if any(
+            clip.clip_id in self._existing_clip_ids()
+            for clip in track.clips
+        ):
+            raise ValueError("timeline clip IDs must be unique within the project")
+        for clip in track.clips:
+            self._validate_clip_asset(track, clip)
+        self._validate_clip_order_and_overlap(track.clips)
+        updated = EditSequence(
+            sequence_id=sequence.sequence_id,
+            name=sequence.name,
+            frame_rate_numerator=sequence.frame_rate_numerator,
+            frame_rate_denominator=sequence.frame_rate_denominator,
+            tracks=sequence.tracks + (track,),
+        )
+        self._replace_sequence(updated)
+        return track
+
+    def insert_clip(self, sequence_id: str, track_id: str, clip: TimelineClip):
+        if not isinstance(clip, TimelineClip):
+            raise TypeError("clip must be a TimelineClip instance")
+        sequence = self._find_sequence(sequence_id)
+        track = self._find_track(sequence, track_id)
+        if clip.clip_id in self._existing_clip_ids():
+            raise ValueError("timeline clip IDs must be unique within the project")
+        self._validate_clip_asset(track, clip)
+        clips = tuple(sorted(
+            track.clips + (clip,),
+            key=lambda item: Fraction(
+                item.timeline_start.numerator,
+                item.timeline_start.denominator,
+            ),
+        ))
+        self._validate_clip_order_and_overlap(clips)
+        updated_track = TimelineTrack(
+            track_id=track.track_id,
+            name=track.name,
+            track_type=track.track_type,
+            clips=clips,
+        )
+        updated_tracks = tuple(
+            updated_track if item.track_id == track_id else item
+            for item in sequence.tracks
+        )
+        self._replace_sequence(EditSequence(
+            sequence_id=sequence.sequence_id,
+            name=sequence.name,
+            frame_rate_numerator=sequence.frame_rate_numerator,
+            frame_rate_denominator=sequence.frame_rate_denominator,
+            tracks=updated_tracks,
+        ))
+        return clip
+
+    def move_clip(
+        self,
+        sequence_id: str,
+        track_id: str,
+        clip_id: str,
+        timeline_start: TimelineTime,
+    ):
+        if not isinstance(timeline_start, TimelineTime):
+            raise TypeError("timeline_start must be a TimelineTime")
+        sequence = self._find_sequence(sequence_id)
+        track = self._find_track(sequence, track_id)
+        existing = next((item for item in track.clips if item.clip_id == clip_id), None)
+        if existing is None:
+            raise ValueError("timeline clip was not found")
+        moved = TimelineClip(
+            clip_id=existing.clip_id,
+            asset_id=existing.asset_id,
+            timeline_start=timeline_start,
+            source_in=existing.source_in,
+            source_out=existing.source_out,
+        )
+        clips = tuple(sorted(
+            tuple(item for item in track.clips if item.clip_id != clip_id) + (moved,),
+            key=lambda item: Fraction(
+                item.timeline_start.numerator,
+                item.timeline_start.denominator,
+            ),
+        ))
+        self._validate_clip_order_and_overlap(clips)
+        updated_track = TimelineTrack(
+            track_id=track.track_id,
+            name=track.name,
+            track_type=track.track_type,
+            clips=clips,
+        )
+        updated_tracks = tuple(
+            updated_track if item.track_id == track_id else item
+            for item in sequence.tracks
+        )
+        self._replace_sequence(EditSequence(
+            sequence_id=sequence.sequence_id,
+            name=sequence.name,
+            frame_rate_numerator=sequence.frame_rate_numerator,
+            frame_rate_denominator=sequence.frame_rate_denominator,
+            tracks=updated_tracks,
+        ))
+        return moved
+
+    def trim_clip(
+        self,
+        sequence_id: str,
+        track_id: str,
+        clip_id: str,
+        source_in: TimelineTime,
+        source_out: TimelineTime,
+    ):
+        sequence = self._find_sequence(sequence_id)
+        track = self._find_track(sequence, track_id)
+        existing = next((item for item in track.clips if item.clip_id == clip_id), None)
+        if existing is None:
+            raise ValueError("timeline clip was not found")
+        trimmed = TimelineClip(
+            clip_id=existing.clip_id,
+            asset_id=existing.asset_id,
+            timeline_start=existing.timeline_start,
+            source_in=source_in,
+            source_out=source_out,
+        )
+        clips = tuple(sorted(
+            tuple(item for item in track.clips if item.clip_id != clip_id) + (trimmed,),
+            key=lambda item: Fraction(
+                item.timeline_start.numerator,
+                item.timeline_start.denominator,
+            ),
+        ))
+        self._validate_clip_order_and_overlap(clips)
+        updated_track = TimelineTrack(
+            track_id=track.track_id,
+            name=track.name,
+            track_type=track.track_type,
+            clips=clips,
+        )
+        updated_tracks = tuple(
+            updated_track if item.track_id == track_id else item
+            for item in sequence.tracks
+        )
+        self._replace_sequence(EditSequence(
+            sequence_id=sequence.sequence_id,
+            name=sequence.name,
+            frame_rate_numerator=sequence.frame_rate_numerator,
+            frame_rate_denominator=sequence.frame_rate_denominator,
+            tracks=updated_tracks,
+        ))
+        return trimmed
+
+    def remove_clip(self, sequence_id: str, track_id: str, clip_id: str):
+        sequence = self._find_sequence(sequence_id)
+        track = self._find_track(sequence, track_id)
+        remaining = tuple(item for item in track.clips if item.clip_id != clip_id)
+        if len(remaining) == len(track.clips):
+            raise ValueError("timeline clip was not found")
+        removed = next(item for item in track.clips if item.clip_id == clip_id)
+        updated_track = TimelineTrack(
+            track_id=track.track_id,
+            name=track.name,
+            track_type=track.track_type,
+            clips=remaining,
+        )
+        updated_tracks = tuple(
+            updated_track if item.track_id == track_id else item
+            for item in sequence.tracks
+        )
+        self._replace_sequence(EditSequence(
+            sequence_id=sequence.sequence_id,
+            name=sequence.name,
+            frame_rate_numerator=sequence.frame_rate_numerator,
+            frame_rate_denominator=sequence.frame_rate_denominator,
+            tracks=updated_tracks,
+        ))
+        return removed
+
+    def remove_track(self, sequence_id: str, track_id: str):
+        sequence = self._find_sequence(sequence_id)
+        remaining = tuple(item for item in sequence.tracks if item.track_id != track_id)
+        if len(remaining) == len(sequence.tracks):
+            raise ValueError("timeline track was not found")
+        removed = self._find_track(sequence, track_id)
+        self._replace_sequence(EditSequence(
+            sequence_id=sequence.sequence_id,
+            name=sequence.name,
+            frame_rate_numerator=sequence.frame_rate_numerator,
+            frame_rate_denominator=sequence.frame_rate_denominator,
+            tracks=remaining,
+        ))
+        return removed
+
+    def remove_sequence(self, sequence_id: str):
+        for index, sequence in enumerate(self.sequences):
+            if sequence.sequence_id == sequence_id:
+                return self.sequences.pop(index)
+        raise ValueError("sequence was not found")
+
         if not isinstance(sequence, EditSequence):
             raise TypeError("sequence must be an EditSequence instance")
         if any(item.sequence_id == sequence.sequence_id for item in self.sequences):

@@ -1,6 +1,6 @@
 # M34.4.1 DaVinci Resolve Application Adapter — Design Contract
 
-Status: M34.4.1 design, M34.4.2 adapter implementation, M34.4.3 safety/regression review, and M34.4.4 direct-scripting evaluation complete.
+Status: M34.4.1 design, M34.4.2 adapter implementation, M34.4.3 safety/regression review, M34.4.4 direct-scripting evaluation, and M34.5 integration closeout complete.
 
 ## 1. Target and intent
 
@@ -83,7 +83,7 @@ Capability detection must be side-effect-free. A probe must not launch the appli
 - M34.4.2: optional Resolve adapter contracts, capability report, verified package handoff, and OTIO import proposal — complete.
 - M34.4.3: package-boundary, symlink, capability-validation, and no-side-effect regression review — complete.
 - M34.4.4: direct-scripting evaluation — complete; decision: defer implementation and retain manual OTIO handoff as the supported baseline.
-- M34.5: end-to-end documentation, Python 3.9–3.13 CI, and integration closeout.
+- M34.5: end-to-end production-package/OTIO handoff regression, documentation, Python 3.9–3.13 CI, and integration closeout — complete.
 
 ## 8. Acceptance criteria
 
@@ -131,3 +131,18 @@ Accordingly:
 - Reconsider scripting only when there is a concrete user workflow that materially benefits, a supported and documented Resolve edition/configuration matrix, and a safe integration-test strategy that does not make Resolve mandatory for core CI.
 
 This is a deliberate scope decision, not a claim that Resolve scripting is impossible. It preserves a useful integration that is testable without installing or launching Resolve.
+
+
+## 12. M34.5 end-to-end workflow and validation
+
+The integrated, supported Purple Idiot workflow is:
+
+1. The host selects a Creative project and sequence and supplies the registered asset storage providers.
+2. `create_production_package(...)` writes a portable directory containing `timeline.otio`, `manifest.json`, and copied media files with SHA-256 checksums and confined relative paths.
+3. `verify_production_package(...)` validates the package before it is exposed for handoff.
+4. `DaVinciResolveAdapter.prepare_handoff(...)` returns the verified package directory, timeline path, and instructions for the user to import the OTIO timeline in Resolve.
+5. When the user later supplies an OTIO timeline, `propose_import(...)` parses it through the existing OTIO adapter and returns a proposal. Foreign media must be mapped through an explicit asset resolver; the host reviews and explicitly applies the proposal.
+
+The M34.5 integration regression exercises package creation, verification, handoff preparation, package-relative media resolution, import-proposal construction, rational timeline values, and source-project immutability in one test. CI runs this alongside the full suite on Python 3.9–3.13 with the optional OpenTimelineIO dependency installed.
+
+This automated test validates Purple Idiot's integration boundary; it does not launch or automate DaVinci Resolve. The actual editor import/export operation remains manual, and editor-specific effects, grades, titles, retiming, and other unsupported metadata are not promised to round-trip. See the M34.4.4 decision record for why direct scripting remains deferred.

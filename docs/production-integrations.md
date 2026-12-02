@@ -1,6 +1,6 @@
 # M34 Production Integrations — Design Contract
 
-Status: M34.1 architecture, M34.2 OTIO interchange, and M34.3 portable media package and integrity verification are complete. M34.4.1 design, M34.4.2 adapter implementation, and M34.4.3 safety/regression review and M34.4.4 direct-scripting evaluation are complete. M33 Audio Production is complete.
+Status: M34.1 architecture, M34.2 OTIO interchange, and M34.3 portable media package and integrity verification are complete. M34.4.1 design, M34.4.2 adapter implementation, and M34.4.3 safety/regression review and M34.4.4 direct-scripting evaluation and M34.5 integration closeout are complete. M33 Audio Production is complete.
 
 ## 1. Goal
 
@@ -80,12 +80,12 @@ Existing project assets and sequences are not overwritten implicitly. Conflictin
 - M34.1: integration architecture, adapter capabilities, interchange fidelity, package safety, and import conflict policy — complete.
 - M34.2: OTIO interchange adapter for Creative sequence import/export, optional dependency boundary, and loss reporting — complete.
 - M34.3: portable media package, sidecar manifest, checksum verification, and confined asset handoff — complete.
-- M34.4: DaVinci Resolve application adapter — active.
+- M34.4: DaVinci Resolve application adapter — complete.
   - M34.4.1 target selection and Resolve-specific integration design contract — complete.
   - M34.4.2 optional adapter, package handoff, and OTIO import proposal — complete.
   - M34.4.3 safety, capability, package-boundary, symlink, and no-side-effect regression review — complete.
   - M34.4.4 direct-scripting evaluation — complete; implementation deferred, manual OTIO remains the supported baseline.
-- M34.5: integration documentation, end-to-end tests, Python 3.9–3.13 CI, and roadmap closeout — planned.
+- M34.5: integration documentation, end-to-end production-package/OTIO handoff regression, Python 3.9–3.13 CI, and roadmap closeout — complete.
 
 Each stage is independently reviewed and merged. M34 is complete only when an external-tool handoff can be round-tripped or its documented losses are explicitly reported, with source-project integrity preserved.
 
@@ -134,3 +134,12 @@ The Resolve adapter regression suite covers host-supplied capability values, inv
 M34.4.4 evaluated direct Resolve scripting and deliberately deferred implementation. The current OTIO workflow provides deterministic, testable import/export and portable-media handoff without requiring Resolve to be installed or running. A scripting path would depend on Resolve edition, host preferences and permissions, application availability, and a live process; these cannot be validated in the Resolve-independent Python 3.9–3.13 CI matrix.
 
 No scripting SDK, generated script, automatic launch, remote connection, or preference mutation is added. The existing host-supplied scripting capability field remains informational and does not imply that scripting has been tested or enabled. Revisit only with a concrete workflow benefit, a documented supported configuration matrix, and a safe test strategy. See docs/davinci-resolve-integration.md for the full decision record.
+
+
+## 16. M34.5 end-to-end production integration and closeout
+
+M34.5 closes the first production-integration milestone with a CI-covered end-to-end regression that creates a Creative project with video and audio assets, builds a portable production package, verifies the package, prepares the DaVinci Resolve manual OTIO handoff, and reads the packaged timeline back as a reviewable import proposal. The test resolves package-relative media references through an explicit asset resolver, checks sequence identity, frame rate, track types, asset IDs, and rational timeline placement, and confirms the source project serialization is unchanged.
+
+The automated test exercises Purple Idiot's package and adapter boundaries; it does not launch or control DaVinci Resolve. Actual editor import/export remains a user-driven operation and Resolve-specific feature fidelity is not claimed beyond the documented OTIO contract. The existing CI workflow installs the optional OpenTimelineIO dependency and runs the complete test suite on Python 3.9–3.13. All five versions passed for the M34.5 pull request.
+
+M34 is complete. The supported baseline is provider-neutral OTIO interchange, checksum-verified portable media packaging, and a non-launching/non-mutating Resolve handoff adapter. Direct scripting remains deliberately deferred.

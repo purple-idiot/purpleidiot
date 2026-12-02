@@ -100,7 +100,7 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
   - M33.4 optional FFmpeg audiovisual rendering, cancellation/failure handling, and output asset registration: complete
   - M33.5 API documentation, end-to-end integration tests, and Python 3.9–3.13 CI closeout: complete
 
-## Active Creative milestone
+## Completed Creative milestone
 
 - M34 Production Integrations:
   - M34.1 integration architecture, adapter capabilities, interchange fidelity, package safety, and import conflict policy: complete

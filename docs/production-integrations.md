@@ -1,0 +1,95 @@
+# M34 Production Integrations — Design Contract
+
+Status: M34.1 architecture and interoperability contract in review. M33 Audio Production is complete.
+
+## 1. Goal
+
+Connect Purple Idiot's Creative production model to external editorial, audio, and media-production tools without coupling the core Creative module to a specific application, operating system, vendor SDK, or network service.
+
+M34 provides explicit import/export and handoff boundaries. Purple Idiot remains the source of truth for its project, assets, rational-time sequence, and non-destructive edits. An integration translates or packages those records for another tool; it does not silently rewrite the source project.
+
+## 2. Integration categories
+
+M34 separates integrations into two layers:
+
+1. **Interchange adapters** translate a Creative project/sequence to or from a documented, vendor-neutral interchange format. These adapters must be independently testable without launching an external application.
+2. **Application adapters** add application-specific handoff, scripting, launch, or status behavior on top of a supported interchange contract. They are optional and must never be required to import the Creative module.
+
+The first interchange target is OpenTimelineIO (OTIO), because it provides a timeline-oriented bridge across editorial tools without making any one editor the framework's owner. M34.2 will validate the OTIO schema and optional Python library compatibility before committing to the exact supported version range. No application-specific editor is selected in M34.1; that choice belongs after interchange and asset handoff are proven.
+
+## 3. Adapter contract
+
+An integration adapter must declare:
+- Stable adapter ID and display name.
+- Adapter category (interchange or application).
+- Supported operations (import, export, package, launch, status, or other explicit actions).
+- Supported media types, timeline features, and format/schema versions.
+- Optional dependency and host-application requirements.
+- A deterministic capability report.
+
+Adapters must accept immutable input snapshots and return typed results. They must not receive or retain a mutable CreativeProject reference for background work. Import operations produce a proposed result that is validated before the host applies it to a project. Export operations do not mutate the source project.
+
+Capability checks must happen before execution. Unsupported fields must be reported as structured issues; adapters must not silently discard unsupported tracks, clips, effects, timing, or metadata.
+
+## 4. Timeline and metadata interoperability
+
+Creative uses rational seconds and stable IDs. Interchange conversion must preserve exact rational values wherever the target format permits. If a target requires a different time representation, conversion must be explicit, bounded, and accompanied by a precision/loss report.
+
+The first interchange scope covers:
+- Sequence frame rate and duration.
+- Ordered video and audio tracks.
+- Clip source ranges and timeline placement.
+- Stable project, sequence, track, clip, and asset IDs in namespaced metadata.
+- Audio mute, gain, pan, and fades when the target schema supports them; otherwise retain them in a versioned Purple Idiot sidecar and report the target limitation.
+- Asset references using relative paths in a staged package, never machine-specific absolute paths in project JSON.
+
+Unsupported transitions, effects, automation, color grading, subtitles, nested sequences, and application-specific metadata must be reported, not approximated silently. A round-trip report must distinguish preserved, transformed, omitted, and unsupported features.
+
+## 5. Portable media package and asset handoff
+
+M34.3 will define a portable directory package containing:
+- An interchange timeline document.
+- A versioned Purple Idiot sidecar manifest.
+- Referenced media files, copied or linked only under an explicit host policy.
+- Relative asset paths, stable asset IDs, MIME/category, byte size, and SHA-256 checksums.
+- A package-level summary of capabilities and known fidelity limitations.
+
+Package creation must be deterministic for the same project snapshot and source bytes. The default is copy-to-package so the handoff is portable; link mode is opt-in and must clearly identify that the package depends on external files. No credentials, signed URLs, access tokens, private local paths, or embedded secrets may enter the manifest.
+
+The package writer must confine writes to the selected destination directory, reject path traversal and unsafe archive entries, and avoid following symlinks outside the destination. Import must verify manifest paths and checksums before making assets available to the project.
+
+## 6. Optional dependencies and execution policy
+
+The Creative core and default Purple Idiot install remain dependency-light. OTIO and any application SDK are optional extras or separately installed adapters. Importing `idiot.creative` must not import an optional integration library or probe for installed applications.
+
+Application execution is always explicit. No adapter may silently launch an editor, execute a shell command, contact a remote service, upload media, or modify an external project. Any future launch/automation capability must expose its intended command/action, validate paths and arguments, use a non-shell process API, and require a host-level opt-in.
+
+## 7. Import safety and conflict handling
+
+Import is a staged transaction:
+1. Parse the interchange document with size/depth bounds.
+2. Validate schema version, identifiers, paths, asset references, and timeline values.
+3. Verify package file checksums where available.
+4. Produce a preview/diff and structured issue report.
+5. Apply only after the host explicitly accepts the import.
+
+Existing project assets and sequences are not overwritten implicitly. Conflicting IDs are remapped deterministically or rejected according to an explicit import policy. Unknown extension metadata is preserved in a namespaced opaque field when safe; it is never interpreted as executable instructions.
+
+## 8. Delivery plan
+
+- M34.1: integration architecture, adapter capabilities, interchange fidelity, package safety, and import conflict policy — in review.
+- M34.2: OTIO interchange adapter for Creative sequence import/export, optional dependency boundary, and loss reporting — planned.
+- M34.3: portable media package, sidecar manifest, checksum verification, and confined asset handoff — planned.
+- M34.4: first application-specific production adapter, selected after M34.2/M34.3 validation — planned.
+- M34.5: integration documentation, end-to-end tests, Python 3.9–3.13 CI, and roadmap closeout — planned.
+
+Each stage is independently reviewed and merged. M34 is complete only when an external-tool handoff can be round-tripped or its documented losses are explicitly reported, with source-project integrity preserved.
+
+## 9. Non-goals
+
+- Replacing Creative as the canonical project model.
+- Embedding a full non-linear editor, DAW, compositor, or DCC application.
+- Mandatory OTIO, vendor SDK, editor, or operating-system dependency.
+- Unattended desktop control, remote uploads, cloud collaboration, or account authentication.
+- Automatic destructive synchronization or overwriting external projects.
+- Silently approximating unsupported effects, transitions, timing, or metadata.

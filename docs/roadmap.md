@@ -31,6 +31,15 @@
   - M25.4 bounded dependency handoff, partial results, and fail-fast semantics: complete
   - M25.5 reliability, API documentation, and Python 3.9–3.13 CI review: complete
 
+## Active AI milestone
+
+- M26 Anthropic Native Provider:
+  - M26.1 adapter design contract and compatibility boundaries: in review
+  - M26.2 text-generation adapter: planned
+  - M26.3 structured-generation adapter: planned
+  - M26.4 native tool-calling adapter: planned
+  - M26.5 reliability, documentation, and Python 3.9–3.13 CI review: planned
+
 ## AI capabilities planned
 
 - Additional native provider adapters

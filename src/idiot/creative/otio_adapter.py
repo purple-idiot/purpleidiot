@@ -109,6 +109,8 @@ def _allocate_lanes(track):
         ),
     )
     lanes = []
+    if not clips:
+        return [{"end": Fraction(0), "clips": []}]
     for clip in clips:
         start = _fraction(clip.timeline_start)
         end = start + _fraction(clip.duration)
@@ -185,6 +187,7 @@ class OpenTimelineIOAdapter:
                     "version": _METADATA_VERSION,
                     "track_id": source_track.track_id,
                     "source_track_id": source_track.track_id,
+                    "source_track_name": source_track.name,
                     "source_track_index": source_index,
                     "lane_index": lane_index,
                     "lane_count": len(lanes),
@@ -291,9 +294,13 @@ class OpenTimelineIOAdapter:
             track_metadata = _metadata(otio_track)
             track_type_value = track_metadata.get("track_type")
             if track_type_value is None:
-                track_type_value = (
-                    "audio" if str(otio_track.kind).lower() == "audio" else "video"
-                )
+                kind_value = str(otio_track.kind).lower()
+                if kind_value == "audio":
+                    track_type_value = "audio"
+                elif kind_value == "video":
+                    track_type_value = "video"
+                else:
+                    raise OTIOInterchangeError("OTIO track kind is unsupported")
             try:
                 track_type = TimelineTrackType(track_type_value)
             except (TypeError, ValueError) as exc:
@@ -316,6 +323,13 @@ class OpenTimelineIOAdapter:
             })
             if group["track_type"] is not track_type:
                 raise OTIOInterchangeError("OTIO lanes for a source track have conflicting kinds")
+            for key, metadata_key in (
+                ("gain_db", "gain_db"),
+                ("pan", "pan"),
+                ("muted", "muted"),
+            ):
+                if metadata_key in track_metadata and group[key] != track_metadata[metadata_key]:
+                    raise OTIOInterchangeError("OTIO lanes for a source track have conflicting controls")
 
             cursor = Fraction(0)
             for item in otio_track:
@@ -401,11 +415,16 @@ class OpenTimelineIOAdapter:
             grouped.items(),
             key=lambda pair: (pair[1]["source_index"], pair[0]),
         )
+        seen_clip_ids = set()
         for track_id, group in ordered_groups:
             clips = tuple(sorted(
                 group["clips"],
                 key=lambda clip: (_fraction(clip.timeline_start), clip.clip_id),
             ))
+            for clip in clips:
+                if clip.clip_id in seen_clip_ids:
+                    raise OTIOInterchangeError("OTIO timeline contains duplicate Creative clip IDs")
+                seen_clip_ids.add(clip.clip_id)
             tracks.append(TimelineTrack(
                 track_id=track_id,
                 name=group["name"],

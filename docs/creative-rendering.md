@@ -46,7 +46,7 @@ The host owns provider resolution and authorization. The backend owns its tempor
 Normalized states are queued, running, succeeded, failed, and cancelled.
 
 Allowed transitions:
-- queued → running or cancelled
+- queued → running, succeeded, failed, or cancelled (a fast backend may complete between polls)
 - running → succeeded, failed, or cancelled
 - terminal states do not transition
 

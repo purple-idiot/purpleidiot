@@ -14,7 +14,7 @@ permissions:
 jobs:
   build-and-test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -32,8 +32,8 @@ jobs:
       - name: Install build tools
         run: python -m pip install --upgrade build
 
-      - name: Build package
-        run: python -m build
+      - name: Build wheel and source distribution
+        run: python -m build --wheel --sdist
 
       - name: Install built wheel
         run: python -m pip install dist/*.whl
@@ -49,3 +49,27 @@ jobs:
 
       - name: Smoke-test public import
         run: python -c "import idiot; print(idiot.__version__); idiot.hello()"
+
+      - name: Validate clean wheel installation
+        shell: bash
+        run: |
+          wheel="$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
+          python -m venv .venv-wheel
+          .venv-wheel/bin/python -m pip install "$wheel"
+          .venv-wheel/bin/python -c "import importlib.metadata as m, idiot; assert m.metadata('purple-idiot')['Name'] == 'purple-idiot'; assert idiot.__version__ == m.version('purple-idiot'); import idiot.core, idiot.ai, idiot.creative"
+
+      - name: Validate clean source distribution installation
+        shell: bash
+        run: |
+          sdist="$(find dist -maxdepth 1 -name '*.tar.gz' -print -quit)"
+          python -m venv .venv-sdist
+          .venv-sdist/bin/python -m pip install "$sdist"
+          .venv-sdist/bin/python -c "import importlib.metadata as m, idiot; assert m.metadata('purple-idiot')['Name'] == 'purple-idiot'; assert idiot.__version__ == m.version('purple-idiot'); import idiot.core, idiot.ai, idiot.creative"
+
+      - name: Validate optional extra from built wheel
+        shell: bash
+        run: |
+          wheel="$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
+          python -m venv .venv-otio
+          .venv-otio/bin/python -m pip install "${wheel}[otio]"
+          .venv-otio/bin/python -c "import importlib.metadata as m, opentimelineio, idiot.creative; assert 'otio' in m.metadata('purple-idiot').get_all('Provides-Extra', [])"

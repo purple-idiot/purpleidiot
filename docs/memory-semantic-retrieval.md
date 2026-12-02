@@ -1,6 +1,6 @@
 # M21 Semantic Memory Retrieval — Design Contract
 
-Status: M21.1 and M21.2 merged; M21.3 implementation in progress.
+Status: M21.1–M21.3 merged; M21.4 reliability hardening in progress.
 
 ## 1. Goal and compatibility
 
@@ -172,3 +172,7 @@ may be configured after constructing an empty index; an empty scope returns
 without invoking it, while a non-empty semantic search without a configured
 provider raises `ProviderNotConfiguredError`. Provider changes require a
 new index so vectors from different embedding spaces cannot be mixed.
+
+## 11. M21.4 reliability validation
+
+M21.4 adds restart coverage using independent persistent SQLite memory and vector stores, retry/recovery after a transient vector upsert failure, idempotent rebuild repair, expiry cleanup, bound-scope clear behavior, and fail-closed validation when an embedding response returns a different number of vectors than requested. The authoritative memory store remains the source of truth; a failed vector write is repaired through explicit `sync` or `rebuild`.

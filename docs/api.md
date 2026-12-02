@@ -891,6 +891,7 @@ M31 introduces non-destructive edit sequences built from the M30 asset catalogue
 
     from idiot.creative import (
         CreativeProject,
+        CreativeService,
         EditSequence,
         MediaAsset,
         TimelineClip,

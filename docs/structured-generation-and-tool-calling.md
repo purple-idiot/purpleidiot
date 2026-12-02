@@ -1,6 +1,6 @@
 # M23 Structured Generation and Model-Native Tool Calling
 
-Status: M23.1 design contract.
+Status: M23.1–M23.3 complete; M23.4 native tool-call contracts in progress.
 
 ## 1. Goal
 
@@ -76,6 +76,22 @@ Agent integration requirements:
 - Bound tool calls per turn and per run. A model response containing too many calls fails before any call is executed.
 - Tool results are untrusted data. They cannot alter the registry, grant permissions, or bypass application authorization.
 - Preserve the existing Agent result contract additively; new call metadata must have backward-compatible defaults.
+
+
+
+### M23.4 contract decisions
+
+The public contracts are implemented in `idiot.ai.contracts`:
+
+- `ToolDefinition` requires a stable 1–64 character function name, description, and immutable object-typed JSON Schema parameters.
+- `ToolCall` carries the provider call ID, function name, and recursively immutable parsed object arguments.
+- `ToolCallingMessage` models `system`, `user`, `assistant`, and `tool` messages. Tool results must reference a preceding assistant call ID.
+- `ToolCallingRequest` contains a non-empty message history and a unique set of tool definitions. It rejects unresolved tool calls in the supplied history.
+- `ToolCallingResponse` contains optional assistant text, zero or more calls, finish reason, provider/model identity, and usage metadata. Duplicate call IDs and empty responses are rejected.
+- `ToolCallingProvider` is an optional capability with `generate_with_tools(request)`.
+- `AIService.generate_with_tools(...)` validates each tool schema before provider invocation, fails before network activity if the provider lacks the capability, and validates every returned tool name and arguments against the request definitions. It never executes a handler.
+
+The service raises `ToolCallingProtocolError` for unknown tool names or invalid returned arguments. Host applications remain responsible for dispatching calls through their own registered tools and for authorizing side effects. M23.5 adds the OpenAI-compatible wire mapping; M23.6 adds the Agent execution loop.
 
 ## 6. Failure and security behavior
 

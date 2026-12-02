@@ -1,4 +1,5 @@
 import math
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -179,4 +180,178 @@ class StructuredOutputValidator(Protocol):
         ...
 
     def validate(self, value: Any, schema: Mapping[str, Any]) -> None:
+        ...
+
+
+@dataclass(frozen=True)
+class ToolDefinition:
+    name: str
+    description: str
+    parameters: Mapping[str, Any]
+
+    def __post_init__(self):
+        if not isinstance(self.name, str) or not re.match(r"^[A-Za-z0-9_-]{1,64}$", self.name):
+            raise ValueError("tool name must contain 1-64 letters, numbers, underscores, or hyphens")
+        if not isinstance(self.description, str) or not self.description.strip():
+            raise ValueError("tool description must be a non-empty string")
+        if not isinstance(self.parameters, Mapping):
+            raise StructuredOutputValidationError("tool parameters must be a JSON Schema object")
+        try:
+            parameters = freeze_json_value(self.parameters)
+        except (TypeError, ValueError) as exc:
+            raise StructuredOutputValidationError(
+                "tool parameters must contain only finite, acyclic JSON values"
+            ) from exc
+        if parameters.get("type") != "object":
+            raise StructuredOutputValidationError(
+                "tool parameter schema must declare type 'object'"
+            )
+        object.__setattr__(self, "parameters", parameters)
+
+
+@dataclass(frozen=True)
+class ToolCall:
+    id: str
+    name: str
+    arguments: Mapping[str, Any]
+
+    def __post_init__(self):
+        if not isinstance(self.id, str) or not self.id.strip():
+            raise ValueError("tool call id must be a non-empty string")
+        if not isinstance(self.name, str) or not re.match(r"^[A-Za-z0-9_-]{1,64}$", self.name):
+            raise ValueError("tool call name must contain 1-64 letters, numbers, underscores, or hyphens")
+        if not isinstance(self.arguments, Mapping):
+            raise TypeError("tool call arguments must be a JSON object")
+        object.__setattr__(self, "arguments", freeze_json_value(self.arguments))
+
+
+@dataclass(frozen=True)
+class ToolCallingMessage:
+    role: str
+    content: Optional[str] = None
+    tool_call_id: Optional[str] = None
+    tool_calls: Tuple[ToolCall, ...] = ()
+
+    def __post_init__(self):
+        if self.role not in ("system", "user", "assistant", "tool"):
+            raise ValueError("message role must be system, user, assistant, or tool")
+        if self.content is not None and not isinstance(self.content, str):
+            raise TypeError("message content must be a string or None")
+        calls = tuple(self.tool_calls)
+        if any(not isinstance(call, ToolCall) for call in calls):
+            raise TypeError("tool_calls must contain ToolCall instances")
+        if self.role == "tool":
+            if not isinstance(self.tool_call_id, str) or not self.tool_call_id.strip():
+                raise ValueError("tool messages require a non-empty tool_call_id")
+            if self.content is None:
+                raise ValueError("tool messages require content")
+            if calls:
+                raise ValueError("tool messages cannot contain tool_calls")
+        else:
+            if self.tool_call_id is not None:
+                raise ValueError("tool_call_id is only valid on tool messages")
+            if self.role in ("system", "user") and (
+                self.content is None or not self.content.strip() or calls
+            ):
+                raise ValueError("system and user messages require content and cannot contain tool_calls")
+            if self.role == "assistant" and (
+                (self.content is None or not self.content.strip()) and not calls
+            ):
+                raise ValueError("assistant messages require content or tool_calls")
+        object.__setattr__(self, "tool_calls", calls)
+
+
+@dataclass(frozen=True)
+class ToolCallingRequest:
+    messages: Tuple[ToolCallingMessage, ...]
+    tools: Tuple[ToolDefinition, ...]
+    temperature: float = 0.0
+    max_tokens: Optional[int] = None
+    metadata: Mapping[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        messages = tuple(self.messages)
+        tools = tuple(self.tools)
+        if not messages or any(not isinstance(item, ToolCallingMessage) for item in messages):
+            raise TypeError("messages must be a non-empty sequence of ToolCallingMessage instances")
+        if not any(item.role == "user" for item in messages):
+            raise ValueError("tool-calling messages must include at least one user message")
+        if not tools or any(not isinstance(item, ToolDefinition) for item in tools):
+            raise TypeError("tools must be a non-empty sequence of ToolDefinition instances")
+        names = [tool.name for tool in tools]
+        if len(set(names)) != len(names):
+            raise ValueError("tool names must be unique within a request")
+        if (
+            isinstance(self.temperature, bool)
+            or not isinstance(self.temperature, (int, float))
+            or not math.isfinite(self.temperature)
+            or not 0.0 <= self.temperature <= 2.0
+        ):
+            raise ValueError("temperature must be a finite number between 0.0 and 2.0")
+        if self.max_tokens is not None and (
+            isinstance(self.max_tokens, bool)
+            or not isinstance(self.max_tokens, int)
+            or self.max_tokens < 1
+        ):
+            raise ValueError("max_tokens must be a positive integer")
+        if not isinstance(self.metadata, Mapping):
+            raise TypeError("metadata must be a mapping")
+
+        pending_call_ids = set()
+        completed_call_ids = set()
+        for message in messages:
+            if message.role == "assistant":
+                for call in message.tool_calls:
+                    if call.id in pending_call_ids or call.id in completed_call_ids:
+                        raise ValueError("tool call IDs must be unique within the message history")
+                    pending_call_ids.add(call.id)
+            elif message.role == "tool":
+                if message.tool_call_id not in pending_call_ids:
+                    raise ValueError("tool message must reference a preceding assistant tool call")
+                pending_call_ids.remove(message.tool_call_id)
+                completed_call_ids.add(message.tool_call_id)
+        if pending_call_ids:
+            raise ValueError("every assistant tool call in the message history requires a tool result")
+
+        object.__setattr__(self, "messages", messages)
+        object.__setattr__(self, "tools", tools)
+        object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
+
+
+@dataclass(frozen=True)
+class ToolCallingResponse:
+    provider: str
+    content: Optional[str] = None
+    tool_calls: Tuple[ToolCall, ...] = ()
+    finish_reason: Optional[str] = None
+    model: Optional[str] = None
+    usage: Mapping[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        if not isinstance(self.provider, str) or not self.provider.strip():
+            raise ValueError("provider must be a non-empty string")
+        if self.model is not None and not isinstance(self.model, str):
+            raise TypeError("model must be a string or None")
+        if self.content is not None and not isinstance(self.content, str):
+            raise TypeError("content must be a string or None")
+        if self.finish_reason is not None and not isinstance(self.finish_reason, str):
+            raise TypeError("finish_reason must be a string or None")
+        calls = tuple(self.tool_calls)
+        if any(not isinstance(call, ToolCall) for call in calls):
+            raise TypeError("tool_calls must contain ToolCall instances")
+        call_ids = [call.id for call in calls]
+        if len(set(call_ids)) != len(call_ids):
+            raise ValueError("tool call IDs must be unique in a response")
+        if not calls and (self.content is None or not self.content.strip()):
+            raise ValueError("tool-calling response must contain content or tool_calls")
+        if not isinstance(self.usage, Mapping):
+            raise TypeError("usage must be a mapping")
+        object.__setattr__(self, "tool_calls", calls)
+        object.__setattr__(self, "usage", MappingProxyType(dict(self.usage)))
+
+
+class ToolCallingProvider(Protocol):
+    name: str
+
+    def generate_with_tools(self, request: ToolCallingRequest) -> ToolCallingResponse:
         ...

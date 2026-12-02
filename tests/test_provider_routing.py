@@ -177,7 +177,7 @@ class AIServiceRoutingIntegrationTests(unittest.TestCase):
             registry.register(provider)
         router = ProviderRouter((
             ProviderRoute("text", ("text-primary",)),
-            ProviderRoute("structured", ("text-primary", "structured-primary")),
+            ProviderRoute("structured", ("text-primary", "structured-primary"), fallback_enabled=True, retry_policy=RetryPolicy(max_attempts=2)),
             ProviderRoute("tool_calling", ("tool-primary",)),
         ))
         service = AIService(provider_registry=registry, provider_router=router)
@@ -222,7 +222,7 @@ class AIServiceRoutingIntegrationTests(unittest.TestCase):
         structured_provider = StructuredProvider("structured")
         service = AIService(
             provider_router=ProviderRouter((
-                ProviderRoute("structured", ("text-only", "structured")),
+                ProviderRoute("structured", ("text-only", "structured"), fallback_enabled=True, retry_policy=RetryPolicy(max_attempts=2)),
             ))
         )
         service.register_provider(text_provider)

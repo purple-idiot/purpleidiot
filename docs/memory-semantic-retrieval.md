@@ -1,6 +1,6 @@
 # M21 Semantic Memory Retrieval — Design Contract
 
-Status: M21.1–M21.3 merged; M21.4 reliability hardening in progress.
+Status: M21.1–M21.4 merged; M21.5 API and documentation review in progress.
 
 ## 1. Goal and compatibility
 
@@ -176,3 +176,8 @@ new index so vectors from different embedding spaces cannot be mixed.
 ## 11. M21.4 reliability validation
 
 M21.4 adds restart coverage using independent persistent SQLite memory and vector stores, retry/recovery after a transient vector upsert failure, idempotent rebuild repair, expiry cleanup, bound-scope clear behavior, and fail-closed validation when an embedding response returns a different number of vectors than requested. The authoritative memory store remains the source of truth; a failed vector write is repaired through explicit `sync` or `rebuild`.
+
+## 12. M21.5 API and documentation review
+
+The public API is exported from `idiot.ai`: `MemoryVectorIndex` and `MemoryRetrievalResult`. The public API guide documents provider setup, trusted owner/workspace scoping, explicit synchronization, recovery after indexing failures, semantic and hybrid retrieval, ranking fields, provider/model changes, and the exact-search limitations of the SQLite vector backend. Existing lexical `MemoryService.search()` remains unchanged and is documented separately from semantic retrieval.
+

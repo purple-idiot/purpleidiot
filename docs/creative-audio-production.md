@@ -1,0 +1,98 @@
+# M33 Audio Production — Design Contract
+
+Status: M33.1 design contract in review. M32 rendering and export is complete.
+
+## 1. Goal
+
+Add provider-neutral audio production to the Creative pipeline so a project can organize dialogue, music, ambience, and sound effects; edit audio non-destructively; mix supported tracks; and export a synchronized audiovisual master.
+
+M33 builds on the existing project-scoped media catalogue (M30), rational-time edit timeline (M31), and render request/coordinator/backend boundary (M32). Audio remains optional: projects without audio continue to work, and importing the Creative package must not require an audio executable, codec library, or hosted service.
+
+## 2. Existing foundation and constraints
+
+The current model already supports:
+- Audio as a MediaAsset category.
+- Audio timeline tracks alongside video tracks.
+- Audio clips with rational timeline start and source in/out times.
+- Project-scoped storage references and explicit asset lifecycle operations.
+- Video rendering through an optional FFmpeg backend.
+
+The current M32 renderer deliberately disables audio and reports audio omission. M33 must replace that omission with explicit audio processing and export behavior without changing the semantics of existing video-only projects.
+
+M33 must preserve Python 3.9–3.13 compatibility and the dependency-light core. FFmpeg may be used as an optional executable-backed adapter; it is not a mandatory Python dependency. No implicit network fetching, cloud storage, or media SDK installation is permitted.
+
+## 3. Audio asset and metadata policy
+
+Audio bytes remain in the existing M30 storage adapters. Creative owns metadata and project associations, not binary decoding or waveform bytes.
+
+The existing MediaAsset fields remain the source of truth for stable identity, category, MIME type, size, checksum, provider, and opaque storage key. M33 may add validated audio-specific metadata only when it is useful and portable, such as declared duration, sample rate, channel count, and codec. Such metadata is descriptive until verified by an explicit probe operation; it must not be inferred from filenames or trusted as proof of file content.
+
+No absolute paths, credentials, signed URLs, or embedded binary content may be added to project JSON.
+
+## 4. Non-destructive audio editing model
+
+Audio editing remains represented by immutable timeline records and replacement operations. Source assets are never modified by edits.
+
+M33.2 should extend the existing audio clip/track model with the minimum explicit controls required for deterministic mixing:
+- Clip gain in a documented linear or decibel representation (choose one canonical stored representation).
+- Track gain and mute state.
+- Optional pan/balance only if it can be represented consistently across the initial renderer.
+- Optional fade-in/fade-out envelopes with rational-time control points, bounded values, and deterministic interpolation.
+
+All numeric values must reject booleans, NaN, infinity, out-of-range values, and malformed control-point ordering. Defaults must preserve current behavior (unity gain, unmuted, centered, no fades). Video timeline behavior and existing constructors/serialized projects must remain backward compatible.
+
+M33 must define whether overlapping clips on one audio track are supported. The preferred behavior is to allow intentional overlaps for crossfades and layering, while preserving deterministic ordering by start time and stable ID. Audio clips on different tracks may overlap.
+
+## 5. Mixing and synchronization semantics
+
+M33.3 should define a deterministic audio mix plan from an immutable sequence snapshot:
+- Resolve every referenced audio asset through the exact project asset manifest and registered storage provider.
+- Trim source ranges using rational timeline times.
+- Place clips against the same sequence time origin used by video.
+- Apply clip/track gain, mute, pan (if supported), and fade envelopes in a documented order.
+- Mix overlaps without changing the source timeline.
+- Define channel layout, sample rate, sample format, peak/clipping behavior, and output duration policy.
+- Keep audiovisual synchronization anchored to the sequence's rational timebase; avoid floating-point accumulation as the canonical timeline representation.
+
+The initial implementation should explicitly document unsupported codecs, channel layouts, sample rates, and effects rather than silently approximating them. No automatic loudness normalization, noise reduction, equalization, compression, spatial audio, or AI voice processing is included unless added as a separately scoped milestone.
+
+## 6. Audio render backend and output
+
+M33.4 should extend the M32 backend contract without breaking existing video-only RenderBackend implementations. Prefer a capability/versioned optional audio-render interface or an additive request/profile contract with safe defaults.
+
+The render request must capture an immutable audio/video sequence snapshot and exact manifest for all source assets. The backend must not receive a CreativeProject object or arbitrary filesystem paths. Temporary files must be confined, process invocation must avoid shell execution, cancellation must be cooperative, and diagnostics must redact credentials and local paths.
+
+The first deliverable is a synchronized audiovisual export through the optional FFmpeg adapter. A video-only profile remains valid and must retain its current behavior. Audio-only export may be added only if it fits the same explicit profile and output registration model.
+
+A successful export is registered as a new project asset through the existing M30 lifecycle. It never overwrites source media or mutates the source sequence.
+
+## 7. Failure handling and validation
+
+Validation must be deterministic and non-mutating. It should report:
+- Missing, non-audio, or incompatible asset references on audio tracks.
+- Invalid gain, pan, mute, fade, and envelope data.
+- Unsupported source formats or channel layouts when known.
+- Invalid source ranges or output duration constraints.
+- Render profile/backend capability mismatches.
+
+A failed or cancelled render must not register a successful-looking output asset. Diagnostics must be bounded and must not disclose credentials, local paths, or sensitive command-line arguments. Hosts retain responsibility for authorization, durable job persistence, scheduling, and retention.
+
+## 8. Delivery plan
+
+- M33.1: audio production design contract, compatibility boundaries, model/serialization strategy, mix semantics, and renderer capability strategy — in review.
+- M33.2: validated non-destructive audio clip/track controls and backward-compatible project serialization.
+- M33.3: deterministic audio mix planning, timeline validation, and regression coverage.
+- M33.4: optional FFmpeg audiovisual rendering, cancellation/failure handling, and output asset registration.
+- M33.5: API documentation, end-to-end integration tests, Python 3.9–3.13 CI, and Creative roadmap closeout.
+
+Each implementation stage must be independently reviewed and merged. M33 is not complete until an audiovisual export is demonstrated by tests and the documented video-only path remains unchanged.
+
+## 9. Non-goals
+
+- Mandatory FFmpeg or audio-library dependency in the core package.
+- Remote URL fetching, cloud rendering, CDN delivery, or hosted media processing.
+- Destructive editing of source audio files.
+- Automatic speech recognition, transcription, dialogue generation, voice cloning, or AI voice synthesis.
+- Automatic loudness normalization, mastering chains, equalization, compression, denoising, or restoration.
+- Surround/spatial audio, Dolby Atmos, advanced automation, external timecode synchronization, or broadcast delivery compliance.
+- Production platform integrations (M34).

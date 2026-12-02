@@ -91,9 +91,17 @@
 
 The M32 baseline remains dependency-light: FFmpeg is an optional host-installed executable, not a required Python dependency. The initial renderer produces video only; audio production is M33.
 
+## Active Creative milestone
+
+- M33 Audio Production:
+  - M33.1 audio production design contract, compatibility boundaries, model/serialization strategy, mix semantics, and renderer capability strategy: in review
+  - M33.2 validated non-destructive audio clip/track controls and backward-compatible project serialization: planned
+  - M33.3 deterministic audio mix planning, timeline validation, and regression coverage: planned
+  - M33.4 optional FFmpeg audiovisual rendering, cancellation/failure handling, and output asset registration: planned
+  - M33.5 API documentation, end-to-end integration tests, and Python 3.9–3.13 CI closeout: planned
+
 ## Creative capabilities planned
 
-- Audio production workflows (M33)
 - Production integrations (M34)
 
 ## Ecosystem capabilities planned

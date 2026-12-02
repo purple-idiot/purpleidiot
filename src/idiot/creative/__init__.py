@@ -1,4 +1,4 @@
-from .continuity import ContinuityIssue, validate_continuity
+from .assets import AssetIssue, validate_assets\nfrom .continuity import ContinuityIssue, validate_continuity
 from .scene_breakdown import SceneBreakdownIssue, validate_scene_breakdown
 from .models import (
     Character,

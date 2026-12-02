@@ -3,6 +3,7 @@ from .storage import AssetStorage, LocalFileSystemAssetStore, StoredAsset
 from .timeline_validation import TimelineIssue, validate_timeline
 from .rendering import (
     RenderAssetReader,
+    RenderCoordinator,
     RenderAssetReference,
     RenderBackend,
     RenderJob,
@@ -89,6 +90,7 @@ __all__ = [
     "RenderBackend",
     "RenderAssetReference",
     "RenderAssetReader",
+    "RenderCoordinator",
     "ScreenplayElement",
     "ScreenplayElementType",
     "export_fountain",

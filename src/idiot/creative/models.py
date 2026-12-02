@@ -5,6 +5,24 @@ from typing import Any, Dict, List, Optional, Tuple
 from uuid import uuid4
 
 
+class MediaAssetCategory(str, Enum):
+    IMAGE = "image"
+    AUDIO = "audio"
+    VIDEO = "video"
+    DOCUMENT = "document"
+    OTHER = "other"
+
+
+class AssetTargetType(str, Enum):
+    PROJECT = "project"
+    CHARACTER = "character"
+    LOCATION = "location"
+    SCENE = "scene"
+    SCENE_BEAT = "scene_beat"
+    SHOT = "shot"
+    STORYBOARD_PANEL = "storyboard_panel"
+
+
 class ScreenplayElementType(str, Enum):
     ACTION = "action"
     CHARACTER = "character"
@@ -416,3 +434,78 @@ class CreativeProject:
                 raise ValueError("shot beat reference must belong to the same scene")
         self.scenes.append(scene)
         return scene
+
+    def _asset_target_exists(self, target_type, target_id):
+        if target_type is AssetTargetType.PROJECT:
+            return target_id == self.project_id
+        if target_type is AssetTargetType.CHARACTER:
+            return any(item.character_id == target_id for item in self.characters)
+        if target_type is AssetTargetType.LOCATION:
+            return any(item.location_id == target_id for item in self.locations)
+        if target_type is AssetTargetType.SCENE:
+            return any(item.scene_id == target_id for item in self.scenes)
+        if target_type is AssetTargetType.SCENE_BEAT:
+            return any(
+                beat.beat_id == target_id
+                for scene in self.scenes
+                for beat in scene.beats
+            )
+        if target_type is AssetTargetType.SHOT:
+            return any(
+                shot.shot_id == target_id
+                for scene in self.scenes
+                for shot in scene.shots
+            )
+        if target_type is AssetTargetType.STORYBOARD_PANEL:
+            return any(
+                panel.panel_id == target_id
+                for scene in self.scenes
+                for shot in scene.shots
+                for panel in shot.storyboard_panels
+            )
+        return False
+
+    def add_asset(self, asset: MediaAsset):
+        if not isinstance(asset, MediaAsset):
+            raise TypeError("asset must be a MediaAsset instance")
+        if any(item.asset_id == asset.asset_id for item in self.assets):
+            raise ValueError("asset is already part of this project")
+        self.assets.append(asset)
+        return asset
+
+    def add_asset_association(self, association: AssetAssociation):
+        if not isinstance(association, AssetAssociation):
+            raise TypeError("association must be an AssetAssociation instance")
+        if not any(item.asset_id == association.asset_id for item in self.assets):
+            raise ValueError("asset association must reference an asset in this project")
+        if not self._asset_target_exists(association.target_type, association.target_id):
+            raise ValueError("asset association target must belong to this project")
+        if any(
+            item.association_id == association.association_id
+            for item in self.asset_associations
+        ):
+            raise ValueError("asset association is already part of this project")
+        if any(
+            item.asset_id == association.asset_id
+            and item.target_type is association.target_type
+            and item.target_id == association.target_id
+            and item.purpose == association.purpose
+            for item in self.asset_associations
+        ):
+            raise ValueError("duplicate asset association")
+        self.asset_associations.append(association)
+        return association
+
+    def remove_asset_association(self, association_id: str):
+        for index, association in enumerate(self.asset_associations):
+            if association.association_id == association_id:
+                return self.asset_associations.pop(index)
+        raise ValueError("asset association was not found")
+
+    def remove_asset(self, asset_id: str):
+        if any(item.asset_id == asset_id for item in self.asset_associations):
+            raise ValueError("asset is still associated with project entities")
+        for index, asset in enumerate(self.assets):
+            if asset.asset_id == asset_id:
+                return self.assets.pop(index)
+        raise ValueError("asset was not found")

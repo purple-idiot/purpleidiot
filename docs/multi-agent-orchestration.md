@@ -97,20 +97,21 @@ No implicit infinite delegation, recursive spawning, unbounded loops, automatic 
 
 ## 7. Public API direction
 
-The implementation is expected to introduce provider-neutral orchestration contracts in the AI agent layer, centered on:
-- an explicit agent registry;
-- immutable task and plan values;
-- immutable per-task and overall result values;
-- an `AgentOrchestrator` that validates and executes a plan;
-- a typed orchestration error carrying the failed task identity and immutable partial results.
+The implemented provider-neutral public API comprises:
+- AgentRegistry, which explicitly registers already-constructed Agent instances;
+- immutable OrchestrationTask and OrchestrationPlan values;
+- validate_plan(), which validates references and returns deterministic topological order;
+- AgentOrchestrator(registry).run(plan), which executes tasks sequentially;
+- immutable OrchestrationTaskResult and OrchestrationResult values;
+- OrchestrationExecutionError, which carries failed_task_id, agent_name, failure_kind, and partial_result.
 
-The implemented public API is provider-neutral: AgentRegistry registers existing Agent instances; OrchestrationTask and OrchestrationPlan define the immutable DAG; AgentOrchestrator(registry).run(plan) validates and executes it; OrchestrationResult and OrchestrationTaskResult retain completed results; OrchestrationExecutionError carries failed_task_id, agent_name, failure_kind, and partial_result. The design does not require changes to provider adapters or model-specific APIs.
+The design does not require changes to provider adapters or model-specific APIs.
 
 ## 8. Delivery sequence
 
-| Milestone | Scope |
-| --- | --- |
-| M25.1 | Design contract and security/failure boundaries |
+| Milestone | Scope | Status |
+| --- | --- | --- |
+| M25.1 | Design contract and security/failure boundaries | complete |
 | M25.2 | Immutable orchestration contracts, registry rules, and DAG validation | complete |
 | M25.3 | Deterministic sequential scheduler and dependency ordering | complete |
 | M25.4 | Bounded dependency-output handoff, partial results, and fail-fast semantics | complete |

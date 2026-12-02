@@ -75,6 +75,8 @@ class MemoryRetrievalTests(unittest.TestCase):
     def test_deleted_memory_vector_is_cleaned_and_never_returned(self):
         entry = self.index.remember("Apple orchard fruit")
         self.memory.forget(entry.id)
+        # Keep the scope non-empty so retrieval examines and cleans the stale vector.
+        self.memory.remember("Meeting notes unrelated to fruit", memory_id="other")
         results = self.index.semantic_search("sweet fruit")
         self.assertEqual(results, ())
         self.assertEqual(self.vectors.count, 0)

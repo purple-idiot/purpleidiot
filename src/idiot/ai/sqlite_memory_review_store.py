@@ -107,10 +107,11 @@ class MemoryReviewRecord:
 
 
 class SQLiteMemoryReviewStore:
-    """Durable review queue bound to one trusted owner and workspace.
+    """Durable review queue and recoverable commit coordinator.
 
-    This store persists proposals and decisions only. It does not authenticate
-    reviewers or write approved candidates into the memory store.
+    The store does not authenticate reviewers. Hosts must derive scope and
+    reviewer identity from trusted authorization context. Its commit method
+    uses a deterministic memory ID so interrupted commits can be retried.
     """
 
     def __init__(self, path, *, owner_id, namespace, pending_ttl_seconds=2592000, timeout=5.0):
@@ -438,9 +439,24 @@ class SQLiteMemoryReviewStore:
                 raise
             return self._record(review_id)
 
-    def _append_event_locked(self, review_id, event_type, timestamp, *, reviewer=None, action=None, reason=None):
-        sequence = self._connection.execute("SELECT COALESCE(MAX(sequence), 0) + 1 FROM idiot_memory_review_events WHERE namespace = ? AND owner_id = ? AND review_id = ?", (self.namespace, self.owner_id, review_id)).fetchone()[0]
-        self._connection.execute("INSERT INTO idiot_memory_review_events (namespace, owner_id, review_id, sequence, event_type, occurred_at, reviewer, action, reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (self.namespace, self.owner_id, review_id, sequence, event_type, timestamp, reviewer, action, reason))
+    def _append_event_locked(
+        self, review_id, event_type, timestamp, *,
+        reviewer=None, action=None, reason=None
+    ):
+        sequence = self._connection.execute("""
+            SELECT COALESCE(MAX(sequence), 0) + 1
+            FROM idiot_memory_review_events
+            WHERE namespace = ? AND owner_id = ? AND review_id = ?
+        """, (self.namespace, self.owner_id, review_id)).fetchone()[0]
+        self._connection.execute("""
+            INSERT INTO idiot_memory_review_events (
+                namespace, owner_id, review_id, sequence, event_type,
+                occurred_at, reviewer, action, reason
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            self.namespace, self.owner_id, review_id, sequence,
+            event_type, timestamp, reviewer, action, reason,
+        ))
 
     def _mark_stale(self, review_id, reason):
         timestamp = _now()
@@ -484,7 +500,10 @@ class SQLiteMemoryReviewStore:
                 raise
             return self._record(review_id)
 
-    def commit(self, review_id, review_service, memory_service, *, allow_personal=False, allow_sensitive=False):
+    def commit(
+        self, review_id, review_service, memory_service, *,
+        allow_personal=False, allow_sensitive=False
+    ):
         """Commit an approved item using a deterministic, retry-safe memory ID."""
         _validate_scope_value(review_id, "review_id")
         record = self.get(review_id)
@@ -498,13 +517,19 @@ class SQLiteMemoryReviewStore:
         if record.status != "approved" or record.decision is None:
             raise ValueError("only approved review items can be committed")
         try:
-            saved = review_service.commit(record.item, record.decision, memory_service, allow_personal=allow_personal, allow_sensitive=allow_sensitive, memory_id=memory_id)
+            saved = review_service.commit(
+                record.item, record.decision, memory_service,
+                allow_personal=allow_personal,
+                allow_sensitive=allow_sensitive,
+                memory_id=memory_id,
+            )
         except ValueError as exc:
             if "memory changed after assessment" in str(exc):
                 self._mark_stale(review_id, str(exc))
             raise
         self._mark_committed(review_id, memory_id)
         return saved
+
     def close(self):
         with self._lock:
             if not self._closed:

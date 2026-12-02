@@ -42,10 +42,15 @@ class FakeResponse:
 
 
 def message(content='{"answer": 42}', **kwargs):
+    content_blocks = (
+        [{"type": "text", "text": content}]
+        if isinstance(content, str)
+        else content
+    )
     result = {
         "type": "message",
         "role": "assistant",
-        "content": [{"type": "text", "text": content}],
+        "content": content_blocks,
         "model": "claude-test-model",
         "stop_reason": "end_turn",
         "usage": {"input_tokens": 20, "output_tokens": 8},

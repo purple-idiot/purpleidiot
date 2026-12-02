@@ -1,21 +1,51 @@
 import hashlib
 import json
+import math
+from dataclasses import dataclass
 from datetime import datetime, timezone
+from typing import Optional
 
-from .memory import MemoryService
+from ..exceptions import ProviderNotConfiguredError
+from .memory import MemoryEntry, MemoryService
 from .vector_store import VectorRecord
 
 
 _SCOPE_METADATA_KEY = "__idiot_memory_index_scope__"
 
 
-class MemoryVectorIndex:
-    """Synchronize one trusted MemoryService scope with a VectorStore.
+@dataclass(frozen=True)
+class MemoryRetrievalResult:
+    """An authoritative memory entry and its retrieval ranking information."""
 
-    The memory store remains authoritative. Writes to memory happen before
-    vector indexing; an indexing error is surfaced and can be repaired by
-    calling sync() or rebuild(). This class does not provide cross-store
-    transactions or semantic retrieval.
+    entry: MemoryEntry
+    score: float
+    semantic_score: Optional[float] = None
+    lexical_rank: Optional[int] = None
+    semantic_rank: Optional[int] = None
+
+    def __post_init__(self):
+        if not isinstance(self.entry, MemoryEntry):
+            raise TypeError("entry must be a MemoryEntry")
+        if isinstance(self.score, bool) or not isinstance(self.score, (int, float)):
+            raise ValueError("score must be a finite number")
+        if not math.isfinite(float(self.score)):
+            raise ValueError("score must be a finite number")
+        object.__setattr__(self, "score", float(self.score))
+        if self.semantic_score is not None:
+            if (
+                isinstance(self.semantic_score, bool)
+                or not isinstance(self.semantic_score, (int, float))
+                or not math.isfinite(float(self.semantic_score))
+            ):
+                raise ValueError("semantic_score must be a finite number or None")
+            object.__setattr__(self, "semantic_score", float(self.semantic_score))
+
+
+class MemoryVectorIndex:
+    """Synchronize and retrieve one trusted MemoryService scope.
+
+    The memory store remains authoritative. Vector records are an auxiliary
+    index and are revalidated against MemoryService before being returned.
     """
 
     def __init__(
@@ -26,7 +56,7 @@ class MemoryVectorIndex:
             raise TypeError("memory_service must be a MemoryService")
         if not callable(getattr(embedding_service, "embed", None)):
             raise TypeError("embedding_service must implement embed")
-        for method in ("upsert", "delete"):
+        for method in ("upsert", "search", "delete"):
             if not callable(getattr(vector_store, method, None)):
                 raise TypeError("vector_store must implement {}".format(method))
         if not isinstance(model, str) or not model.strip():
@@ -37,21 +67,44 @@ class MemoryVectorIndex:
             or dimensions < 1
         ):
             raise ValueError("dimensions must be a positive integer")
-        provider = getattr(embedding_service, "default_provider", None)
-        if not isinstance(provider, str) or not provider.strip():
-            raise ValueError("embedding_service must have an explicitly selected provider")
 
         self.memory_service = memory_service
         self.embedding_service = embedding_service
         self.vector_store = vector_store
         self.model = model
         self.dimensions = dimensions
-        self._provider = provider
+        self._provider = getattr(embedding_service, "default_provider", None)
+        self._index_scope = None
+        if self._provider is not None:
+            self._set_scope(self._provider)
+
+    def _set_scope(self, provider):
         scope_payload = json.dumps(
-            [memory_service.owner_id, memory_service.namespace, provider, model, dimensions],
+            [self.memory_service.owner_id, self.memory_service.namespace,
+             provider, self.model, self.dimensions],
             ensure_ascii=False, separators=(",", ":"),
         )
         self._index_scope = hashlib.sha256(scope_payload.encode("utf-8")).hexdigest()
+
+    def _ensure_provider(self):
+        provider = getattr(self.embedding_service, "default_provider", None)
+        if not isinstance(provider, str) or not provider.strip():
+            raise ProviderNotConfiguredError(
+                "no embedding provider has been configured"
+            )
+        if self._provider is None:
+            self._provider = provider
+            self._set_scope(provider)
+        elif provider != self._provider:
+            raise ValueError(
+                "embedding provider changed; create a new memory index for the new embedding space"
+            )
+        return provider
+
+    @staticmethod
+    def _validate_limit(limit):
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError("limit must be a positive integer")
 
     def _physical_id(self, memory_id):
         digest = hashlib.sha256(memory_id.encode("utf-8")).hexdigest()
@@ -64,6 +117,7 @@ class MemoryVectorIndex:
     def _records_for_entries(self, entries):
         if not entries:
             return ()
+        self._ensure_provider()
         response = self.embedding_service.embed(
             [entry.content for entry in entries],
             model=self.model,
@@ -107,6 +161,8 @@ class MemoryVectorIndex:
             raise ValueError("memory_id must be a non-empty string")
         entry = self.memory_service.get(memory_id)
         if entry is None:
+            if self._index_scope is None:
+                return 0
             return self._delete_ids((memory_id,))
         records = self._records_for_entries((entry,))
         return self.vector_store.upsert(records)
@@ -120,14 +176,16 @@ class MemoryVectorIndex:
     def forget(self, memory_id):
         """Delete the authoritative memory first, then its auxiliary vector."""
         deleted = self.memory_service.forget(memory_id)
-        self._delete_ids((memory_id,))
+        if self._index_scope is not None:
+            self._delete_ids((memory_id,))
         return deleted
 
     def clear(self):
         """Clear this memory scope and remove vectors for its known entries."""
         entries = self.memory_service.list(include_expired=True, limit=1000000)
         cleared = self.memory_service.clear()
-        self._delete_ids(tuple(entry.id for entry in entries))
+        if self._index_scope is not None:
+            self._delete_ids(tuple(entry.id for entry in entries))
         return cleared
 
     def purge_expired(self):
@@ -141,19 +199,121 @@ class MemoryVectorIndex:
                 if expiry <= now:
                     expired_ids.append(entry.id)
         purged = self.memory_service.purge_expired()
-        self._delete_ids(tuple(expired_ids))
+        if self._index_scope is not None:
+            self._delete_ids(tuple(expired_ids))
         return purged
 
     def rebuild(self):
-        """Idempotently upsert vectors for every currently active memory.
-
-        Stale vectors left by crashes or out-of-band memory mutations are not
-        authoritative and must be discarded by retrieval after a MemoryService
-        lookup. The VectorStore protocol intentionally has no list operation,
-        so rebuild does not attempt an unsafe global scan or cross-scope delete.
-        """
+        """Idempotently upsert vectors for every currently active memory."""
         entries = self.memory_service.list(limit=1000000)
         if not entries:
             return 0
         records = self._records_for_entries(entries)
         return self.vector_store.upsert(records)
+
+    def semantic_search(self, query, *, kind=None, limit=10):
+        """Retrieve semantically similar, currently active memories."""
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("query must be a non-empty string")
+        self._validate_limit(limit)
+        if kind is not None and (not isinstance(kind, str) or kind not in ("episodic", "semantic", "working")):
+            raise ValueError("kind must be episodic, semantic, working, or None")
+
+        # Empty scopes do not require an embedding provider.
+        if not self.memory_service.list(kind=kind, limit=1):
+            return ()
+
+        self._ensure_provider()
+        response = self.embedding_service.embed(
+            [query], model=self.model, dimensions=self.dimensions
+        )
+        if response.provider != self._provider:
+            raise ValueError("embedding response provider does not match the configured provider")
+        if response.model != self.model:
+            raise ValueError("embedding response model does not match the configured model")
+        if response.dimensions != self.dimensions:
+            raise ValueError("embedding response dimensions do not match the configured dimensions")
+
+        metadata_filter = {_SCOPE_METADATA_KEY: self._index_scope}
+        if kind is not None:
+            metadata_filter["kind"] = kind
+        candidates = self.vector_store.search(
+            response.vectors[0], top_k=max(limit * 4, limit),
+            metadata_filter=metadata_filter,
+        )
+        results = []
+        for candidate in candidates:
+            record = candidate.record
+            metadata = record.metadata
+            memory_id = metadata.get("memory_id")
+            if (
+                metadata.get(_SCOPE_METADATA_KEY) != self._index_scope
+                or not isinstance(memory_id, str)
+                or record.id != self._physical_id(memory_id)
+            ):
+                continue
+            entry = self.memory_service.get(memory_id)
+            if (
+                entry is None
+                or entry.owner_id != self.memory_service.owner_id
+                or entry.namespace != self.memory_service.namespace
+                or entry.kind != metadata.get("kind")
+                or entry.created_at != metadata.get("created_at")
+                or entry.content != record.text
+            ):
+                self.vector_store.delete((record.id,))
+                continue
+            results.append(MemoryRetrievalResult(
+                entry=entry, score=candidate.score,
+                semantic_score=candidate.score,
+            ))
+            if len(results) >= limit:
+                break
+        return tuple(results)
+
+    def hybrid_search(self, query, *, kind=None, limit=10, rrf_k=60):
+        """Fuse lexical and semantic rankings with reciprocal-rank fusion."""
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("query must be a non-empty string")
+        self._validate_limit(limit)
+        if isinstance(rrf_k, bool) or not isinstance(rrf_k, int) or rrf_k < 1:
+            raise ValueError("rrf_k must be a positive integer")
+        candidate_limit = max(limit * 4, limit)
+        lexical_entries = self.memory_service.search(
+            query, kind=kind, limit=candidate_limit
+        )
+        semantic_results = self.semantic_search(
+            query, kind=kind, limit=candidate_limit
+        )
+        fused = {}
+
+        for rank, entry in enumerate(lexical_entries, start=1):
+            fused[entry.id] = {
+                "entry": entry, "score": 1.0 / (rrf_k + rank),
+                "lexical_rank": rank, "semantic_rank": None,
+                "semantic_score": None,
+            }
+
+        for rank, result in enumerate(semantic_results, start=1):
+            item = fused.setdefault(result.entry.id, {
+                "entry": result.entry, "score": 0.0,
+                "lexical_rank": None, "semantic_rank": None,
+                "semantic_score": result.semantic_score,
+            })
+            item["score"] += 1.0 / (rrf_k + rank)
+            item["semantic_rank"] = rank
+            item["semantic_score"] = result.semantic_score
+
+        ordered = sorted(
+            fused.values(),
+            key=lambda item: (-item["score"], item["entry"].id),
+        )
+        return tuple(
+            MemoryRetrievalResult(
+                entry=item["entry"], score=item["score"],
+                semantic_score=item["semantic_score"],
+                lexical_rank=item["lexical_rank"],
+                semantic_rank=item["semantic_rank"],
+            )
+            for item in ordered[:limit]
+        )

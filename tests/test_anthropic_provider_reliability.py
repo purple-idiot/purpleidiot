@@ -9,9 +9,12 @@ from idiot.ai import (
     ProviderRoute,
     ProviderRouter,
     RetryPolicy,
+    StructuredGenerationRequest,
     StructuredGenerationResponse,
+    TextGenerationRequest,
     TextGenerationResponse,
     ToolCallingMessage,
+    ToolCallingRequest,
     ToolCallingResponse,
     ToolDefinition,
 )
@@ -181,7 +184,6 @@ class AnthropicProviderReliabilityTests(unittest.TestCase):
             self.assertFalse(hasattr(event, "content"))
 
     def test_default_token_budget_and_version_header_apply_to_all_operations(self):
-        fallback = FallbackProvider()
         provider = AnthropicProvider(
             "claude-test-model",
             api_key="",
@@ -220,13 +222,9 @@ class AnthropicProviderReliabilityTests(unittest.TestCase):
                 "usage": {},
             },
         )
-        from idiot.ai import StructuredGenerationRequest, ToolCallingRequest
-
         requests = (
             lambda: provider.generate_text(
-                __import__("idiot.ai", fromlist=["TextGenerationRequest"]).TextGenerationRequest(
-                    prompt=text_request
-                )
+                TextGenerationRequest(prompt=text_request)
             ),
             lambda: provider.generate_structured(
                 StructuredGenerationRequest(

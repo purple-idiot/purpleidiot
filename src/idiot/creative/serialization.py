@@ -3,6 +3,7 @@ import json
 from .models import (
     Character,
     CharacterRelationship,
+    CharacterContinuityFact,
     CreativeProject,
     Location,
     Scene,
@@ -10,8 +11,8 @@ from .models import (
     ScreenplayElementType,
 )
 
-_SCHEMA_VERSION = 3
-_SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3)
+_SCHEMA_VERSION = 4
+_SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3, 4)
 
 
 def project_to_dict(project):
@@ -38,6 +39,17 @@ def project_to_dict(project):
                     "directionality": item.directionality.value,
                 }
                 for item in project.relationships
+            ],
+            "continuity_facts": [
+                {
+                    "fact_id": item.fact_id,
+                    "character_id": item.character_id,
+                    "scene_id": item.scene_id,
+                    "key": item.key,
+                    "value": item.value,
+                    "story_order": item.story_order,
+                }
+                for item in project.continuity_facts
             ],
             "locations": [
                 {"location_id": item.location_id, "name": item.name, "description": item.description}
@@ -147,6 +159,22 @@ def project_from_dict(data):
             metadata=item.get("metadata", {}),
             elements=elements,
         ))
+
+    if schema_version >= 4:
+        raw_facts = payload.get("continuity_facts")
+        if not isinstance(raw_facts, list):
+            raise ValueError("version-4 projects must contain a continuity_facts array")
+        for item in raw_facts:
+            if not isinstance(item, dict):
+                raise ValueError("continuity facts must be objects")
+            project.add_continuity_fact(CharacterContinuityFact(
+                fact_id=item["fact_id"],
+                character_id=item["character_id"],
+                scene_id=item["scene_id"],
+                key=item["key"],
+                value=item["value"],
+                story_order=item["story_order"],
+            ))
     return project
 
 

@@ -2,7 +2,7 @@ import unittest
 from dataclasses import FrozenInstanceError
 
 from idiot.ai import (
-    Agent, AgentRegistry, AgentResult, OrchestrationPlan,
+    Agent, AgentOrchestrator, AgentRegistry, AgentResult, OrchestrationPlan,
     OrchestrationPlanError, OrchestrationTask, OrchestrationTaskResult,
     OrchestrationResult, TextGenerationResponse, validate_plan,
 )
@@ -12,6 +12,20 @@ class ScriptedAI:
     def generate_text(self, prompt, **kwargs):
         return TextGenerationResponse(
             text='{"type":"final","output":"ok"}',
+            provider="test",
+            model="test-model",
+        )
+
+
+class RecordingAI:
+    def __init__(self, label, events):
+        self.label = label
+        self.events = events
+
+    def generate_text(self, prompt, **kwargs):
+        self.events.append(self.label)
+        return TextGenerationResponse(
+            text='{"type":"final","output":"%s"}' % self.label,
             provider="test",
             model="test-model",
         )
@@ -120,6 +134,58 @@ class OrchestrationContractTests(unittest.TestCase):
                 (OrchestrationTask("a", "worker", "long instruction"),),
                 max_instruction_chars=4,
             )
+
+    def test_orchestrator_executes_stable_topological_order_sequentially(self):
+        events = []
+        registry = AgentRegistry()
+        for alias in ("later", "independent", "first"):
+            registry.register(alias, Agent(alias, RecordingAI(alias, events)))
+        plan = OrchestrationPlan((
+            OrchestrationTask("later-task", "later", "Later", ("first-task",)),
+            OrchestrationTask("independent-task", "independent", "Independent"),
+            OrchestrationTask("first-task", "first", "First"),
+        ))
+
+        result = AgentOrchestrator(registry).run(plan)
+
+        self.assertEqual(events, ["independent", "first", "later"])
+        self.assertEqual(
+            [item.task_id for item in result.task_results],
+            ["independent-task", "first-task", "later-task"],
+        )
+        self.assertEqual(
+            [item.result.output for item in result.task_results],
+            ["independent", "first", "later"],
+        )
+
+    def test_orchestrator_validates_entire_plan_before_execution(self):
+        events = []
+        registry = AgentRegistry()
+        registry.register("worker", Agent("worker", RecordingAI("worker", events)))
+        invalid_plan = OrchestrationPlan((
+            OrchestrationTask("a", "missing", "First"),
+        ))
+        with self.assertRaises(OrchestrationPlanError):
+            AgentOrchestrator(registry).run(invalid_plan)
+        self.assertEqual(events, [])
+
+    def test_orchestrator_stops_after_agent_failure(self):
+        events = []
+        class FailingAI(RecordingAI):
+            def generate_text(self, prompt, **kwargs):
+                self.events.append(self.label)
+                raise RuntimeError("agent failed")
+
+        registry = AgentRegistry()
+        registry.register("failing", Agent("failing", FailingAI("failing", events)))
+        registry.register("later", Agent("later", RecordingAI("later", events)))
+        plan = OrchestrationPlan((
+            OrchestrationTask("first", "failing", "Fail"),
+            OrchestrationTask("second", "later", "Do not run", ("first",)),
+        ))
+        with self.assertRaisesRegex(RuntimeError, "agent failed"):
+            AgentOrchestrator(registry).run(plan)
+        self.assertEqual(events, ["failing"])
 
     def test_result_contracts_are_immutable_and_validate_values(self):
         result = AgentResult("done", (), "test", "model")

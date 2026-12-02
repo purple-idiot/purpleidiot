@@ -11,6 +11,11 @@ from typing import Any, Optional, Protocol, Sequence
 
 MEMORY_KINDS = frozenset(("episodic", "semantic", "working"))
 
+class MemorySnapshotChangedError(ValueError):
+    """Raised when a reviewed memory snapshot no longer matches active memory."""
+
+
+
 
 def _validate_scope_value(value, name):
     if not isinstance(value, str) or not value.strip():

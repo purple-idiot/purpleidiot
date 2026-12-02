@@ -51,18 +51,15 @@
   - M27.3 Fountain formatting for typed screenplay elements: complete
   - M27.4 validation, documentation, regression, and Python 3.9–3.13 CI review: complete
 
-## Active Creative milestone
-
 - M28 Character Relationships and Continuity:
   - M28.1 relationship graph and continuity timeline design contract: complete
   - M28.2 immutable relationship model and project integration: complete
   - M28.3 scene-anchored continuity facts and explicit story order: complete
   - M28.4 deterministic continuity validation and API documentation: complete
-  - M28.5 reliability, regression, and Python 3.9–3.13 CI review: in review
+  - M28.5 reliability, regression, and Python 3.9–3.13 CI review: complete
 
 ## Creative capabilities planned
 
-- Character relationships and continuity management
 - Scene breakdowns, shot design, and storyboards
 - Media asset management
 - Editing, rendering, audio, and production integrations

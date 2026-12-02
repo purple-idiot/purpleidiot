@@ -623,3 +623,12 @@ class CreativeProject:
             if asset.asset_id == asset_id:
                 return self.assets.pop(index)
         raise ValueError("asset was not found")
+
+    def replace_asset_record(self, asset: MediaAsset):
+        if not isinstance(asset, MediaAsset):
+            raise TypeError("asset must be a MediaAsset instance")
+        for index, existing in enumerate(self.assets):
+            if existing.asset_id == asset.asset_id:
+                self.assets[index] = asset
+                return existing
+        raise ValueError("asset was not found")

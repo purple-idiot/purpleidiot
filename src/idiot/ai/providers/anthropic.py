@@ -10,7 +10,13 @@ from ...exceptions import (
     provider_connection_error,
     provider_http_error,
 )
-from ..contracts import (\n    StructuredGenerationRequest,\n    StructuredGenerationResponse,\n    TextGenerationRequest,\n    TextGenerationResponse,\n    thaw_json_value,\n)
+from ..contracts import (
+    StructuredGenerationRequest,
+    StructuredGenerationResponse,
+    TextGenerationRequest,
+    TextGenerationResponse,
+    thaw_json_value,
+)
 
 
 class AnthropicProvider:

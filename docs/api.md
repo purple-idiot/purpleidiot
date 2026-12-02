@@ -710,7 +710,7 @@ Creative projects now support typed screenplay elements while retaining the exis
 
 A character cue may reference a project Character by ID and omit its display text; the screenplay formatter can resolve its name from the project. Cues may also contain authored text for characters that are not registered in the project. Character references on other element kinds are rejected, and cross-project character references are rejected when a scene is added.
 
-Current project JSON exports use schema version 3. They preserve each scene's ordered screenplay elements introduced in schema version 2 and add the character-relationships array introduced in schema version 3. Version-1 and version-2 project documents remain importable; their existing free-form scene content is preserved, and relationship collections default to empty. Unknown schema versions and unknown screenplay element kinds fail closed. The model does not parse old free-form scene text automatically.
+Current project JSON exports use schema version 4. They preserve screenplay elements introduced in schema version 2, character relationships introduced in schema version 3, and continuity facts introduced in schema version 4. Version-1 through version-3 project documents remain importable; fields introduced after an older version default to empty collections. Unknown schema versions and unknown screenplay element kinds fail closed. The model does not parse old free-form scene text automatically.
 
 M27.2 adds structured storage and serialization. The Fountain exporter now formats typed elements in their declared order: action and dialogue preserve authored text, character cues are uppercased, parentheticals are wrapped in parentheses, and transitions use Fountain's forced-transition marker. Scenes without typed elements retain the exact legacy export behavior. This remains plain-text Fountain serialization, not pagination or PDF rendering.
 
@@ -746,4 +746,22 @@ Creative projects support an explicit, project-scoped character relationship gra
 Relationship categories are `family`, `romantic`, `friendship`, `professional`, `adversarial`, and `other`. Directed relationships describe the source character's relation to the target; mutual relationships describe one symmetric edge. The service does not silently create reciprocal edges. Self-links, dangling character references, duplicate relationship edges, and duplicate relationship IDs are rejected. Different categories or labels can describe distinct relationships between the same characters.
 
 Project JSON exports use schema version 3 and include the relationships array. Version-1 and version-2 project documents remain importable and load with an empty relationship collection. Continuity facts and explicit story-order tracking are introduced separately in M28.3.
+
+
+## Creative character continuity facts
+
+A `CharacterContinuityFact` records a writer-authored fact about one project character at one project scene. Facts have an explicit non-negative `story_order`; this value is independent of the scene's position in the screenplay.
+
+    fact = creative.add_continuity_fact(
+        project,
+        mira.character_id,
+        scene.scene_id,
+        "injury.left_hand",
+        "bandaged",
+        20,
+    )
+
+Use stable fact keys such as `injury.left_hand`, `knows.secret_identity`, or `has_key`. Different values at different story-order positions represent state changes. The library does not infer chronology from scene order, headings, or dialogue. Conflicting values for the same character/key/story-order are retained so the next M28 stage can report them without silently choosing or rewriting canon.
+
+Continuity facts must reference a Character and Scene in the same project. Current JSON exports use schema version 4; version-1 through version-3 imports remain supported and load with an empty continuity-facts collection. Deterministic conflict reporting is delivered in M28.4.
 

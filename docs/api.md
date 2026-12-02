@@ -1019,3 +1019,8 @@ The M32 rendering workflow is complete through M32.5. The public API includes im
 ## Creative audio timeline controls (M33.2)
 
 Audio clips support `gain_db` (-60 to +24 dB), `pan` (-1.0 left to +1.0 right), and optional rational `fade_in`/`fade_out` durations. Audio tracks support `gain_db`, `pan`, and `muted`. Defaults are unity gain (0 dB), centered pan, no fades, and unmuted. Audio clips may overlap on the same track for layering and crossfades; video clips retain the non-overlap rule. These are non-destructive timeline values; M33.3 defines the deterministic mix plan and M33.4 applies them during rendering.
+
+ 
+## Deterministic Creative audio mix planning (M33.3)
+
+`build_audio_mix_plan(sequence, assets, sample_rate=48000)` returns an immutable `AudioMixPlan` with exact rational clip placement/source ranges, combined gain and pan, fade durations, stereo planar-float output settings, and the final active audio clip end time. The manifest must exactly match the sequence's referenced assets. Muted audio tracks are omitted; video clips are validated against image/video manifest categories but are not included in the audio plan. The planner does not decode media, access storage, or mutate the sequence.

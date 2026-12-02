@@ -1,6 +1,17 @@
 from .assets import AssetIssue, validate_assets
 from .storage import AssetStorage, LocalFileSystemAssetStore, StoredAsset
 from .timeline_validation import TimelineIssue, validate_timeline
+from .rendering import (
+    RenderAssetReader,
+    RenderAssetReference,
+    RenderBackend,
+    RenderJob,
+    RenderJobState,
+    RenderJobStatus,
+    RenderProfile,
+    RenderRequest,
+    RenderResult,
+)
 from .continuity import ContinuityIssue, validate_continuity
 from .scene_breakdown import SceneBreakdownIssue, validate_scene_breakdown
 from .models import (
@@ -69,6 +80,15 @@ __all__ = [
     "TimelineTrack",
     "TimelineTrackType",
     "TimelineIssue",
+    "RenderResult",
+    "RenderRequest",
+    "RenderProfile",
+    "RenderJobStatus",
+    "RenderJobState",
+    "RenderJob",
+    "RenderBackend",
+    "RenderAssetReference",
+    "RenderAssetReader",
     "ScreenplayElement",
     "ScreenplayElementType",
     "export_fountain",

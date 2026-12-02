@@ -209,6 +209,21 @@ class SQLiteMemoryStoreTests(unittest.TestCase):
         self.assertEqual(retried, saved)
         self.assertEqual(len(self.memory.list()), 1)
 
+    def test_snapshot_retry_requires_explicit_idempotency(self):
+        self.memory.remember_if_snapshot(
+            "Stable content",
+            expected_snapshot=memory_snapshot_digest(()),
+            kind="semantic",
+            memory_id="review:explicit-retry",
+        )
+        with self.assertRaisesRegex(ValueError, "explicit idempotent retry"):
+            self.memory.remember_if_snapshot(
+                "Stable content",
+                expected_snapshot=memory_snapshot_digest(()),
+                kind="semantic",
+                memory_id="review:explicit-retry",
+            )
+
     def test_snapshot_write_rejects_memory_id_collision_with_different_intent(self):
         self.memory.remember("First approved content", kind="semantic", memory_id="review:collision")
         with self.assertRaisesRegex(ValueError, "different content or provenance"):

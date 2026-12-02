@@ -178,6 +178,19 @@ class OpenAICompatibleStructuredOutputTests(unittest.TestCase):
                             StructuredGenerationRequest(prompt="test", schema=SCHEMA)
                         )
 
+    def test_multiple_completion_choices_are_rejected(self):
+        provider = OpenAICompatibleProvider("model")
+        payload = completion('{"answer": 42}')
+        payload["choices"].append(payload["choices"][0])
+        with patch(
+            "idiot.ai.providers.openai_compatible.urlopen",
+            return_value=FakeResponse(payload),
+        ):
+            with self.assertRaisesRegex(ProviderRequestError, "exactly one completion choice"):
+                provider.generate_structured(
+                    StructuredGenerationRequest(prompt="test", schema=SCHEMA)
+                )
+
     def test_http_errors_are_normalized(self):
         provider = OpenAICompatibleProvider("model")
         error = HTTPError("https://example.test", 400, "bad request", hdrs=None, fp=None)

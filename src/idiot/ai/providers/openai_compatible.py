@@ -231,6 +231,8 @@ class OpenAICompatibleProvider:
             raise ProviderRequestError("AI provider response must be a JSON object")
         try:
             choices = result["choices"]
+            if not isinstance(choices, list) or len(choices) != 1:
+                raise ProviderRequestError("AI provider must return exactly one completion choice")
             first_choice = choices[0]
             message_object = first_choice["message"]
             finish_reason = first_choice.get("finish_reason")
@@ -394,6 +396,8 @@ class OpenAICompatibleProvider:
             raise ProviderRequestError("AI provider response must be a JSON object")
         try:
             choices = result["choices"]
+            if not isinstance(choices, list) or len(choices) != 1:
+                raise ProviderRequestError("AI provider must return exactly one completion choice")
             first_choice = choices[0]
             message_object = first_choice["message"]
             finish_reason = first_choice.get("finish_reason")

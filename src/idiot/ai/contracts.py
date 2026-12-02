@@ -336,6 +336,8 @@ class ToolCallingResponse:
             raise TypeError("content must be a string or None")
         if self.finish_reason is not None and not isinstance(self.finish_reason, str):
             raise TypeError("finish_reason must be a string or None")
+        if self.finish_reason is not None and not self.finish_reason.strip():
+            raise ValueError("finish_reason must not be empty")
         calls = tuple(self.tool_calls)
         if any(not isinstance(call, ToolCall) for call in calls):
             raise TypeError("tool_calls must contain ToolCall instances")
@@ -346,8 +348,11 @@ class ToolCallingResponse:
             raise ValueError("tool-calling response must contain content or tool_calls")
         if not isinstance(self.usage, Mapping):
             raise TypeError("usage must be a mapping")
+        frozen_usage = freeze_json_value(self.usage)
+        if not isinstance(frozen_usage, Mapping):
+            raise TypeError("usage must be a JSON object")
         object.__setattr__(self, "tool_calls", calls)
-        object.__setattr__(self, "usage", MappingProxyType(dict(self.usage)))
+        object.__setattr__(self, "usage", frozen_usage)
 
 
 class ToolCallingProvider(Protocol):

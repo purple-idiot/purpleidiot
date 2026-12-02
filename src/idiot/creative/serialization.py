@@ -24,8 +24,8 @@ from .models import (
     ScreenplayElementType,
 )
 
-_SCHEMA_VERSION = 7
-_SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3, 4, 5, 6, 7)
+_SCHEMA_VERSION = 8
+_SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3, 4, 5, 6, 7, 8)
 
 
 def project_to_dict(project):
@@ -100,6 +100,9 @@ def project_to_dict(project):
                             "track_id": track.track_id,
                             "name": track.name,
                             "track_type": track.track_type.value,
+                            "gain_db": track.gain_db,
+                            "pan": track.pan,
+                            "muted": track.muted,
                             "clips": [
                                 {
                                     "clip_id": clip.clip_id,
@@ -115,6 +118,16 @@ def project_to_dict(project):
                                     "source_out": {
                                         "numerator": clip.source_out.numerator,
                                         "denominator": clip.source_out.denominator,
+                                    },
+                                    "gain_db": clip.gain_db,
+                                    "pan": clip.pan,
+                                    "fade_in": None if clip.fade_in is None else {
+                                        "numerator": clip.fade_in.numerator,
+                                        "denominator": clip.fade_in.denominator,
+                                    },
+                                    "fade_out": None if clip.fade_out is None else {
+                                        "numerator": clip.fade_out.numerator,
+                                        "denominator": clip.fade_out.denominator,
                                     },
                                 }
                                 for clip in track.clips
@@ -393,12 +406,25 @@ def project_from_dict(data):
                         timeline_start=times["timeline_start"],
                         source_in=times["source_in"],
                         source_out=times["source_out"],
+                        gain_db=clip_data.get("gain_db", 0.0),
+                        pan=clip_data.get("pan", 0.0),
+                        fade_in=None if clip_data.get("fade_in") is None else TimelineTime(
+                            numerator=clip_data["fade_in"]["numerator"],
+                            denominator=clip_data["fade_in"]["denominator"],
+                        ),
+                        fade_out=None if clip_data.get("fade_out") is None else TimelineTime(
+                            numerator=clip_data["fade_out"]["numerator"],
+                            denominator=clip_data["fade_out"]["denominator"],
+                        ),
                     ))
                 tracks.append(TimelineTrack(
                     track_id=track_data["track_id"],
                     name=track_data["name"],
                     track_type=track_data["track_type"],
                     clips=tuple(clips),
+                    gain_db=track_data.get("gain_db", 0.0),
+                    pan=track_data.get("pan", 0.0),
+                    muted=track_data.get("muted", False),
                 ))
             project.add_sequence(EditSequence(
                 sequence_id=sequence_data["sequence_id"],

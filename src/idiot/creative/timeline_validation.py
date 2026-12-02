@@ -278,7 +278,22 @@ def validate_timeline(project: CreativeProject) -> Tuple[TimelineIssue, ...]:
                     ))
 
             ordered = sorted(timed_clips, key=lambda item: item[1])
+            for clip, start, end in timed_clips:
+                duration = end - start
+                fade_in = _time_fraction(clip.fade_in) if clip.fade_in is not None else None
+                fade_out = _time_fraction(clip.fade_out) if clip.fade_out is not None else None
+                if (clip.fade_in is not None and fade_in is None) or (clip.fade_out is not None and fade_out is None) or (fade_in is not None and fade_in > duration) or (fade_out is not None and fade_out > duration) or (fade_in is not None and fade_out is not None and fade_in + fade_out > duration):
+                    issues.append(TimelineIssue(
+                        code="invalid_audio_fade_duration",
+                        message="Clip fade durations must be valid and must not exceed the clip duration.",
+                        sequence_id=sequence_id,
+                        track_id=track_id,
+                        clip_id=clip.clip_id,
+                        asset_id=clip.asset_id,
+                    ))
             for previous, current in zip(ordered, ordered[1:]):
+                if track.track_type is TimelineTrackType.AUDIO:
+                    continue
                 if current[1] < previous[2]:
                     issues.append(TimelineIssue(
                         code="overlapping_clips",

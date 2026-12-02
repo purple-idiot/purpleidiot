@@ -1014,3 +1014,8 @@ FFmpegRenderBackend.close() cancels active work and removes temporary job direct
 ### M32 rendering closeout
 
 The M32 rendering workflow is complete through M32.5. The public API includes immutable render contracts, manifest-scoped asset access, in-memory render coordination, output registration, and an optional local `FFmpegRenderBackend`. FFmpeg is a separately installed executable and is not a Python package dependency. The initial backend renders video tracks only; audio tracks remain in the edit timeline and are reported as omitted until M33. The repository CI matrix validates Python 3.9–3.13. See [the rendering design contract](creative-rendering.md) for supported behavior and current limitations.
+
+ 
+## Creative audio timeline controls (M33.2)
+
+Audio clips support `gain_db` (-60 to +24 dB), `pan` (-1.0 left to +1.0 right), and optional rational `fade_in`/`fade_out` durations. Audio tracks support `gain_db`, `pan`, and `muted`. Defaults are unity gain (0 dB), centered pan, no fades, and unmuted. Audio clips may overlap on the same track for layering and crossfades; video clips retain the non-overlap rule. These are non-destructive timeline values; M33.3 defines the deterministic mix plan and M33.4 applies them during rendering.

@@ -19,7 +19,7 @@ The distribution package is `purple-idot`. The Python import namespace is `idiot
 
 ## Project status
 
-The core runtime, AI foundations, and Creative production workflow through synchronized audiovisual rendering are implemented. Creative includes screenplay structure, continuity, scene/shot/storyboard planning, asset management, non-destructive video/audio editing, deterministic audio mixing, and optional local FFmpeg audiovisual export. Production integrations (M34) remain planned.
+The core runtime, AI foundations, and Creative production workflow are implemented through M34. Creative includes screenplay structure, character continuity, scene/shot/storyboard planning, media asset management, non-destructive video/audio editing, deterministic audio mixing, optional local FFmpeg audiovisual export, OpenTimelineIO interchange, portable production packages, and a manual DaVinci Resolve handoff. Resolve scripting is deliberately deferred; the supported adapter does not launch or control the editor.
 
 ## Documentation
 

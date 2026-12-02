@@ -323,6 +323,8 @@ class CreativeProject:
     project_id: str = field(default_factory=lambda: str(uuid4()))
     relationships: List[CharacterRelationship] = field(default_factory=list)
     continuity_facts: List[CharacterContinuityFact] = field(default_factory=list)
+    assets: List[MediaAsset] = field(default_factory=list)
+    asset_associations: List[AssetAssociation] = field(default_factory=list)
 
     def __post_init__(self):
         if not self.title or not self.title.strip():
@@ -331,12 +333,20 @@ class CreativeProject:
             raise ValueError("project format must not be empty")
         relationships = tuple(self.relationships)
         continuity_facts = tuple(self.continuity_facts)
+        assets = tuple(self.assets)
+        asset_associations = tuple(self.asset_associations)
         self.relationships = []
         self.continuity_facts = []
+        self.assets = []
+        self.asset_associations = []
         for relationship in relationships:
             self.add_relationship(relationship)
         for fact in continuity_facts:
             self.add_continuity_fact(fact)
+        for asset in assets:
+            self.add_asset(asset)
+        for association in asset_associations:
+            self.add_asset_association(association)
 
     def add_character(self, character: Character):
         if not isinstance(character, Character):

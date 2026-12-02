@@ -1,6 +1,6 @@
 # M27 Creative Screenplay Structure and Formatting — Design Contract
 
-Status: M27.2 implementation in review.
+Status: M27.3 Fountain formatting implementation in review.
 
 ## 1. Goal
 
@@ -104,8 +104,8 @@ No database or external serialization dependency is introduced.
 ## 9. Delivery plan
 
 - M27.1: screenplay structure and formatting design contract — complete.
-- M27.2: typed screenplay element model, backward-compatible Scene/CreativeService integration, version-2 JSON serialization, and version-1 import compatibility — in review.
-- M27.3: Fountain formatting for typed screenplay elements — planned.
+- M27.2: typed screenplay element model, backward-compatible Scene/CreativeService integration, version-2 JSON serialization, and version-1 import compatibility — complete.
+- M27.3: Fountain formatting for typed screenplay elements — in review.
 - M27.4: validation, documentation, full regression suite, and Python 3.9–3.13 CI review — planned.
 
 Each stage will use a feature branch and reviewed pull request. No stage is complete until tests, CI, API documentation, and roadmap status are reconciled.

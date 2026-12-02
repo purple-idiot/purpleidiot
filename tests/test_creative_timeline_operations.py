@@ -19,7 +19,6 @@ from idiot.creative import (
     TimelineTime,
     TimelineTrack,
     TimelineTrackType,
-    project_from_dict,
     project_to_dict,
 )
 
@@ -149,8 +148,8 @@ class CreativeTimelineEditingTests(unittest.TestCase):
 
             screenplay_before = self.service.export_screenplay(project)
             document = self.service.save_project(project)
-            self.assertEqual(project_from_dict(__import__("json").loads(document)).sequences[0].name, "Assembly")
             restored = self.service.load_project(document)
+            self.assertEqual(restored.sequences[0].name, "Assembly")
             self.assertEqual(project_to_dict(restored), project_to_dict(project))
             self.assertEqual(self.service.export_screenplay(restored), screenplay_before)
             self.assertEqual(self.service.validate_assets(restored), ())

@@ -1,5 +1,4 @@
 import json
-import os
 import unittest
 from urllib.error import HTTPError, URLError
 from unittest.mock import patch

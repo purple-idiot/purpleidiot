@@ -218,39 +218,35 @@ class AIService:
         policy = route.retry_policy
         breaker_policy = route.circuit_breaker
         attempt_budget = min(policy.max_attempts, len(providers)) if route.fallback_enabled else policy.max_attempts
-        attempted = 0
         last_error = None
-        for candidate_index in range(len(providers) if route.fallback_enabled else 1):
-            provider = providers[candidate_index]
+        attempted = 0
+        for attempt in range(1, attempt_budget + 1):
+            provider = providers[attempt - 1] if route.fallback_enabled else providers[0]
             if not self._breaker_allow(provider, operation, breaker_policy):
                 continue
-            if attempted >= attempt_budget:
-                break
             attempted += 1
-            if candidate_index:
-                self._emit("fallback_selected", operation, provider.name, attempted)
-            self._emit("attempt_started", operation, provider.name, attempted)
+            if route.fallback_enabled and attempt > 1:
+                self._emit("fallback_selected", operation, provider.name, attempt)
+            self._emit("attempt_started", operation, provider.name, attempt)
             started = self._monotonic()
             try:
                 response = self._call_provider(provider, operation, request)
             except Exception as exc:
                 duration = max(0.0, self._monotonic() - started)
                 failure_kind = classify_provider_failure(exc)
-                self._emit("attempt_failed", operation, provider.name, attempted, duration, failure_kind)
+                self._emit("attempt_failed", operation, provider.name, attempt, duration, failure_kind)
                 self._breaker_failure(provider, operation, breaker_policy, failure_kind)
                 last_error = exc
-                if failure_kind not in policy.retryable_failures or attempted >= attempt_budget:
+                if failure_kind not in policy.retryable_failures or attempt >= attempt_budget:
                     raise
-                self._emit("retry_scheduled", operation, provider.name, attempted, duration, failure_kind)
-                delay = self._retry_delay(policy, attempted)
+                self._emit("retry_scheduled", operation, provider.name, attempt, duration, failure_kind)
+                delay = self._retry_delay(policy, attempt)
                 if delay > 0:
                     self._retry_sleep(delay)
-                if not route.fallback_enabled:
-                    continue
             else:
                 duration = max(0.0, self._monotonic() - started)
                 self._breaker_success(provider, operation, breaker_policy)
-                self._emit("attempt_succeeded", operation, provider.name, attempted, duration)
+                self._emit("attempt_succeeded", operation, provider.name, attempt, duration)
                 return response
         if last_error is not None:
             raise last_error

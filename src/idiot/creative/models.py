@@ -190,6 +190,14 @@ class CreativeProject:
             raise ValueError("project title must not be empty")
         if not self.format or not self.format.strip():
             raise ValueError("project format must not be empty")
+        relationships = tuple(self.relationships)
+        continuity_facts = tuple(self.continuity_facts)
+        self.relationships = []
+        self.continuity_facts = []
+        for relationship in relationships:
+            self.add_relationship(relationship)
+        for fact in continuity_facts:
+            self.add_continuity_fact(fact)
 
     def add_character(self, character: Character):
         if not isinstance(character, Character):

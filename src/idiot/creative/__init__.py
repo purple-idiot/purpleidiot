@@ -1,5 +1,12 @@
 from .assets import AssetIssue, validate_assets
 from .audio_mix import AudioMixClip, AudioMixPlan, build_audio_mix_plan
+from .production_package import (
+    PackageIntegrityError,
+    ProductionPackage,
+    ProductionPackageAsset,
+    create_production_package,
+    verify_production_package,
+)
 from .otio_adapter import (
     OTIOInterchangeError,
     OTIOUnavailableError,
@@ -58,6 +65,11 @@ from .render_coordinator import RenderCoordinator
 from .ffmpeg_backend import FFmpegRenderBackend
 
 __all__ = [
+    "ProductionPackage",
+    "ProductionPackageAsset",
+    "PackageIntegrityError",
+    "create_production_package",
+    "verify_production_package",
     "OpenTimelineIOAdapter",
     "OTIOInterchangeError",
     "OTIOUnavailableError",

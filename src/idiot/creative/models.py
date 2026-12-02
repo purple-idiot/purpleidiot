@@ -494,6 +494,8 @@ class TimelineClip:
         ):
             if not isinstance(value, TimelineTime):
                 raise TypeError("{} must be a TimelineTime".format(name))
+        if not self.source_in < self.source_out:
+            raise ValueError("clip source_out must be greater than source_in")
         if isinstance(self.gain_db, bool) or not isinstance(self.gain_db, (int, float)) or not isfinite(self.gain_db) or not -60.0 <= self.gain_db <= 24.0:
             raise ValueError("clip gain_db must be finite and between -60 and 24 dB")
         if isinstance(self.pan, bool) or not isinstance(self.pan, (int, float)) or not isfinite(self.pan) or not -1.0 <= self.pan <= 1.0:
@@ -856,13 +858,16 @@ class CreativeProject:
             raise ValueError("asset category is incompatible with timeline track type")
 
     @staticmethod
-    def _validate_clip_order_and_overlap(clips):
+    def _validate_clip_order_and_overlap(clips, track_type=None):
         ordered = tuple(clips)
         for previous, current in zip(ordered, ordered[1:]):
             if current.timeline_start < previous.timeline_start:
                 raise ValueError("timeline clips must be ordered by timeline start")
             previous_end = previous.timeline_start + previous.duration
-            if current.timeline_start < previous_end:
+            if (
+                track_type is not TimelineTrackType.AUDIO
+                and current.timeline_start < previous_end
+            ):
                 raise ValueError("timeline clips on the same track must not overlap")
 
     def _existing_track_ids(self):
@@ -894,7 +899,7 @@ class CreativeProject:
                     raise ValueError("timeline clip IDs must be unique within the project")
                 clip_ids.add(clip.clip_id)
                 self._validate_clip_asset(track, clip)
-            self._validate_clip_order_and_overlap(track.clips)
+            self._validate_clip_order_and_overlap(track.clips, track.track_type)
 
     def add_sequence(self, sequence: EditSequence):
         if not isinstance(sequence, EditSequence):
@@ -944,12 +949,15 @@ class CreativeProject:
                 item.timeline_start.denominator,
             ),
         ))
-        self._validate_clip_order_and_overlap(clips)
+        self._validate_clip_order_and_overlap(clips, track.track_type)
         updated_track = TimelineTrack(
             track_id=track.track_id,
             name=track.name,
             track_type=track.track_type,
             clips=clips,
+            gain_db=track.gain_db,
+            pan=track.pan,
+            muted=track.muted,
         )
         updated_tracks = tuple(
             updated_track if item.track_id == track_id else item
@@ -984,6 +992,10 @@ class CreativeProject:
             timeline_start=timeline_start,
             source_in=existing.source_in,
             source_out=existing.source_out,
+            gain_db=existing.gain_db,
+            pan=existing.pan,
+            fade_in=existing.fade_in,
+            fade_out=existing.fade_out,
         )
         self._validate_clip_asset(track, moved)
         clips = tuple(sorted(
@@ -1032,6 +1044,10 @@ class CreativeProject:
             timeline_start=existing.timeline_start,
             source_in=source_in,
             source_out=source_out,
+            gain_db=existing.gain_db,
+            pan=existing.pan,
+            fade_in=existing.fade_in,
+            fade_out=existing.fade_out,
         )
         self._validate_clip_asset(track, trimmed)
         clips = tuple(sorted(

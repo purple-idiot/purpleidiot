@@ -25,15 +25,20 @@ class FakeRenderBackend:
         self.asset_reader = None
         self.cancelled = False
         self.submitted = 0
+        self.status_reads = 0
 
     def submit(self, request, asset_reader):
         self.request = request
         self.asset_reader = asset_reader
         self.submitted += 1
         self.current_status = RenderJobStatus(RenderJobState.QUEUED)
+        self.status_reads = 0
         return "fake-handle-{}".format(self.submitted)
 
     def get_status(self, backend_handle):
+        if self.status_reads == 0:
+            self.status_reads += 1
+            return self.current_status
         if self.statuses:
             self.current_status = self.statuses.pop(0)
         return self.current_status
@@ -211,15 +216,18 @@ class RenderCoordinatorTests(unittest.TestCase):
 
     def test_invalid_state_transition_and_progress_regression_are_rejected(self):
         self.backend.statuses = [
-            RenderJobStatus(RenderJobState.SUCCEEDED, progress=100)
+            RenderJobStatus(RenderJobState.RUNNING, progress=60),
+            RenderJobStatus(RenderJobState.SUCCEEDED, progress=100),
+            RenderJobStatus(RenderJobState.RUNNING, progress=100),
         ]
         job = self.submit()
+        self.coordinator.refresh(job.job_id)
+        self.assertEqual(
+            self.coordinator.refresh(job.job_id).status.state,
+            RenderJobState.SUCCEEDED,
+        )
         with self.assertRaises(RenderLifecycleError):
             self.coordinator.refresh(job.job_id)
-        self.assertEqual(
-            self.coordinator.get_job(job.job_id).status.state,
-            RenderJobState.QUEUED,
-        )
 
         self.backend.statuses = [
             RenderJobStatus(RenderJobState.RUNNING, progress=60),

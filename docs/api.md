@@ -981,3 +981,31 @@ M32.3 adds RenderCoordinator. It validates the selected sequence, captures an im
 The caller polls refresh(job_id) for state and progress. cancel(job_id) requests cooperative cancellation; callers poll again for the terminal status. Output streams are available only after a succeeded status. register_output(project, job_id, storage, display_name, mime_type) registers the backend stream as a new video asset and is idempotent per job.
 
 The coordinator is intentionally in-memory and creates no worker threads. Hosts own durable job persistence and scheduling. It reports audio-track omission warnings for the M32 video-only pipeline.
+
+
+### Optional local FFmpeg backend
+
+M32.4 adds FFmpegRenderBackend in the optional creative.ffmpeg_backend module. Importing Purple Idiot does not search for, install, or require FFmpeg. Construct the backend only when a configured executable is available:
+
+    from idiot.creative import FFmpegRenderBackend, RenderCoordinator
+
+    if FFmpegRenderBackend.is_available():
+        backend = FFmpegRenderBackend()
+        coordinator = RenderCoordinator(
+            {"ffmpeg-local": backend},
+            {storage.provider_id: storage},
+            creative_service=creative,
+        )
+        try:
+            job = coordinator.submit(project, sequence.sequence_id, profile, "ffmpeg-local")
+            backend.wait(job.backend_handle, timeout=300)
+            coordinator.refresh(job.job_id)
+            result = coordinator.register_output(
+                project, job.job_id, storage, "Main cut", "video/mp4"
+            )
+        finally:
+            backend.close()
+
+The local backend stages only the video/image assets in a private temporary directory, invokes FFmpeg with an argument array (never a shell), and composes video tracks in declared track order. It trims source ranges, places clips at rational timeline positions, scales/pads to the requested dimensions, and converts to the selected frame rate. Gaps render as black. Audio is explicitly disabled in the output. No transitions, effects, color grading, or audio mixing are performed.
+
+FFmpegRenderBackend.close() cancels active work and removes temporary job directories. The host must close the backend when finished. The backend is optional and adds no package dependency; the FFmpeg executable remains a separately installed host prerequisite.

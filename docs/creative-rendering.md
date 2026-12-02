@@ -1,6 +1,6 @@
 # M32 Rendering and Export Workflows — Design Contract
 
-Status: M30 Media Asset Management, M31 Creative Editing Timeline, and M32.1–M32.3 rendering stages complete.
+Status: M30 Media Asset Management, M31 Creative Editing Timeline, and M32.1–M32.3 rendering stages complete; M32.4 optional FFmpeg adapter in review.
 
 ## 1. Goal
 
@@ -46,7 +46,7 @@ The host owns provider resolution and authorization. The backend owns its tempor
 Normalized states are queued, running, succeeded, failed, and cancelled.
 
 Allowed transitions:
-- queued → running or cancelled
+- queued → running, succeeded, failed, or cancelled (a fast backend may complete between polls)
 - running → succeeded, failed, or cancelled
 - terminal states do not transition
 
@@ -69,7 +69,7 @@ M32 video-only output must report that audio tracks were not rendered. It must n
 - M32.1: render pipeline, immutable snapshot, backend/asset-reader contracts, job lifecycle, output handling, and non-goals design contract — in review.
 - M32.2: immutable render profile/request/job/status/result records and backend protocols — complete.
 - M32.3: timeline validation, snapshot creation, backend coordination, bounded job lifecycle, cancellation, and output registration — complete.
-- M32.4: optional isolated local rendering adapter, only if a supported executable/runtime can be detected and safely configured; no base dependency.
+- M32.4: optional isolated local rendering adapter, only if a supported executable/runtime can be detected and safely configured; no base dependency — in review.
 - M32.5: API documentation, integration/regression review, and Python 3.9–3.13 CI closeout.
 
 ## 8. Non-goals

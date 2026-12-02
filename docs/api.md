@@ -630,3 +630,17 @@ M25.2 adds immutable workflow contracts and validation. It does not yet execute 
 The registry accepts only already-constructed `Agent` instances and rejects duplicate aliases. Task IDs and dependencies are explicit; plans reject duplicate IDs, unknown dependencies, self-dependencies, cycles, unknown registered agents (when a registry is supplied), empty plans, and task-count or instruction-size budget violations. `validate_plan` returns a deterministic topological order using task declaration order as the tie-breaker. Validation never invokes an agent.
 
 `OrchestrationTask`, `OrchestrationPlan`, `OrchestrationTaskResult`, and `OrchestrationResult` are immutable value contracts. Result contracts are defined now for API consistency; the execution engine arrives in a later milestone.
+
+
+### Sequential multi-agent execution (M25.3)
+
+`AgentOrchestrator` executes an already validated host-authored plan sequentially. It validates all task references against the supplied registry before invoking the first agent, then runs tasks in stable topological order. When several tasks are ready, their declaration order is the tie-breaker.
+
+    from idiot.ai import AgentOrchestrator
+
+    orchestrator = AgentOrchestrator(registry)
+    result = orchestrator.run(plan)
+    for task_result in result.task_results:
+        print(task_result.task_id, task_result.result.output)
+
+Each task currently receives only its own instruction. Dependency outputs are not yet handed off; bounded output-only context transfer, typed failure details, and immutable partial results are M25.4. An agent exception propagates unchanged and stops later tasks; completed tasks are not replayed. Execution is synchronous and sequential, including tasks with no dependencies. No parallelism, dynamic agent creation, or autonomous delegation is performed.

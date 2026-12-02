@@ -118,3 +118,7 @@ Package creation requires the exact project asset storage providers and copies r
 ## 12. M34.4.1 DaVinci Resolve application adapter
 
 DaVinci Resolve is the first application-specific target. The baseline integration is a safe OTIO handoff built on the existing portable production package; Resolve remains optional and is never launched automatically. The adapter will return a verified package and timeline path for the user to import in Resolve. The reverse path accepts a user-exported OTIO timeline, resolves foreign media only through an explicit resolver, and returns a proposed Creative sequence for host review. Direct Resolve scripting is a separately detected optional capability; Workflow Integration plugins are not a baseline requirement. See `docs/davinci-resolve-integration.md` for the full boundary, safety rules, capability model, and acceptance criteria.
+
+## 13. M34.4.2 Resolve adapter implementation
+
+The optional `DaVinciResolveAdapter` exposes a side-effect-free capability report, verified portable-package handoff, and OTIO import proposal. Host-provided Resolve detection values remain explicitly optional; the adapter does not inspect machine paths, connect to Resolve, launch the application, or import its SDK. The import proposal delegates to the existing `OpenTimelineIOAdapter`, including explicit foreign-media resolution, and never mutates a Creative project. See `docs/davinci-resolve-integration.md` for the public API and safety contract.

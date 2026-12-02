@@ -19,7 +19,7 @@ The distribution package is `purple-idot`. The Python import namespace is `idiot
 
 ## Project status
 
-The core runtime and initial AI and Creative module foundations are under active development. Production-grade media production workflows and additional provider adapters are planned as subsequent capabilities.
+The core runtime, AI foundations, and Creative workflows through video rendering are implemented. The initial Creative pipeline covers screenplay structure, continuity, scene/shot/storyboard planning, asset management, non-destructive editing, and optional local FFmpeg video export. Audio production (M33) and production integrations (M34) remain planned; the current renderer intentionally does not mix or export audio.
 
 ## Documentation
 

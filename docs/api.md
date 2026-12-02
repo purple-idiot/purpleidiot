@@ -710,7 +710,7 @@ Creative projects now support typed screenplay elements while retaining the exis
 
 A character cue may reference a project Character by ID and omit its display text; the screenplay formatter can resolve its name from the project. Cues may also contain authored text for characters that are not registered in the project. Character references on other element kinds are rejected, and cross-project character references are rejected when a scene is added.
 
-Current project JSON exports use schema version 6. They preserve screenplay elements introduced in schema version 2, relationships introduced in schema version 3, continuity facts introduced in schema version 4, and scene beats, shots, and storyboard panels introduced in schema version 5. Version-1 through version-5 project documents remain importable; fields introduced after an older version default to empty collections. Version-6 documents also preserve asset metadata and associations. Unknown schema versions and unknown screenplay element kinds fail closed. The model does not parse old free-form scene text automatically.
+Current project JSON exports use schema version 7. They preserve screenplay elements introduced in schema version 2, relationships introduced in schema version 3, continuity facts introduced in schema version 4, and scene beats, shots, and storyboard panels introduced in schema version 5. Version-1 through version-6 project documents remain importable; fields introduced after an older version default to empty collections. Version-6 documents preserve asset metadata and associations; version-7 documents also preserve editing sequences, tracks, and clips. Unknown schema versions and unknown screenplay element kinds fail closed. The model does not parse old free-form scene text automatically.
 
 M27.2 adds structured storage and serialization. The Fountain exporter now formats typed elements in their declared order: action and dialogue preserve authored text, character cues are uppercased, parentheticals are wrapped in parentheses, and transitions use Fountain's forced-transition marker. Scenes without typed elements retain the exact legacy export behavior. This remains plain-text Fountain serialization, not pagination or PDF rendering.
 
@@ -745,7 +745,7 @@ Creative projects support an explicit, project-scoped character relationship gra
 
 Relationship categories are `family`, `romantic`, `friendship`, `professional`, `adversarial`, and `other`. Directed relationships describe the source character's relation to the target; mutual relationships describe one symmetric edge. The service does not silently create reciprocal edges. Self-links, dangling character references, duplicate relationship edges, and duplicate relationship IDs are rejected. Different categories or labels can describe distinct relationships between the same characters.
 
-Current project JSON exports use schema version 6 and include relationships, continuity facts, scene beats, shots, and storyboard panels. Versions 1–5 remain importable. Older documents load with empty collections for features introduced after their schema version; version-6 documents also preserve asset metadata and asset associations.
+Current project JSON exports use schema version 7 and include relationships, continuity facts, scene beats, shots, and storyboard panels. Versions 1–6 remain importable. Older documents load with empty collections for features introduced after their schema version; version-6 documents preserve asset metadata and associations, and version-7 documents also preserve editing sequences.
 
 
 ## Creative character continuity facts
@@ -763,7 +763,7 @@ A `CharacterContinuityFact` records a writer-authored fact about one project cha
 
 Use stable fact keys such as `injury.left_hand`, `knows.secret_identity`, or `has_key`. Different values at different story-order positions represent state changes. The library does not infer chronology from scene order, headings, or dialogue. Conflicting values for the same character/key/story-order are retained so the deterministic validator can report them without silently choosing or rewriting canon.
 
-Continuity facts must reference a Character and Scene in the same project. Current JSON exports use schema version 6; version-1 through version-5 imports remain supported and load with empty asset collections. Call `creative.validate_continuity(project)` to receive a stable tuple of `ContinuityIssue` records. Validation reports conflicting same-order values, dangling references, duplicate IDs/edges, self-links, and malformed records. It never mutates project data, resolves conflicts, or calls an AI provider.
+Continuity facts must reference a Character and Scene in the same project. Current JSON exports use schema version 6; version-1 through version-6 imports remain supported; projects older than version 6 load with empty asset collections, and projects older than version 7 load with empty sequences. Call `creative.validate_continuity(project)` to receive a stable tuple of `ContinuityIssue` records. Validation reports conflicting same-order values, dangling references, duplicate IDs/edges, self-links, and malformed records. It never mutates project data, resolves conflicts, or calls an AI provider.
 
 
 ### Continuity validation
@@ -819,7 +819,7 @@ A scene may contain an ordered tuple of narrative beats and an ordered tuple of 
 
 Beat character references must belong to the project. A shot's optional beat reference must resolve within the same scene. Storyboard panels store visual descriptions and notes only; they do not store image files or media asset references. Fountain screenplay export remains focused on screenplay text and does not append shot breakdowns.
 
-Current project JSON exports use schema version 6. Version-1 through version-5 imports remain supported; scenes from older documents receive empty beats and shots, and projects receive empty asset and association collections.
+Current project JSON exports use schema version 7. Version-1 through version-6 imports remain supported; scenes from older documents receive empty beats and shots, projects older than version 6 receive empty asset collections, and projects older than version 7 receive empty sequences.
 
 
 ### Scene breakdown validation
@@ -882,4 +882,46 @@ Binary content is handled by the provider-neutral \`AssetStorage\` protocol. The
 
 Call \`creative.validate_assets(project)\` for deterministic, non-mutating checks of malformed records, duplicate IDs/associations, and dangling asset/target references.
 
-Project JSON exports use schema version 6. Asset metadata, stable IDs, associations, and opaque storage references are serialized; binary bytes, absolute paths, credentials, and temporary URLs are not. Versions 1–5 remain importable and receive empty asset collections.
+Project JSON exports use schema version 7. Asset metadata, stable IDs, associations, and opaque storage references are serialized; binary bytes, absolute paths, credentials, and temporary URLs are not. Versions 1–6 remain importable and receive empty sequence collections when imported into schema version 7.
+
+
+## Creative editing timeline
+
+M31 introduces non-destructive edit sequences built from the M30 asset catalogue. The model consists of EditSequence, TimelineTrack, TimelineClip, TimelineTrackType, and TimelineTime. Times are exact rational seconds, normalized to integer numerator/denominator pairs; sequence frame rates are rational as well.
+
+    from idiot.creative import (
+        CreativeProject,
+        EditSequence,
+        MediaAsset,
+        TimelineClip,
+        TimelineTime,
+        TimelineTrack,
+        TimelineTrackType,
+    )
+
+    project = CreativeProject("Night Signal")
+    footage = project.add_asset(
+        MediaAsset(display_name="Station footage", category="video")
+    )
+    clip = TimelineClip(
+        asset_id=footage.asset_id,
+        timeline_start=TimelineTime(0),
+        source_in=TimelineTime(1, 2),
+        source_out=TimelineTime(9, 2),
+    )
+    video_track = TimelineTrack(
+        name="Video 1",
+        track_type=TimelineTrackType.VIDEO,
+        clips=(clip,),
+    )
+    sequence = EditSequence(
+        name="Main cut",
+        frame_rate_numerator=30000,
+        frame_rate_denominator=1001,
+        tracks=(video_track,),
+    )
+    project.add_sequence(sequence)
+
+Timeline tracks preserve their declared order; clips preserve order within each track. Clip duration is derived from source-out minus source-in. M31.2 provides the immutable data model and schema-v7 persistence; deterministic insert/move/trim/remove operations and full timeline validation are subsequent M31 stages.
+
+Schema-v7 project JSON stores sequences, tracks, clips, asset IDs, and rational time pairs. Versions 1–6 remain importable and load with an empty sequence collection. No media bytes, storage paths, or temporary URLs are embedded.

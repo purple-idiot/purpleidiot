@@ -80,8 +80,10 @@ class SceneBeat:
         if not isinstance(self.beat_id, str) or not self.beat_id.strip():
             raise ValueError("beat_id must be a non-empty string")
         character_ids = tuple(self.character_ids)
-        if any(not isinstance(item, str) or not item.strip() for item in character_ids):
-            raise ValueError("scene beat character IDs must be non-empty strings")
+        if any(not isinstance(item, str) for item in character_ids):
+            raise TypeError("scene beat character IDs must be strings")
+        if any(not item.strip() for item in character_ids):
+            raise ValueError("scene beat character IDs must not be empty")
         if len(set(character_ids)) != len(character_ids):
             raise ValueError("scene beat character IDs must be unique")
         object.__setattr__(self, "character_ids", character_ids)

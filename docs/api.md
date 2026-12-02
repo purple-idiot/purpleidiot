@@ -490,3 +490,44 @@ Pending items have a configurable retention period. `pending_ttl_seconds` defaul
 The queue does not authenticate reviewers; the host must derive owner, namespace, and reviewer identity from trusted server-side authentication/authorization context. Its `commit(review_id, review_service, memory_service)` coordinator accepts only approved records and assigns a deterministic memory ID derived from the review ID. The SQLite memory store treats a retry with that ID and identical content/provenance as the same write, so a process crash after memory persistence but before the queue acknowledgement can be recovered by calling `commit()` again without creating a duplicate. The queue then records the memory ID and a `memory_committed` audit event. A different payload using the same memory ID is rejected.
 
 If the reviewed memory snapshot has changed, the commit fails closed and the queue transitions the approved record to `stale` with an audit event; the candidate must be freshly extracted, assessed, and reviewed. Other persistence failures leave the item approved so the host can safely retry. This is a recoverable two-store workflow, not a single cross-database transaction: the stable ID and idempotent memory write close the crash window for SQLite-backed memory storage. Keep both databases protected because they contain source-derived candidate text and evidence.
+
+
+## Structured output
+
+Structured generation is an opt-in provider capability. Existing text-only providers and `AIService.generate_text()` remain unchanged. A provider that supports structured output implements both `generate_text(request)` and `generate_structured(request)`, returning `StructuredGenerationResponse` with an already parsed JSON value.
+
+    from idiot.ai import (
+        AIService,
+        StructuredGenerationResponse,
+        TextGenerationResponse,
+    )
+
+    class MyProvider:
+        name = "my-provider"
+
+        def generate_text(self, request):
+            return TextGenerationResponse(text="plain text", provider=self.name)
+
+        def generate_structured(self, request):
+            # The adapter parses exactly one JSON value and rejects trailing text,
+            # markdown fences, NaN, and Infinity before constructing this response.
+            return StructuredGenerationResponse(
+                value={"answer": 42},
+                provider=self.name,
+            )
+
+    ai = AIService()
+    ai.register_provider(MyProvider(), default=True)
+    result = ai.generate_structured(
+        "Return an answer",
+        schema={
+            "type": "object",
+            "properties": {"answer": {"type": "integer"}},
+            "required": ["answer"],
+            "additionalProperties": False,
+        },
+    )
+
+The request schema and response value are recursively copied and frozen. The service validates the schema before calling the provider and validates the returned value before exposing it. A text-only provider raises `ProviderCapabilityError` without a generation call. Invalid schemas or values raise `StructuredOutputValidationError`.
+
+The default `BuiltinJSONSchemaValidator` is standard-library-only and deliberately supports a subset: the JSON types; `properties`, `required`, boolean `additionalProperties`, and `items`; `enum` and `const`; string length, numeric bounds, array length, and object property-count constraints. Unsupported keywords (including `$ref`, `$defs`, `oneOf`, `anyOf`, `allOf`, and `format`) are rejected. This is not full JSON Schema or a claim of compatibility with a particular JSON Schema draft. Applications can inject a validator implementing `validate_schema(schema)` and `validate(value, schema)` using `AIService(structured_output_validator=...)`. No external validation dependency is installed or required.

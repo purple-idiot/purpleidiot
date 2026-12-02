@@ -1,16 +1,32 @@
 from typing import Optional
 
 from ..core.registry import ProviderRegistry
-from ..exceptions import DuplicateProviderError, ProviderNotConfiguredError
-from .contracts import TextGenerationRequest, TextGenerationResponse
+from ..exceptions import (
+    DuplicateProviderError,
+    ProviderCapabilityError,
+    ProviderNotConfiguredError,
+    StructuredOutputValidationError,
+)
+from .contracts import (
+    StructuredGenerationRequest,
+    StructuredGenerationResponse,
+    TextGenerationRequest,
+    TextGenerationResponse,
+)
 from .embeddings import EmbeddingService
+from .schema_validation import BuiltinJSONSchemaValidator
 
 
 class AIService:
-    def __init__(self, provider_registry=None):
+    def __init__(self, provider_registry=None, *, structured_output_validator=None):
         self._providers = provider_registry or ProviderRegistry()
         self._default_provider = None
         self.embeddings = EmbeddingService()
+        self.structured_output_validator = (
+            structured_output_validator
+            if structured_output_validator is not None
+            else BuiltinJSONSchemaValidator()
+        )
 
     @property
     def provider_names(self):
@@ -31,7 +47,7 @@ class AIService:
             name = provider.name
             if name in registry.names():
                 if registry.get(name) is not provider:
-                    raise DuplicateProviderError(f"provider '{name}' is already registered")
+                    raise DuplicateProviderError("provider '{}' is already registered".format(name))
             else:
                 registry.register(provider)
         self._providers = registry
@@ -57,9 +73,9 @@ class AIService:
         try:
             provider = self._providers.get(name)
         except KeyError as exc:
-            raise ProviderNotConfiguredError(f"AI provider '{name}' is not registered") from exc
+            raise ProviderNotConfiguredError("AI provider '{}' is not registered".format(name)) from exc
         if not callable(getattr(provider, "generate_text", None)):
-            raise ProviderNotConfiguredError(f"provider '{name}' does not support text generation")
+            raise ProviderNotConfiguredError("provider '{}' does not support text generation".format(name))
         self._default_provider = name
         return self
 
@@ -86,3 +102,49 @@ class AIService:
         if not isinstance(response, TextGenerationResponse):
             raise TypeError("AI providers must return TextGenerationResponse")
         return response
+
+    def generate_structured(
+        self,
+        prompt: str,
+        *,
+        schema,
+        system_prompt: Optional[str] = None,
+        temperature: float = 0.7,
+        max_tokens: Optional[int] = None,
+        metadata=None,
+    ) -> StructuredGenerationResponse:
+        if self._default_provider is None:
+            raise ProviderNotConfiguredError("no AI provider has been configured")
+        request = StructuredGenerationRequest(
+            prompt=prompt,
+            system_prompt=system_prompt,
+            schema=schema,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            metadata=metadata or {},
+        )
+        validator = self.structured_output_validator
+        if not callable(getattr(validator, "validate_schema", None)) or not callable(
+            getattr(validator, "validate", None)
+        ):
+            raise TypeError("structured_output_validator must implement validate_schema and validate")
+        validator.validate_schema(request.schema)
+        provider = self._providers.get(self._default_provider)
+        generate = getattr(provider, "generate_structured", None)
+        if not callable(generate):
+            raise ProviderCapabilityError(
+                "provider '{}' does not support structured output".format(provider.name)
+            )
+        response = generate(request)
+        if not isinstance(response, StructuredGenerationResponse):
+            raise TypeError("structured output providers must return StructuredGenerationResponse")
+        try:
+            validator.validate(response.value, request.schema)
+        except StructuredOutputValidationError:
+            raise
+        return StructuredGenerationResponse(
+            value=response.value,
+            provider=response.provider,
+            model=response.model,
+            usage=response.usage,
+        )

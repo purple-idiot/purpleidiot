@@ -30,7 +30,19 @@ class ProviderNotConfiguredError(PurpleIdiotError):
     pass
 
 
+class ProviderCapabilityError(PurpleIdiotError):
+    pass
+
+
 class ProviderRequestError(PurpleIdiotError):
+    pass
+
+
+class StructuredOutputError(PurpleIdiotError):
+    pass
+
+
+class StructuredOutputValidationError(StructuredOutputError, ValueError):
     pass
 
 
@@ -65,4 +77,4 @@ class RuntimeStartError(RuntimeErrorBase):
 class RuntimeShutdownError(RuntimeErrorBase):
     def __init__(self, errors):
         self.errors = tuple(errors)
-        super().__init__(f"{len(self.errors)} module shutdown operation(s) failed")
+        super().__init__("{} module shutdown operation(s) failed".format(len(self.errors)))

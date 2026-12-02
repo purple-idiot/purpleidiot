@@ -10,16 +10,23 @@
 - Bounded agent orchestration with explicit tool registration
 - Creative projects, characters, locations, scenes, and AI-assisted scene drafting
 - Automated builds and compatibility tests across Python 3.9–3.13
+- Semantic and hybrid memory retrieval, explicit review-gated writes, isolation, and recovery
 
 ## Active AI milestone
 
 - M22 Agent Memory Integration: complete (retrieval, explicit review-gated writes, isolation, recovery, and API documentation)
-- M23 Structured Generation and Model-Native Tool Calling: design contract in progress
+- M23 Structured Generation and Model-Native Tool Calling:
+  - M23.1 design contract: complete
+  - M23.2 structured output contracts and validator policy: in progress
+  - M23.3 OpenAI-compatible structured output
+  - M23.4 native tool-call contracts
+  - M23.5 OpenAI-compatible native tool calling
+  - M23.6 Agent native tool mode
+  - M23.7 reliability, documentation, and Python 3.9–3.13 CI review
 
 ## AI capabilities planned
 
 - Additional native provider adapters
-- Structured generation and model-native tool calling
 - Image, audio, and video generation interfaces
 - Model routing, retries, telemetry, and policy controls
 - Multi-agent orchestration

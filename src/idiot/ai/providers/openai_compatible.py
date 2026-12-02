@@ -9,6 +9,9 @@ from ...exceptions import ProviderRequestError
 from ..contracts import (
     StructuredGenerationRequest,
     StructuredGenerationResponse,
+    ToolCall,
+    ToolCallingRequest,
+    ToolCallingResponse,
     TextGenerationRequest,
     TextGenerationResponse,
     thaw_json_value,
@@ -300,3 +303,168 @@ class OpenAICompatibleProvider:
                 raise ValueError("duplicate JSON object key")
             result[key] = value
         return result
+
+
+    def generate_with_tools(self, request):
+        if not isinstance(request, ToolCallingRequest):
+            raise TypeError("request must be a ToolCallingRequest")
+
+        messages = []
+        for item in request.messages:
+            if item.role == "assistant":
+                message = {"role": "assistant", "content": item.content}
+                if item.tool_calls:
+                    message["tool_calls"] = [
+                        {
+                            "id": call.id,
+                            "type": "function",
+                            "function": {
+                                "name": call.name,
+                                "arguments": json.dumps(
+                                    thaw_json_value(call.arguments),
+                                    ensure_ascii=False,
+                                ),
+                            },
+                        }
+                        for call in item.tool_calls
+                    ]
+                messages.append(message)
+            elif item.role == "tool":
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": item.tool_call_id,
+                        "content": item.content,
+                    }
+                )
+            else:
+                messages.append({"role": item.role, "content": item.content})
+
+        tools = [
+            {
+                "type": "function",
+                "function": {
+                    "name": tool.name,
+                    "description": tool.description,
+                    "parameters": thaw_json_value(tool.parameters),
+                },
+            }
+            for tool in request.tools
+        ]
+        payload = {
+            "model": self.model,
+            "messages": messages,
+            "tools": tools,
+            "tool_choice": "auto",
+            "temperature": request.temperature,
+        }
+        if request.max_tokens is not None:
+            payload["max_tokens"] = request.max_tokens
+
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = "Bearer " + self.api_key
+        http_request = Request(
+            self.base_url + "/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+
+        try:
+            with urlopen(http_request, timeout=self.timeout) as response:
+                raw_response = response.read()
+            result = json.loads(
+                raw_response.decode("utf-8"),
+                parse_constant=self._reject_json_constant,
+                object_pairs_hook=self._reject_duplicate_json_keys,
+            )
+        except HTTPError as exc:
+            raise ProviderRequestError(
+                "AI provider returned HTTP {}".format(exc.code)
+            ) from exc
+        except (URLError, TimeoutError, OSError) as exc:
+            raise ProviderRequestError("AI provider connection failed") from exc
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise ProviderRequestError(
+                "AI provider returned invalid JSON or text encoding"
+            ) from exc
+
+        if not isinstance(result, dict):
+            raise ProviderRequestError("AI provider response must be a JSON object")
+        try:
+            choices = result["choices"]
+            first_choice = choices[0]
+            message_object = first_choice["message"]
+            finish_reason = first_choice.get("finish_reason")
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ProviderRequestError(
+                "AI provider response did not contain a completion message"
+            ) from exc
+        if not isinstance(message_object, dict):
+            raise ProviderRequestError("AI provider returned an invalid completion message")
+        if finish_reason in ("length", "content_filter"):
+            raise ProviderRequestError(
+                "AI provider did not complete the tool-calling response"
+            )
+
+        content = message_object.get("content")
+        if content is not None and not isinstance(content, str):
+            raise ProviderRequestError("AI provider returned invalid assistant content")
+        refusal = message_object.get("refusal")
+        raw_calls = message_object.get("tool_calls", [])
+        if not isinstance(raw_calls, list):
+            raise ProviderRequestError("AI provider returned an invalid tool_calls collection")
+        if refusal and raw_calls:
+            raise ProviderRequestError("AI provider returned both a refusal and tool calls")
+        if refusal and not content:
+            content = refusal
+        if refusal and not isinstance(content, str):
+            raise ProviderRequestError("AI provider returned an invalid refusal")
+
+        calls = []
+        for raw_call in raw_calls:
+            if not isinstance(raw_call, dict) or raw_call.get("type") != "function":
+                raise ProviderRequestError("AI provider returned an invalid function tool call")
+            function = raw_call.get("function")
+            if not isinstance(function, dict):
+                raise ProviderRequestError("AI provider returned an invalid function definition")
+            call_id = raw_call.get("id")
+            name = function.get("name")
+            arguments_text = function.get("arguments")
+            if not isinstance(arguments_text, str):
+                raise ProviderRequestError("AI provider returned non-string tool arguments")
+            try:
+                arguments = json.loads(
+                    arguments_text,
+                    parse_constant=self._reject_json_constant,
+                    object_pairs_hook=self._reject_duplicate_json_keys,
+                )
+            except (json.JSONDecodeError, TypeError, ValueError) as exc:
+                raise ProviderRequestError(
+                    "AI provider returned invalid JSON tool arguments"
+                ) from exc
+            if not isinstance(arguments, dict):
+                raise ProviderRequestError("tool call arguments must decode to a JSON object")
+            try:
+                calls.append(ToolCall(call_id, name, arguments))
+            except (TypeError, ValueError) as exc:
+                raise ProviderRequestError("AI provider returned an invalid tool call") from exc
+
+        response_model = result.get("model", self.model)
+        usage = result.get("usage", {})
+        if response_model is not None and not isinstance(response_model, str):
+            raise ProviderRequestError("AI provider returned an invalid model identifier")
+        if not isinstance(usage, dict):
+            raise ProviderRequestError("AI provider returned invalid usage metadata")
+        try:
+            return ToolCallingResponse(
+                provider=self.name,
+                content=content,
+                tool_calls=tuple(calls),
+                finish_reason=finish_reason,
+                model=response_model,
+                usage=usage,
+            )
+        except (TypeError, ValueError) as exc:
+            raise ProviderRequestError("AI provider returned an invalid tool-calling response") from exc

@@ -118,7 +118,7 @@ class CreativeAssetLifecycleTests(unittest.TestCase):
         self.project.add_asset(shared)
         with self.assertRaises(ValueError):
             self.service.delete_asset(self.project, self.storage, asset.asset_id)
-        self.service.remove_asset_record(shared.asset_id)
+        self.service.remove_asset_record(self.project, shared.asset_id)
         self.assertTrue(self.service.delete_asset(self.project, self.storage, asset.asset_id))
         self.assertFalse(self.storage.exists(asset.storage_key))
         self.assertNotIn(asset, self.project.assets)

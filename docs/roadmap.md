@@ -80,14 +80,16 @@
   - M31.4 timeline validation and asset-reference regression: complete
   - M31.5 API documentation, full regression review, and Python 3.9–3.13 CI closeout: complete
 
-## Active Creative milestone
+## Completed Creative milestone
 
 - M32 Rendering and Export Workflows:
   - M32.1 render pipeline and backend design contract: complete
   - M32.2 render request/profile/job contracts: complete
   - M32.3 render coordination and job lifecycle: complete
-  - M32.4 optional isolated local render adapter: in review
-  - M32.5 API documentation, integration regression, and Python 3.9–3.13 CI closeout: planned
+  - M32.4 optional isolated local FFmpeg render backend: complete
+  - M32.5 API documentation, integration regression, and Python 3.9–3.13 CI closeout: complete
+
+The M32 baseline remains dependency-light: FFmpeg is an optional host-installed executable, not a required Python dependency. The initial renderer produces video only; audio production is M33.
 
 ## Creative capabilities planned
 

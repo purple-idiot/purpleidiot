@@ -5,6 +5,8 @@ import tempfile
 import threading
 from decimal import Decimal, ROUND_HALF_UP
 from fractions import Fraction
+
+from .audio_mix import build_audio_mix_plan
 from uuid import uuid4
 
 from .models import MediaAssetCategory, TimelineTrackType
@@ -74,6 +76,11 @@ class FFmpegRenderBackend:
             denominator = request.sequence.frame_rate_denominator
         return "{}/{}".format(numerator, denominator)
 
+    @staticmethod
+    def _number(value):
+        rendered = format(float(value), ".12f").rstrip("0").rstrip(".")
+        return rendered or "0"
+
     def _build_command(self, request, asset_reader, temp_directory):
         frame_rate = self._frame_rate(request)
         manifest = {asset.asset_id: asset for asset in request.assets}
@@ -86,8 +93,18 @@ class FFmpegRenderBackend:
         if not video_clips:
             raise ValueError("FFmpeg video rendering requires at least one video clip")
 
+        audio_plan = build_audio_mix_plan(
+            request.sequence,
+            request.assets,
+            sample_rate=request.profile.audio_sample_rate,
+        )
+        if audio_plan.clips and request.profile.audio_codec is None:
+            raise ValueError("render profile must configure an audio codec for audio tracks")
+
         video_asset_ids = sorted({clip.asset_id for clip in video_clips})
+        audio_asset_ids = sorted({clip.asset_id for clip in audio_plan.clips})
         input_paths = {}
+        input_indices = {}
         for index, asset_id in enumerate(video_asset_ids):
             reference = manifest.get(asset_id)
             if reference is None or reference.category not in (
@@ -96,7 +113,7 @@ class FFmpegRenderBackend:
             ):
                 raise ValueError("video clip has no compatible asset manifest entry")
             input_path = os.path.join(
-                temp_directory.name, "source_{:04d}.bin".format(index)
+                temp_directory.name, "video_source_{:04d}.bin".format(index)
             )
             with asset_reader.open(
                 reference.asset_id,
@@ -105,6 +122,23 @@ class FFmpegRenderBackend:
             ) as source, open(input_path, "wb") as destination:
                 shutil.copyfileobj(source, destination)
             input_paths[asset_id] = input_path
+            input_indices[asset_id] = index
+
+        for index, asset_id in enumerate(audio_asset_ids):
+            reference = manifest.get(asset_id)
+            if reference is None or reference.category is not MediaAssetCategory.AUDIO:
+                raise ValueError("audio clip has no compatible asset manifest entry")
+            input_path = os.path.join(
+                temp_directory.name, "audio_source_{:04d}.bin".format(index)
+            )
+            with asset_reader.open(
+                reference.asset_id,
+                reference.storage_provider,
+                reference.storage_key,
+            ) as source, open(input_path, "wb") as destination:
+                shutil.copyfileobj(source, destination)
+            input_paths[asset_id] = input_path
+            input_indices[asset_id] = len(video_asset_ids) + index
 
         end_times = [
             Fraction(clip.timeline_start.numerator, clip.timeline_start.denominator)
@@ -125,7 +159,6 @@ class FFmpegRenderBackend:
                 self._seconds(duration),
             )
         ]
-        input_indices = {}
         command = [
             self.executable,
             "-hide_banner",
@@ -135,11 +168,12 @@ class FFmpegRenderBackend:
             "-progress",
             "pipe:1",
         ]
-        for index, asset_id in enumerate(video_asset_ids):
+        for asset_id in video_asset_ids:
             reference = manifest[asset_id]
-            input_indices[asset_id] = index
             if reference.category is MediaAssetCategory.IMAGE:
                 command.extend(["-loop", "1", "-framerate", frame_rate])
+            command.extend(["-i", input_paths[asset_id]])
+        for asset_id in audio_asset_ids:
             command.extend(["-i", input_paths[asset_id]])
 
         current_label = "base"
@@ -186,6 +220,67 @@ class FFmpegRenderBackend:
                 current_label = output_label
                 clip_index += 1
 
+        audio_output_label = None
+        if audio_plan.clips:
+            audio_labels = []
+            for index, clip in enumerate(audio_plan.clips):
+                input_index = input_indices[clip.asset_id]
+                label = "audio_clip{}".format(index)
+                chain = (
+                    "[{}:a]atrim=start={}:end={},"
+                    "asetpts=PTS-STARTPTS,"
+                    "aresample={},"
+                    "aformat=sample_fmts=fltp:channel_layouts=stereo,"
+                    "volume={}dB,"
+                ).format(
+                    input_index,
+                    self._seconds(clip.source_in),
+                    self._seconds(clip.source_out),
+                    audio_plan.sample_rate,
+                    self._number(clip.gain_db),
+                )
+                left_gain = 1.0 if clip.pan <= 0 else 1.0 - clip.pan
+                right_gain = 1.0 if clip.pan >= 0 else 1.0 + clip.pan
+                chain += "pan=stereo|c0={}*c0|c1={}*c1,".format(
+                    self._number(left_gain),
+                    self._number(right_gain),
+                )
+                if clip.fade_in is not None and clip.fade_in > 0:
+                    chain += "afade=t=in:st=0:d={},".format(
+                        self._seconds(clip.fade_in)
+                    )
+                if clip.fade_out is not None and clip.fade_out > 0:
+                    fade_start = clip.duration - clip.fade_out
+                    chain += "afade=t=out:st={}:d={},".format(
+                        self._seconds(fade_start),
+                        self._seconds(clip.fade_out),
+                    )
+                chain += "asetpts=PTS-STARTPTS+{}/TB[{}]".format(
+                    self._seconds(clip.timeline_start),
+                    label,
+                )
+                filters.append(chain)
+                audio_labels.append("[{}]".format(label))
+
+            filters.append(
+                "anullsrc=r={}:cl=stereo,"
+                "atrim=duration={},asetpts=PTS-STARTPTS[audio_silence]".format(
+                    audio_plan.sample_rate,
+                    self._seconds(duration),
+                )
+            )
+            mix_inputs = "[audio_silence]" + "".join(audio_labels)
+            audio_output_label = "audio_mix"
+            filters.append(
+                "{}amix=inputs={}:duration=longest:dropout_transition=0:normalize=0,"
+                "apad,atrim=duration={},asetpts=PTS-STARTPTS[{}]".format(
+                    mix_inputs,
+                    len(audio_labels) + 1,
+                    self._seconds(duration),
+                    audio_output_label,
+                )
+            )
+
         output_path = os.path.join(
             temp_directory.name, "rendered-output.bin"
         )
@@ -194,7 +289,21 @@ class FFmpegRenderBackend:
             ";".join(filters),
             "-map",
             "[{}]".format(current_label),
-            "-an",
+        ])
+        if audio_output_label is None:
+            command.append("-an")
+        else:
+            command.extend([
+                "-map",
+                "[{}]".format(audio_output_label),
+                "-c:a",
+                profile.audio_codec,
+                "-ar",
+                str(audio_plan.sample_rate),
+                "-ac",
+                str(audio_plan.channels),
+            ])
+        command.extend([
             "-c:v",
             profile.video_codec,
             "-pix_fmt",

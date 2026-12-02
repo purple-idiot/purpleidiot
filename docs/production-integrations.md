@@ -1,6 +1,6 @@
 # M34 Production Integrations — Design Contract
 
-Status: M34.1 architecture, M34.2 OTIO interchange, and M34.3 portable media package and integrity verification are complete. M34.4.1 design, M34.4.2 adapter implementation, and M34.4.3 safety/regression review are complete. M33 Audio Production is complete.
+Status: M34.1 architecture, M34.2 OTIO interchange, and M34.3 portable media package and integrity verification are complete. M34.4.1 design, M34.4.2 adapter implementation, and M34.4.3 safety/regression review and M34.4.4 direct-scripting evaluation are complete. M33 Audio Production is complete.
 
 ## 1. Goal
 
@@ -84,7 +84,7 @@ Existing project assets and sequences are not overwritten implicitly. Conflictin
   - M34.4.1 target selection and Resolve-specific integration design contract — complete.
   - M34.4.2 optional adapter, package handoff, and OTIO import proposal — complete.
   - M34.4.3 safety, capability, package-boundary, symlink, and no-side-effect regression review — complete.
-  - M34.4.4 evaluate optional direct scripting without weakening manual OTIO handoff — planned.
+  - M34.4.4 direct-scripting evaluation — complete; implementation deferred, manual OTIO remains the supported baseline.
 - M34.5: integration documentation, end-to-end tests, Python 3.9–3.13 CI, and roadmap closeout — planned.
 
 Each stage is independently reviewed and merged. M34 is complete only when an external-tool handoff can be round-tripped or its documented losses are explicitly reported, with source-project integrity preserved.
@@ -127,3 +127,10 @@ The optional `DaVinciResolveAdapter` exposes a side-effect-free capability repor
 ## 14. M34.4.3 Resolve safety and regression review
 
 The Resolve adapter regression suite covers host-supplied capability values, invalid capability types, verified-package path confinement, symlink rejection before parser invocation, inaccessible input paths, and fresh-process import isolation. The baseline adapter remains non-launching and non-mutating; it returns a proposal for the host to review and apply explicitly.
+
+
+## 15. M34.4.4 direct-scripting decision
+
+M34.4.4 evaluated direct Resolve scripting and deliberately deferred implementation. The current OTIO workflow provides deterministic, testable import/export and portable-media handoff without requiring Resolve to be installed or running. A scripting path would depend on Resolve edition, host preferences and permissions, application availability, and a live process; these cannot be validated in the Resolve-independent Python 3.9–3.13 CI matrix.
+
+No scripting SDK, generated script, automatic launch, remote connection, or preference mutation is added. The existing host-supplied scripting capability field remains informational and does not imply that scripting has been tested or enabled. Revisit only with a concrete workflow benefit, a documented supported configuration matrix, and a safe test strategy. See docs/davinci-resolve-integration.md for the full decision record.

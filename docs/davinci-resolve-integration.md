@@ -1,6 +1,6 @@
 # M34.4.1 DaVinci Resolve Application Adapter — Design Contract
 
-Status: M34.4.1 design, M34.4.2 adapter implementation, and M34.4.3 safety/regression review complete.
+Status: M34.4.1 design, M34.4.2 adapter implementation, M34.4.3 safety/regression review, and M34.4.4 direct-scripting evaluation complete.
 
 ## 1. Target and intent
 
@@ -82,7 +82,7 @@ Capability detection must be side-effect-free. A probe must not launch the appli
 - M34.4.1: this target-specific design contract — selected.
 - M34.4.2: optional Resolve adapter contracts, capability report, verified package handoff, and OTIO import proposal — complete.
 - M34.4.3: package-boundary, symlink, capability-validation, and no-side-effect regression review — complete.
-- M34.4.4: evaluate direct scripting only if it can be tested safely without weakening the manual OTIO workflow.
+- M34.4.4: direct-scripting evaluation — complete; decision: defer implementation and retain manual OTIO handoff as the supported baseline.
 - M34.5: end-to-end documentation, Python 3.9–3.13 CI, and integration closeout.
 
 ## 8. Acceptance criteria
@@ -112,3 +112,22 @@ Public result types are `ResolveCapabilities`, `ResolveHandoff`, and `ResolveImp
 The regression suite explicitly covers invalid capability values, symlink rejection before OTIO parsing, inaccessible/missing timeline paths, and rejection of a verified-package handoff whose timeline resolves outside the package root. Existing checks continue to verify that core Creative import does not load the Resolve SDK or OpenTimelineIO, Resolve detection is host-supplied, and handoff/import proposals do not launch or mutate an external application or Creative project.
 
 The baseline remains manual OTIO handoff only. Direct Resolve scripting is not enabled by this milestone.
+
+
+## 11. M34.4.4 direct-scripting evaluation and decision
+
+**Status: complete — direct scripting deferred.** The supported Resolve integration remains the explicit, manual OTIO handoff in both directions.
+
+The evaluation considered whether Purple Idiot should connect to Resolve's scripting API or generate/invoke Resolve-side scripts as part of this milestone. That would add a second integration path beyond the already implemented OTIO interchange, with behavior dependent on the installed Resolve edition, host configuration, scripting permissions, application availability, and a live Resolve process. Those prerequisites cannot be established or exercised reliably in the project's Resolve-independent Python 3.9–3.13 CI matrix.
+
+Implementing a nominal scripting wrapper without a reproducible integration test would overstate support and weaken the current deterministic, side-effect-free contract. It could also encourage implicit application connection, launch, preference changes, or project mutation. The expected benefit does not justify those risks at this stage.
+
+Accordingly:
+
+- Do not add a Resolve SDK dependency, scripting bridge, generated executable script, automatic launch, remote scripting connection, or preference modification in M34.
+- Keep resolve_scripting informational and host-supplied; do not claim scripting is available unless a future, separately reviewed probe can establish it safely.
+- Continue to support verified portable-package handoff and user-directed OTIO import/export.
+- Keep external project changes and application execution outside the adapter's default behavior.
+- Reconsider scripting only when there is a concrete user workflow that materially benefits, a supported and documented Resolve edition/configuration matrix, and a safe integration-test strategy that does not make Resolve mandatory for core CI.
+
+This is a deliberate scope decision, not a claim that Resolve scripting is impossible. It preserves a useful integration that is testable without installing or launching Resolve.

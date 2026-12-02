@@ -1,3 +1,4 @@
+from .continuity import ContinuityIssue, validate_continuity
 from .models import (
     Character,
     CharacterContinuityFact,
@@ -22,6 +23,7 @@ from .service import CreativeService
 
 __all__ = [
     "Character",
+    "ContinuityIssue",
     "CharacterContinuityFact",
     "CharacterRelationship",
     "CreativeModule",
@@ -38,4 +40,5 @@ __all__ = [
     "project_from_json",
     "project_to_dict",
     "project_to_json",
+    "validate_continuity",
 ]

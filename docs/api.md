@@ -50,7 +50,7 @@ The built-in `AnthropicProvider` implements the same text-generation contract th
     )
     runtime.start()
 
-The adapter currently implements text generation only. Structured generation and native tool calling are separate M26 delivery stages.
+The same adapter also implements structured generation and native tool calling through the existing provider-neutral contracts. See the structured-output and native-tool-calling sections below for request mapping, validation, and host-controlled execution behavior.
 
 ## Embeddings
 

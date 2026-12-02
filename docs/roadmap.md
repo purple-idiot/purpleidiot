@@ -11,13 +11,18 @@
 - Creative projects, characters, locations, scenes, and AI-assisted scene drafting
 - Automated builds and compatibility tests across Python 3.9–3.13
 
+## Active AI milestone
+
+- M22 Agent Memory Integration: complete (retrieval, explicit review-gated writes, isolation, recovery, and API documentation)
+- M23 Structured Generation and Model-Native Tool Calling: design contract in progress
+
 ## AI capabilities planned
 
 - Additional native provider adapters
 - Structured generation and model-native tool calling
 - Image, audio, and video generation interfaces
 - Model routing, retries, telemetry, and policy controls
-- Agent memory and multi-agent orchestration
+- Multi-agent orchestration
 
 ## Creative capabilities planned
 

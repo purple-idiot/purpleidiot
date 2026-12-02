@@ -131,6 +131,19 @@ Agents use the AI service to make bounded decisions and invoke explicitly regist
 
     result = agent.run("Count the words in the phrase Purple Idiot framework")
 
+To opt into persistent memory, pass a `MemoryVectorIndex` already bound to the authenticated user's trusted owner and workspace scope:
+
+    agent = Agent(
+        "research-assistant",
+        ai,
+        memory_index=memory_index,
+        memory_limit=5,
+        memory_context_chars=4000,
+    )
+    result = agent.run("Continue the project.")
+
+The agent performs one hybrid retrieval before the first model call and reuses that result throughout the run. Only complete entries that fit the configured serialized-character budget are included. Retrieved entries are marked as untrusted reference data; they cannot grant tool permissions or override agent instructions. Retrieval errors are surfaced. The integration is read-only: agent runs do not automatically write memories. Without `memory_index`, the existing agent behavior and prompt remain unchanged.
+
 ## Creative project model
 
 CreativeService manages projects, characters, locations, and scenes. Project and scene management do not require a configured AI provider.

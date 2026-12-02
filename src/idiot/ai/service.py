@@ -5,6 +5,7 @@ from ..exceptions import (
     DuplicateProviderError,
     ProviderCapabilityError,
     ProviderNotConfiguredError,
+    ProviderRouteError,
     StructuredOutputValidationError,
     ToolCallingProtocolError,
 )
@@ -18,11 +19,21 @@ from .contracts import (
 )
 from .embeddings import EmbeddingService
 from .schema_validation import BuiltinJSONSchemaValidator
+from .routing import ProviderOperation, ProviderRouter
 
 
 class AIService:
-    def __init__(self, provider_registry=None, *, structured_output_validator=None):
+    def __init__(
+        self,
+        provider_registry=None,
+        *,
+        structured_output_validator=None,
+        provider_router=None,
+    ):
+        if provider_router is not None and not isinstance(provider_router, ProviderRouter):
+            raise TypeError("provider_router must be a ProviderRouter or None")
         self._providers = provider_registry or ProviderRegistry()
+        self._provider_router = provider_router
         self._default_provider = None
         self.embeddings = EmbeddingService()
         self.structured_output_validator = (
@@ -42,6 +53,45 @@ class AIService:
     @property
     def default_provider(self):
         return self._default_provider
+
+    @property
+    def provider_router(self):
+        return self._provider_router
+
+    def _select_provider(self, operation):
+        capability = {
+            ProviderOperation.TEXT: "generate_text",
+            ProviderOperation.STRUCTURED: "generate_structured",
+            ProviderOperation.TOOL_CALLING: "generate_with_tools",
+        }[operation]
+
+        if self._provider_router is None:
+            if self._default_provider is None:
+                raise ProviderNotConfiguredError("no AI provider has been configured")
+            provider = self._providers.get(self._default_provider)
+            if not callable(getattr(provider, capability, None)):
+                raise ProviderCapabilityError(
+                    "provider '{}' does not support '{}'".format(
+                        provider.name, operation.value
+                    )
+                )
+            return provider
+
+        route = self._provider_router.get_route(operation)
+        for provider_name in route.provider_names:
+            try:
+                provider = self._providers.get(provider_name)
+            except KeyError as exc:
+                raise ProviderRouteError(
+                    "route '{}' references unregistered provider '{}'".format(
+                        operation.value, provider_name
+                    )
+                ) from exc
+            if callable(getattr(provider, capability, None)):
+                return provider
+        raise ProviderCapabilityError(
+            "no provider in the '{}' route supports this operation".format(operation.value)
+        )
 
     def bind_provider_registry(self, registry):
         if registry is self._providers:
@@ -91,9 +141,7 @@ class AIService:
         max_tokens: Optional[int] = None,
         metadata=None,
     ) -> TextGenerationResponse:
-        if self._default_provider is None:
-            raise ProviderNotConfiguredError("no AI provider has been configured")
-        provider = self._providers.get(self._default_provider)
+        provider = self._select_provider(ProviderOperation.TEXT)
         request = TextGenerationRequest(
             prompt=prompt,
             system_prompt=system_prompt,
@@ -116,8 +164,7 @@ class AIService:
         max_tokens: Optional[int] = None,
         metadata=None,
     ) -> StructuredGenerationResponse:
-        if self._default_provider is None:
-            raise ProviderNotConfiguredError("no AI provider has been configured")
+        provider = self._select_provider(ProviderOperation.STRUCTURED)
         request = StructuredGenerationRequest(
             prompt=prompt,
             system_prompt=system_prompt,
@@ -132,7 +179,6 @@ class AIService:
         ):
             raise TypeError("structured_output_validator must implement validate_schema and validate")
         validator.validate_schema(request.schema)
-        provider = self._providers.get(self._default_provider)
         generate = getattr(provider, "generate_structured", None)
         if not callable(generate):
             raise ProviderCapabilityError(
@@ -162,8 +208,7 @@ class AIService:
         max_tokens: Optional[int] = None,
         metadata=None,
     ) -> ToolCallingResponse:
-        if self._default_provider is None:
-            raise ProviderNotConfiguredError("no AI provider has been configured")
+        provider = self._select_provider(ProviderOperation.TOOL_CALLING)
         request = ToolCallingRequest(
             messages=messages,
             tools=tools,
@@ -195,7 +240,6 @@ class AIService:
                         )
                     ) from exc
 
-        provider = self._providers.get(self._default_provider)
         generate = getattr(provider, "generate_with_tools", None)
         if not callable(generate):
             raise ProviderCapabilityError(

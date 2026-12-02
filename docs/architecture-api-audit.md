@@ -30,7 +30,7 @@ The documented Creative production surface includes screenplay structure, contin
 
 ## Open release-readiness questions
 
-- Confirm the intended distribution name. Current metadata and install instructions use `purple-idot`, while the product is branded Purple Idiot and the import namespace is `idiot`. Do not rename it during this audit without an explicit compatibility decision; changing a published distribution name can affect installation and dependency references.
+- Distribution name decision: use `purple-idiot` to match the Purple Idiot product brand; keep the Python import namespace `idiot`. This correction is made before the first public release, so there is no published-name migration to preserve. PyPI registry availability still requires a definitive pre-publication check; do not publish unless the name is confirmed available.
 - Review all public exports for naming consistency, stable signatures, and whether low-level implementation types should remain public.
 - Confirm the supported Python floor and optional-dependency ranges against a clean wheel/sdist install matrix.
 - Decide whether the first public release remains alpha (current classifier) and establish versioning/changelog/release notes.

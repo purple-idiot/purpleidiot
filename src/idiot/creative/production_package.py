@@ -46,6 +46,13 @@ class ProductionPackage:
     timeline_path: str
     assets: Tuple[ProductionPackageAsset, ...]
 
+    def asset_path(self, asset_id):
+        for asset in self.assets:
+            if asset.asset_id == asset_id:
+                relative = _safe_relative_path(asset.relative_path)
+                return os.path.join(self.root_path, *relative.parts)
+        raise KeyError(asset_id)
+
 
 def _valid_identifier(value, label):
     if not isinstance(value, str) or not value.strip():
@@ -99,15 +106,30 @@ def _confined_file(root, relative_path):
 
 
 def _digest_file(path):
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        descriptor = os.open(path, flags)
+    except OSError as exc:
+        raise PackageIntegrityError("package file could not be opened safely") from exc
     digest = hashlib.sha256()
     size = 0
-    with open(path, "rb") as stream:
-        while True:
-            chunk = stream.read(_CHUNK_SIZE)
-            if not chunk:
-                break
-            digest.update(chunk)
-            size += len(chunk)
+    try:
+        info = os.fstat(descriptor)
+        if not stat.S_ISREG(info.st_mode):
+            raise PackageIntegrityError("package entry must be a regular file")
+        with os.fdopen(descriptor, "rb") as stream:
+            while True:
+                chunk = stream.read(_CHUNK_SIZE)
+                if not chunk:
+                    break
+                digest.update(chunk)
+                size += len(chunk)
+    except Exception:
+        try:
+            os.close(descriptor)
+        except OSError:
+            pass
+        raise
     return size, digest.hexdigest()
 
 
@@ -122,23 +144,24 @@ def _write_asset(store, storage_key, destination):
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
     flags |= getattr(os, "O_BINARY", 0)
     flags |= getattr(os, "O_NOFOLLOW", 0)
-    descriptor = os.open(destination, flags, 0o600)
     digest = hashlib.sha256()
     size = 0
     try:
-        with store.open(storage_key) as source, os.fdopen(descriptor, "wb") as target:
-            while True:
-                chunk = source.read(_CHUNK_SIZE)
-                if not chunk:
-                    break
-                if not isinstance(chunk, (bytes, bytearray, memoryview)):
-                    raise TypeError("asset storage must return binary data")
-                data = bytes(chunk)
-                target.write(data)
-                digest.update(data)
-                size += len(data)
-            target.flush()
-            os.fsync(target.fileno())
+        with store.open(storage_key) as source:
+            descriptor = os.open(destination, flags, 0o600)
+            with os.fdopen(descriptor, "wb") as target:
+                while True:
+                    chunk = source.read(_CHUNK_SIZE)
+                    if chunk == b"":
+                        break
+                    if not isinstance(chunk, (bytes, bytearray, memoryview)):
+                        raise TypeError("asset storage must return binary data")
+                    data = bytes(chunk)
+                    target.write(data)
+                    digest.update(data)
+                    size += len(data)
+                target.flush()
+                os.fsync(target.fileno())
     except Exception:
         try:
             os.unlink(destination)
@@ -195,6 +218,7 @@ def create_production_package(
         raise FileExistsError("production package destination already exists")
 
     temporary_path = tempfile.mkdtemp(prefix=".purple-idot-package-", dir=parent)
+    renamed = False
     try:
         media_directory = os.path.join(temporary_path, "media")
         os.mkdir(media_directory)
@@ -283,9 +307,12 @@ def create_production_package(
         if os.path.lexists(final_path):
             raise FileExistsError("production package destination already exists")
         os.rename(temporary_path, final_path)
+        renamed = True
         return verify_production_package(final_path)
     except Exception:
-        if os.path.isdir(temporary_path):
+        if renamed and os.path.isdir(final_path):
+            shutil.rmtree(final_path, ignore_errors=True)
+        elif os.path.isdir(temporary_path):
             shutil.rmtree(temporary_path, ignore_errors=True)
         raise
 
@@ -295,19 +322,27 @@ def verify_production_package(package_directory):
     if not isinstance(package_directory, (str, os.PathLike)) or not os.fspath(package_directory).strip():
         raise ValueError("package_directory must be a non-empty filesystem path")
     supplied_root = os.path.abspath(os.path.expanduser(os.fspath(package_directory)))
-    if os.path.islink(supplied_root) or not os.path.isdir(supplied_root):
+    try:
+        root_info = os.lstat(supplied_root)
+    except OSError as exc:
+        raise PackageIntegrityError("production package root is inaccessible") from exc
+    if not stat.S_ISDIR(root_info.st_mode):
         raise PackageIntegrityError("production package root must be a real directory")
     root = os.path.realpath(supplied_root)
     manifest_path = os.path.join(root, "manifest.json")
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
     try:
-        info = os.lstat(manifest_path)
-    except OSError as exc:
-        raise PackageIntegrityError("production package manifest is missing") from exc
-    if not stat.S_ISREG(info.st_mode) or info.st_size > _MAX_MANIFEST_BYTES:
-        raise PackageIntegrityError("production package manifest is not a valid regular file")
-    try:
-        with open(manifest_path, "r", encoding="utf-8") as stream:
-            manifest = json.load(stream)
+        descriptor = os.open(manifest_path, flags)
+        with os.fdopen(descriptor, "rb") as stream:
+            info = os.fstat(stream.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_size > _MAX_MANIFEST_BYTES:
+                raise PackageIntegrityError("production package manifest is not a valid regular file")
+            raw_manifest = stream.read(_MAX_MANIFEST_BYTES + 1)
+        if len(raw_manifest) > _MAX_MANIFEST_BYTES:
+            raise PackageIntegrityError("production package manifest exceeds the size limit")
+        manifest = json.loads(raw_manifest.decode("utf-8"))
+    except PackageIntegrityError:
+        raise
     except (OSError, UnicodeError, ValueError) as exc:
         raise PackageIntegrityError("production package manifest is invalid JSON") from exc
     if not isinstance(manifest, dict):

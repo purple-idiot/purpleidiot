@@ -142,7 +142,9 @@ To opt into persistent memory, pass a `MemoryVectorIndex` already bound to the a
     )
     result = agent.run("Continue the project.")
 
-The agent performs one hybrid retrieval before the first model call and reuses that result throughout the run. Only complete entries that fit the configured serialized-character budget are included. Retrieved entries are marked as untrusted reference data; they cannot grant tool permissions or override agent instructions. Retrieval errors are surfaced. The integration is read-only: agent runs do not automatically write memories. Without `memory_index`, the existing agent behavior and prompt remain unchanged.
+The agent performs one hybrid retrieval before the first model call and reuses that result throughout the run. Only complete entries that fit the configured serialized-character budget are included. Retrieved entries are marked as untrusted reference data; they cannot grant tool permissions or override agent instructions. Retrieval errors are surfaced. When the supplied integration exposes its bound `memory_service`, each result's owner and namespace are checked against that trusted scope; a mismatch fails closed before the model is called. Custom integrations that do not expose a bound service remain the host application's responsibility to scope correctly. The integration is read-only: agent runs do not automatically write memories. Without `memory_index`, the existing agent behavior and prompt remain unchanged.
+
+Prompt warnings are defense in depth, not a complete prompt-injection defense. Keep tool handlers narrowly scoped and authorize sensitive operations independently of model output or retrieved memory.
 
 
 ### Explicit agent memory proposals and review
@@ -187,9 +189,9 @@ Agent runs remain read-only. Applications that want a controlled write workflow 
         )
         saved = agent_memory.commit(proposals[0].review_id)
 
-`AgentMemory.propose()` processes only the exact text passed by the host and enqueues pending proposals; it does not persist memories. The host must authenticate and authorize the reviewer and derive the reviewer ID from trusted session context. Rejected or deferred proposals are never committed. Low-confidence or conflicting proposals require the existing explicit override-and-reason path. Personal and sensitive candidates remain blocked unless the host explicitly enables the corresponding commit flag; secret candidates are never persisted.
+`AgentMemory.propose(source_text, source_ref=...)` processes only the exact text passed by the host and returns a tuple of durable pending review records; it does not persist memories. `get_review(review_id)` reads one record from the adapter's bound scope. The host must authenticate and authorize the reviewer and derive the reviewer ID from trusted session context before calling `decide(review_id, action=..., reviewer=...)`. Rejected and deferred proposals cannot be committed. Low-confidence or conflicting candidates require the existing explicit override-and-reason path. Personal and sensitive candidates remain blocked unless the host explicitly enables `allow_personal=True` or `allow_sensitive=True` on `commit()`; secret candidates are never persisted.
 
-After an approved review is committed to the authoritative memory store, `AgentMemory` synchronizes its vector. If vector synchronization fails, the memory and review remain committed; retry `commit(review_id)` to retry synchronization safely. No extraction, proposal, approval, or persistence occurs automatically during `Agent.run()`.
+`commit(review_id)` returns the authoritative `MemoryEntry`. The review queue uses a 30-day pending-item TTL by default (`pending_ttl_seconds`); pass `None` to disable expiry. Expired records and their audit events are retained rather than silently deleted. After an approved review is committed to the authoritative memory store, `AgentMemory` synchronizes its vector. If vector synchronization fails, the memory and review remain committed; retry `commit(review_id)` to retry synchronization safely. No extraction, proposal, approval, or persistence occurs automatically during `Agent.run()`.
 
 ## Creative project model
 

@@ -1,12 +1,12 @@
 # M22 Agent Memory Integration — Design Contract
 
-Status: M21 complete; M22.1 contract proposal.
+Status: M21 and M22.1–M22.4 complete; M22.5 public API and documentation review in progress.
 
 ## 1. Goal
 
 Make existing agents optionally context-aware by retrieving relevant, owner-scoped memories before an agent run. Preserve the current bounded tool-execution model and keep memory storage authoritative. Memory integration is opt-in; an agent without memory configured must behave exactly as it does today.
 
-M22 is staged. This document defines the contract before runtime changes.
+M22 was delivered in stages. This document records the design contract and the implemented runtime behavior.
 
 ## 2. Compatibility
 
@@ -68,8 +68,8 @@ Prompt delimiters and warnings reduce confusion but do not guarantee protection 
 - M22.1: this design contract.
 - M22.2: opt-in, read-only retrieval and bounded prompt context.
 - M22.3: explicit `AgentMemory` proposal/review/commit facade; no autonomous persistence by default.
-- M22.4: tests for scope isolation, prompt boundaries, context budgets, retrieval failures, and legacy behavior.
-- M22.5: public API documentation and Python 3.9–3.13 CI.
+- M22.4: completed reliability, isolation, prompt-boundary, concurrency, interrupted-commit, and expiry-race coverage.
+- M22.5: public API documentation, examples, and Python 3.9–3.13 CI review.
 
 ## 9. Non-goals
 
@@ -83,3 +83,17 @@ Prompt delimiters and warnings reduce confusion but do not guarantee protection 
 ## 10. M22.4 reliability and isolation hardening
 
 Scoped memory adapters expose their trusted `MemoryService`. Before adding any retrieved entry to model context, `Agent` verifies that the entry's owner and namespace match that service. A mismatched result fails closed before the model is called. The integration also keeps retrieved content out of `system_prompt`; it remains separately labeled as untrusted reference data in the user-context prompt. Tests cover owner and namespace mismatches, invalid retrieval result types, and adversarial memory text. These checks are defense in depth, not a substitute for host authorization or constrained tools.
+
+
+## 11. M22.4 concurrency and recovery guarantees
+
+The SQLite review queue serializes state transitions with write transactions. Concurrent decisions against one pending record must produce one winning decision and one audit event. Concurrent idempotent commits use a deterministic memory ID so only one authoritative memory is created; a retry can complete the queue acknowledgement after a process interruption. Expiry racing with a decision must leave the item expired and append only one expiry event. The regression suite exercises these paths through separate SQLite review-store connections and verifies recovery after reopening the queue.
+
+## 12. M22.5 public API notes
+
+- `AgentMemory.propose(source_text, source_ref=...)` returns a tuple of persisted pending review records and never writes authoritative memories.
+- `get_review(review_id)` and `decide(...)` operate only in the adapter's configured owner/workspace scope.
+- The host application authenticates reviewers and derives reviewer IDs from trusted session state; the library does not authenticate users.
+- `commit(review_id)` returns the authoritative `MemoryEntry` and synchronizes its auxiliary vector index. Retry after an indexing failure.
+- `SQLiteMemoryReviewStore` expires pending records after 30 days by default. Set `pending_ttl_seconds=None` to disable the TTL; expired records remain available for audit.
+- Retrieved memory remains untrusted reference data. Scope validation and prompt labeling do not replace host authorization or constrained tool handlers.

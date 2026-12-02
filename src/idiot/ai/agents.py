@@ -215,6 +215,11 @@ class Agent:
         results = self.memory_index.hybrid_search(
             task, kind=self.memory_kind, limit=self.memory_limit
         )
+        # Scoped adapters expose their trusted MemoryService. Validate every
+        # returned entry against that scope before any memory reaches the model.
+        memory_service = getattr(self.memory_index, "memory_service", None)
+        expected_owner = getattr(memory_service, "owner_id", None)
+        expected_namespace = getattr(memory_service, "namespace", None)
         selected = []
         for result_number, result in enumerate(results):
             if result_number >= self.memory_limit:
@@ -224,6 +229,13 @@ class Agent:
                     "memory_index.hybrid_search() must return MemoryRetrievalResult values"
                 )
             entry = result.entry
+            if memory_service is not None and (
+                entry.owner_id != expected_owner
+                or entry.namespace != expected_namespace
+            ):
+                raise AgentProtocolError(
+                    "memory result is outside the configured owner and namespace scope"
+                )
             item = {"id": entry.id, "kind": entry.kind, "content": entry.content}
             if entry.source is not None:
                 item["source"] = entry.source

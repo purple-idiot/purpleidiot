@@ -24,13 +24,19 @@
   - M24.5 bounded retry and explicit fallback execution: complete
   - M24.6 circuit-breaker and host-consumable telemetry hooks: complete
   - M24.7 reliability, regression, documentation, and Python 3.9–3.13 CI review: complete
+- M25 Multi-Agent Orchestration:
+  - M25.1 multi-agent orchestration design contract: complete
+  - M25.2 immutable orchestration contracts and DAG validation: next
+  - M25.3 deterministic sequential scheduler and dependency ordering
+  - M25.4 bounded dependency handoff, partial results, and fail-fast semantics
+  - M25.5 reliability, API documentation, and Python 3.9–3.13 CI review
 
 ## AI capabilities planned
 
 - Additional native provider adapters
 - Image, audio, and video generation interfaces
 - Model routing, retries, telemetry, and policy controls
-- Multi-agent orchestration
+- Multi-agent orchestration (M25 design and delivery)
 
 ## Creative capabilities planned
 

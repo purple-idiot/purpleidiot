@@ -152,3 +152,19 @@ def provider_connection_error(error, subject="AI provider"):
     if isinstance(error, (TimeoutError, socket.timeout)) or isinstance(reason, (TimeoutError, socket.timeout)):
         return ProviderTimeoutError("{} request timed out".format(subject))
     return ProviderTransportError("{} connection failed".format(subject))
+
+
+class AssetStorageError(PurpleIdiotError):
+    """Base class for media asset storage failures."""
+
+
+class AssetStorageKeyError(AssetStorageError, ValueError):
+    """Raised when a storage key is invalid or escapes its configured scope."""
+
+
+class AssetStorageNotFoundError(AssetStorageError):
+    """Raised when a requested stored asset object does not exist."""
+
+
+class AssetStorageAlreadyExistsError(AssetStorageError):
+    """Raised when a storage object key collides with an existing object."""

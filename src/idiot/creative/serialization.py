@@ -1,6 +1,13 @@
 import json
 
-from .models import Character, CreativeProject, Location, Scene, ScreenplayElement
+from .models import (
+    Character,
+    CreativeProject,
+    Location,
+    Scene,
+    ScreenplayElement,
+    ScreenplayElementType,
+)
 
 _SCHEMA_VERSION = 2
 _SUPPORTED_SCHEMA_VERSIONS = (1, 2)
@@ -125,10 +132,71 @@ def project_from_json(document):
     return project_from_dict(data)
 
 
+def _format_fountain_elements(project, scene):
+    characters = {
+        character.character_id: character
+        for character in project.characters
+    }
+    parts = []
+    previous_kind = None
+    inline_kinds = (
+        ScreenplayElementType.CHARACTER,
+        ScreenplayElementType.PARENTHETICAL,
+        ScreenplayElementType.DIALOGUE,
+    )
+
+    for element in scene.elements:
+        if element.kind is ScreenplayElementType.ACTION:
+            rendered = element.text
+        elif element.kind is ScreenplayElementType.CHARACTER:
+            cue = element.text.strip()
+            if not cue and element.character_id is not None:
+                character = characters.get(element.character_id)
+                if character is None:
+                    raise ValueError(
+                        "screenplay character cue must reference a project character"
+                    )
+                cue = character.name
+            rendered = cue.upper()
+        elif element.kind is ScreenplayElementType.DIALOGUE:
+            rendered = element.text
+        elif element.kind is ScreenplayElementType.PARENTHETICAL:
+            parenthetical = element.text.strip()
+            if not (parenthetical.startswith("(") and parenthetical.endswith(")")):
+                parenthetical = "(" + parenthetical + ")"
+            rendered = parenthetical
+        elif element.kind is ScreenplayElementType.TRANSITION:
+            transition = element.text.strip().upper()
+            if transition.startswith(">"):
+                transition = transition[1:].strip()
+            rendered = "> " + transition
+        else:
+            raise ValueError("unsupported screenplay element kind")
+
+        if not parts:
+            separator = ""
+        elif (
+            element.kind in inline_kinds
+            and previous_kind in inline_kinds
+        ):
+            separator = "\n"
+        else:
+            separator = "\n\n"
+        parts.append(separator + rendered)
+        previous_kind = element.kind
+
+    return "".join(parts)
+
+
 def export_fountain(project):
     if not isinstance(project, CreativeProject):
         raise TypeError("project must be a CreativeProject instance")
     sections = [project.title.upper(), ""]
     for scene in project.scenes:
-        sections.extend((scene.heading.upper(), scene.content.strip(), ""))
+        sections.append(scene.heading.upper())
+        if scene.elements:
+            sections.extend(("", _format_fountain_elements(project, scene)))
+        else:
+            sections.append(scene.content.strip())
+        sections.append("")
     return "\n".join(sections).rstrip() + "\n"

@@ -50,6 +50,10 @@ from .exceptions import (
     RuntimeShutdownError,
     RuntimeStartError,
     RuntimeStateError,
+    RenderError,
+    RenderSubmissionError,
+    RenderLifecycleError,
+    RenderJobNotFoundError,
 )
 
 
@@ -116,6 +120,10 @@ __all__ = [
     "RuntimeStartError",
     "RuntimeState",
     "RuntimeStateError",
+    "RenderError",
+    "RenderSubmissionError",
+    "RenderLifecycleError",
+    "RenderJobNotFoundError",
     "__version__",
     "create",
     "hello",

@@ -23,7 +23,7 @@ from ..contracts import (
 
 
 class AnthropicProvider:
-    """Native Anthropic Messages API adapter for text generation."""
+    """Native Anthropic Messages API adapter."""
 
     def __init__(
         self,
@@ -102,45 +102,7 @@ class AnthropicProvider:
         # The shared contract retains a temperature field for provider portability.
         # Anthropic API version 2026-10-21 rejects sampling parameters, so this
         # adapter deliberately omits temperature rather than silently remapping it.
-        headers = {
-            "Content-Type": "application/json",
-            "anthropic-version": self.api_version,
-        }
-        if self.api_key:
-            headers["x-api-key"] = self.api_key
-
-        http_request = Request(
-            self.base_url + "/v1/messages",
-            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-            headers=headers,
-            method="POST",
-        )
-
-        try:
-            with urlopen(http_request, timeout=self.timeout) as response:
-                raw_response = response.read()
-            result = json.loads(
-                raw_response.decode("utf-8"),
-                parse_constant=self._reject_json_constant,
-                object_pairs_hook=self._reject_duplicate_json_keys,
-            )
-        except HTTPError as exc:
-            raise provider_http_error(exc.code, "Anthropic") from exc
-        except (URLError, TimeoutError, OSError) as exc:
-            raise provider_connection_error(exc, "Anthropic") from exc
-        except (UnicodeDecodeError, ValueError) as exc:
-            raise ProviderMalformedResponseError(
-                "Anthropic returned invalid JSON or text encoding"
-            ) from exc
-
-        if not isinstance(result, dict):
-            raise ProviderMalformedResponseError(
-                "Anthropic response must be a JSON object"
-            )
-        if result.get("type") != "message" or result.get("role") != "assistant":
-            raise ProviderMalformedResponseError(
-                "Anthropic response did not contain an assistant message"
-            )
+        result = self._post_message(payload)
 
         stop_reason = result.get("stop_reason")
         if stop_reason in (
@@ -224,45 +186,7 @@ class AnthropicProvider:
             payload["system"] = request.system_prompt
 
         # API version 2026-10-21 does not accept sampling parameters.
-        headers = {
-            "Content-Type": "application/json",
-            "anthropic-version": self.api_version,
-        }
-        if self.api_key:
-            headers["x-api-key"] = self.api_key
-
-        http_request = Request(
-            self.base_url + "/v1/messages",
-            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-            headers=headers,
-            method="POST",
-        )
-
-        try:
-            with urlopen(http_request, timeout=self.timeout) as response:
-                raw_response = response.read()
-            result = json.loads(
-                raw_response.decode("utf-8"),
-                parse_constant=self._reject_json_constant,
-                object_pairs_hook=self._reject_duplicate_json_keys,
-            )
-        except HTTPError as exc:
-            raise provider_http_error(exc.code, "Anthropic") from exc
-        except (URLError, TimeoutError, OSError) as exc:
-            raise provider_connection_error(exc, "Anthropic") from exc
-        except (UnicodeDecodeError, ValueError) as exc:
-            raise ProviderMalformedResponseError(
-                "Anthropic returned invalid JSON or text encoding"
-            ) from exc
-
-        if not isinstance(result, dict):
-            raise ProviderMalformedResponseError(
-                "Anthropic response must be a JSON object"
-            )
-        if result.get("type") != "message" or result.get("role") != "assistant":
-            raise ProviderMalformedResponseError(
-                "Anthropic response did not contain an assistant message"
-            )
+        result = self._post_message(payload)
 
         stop_reason = result.get("stop_reason")
         if stop_reason in (
@@ -401,45 +325,7 @@ class AnthropicProvider:
 
         # The shared contract retains temperature for provider portability.
         # API version 2026-10-21 does not accept sampling parameters.
-        headers = {
-            "Content-Type": "application/json",
-            "anthropic-version": self.api_version,
-        }
-        if self.api_key:
-            headers["x-api-key"] = self.api_key
-
-        http_request = Request(
-            self.base_url + "/v1/messages",
-            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-            headers=headers,
-            method="POST",
-        )
-
-        try:
-            with urlopen(http_request, timeout=self.timeout) as response:
-                raw_response = response.read()
-            result = json.loads(
-                raw_response.decode("utf-8"),
-                parse_constant=self._reject_json_constant,
-                object_pairs_hook=self._reject_duplicate_json_keys,
-            )
-        except HTTPError as exc:
-            raise provider_http_error(exc.code, "Anthropic") from exc
-        except (URLError, TimeoutError, OSError) as exc:
-            raise provider_connection_error(exc, "Anthropic") from exc
-        except (UnicodeDecodeError, ValueError) as exc:
-            raise ProviderMalformedResponseError(
-                "Anthropic returned invalid JSON or text encoding"
-            ) from exc
-
-        if not isinstance(result, dict):
-            raise ProviderMalformedResponseError(
-                "Anthropic response must be a JSON object"
-            )
-        if result.get("type") != "message" or result.get("role") != "assistant":
-            raise ProviderMalformedResponseError(
-                "Anthropic response did not contain an assistant message"
-            )
+        result = self._post_message(payload)
 
         stop_reason = result.get("stop_reason")
         if stop_reason in (
@@ -524,6 +410,49 @@ class AnthropicProvider:
             raise ProviderMalformedResponseError(
                 "Anthropic returned an invalid tool-calling response"
             ) from exc
+
+
+    def _post_message(self, payload):
+        """Send one Messages API request and parse a safe, typed response."""
+        headers = {
+            "Content-Type": "application/json",
+            "anthropic-version": self.api_version,
+        }
+        if self.api_key:
+            headers["x-api-key"] = self.api_key
+
+        http_request = Request(
+            self.base_url + "/v1/messages",
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+        try:
+            with urlopen(http_request, timeout=self.timeout) as response:
+                raw_response = response.read()
+            result = json.loads(
+                raw_response.decode("utf-8"),
+                parse_constant=self._reject_json_constant,
+                object_pairs_hook=self._reject_duplicate_json_keys,
+            )
+        except HTTPError as exc:
+            raise provider_http_error(exc.code, "Anthropic") from exc
+        except (URLError, TimeoutError, OSError) as exc:
+            raise provider_connection_error(exc, "Anthropic") from exc
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise ProviderMalformedResponseError(
+                "Anthropic returned invalid JSON or text encoding"
+            ) from exc
+
+        if not isinstance(result, dict):
+            raise ProviderMalformedResponseError(
+                "Anthropic response must be a JSON object"
+            )
+        if result.get("type") != "message" or result.get("role") != "assistant":
+            raise ProviderMalformedResponseError(
+                "Anthropic response did not contain an assistant message"
+            )
+        return result
 
     @staticmethod
     def _reject_json_constant(value):

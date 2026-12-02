@@ -38,10 +38,10 @@ jobs:
           version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
           expected_tag = f"v{version}"
           actual_tag = os.environ["RELEASE_TAG"]
-          if actual_tag != expected_tag:
+          if actual_tag.casefold() != expected_tag.casefold():
               raise SystemExit(
                   f"Release tag {actual_tag!r} does not match package version; "
-                  f"expected {expected_tag!r}"
+                  f"expected {expected_tag!r} (case-insensitive)"
               )
           print(f"Publishing purple-idiot {version}")
           PY

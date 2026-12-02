@@ -1,0 +1,322 @@
+"""SQLite-backed, owner/workspace-scoped memory review queue and audit log."""
+
+import json
+import os
+import sqlite3
+import threading
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timezone
+
+from .memory import _validate_scope_value
+from .memory_intelligence import (
+    MemoryAssessment,
+    MemoryCandidate,
+    MemoryDecision,
+)
+from .memory_review import MemoryReviewItem
+
+
+_REVIEW_STATES = frozenset(("pending", "approved", "rejected", "deferred"))
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _dump(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def _item_payload(item):
+    return _dump(item.to_dict())
+
+
+def _item_from_payload(payload):
+    value = json.loads(payload)
+    candidate_data = value["candidate"]
+    assessment_data = value["assessment"]
+    candidate = MemoryCandidate(
+        content=candidate_data["content"],
+        proposed_kind=candidate_data["proposed_kind"],
+        source_ref=candidate_data["source_ref"],
+        confidence=candidate_data["confidence"],
+        rationale=candidate_data["rationale"],
+        candidate_id=candidate_data["candidate_id"],
+        fact_key=candidate_data["fact_key"],
+        sensitivity=candidate_data["sensitivity"],
+        metadata=candidate_data["metadata"],
+        evidence=candidate_data["evidence"],
+    )
+    assessment = MemoryAssessment(
+        candidate_id=candidate.candidate_id,
+        status=assessment_data["status"],
+        duplicate_of=tuple(assessment_data["duplicate_of"]),
+        conflicts_with=tuple(assessment_data["conflicts_with"]),
+        confidence=assessment_data["confidence"],
+        explanation=assessment_data["explanation"],
+        candidate_fingerprint=assessment_data["candidate_fingerprint"],
+        memory_snapshot=assessment_data["memory_snapshot"],
+    )
+    return MemoryReviewItem(candidate, assessment)
+
+
+def _decision_payload(decision):
+    return _dump({
+        "candidate_id": decision.candidate_id,
+        "action": decision.action,
+        "reviewer": decision.reviewer,
+        "reason": decision.reason,
+        "override_review": decision.override_review,
+        "candidate_fingerprint": decision.candidate_fingerprint,
+        "memory_snapshot": decision.memory_snapshot,
+    })
+
+
+def _decision_from_payload(payload):
+    if payload is None:
+        return None
+    return MemoryDecision(**json.loads(payload))
+
+
+@dataclass(frozen=True)
+class MemoryReviewEvent:
+    """One immutable event in a review item's audit history."""
+
+    event_type: str
+    occurred_at: str
+    reviewer: str = None
+    action: str = None
+    reason: str = None
+
+
+@dataclass(frozen=True)
+class MemoryReviewRecord:
+    """Persisted review item, current state, decision, and append-only history."""
+
+    review_id: str
+    item: MemoryReviewItem
+    status: str
+    decision: object
+    created_at: str
+    updated_at: str
+    events: tuple
+
+
+class SQLiteMemoryReviewStore:
+    """Durable review queue bound to one trusted owner and workspace.
+
+    This store persists proposals and decisions only. It does not authenticate
+    reviewers or write approved candidates into the memory store.
+    """
+
+    def __init__(self, path, *, owner_id, namespace, timeout=5.0):
+        if not isinstance(path, (str, os.PathLike)) or not os.fspath(path).strip():
+            raise ValueError("path must be a non-empty filesystem path")
+        _validate_scope_value(owner_id, "owner_id")
+        _validate_scope_value(namespace, "namespace")
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout < 0:
+            raise ValueError("timeout must be a non-negative number")
+        self.path = os.fspath(path)
+        self.owner_id = owner_id
+        self.namespace = namespace
+        self._lock = threading.RLock()
+        self._closed = False
+        self._connection = sqlite3.connect(
+            self.path, timeout=float(timeout), check_same_thread=False
+        )
+        self._connection.execute("""
+            CREATE TABLE IF NOT EXISTS idiot_memory_reviews (
+                namespace TEXT NOT NULL,
+                owner_id TEXT NOT NULL,
+                review_id TEXT NOT NULL,
+                candidate_id TEXT NOT NULL,
+                item_json TEXT NOT NULL,
+                status TEXT NOT NULL,
+                decision_json TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (namespace, owner_id, review_id)
+            )
+        """)
+        self._connection.execute("""
+            CREATE INDEX IF NOT EXISTS idiot_memory_reviews_queue
+            ON idiot_memory_reviews (namespace, owner_id, status, created_at)
+        """)
+        self._connection.execute("""
+            CREATE TABLE IF NOT EXISTS idiot_memory_review_events (
+                namespace TEXT NOT NULL,
+                owner_id TEXT NOT NULL,
+                review_id TEXT NOT NULL,
+                sequence INTEGER NOT NULL,
+                event_type TEXT NOT NULL,
+                occurred_at TEXT NOT NULL,
+                reviewer TEXT,
+                action TEXT,
+                reason TEXT,
+                PRIMARY KEY (namespace, owner_id, review_id, sequence)
+            )
+        """)
+        self._connection.commit()
+
+    def _ensure_open(self):
+        if self._closed:
+            raise RuntimeError("SQLiteMemoryReviewStore is closed")
+
+    def _record(self, review_id):
+        row = self._connection.execute("""
+            SELECT review_id, item_json, status, decision_json, created_at, updated_at
+            FROM idiot_memory_reviews
+            WHERE namespace = ? AND owner_id = ? AND review_id = ?
+        """, (self.namespace, self.owner_id, review_id)).fetchone()
+        if row is None:
+            return None
+        events = self._connection.execute("""
+            SELECT event_type, occurred_at, reviewer, action, reason
+            FROM idiot_memory_review_events
+            WHERE namespace = ? AND owner_id = ? AND review_id = ?
+            ORDER BY sequence
+        """, (self.namespace, self.owner_id, review_id)).fetchall()
+        return MemoryReviewRecord(
+            review_id=row[0],
+            item=_item_from_payload(row[1]),
+            status=row[2],
+            decision=_decision_from_payload(row[3]),
+            created_at=row[4],
+            updated_at=row[5],
+            events=tuple(MemoryReviewEvent(*event) for event in events),
+        )
+
+    def enqueue(self, item):
+        """Persist a proposal as pending and return its stable review record."""
+        if not isinstance(item, MemoryReviewItem):
+            raise TypeError("item must be a MemoryReviewItem")
+        review_id = uuid.uuid4().hex
+        timestamp = _now()
+        payload = _item_payload(item)
+        with self._lock:
+            self._ensure_open()
+            self._connection.execute("BEGIN IMMEDIATE")
+            try:
+                self._connection.execute("""
+                    INSERT INTO idiot_memory_reviews (
+                        namespace, owner_id, review_id, candidate_id, item_json,
+                        status, decision_json, created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, 'pending', NULL, ?, ?)
+                """, (
+                    self.namespace, self.owner_id, review_id,
+                    item.candidate_id, payload, timestamp, timestamp,
+                ))
+                self._connection.execute("""
+                    INSERT INTO idiot_memory_review_events (
+                        namespace, owner_id, review_id, sequence, event_type, occurred_at
+                    ) VALUES (?, ?, ?, 1, 'enqueued', ?)
+                """, (self.namespace, self.owner_id, review_id, timestamp))
+                self._connection.commit()
+            except Exception:
+                self._connection.rollback()
+                raise
+            return self._record(review_id)
+
+    def get(self, review_id):
+        _validate_scope_value(review_id, "review_id")
+        with self._lock:
+            self._ensure_open()
+            return self._record(review_id)
+
+    def list(self, *, status=None, limit=100):
+        if status is not None and status not in _REVIEW_STATES:
+            raise ValueError("unsupported review status")
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError("limit must be a positive integer")
+        sql = """
+            SELECT review_id FROM idiot_memory_reviews
+            WHERE namespace = ? AND owner_id = ?
+        """
+        params = [self.namespace, self.owner_id]
+        if status is not None:
+            sql += " AND status = ?"
+            params.append(status)
+        sql += " ORDER BY created_at, review_id LIMIT ?"
+        params.append(limit)
+        with self._lock:
+            self._ensure_open()
+            ids = [row[0] for row in self._connection.execute(sql, params).fetchall()]
+            return tuple(self._record(review_id) for review_id in ids)
+
+    def decide(self, review_id, decision):
+        """Atomically record one decision; terminal decisions cannot be replayed."""
+        _validate_scope_value(review_id, "review_id")
+        if not isinstance(decision, MemoryDecision):
+            raise TypeError("decision must be a MemoryDecision")
+        timestamp = _now()
+        with self._lock:
+            self._ensure_open()
+            self._connection.execute("BEGIN IMMEDIATE")
+            try:
+                row = self._connection.execute("""
+                    SELECT candidate_id, item_json, status
+                    FROM idiot_memory_reviews
+                    WHERE namespace = ? AND owner_id = ? AND review_id = ?
+                """, (self.namespace, self.owner_id, review_id)).fetchone()
+                if row is None:
+                    raise KeyError("review item was not found in this scope")
+                item = _item_from_payload(row[1])
+                if row[2] != "pending":
+                    raise ValueError("review item already has a terminal decision")
+                if decision.candidate_id != item.candidate_id:
+                    raise ValueError("decision does not belong to this review item")
+                if decision.candidate_fingerprint != item.assessment.candidate_fingerprint:
+                    raise ValueError("decision does not match the reviewed candidate")
+                if decision.memory_snapshot != item.assessment.memory_snapshot:
+                    raise ValueError("decision does not match the reviewed memory snapshot")
+                status = {
+                    "approve": "approved",
+                    "reject": "rejected",
+                    "defer": "deferred",
+                }[decision.action]
+                cursor = self._connection.execute("""
+                    UPDATE idiot_memory_reviews
+                    SET status = ?, decision_json = ?, updated_at = ?
+                    WHERE namespace = ? AND owner_id = ? AND review_id = ?
+                      AND status = 'pending'
+                """, (
+                    status, _decision_payload(decision), timestamp,
+                    self.namespace, self.owner_id, review_id,
+                ))
+                if cursor.rowcount != 1:
+                    raise ValueError("review item changed before decision was recorded")
+                sequence = self._connection.execute("""
+                    SELECT COALESCE(MAX(sequence), 0) + 1
+                    FROM idiot_memory_review_events
+                    WHERE namespace = ? AND owner_id = ? AND review_id = ?
+                """, (self.namespace, self.owner_id, review_id)).fetchone()[0]
+                self._connection.execute("""
+                    INSERT INTO idiot_memory_review_events (
+                        namespace, owner_id, review_id, sequence, event_type,
+                        occurred_at, reviewer, action, reason
+                    ) VALUES (?, ?, ?, ?, 'decision_recorded', ?, ?, ?, ?)
+                """, (
+                    self.namespace, self.owner_id, review_id, sequence,
+                    timestamp, decision.reviewer, decision.action, decision.reason,
+                ))
+                self._connection.commit()
+            except Exception:
+                self._connection.rollback()
+                raise
+            return self._record(review_id)
+
+    def close(self):
+        with self._lock:
+            if not self._closed:
+                self._connection.close()
+                self._closed = True
+
+    def __enter__(self):
+        with self._lock:
+            self._ensure_open()
+            return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.close()
+        return False

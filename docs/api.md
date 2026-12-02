@@ -710,7 +710,7 @@ Creative projects now support typed screenplay elements while retaining the exis
 
 A character cue may reference a project Character by ID and omit its display text; the screenplay formatter can resolve its name from the project. Cues may also contain authored text for characters that are not registered in the project. Character references on other element kinds are rejected, and cross-project character references are rejected when a scene is added.
 
-Current project JSON exports use schema version 5. They preserve screenplay elements introduced in schema version 2, relationships introduced in schema version 3, continuity facts introduced in schema version 4, and scene beats, shots, and storyboard panels introduced in schema version 5. Version-1 through version-4 project documents remain importable; fields introduced after an older version default to empty collections. Unknown schema versions and unknown screenplay element kinds fail closed. The model does not parse old free-form scene text automatically.
+Current project JSON exports use schema version 6. They preserve screenplay elements introduced in schema version 2, relationships introduced in schema version 3, continuity facts introduced in schema version 4, and scene beats, shots, and storyboard panels introduced in schema version 5. Version-1 through version-5 project documents remain importable; fields introduced after an older version default to empty collections. Version-6 documents also preserve asset metadata and associations. Unknown schema versions and unknown screenplay element kinds fail closed. The model does not parse old free-form scene text automatically.
 
 M27.2 adds structured storage and serialization. The Fountain exporter now formats typed elements in their declared order: action and dialogue preserve authored text, character cues are uppercased, parentheticals are wrapped in parentheses, and transitions use Fountain's forced-transition marker. Scenes without typed elements retain the exact legacy export behavior. This remains plain-text Fountain serialization, not pagination or PDF rendering.
 
@@ -745,7 +745,7 @@ Creative projects support an explicit, project-scoped character relationship gra
 
 Relationship categories are `family`, `romantic`, `friendship`, `professional`, `adversarial`, and `other`. Directed relationships describe the source character's relation to the target; mutual relationships describe one symmetric edge. The service does not silently create reciprocal edges. Self-links, dangling character references, duplicate relationship edges, and duplicate relationship IDs are rejected. Different categories or labels can describe distinct relationships between the same characters.
 
-Current project JSON exports use schema version 5 and include relationships, continuity facts, scene beats, shots, and storyboard panels. Version-1 and version-2 project documents remain importable and load with empty relationship and continuity collections; version-3 documents preserve relationships; version-4 documents preserve relationships and continuity facts. Older documents load with empty breakdown collections.
+Current project JSON exports use schema version 6 and include relationships, continuity facts, scene beats, shots, and storyboard panels. Versions 1–5 remain importable. Older documents load with empty collections for features introduced after their schema version; version-6 documents also preserve asset metadata and asset associations.
 
 
 ## Creative character continuity facts
@@ -763,7 +763,7 @@ A `CharacterContinuityFact` records a writer-authored fact about one project cha
 
 Use stable fact keys such as `injury.left_hand`, `knows.secret_identity`, or `has_key`. Different values at different story-order positions represent state changes. The library does not infer chronology from scene order, headings, or dialogue. Conflicting values for the same character/key/story-order are retained so the deterministic validator can report them without silently choosing or rewriting canon.
 
-Continuity facts must reference a Character and Scene in the same project. Current JSON exports use schema version 5; version-1 through version-4 imports remain supported and load with an empty scene-breakdown collection. Call `creative.validate_continuity(project)` to receive a stable tuple of `ContinuityIssue` records. Validation reports conflicting same-order values, dangling references, duplicate IDs/edges, self-links, and malformed records. It never mutates project data, resolves conflicts, or calls an AI provider.
+Continuity facts must reference a Character and Scene in the same project. Current JSON exports use schema version 6; version-1 through version-5 imports remain supported and load with empty asset collections. Call `creative.validate_continuity(project)` to receive a stable tuple of `ContinuityIssue` records. Validation reports conflicting same-order values, dangling references, duplicate IDs/edges, self-links, and malformed records. It never mutates project data, resolves conflicts, or calls an AI provider.
 
 
 ### Continuity validation
@@ -819,7 +819,7 @@ A scene may contain an ordered tuple of narrative beats and an ordered tuple of 
 
 Beat character references must belong to the project. A shot's optional beat reference must resolve within the same scene. Storyboard panels store visual descriptions and notes only; they do not store image files or media asset references. Fountain screenplay export remains focused on screenplay text and does not append shot breakdowns.
 
-Current project JSON exports use schema version 5. Version-1 through version-4 imports remain supported; scenes from older documents receive empty beats and shots.
+Current project JSON exports use schema version 6. Version-1 through version-5 imports remain supported; scenes from older documents receive empty beats and shots, and projects receive empty asset and association collections.
 
 
 ### Scene breakdown validation
@@ -831,3 +831,55 @@ Current project JSON exports use schema version 5. Version-1 through version-4 i
 
 The validator returns a stable tuple of `SceneBreakdownIssue` records. It checks malformed nested records, duplicate beat/shot/panel IDs, beat character references, and shot-to-beat references. Validation is deterministic and non-mutating; it does not reorder, delete, or repair scene data.
 
+
+
+## Creative media asset management
+
+Creative projects have a project-scoped media asset catalogue. \`MediaAsset\` stores a stable ID, display name, media category, descriptive metadata, optional MIME type/size/SHA-256 checksum, and an optional provider ID plus opaque storage key. \`AssetAssociation\` links an asset to a project, character, location, scene, scene beat, shot, or storyboard panel in the same project.
+
+Binary content is handled by the provider-neutral \`AssetStorage\` protocol. The built-in \`LocalFileSystemAssetStore\` uses an explicitly configured root directory and generated opaque keys. It streams data, calculates byte size and SHA-256, rejects path-like keys and non-regular objects, and protects reads from symlink substitution. It does not fetch remote URLs or interpret filenames as paths.
+
+    import io
+    from tempfile import TemporaryDirectory
+
+    from idiot.creative import (
+        AssetTargetType,
+        CreativeService,
+        LocalFileSystemAssetStore,
+    )
+
+    creative = CreativeService()
+    project = creative.create_project("Night Signal")
+
+    with TemporaryDirectory() as directory:
+        storage = LocalFileSystemAssetStore(directory)
+        asset = creative.import_asset(
+            project,
+            storage,
+            io.BytesIO(b"reference image bytes"),
+            "Signal room reference",
+            "image",
+            mime_type="image/png",
+            tags=("reference", "signal-room"),
+        )
+
+        creative.associate_asset(
+            project,
+            asset.asset_id,
+            AssetTargetType.PROJECT,
+            project.project_id,
+            purpose="project reference",
+        )
+
+        with creative.open_asset(project, storage, asset.asset_id) as stream:
+            content = stream.read()
+
+        issues = creative.validate_assets(project)
+
+\`import_asset\` stores the binary object before registering metadata and attempts cleanup if registration fails. \`open_asset\` returns a caller-owned stream; the caller must close it. \`replace_asset_content\` writes a new object, updates the same asset ID, and returns \`(updated_asset, previous_asset)\`; the previous object is retained until explicitly cleaned up with \`delete_unreferenced_storage_object\`.
+
+\`remove_asset_record\` removes metadata only and never deletes binary content. \`delete_asset\` is the explicit destructive operation: detach all associations first, ensure no other asset record in the project shares the same storage object, then delete the binary object and metadata. If the binary is missing, the metadata record is retained. The host must coordinate references across projects and enforce authorization, retention, and backup policy.
+
+Call \`creative.validate_assets(project)\` for deterministic, non-mutating checks of malformed records, duplicate IDs/associations, and dangling asset/target references.
+
+Project JSON exports use schema version 6. Asset metadata, stable IDs, associations, and opaque storage references are serialized; binary bytes, absolute paths, credentials, and temporary URLs are not. Versions 1–5 remain importable and receive empty asset collections.

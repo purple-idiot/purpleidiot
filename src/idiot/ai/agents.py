@@ -12,10 +12,13 @@ from .contracts import (
     freeze_json_value,
 )
 
+from .schema_validation import BuiltinJSONSchemaValidator
+
 from ..exceptions import (
     AgentProtocolError,
     AgentStepLimitError,
     AgentToolError,
+    StructuredOutputValidationError,
 )
 
 
@@ -323,6 +326,14 @@ class Agent:
         registered_tools = self.tools.list()
         if not registered_tools:
             raise AgentProtocolError("native tool mode requires at least one registered tool")
+        validator = getattr(self.ai, "structured_output_validator", None)
+        if validator is None:
+            validator = BuiltinJSONSchemaValidator()
+        if not callable(getattr(validator, "validate_schema", None)) or not callable(
+            getattr(validator, "validate", None)
+        ):
+            raise TypeError("native tool mode requires a structured output validator")
+
         definitions = []
         for tool in registered_tools:
             if tool.parameters is None:
@@ -331,6 +342,7 @@ class Agent:
                         tool.name
                     )
                 )
+            validator.validate_schema(tool.parameters)
             definitions.append(
                 ToolDefinition(
                     name=tool.name,
@@ -388,6 +400,14 @@ class Agent:
             )
             for call in last_response.tool_calls:
                 tool = self.tools.get(call.name)
+                try:
+                    validator.validate(call.arguments, tool.parameters)
+                except StructuredOutputValidationError as exc:
+                    raise AgentProtocolError(
+                        "provider returned invalid arguments for tool '{}'".format(
+                            call.name
+                        )
+                    ) from exc
                 result = tool.invoke(call.arguments)
                 steps.append(AgentStep(call.name, call.arguments, result))
                 messages.append(

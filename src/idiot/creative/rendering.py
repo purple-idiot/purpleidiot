@@ -228,3 +228,225 @@ class RenderBackend(Protocol):
 
     def open_output(self, backend_handle: str) -> BinaryIO:
         ...
+
+
+class RenderCoordinator:
+    """Coordinates immutable render requests and an optional backend.
+
+    Job records are held in memory by this default coordinator. Hosts that need
+    restart recovery should persist the same immutable records in their own job
+    store; project serialization deliberately does not include operational jobs.
+    """
+
+    AUDIO_WARNING = "Audio tracks are preserved in the timeline but are not included in this video-only render."
+
+    def __init__(self, backend: RenderBackend, asset_reader: RenderAssetReader):
+        if not isinstance(backend, RenderBackend):
+            raise TypeError("backend must implement RenderBackend")
+        if not isinstance(asset_reader, RenderAssetReader):
+            raise TypeError("asset_reader must implement RenderAssetReader")
+        backend_id = getattr(backend, "backend_id", None)
+        if not isinstance(backend_id, str) or not backend_id.strip():
+            raise ValueError("render backend must expose a non-empty backend_id")
+        self.backend = backend
+        self.asset_reader = asset_reader
+        self._jobs = {}
+        self._requests = {}
+        self._results = {}
+
+    @staticmethod
+    def _safe_diagnostic(value):
+        if value is None:
+            return None
+        # Diagnostics are useful to operators but must not leak credentials or
+        # machine-specific paths through the public job status.
+        import re
+
+        message = " ".join(str(value).split())
+        message = re.sub(r"(?i)https?://[^\s/@]+:[^\s/@]+@", "[redacted]@", message)
+        message = re.sub(r"(?i)(api[_-]?key|token|password|secret)=([^\s&]+)", r"\1=[redacted]", message)
+        message = re.sub(r"(?<!\w)(?:[A-Za-z]:\\\\|/)(?:[^\s:]+[/\\\\])*[^\s:]+", "[path]", message)
+        return message[:2048] or None
+
+    @staticmethod
+    def _find_sequence(project, sequence_id):
+        for sequence in project.sequences:
+            if sequence.sequence_id == sequence_id:
+                return sequence
+        raise ValueError("edit sequence was not found in the project")
+
+    @classmethod
+    def build_request(cls, project, sequence_id: str, profile: RenderProfile):
+        from .models import CreativeProject
+        from .timeline_validation import validate_timeline
+
+        if not isinstance(project, CreativeProject):
+            raise TypeError("project must be a CreativeProject instance")
+        if not isinstance(profile, RenderProfile):
+            raise TypeError("profile must be a RenderProfile instance")
+        issues = validate_timeline(project)
+        if issues:
+            codes = ", ".join(sorted({issue.code for issue in issues}))
+            raise ValueError("project timeline is not renderable: {}".format(codes))
+        sequence = cls._find_sequence(project, sequence_id)
+        referenced_ids = {
+            clip.asset_id
+            for track in sequence.tracks
+            for clip in track.clips
+        }
+        project_assets = {asset.asset_id: asset for asset in project.assets}
+        manifest = []
+        for asset_id in sorted(referenced_ids):
+            asset = project_assets.get(asset_id)
+            if asset is None:
+                raise ValueError("render sequence references an asset outside the project")
+            if not asset.storage_provider or not asset.storage_key:
+                raise ValueError("render sequence contains an asset without stored binary content")
+            manifest.append(RenderAssetReference(
+                asset_id=asset.asset_id,
+                storage_provider=asset.storage_provider,
+                storage_key=asset.storage_key,
+                category=asset.category,
+                checksum_sha256=asset.checksum_sha256,
+                byte_size=asset.byte_size,
+                mime_type=asset.mime_type,
+            ))
+        warnings = ()
+        if any(
+            track.track_type.value == "audio" and track.clips
+            for track in sequence.tracks
+        ):
+            warnings = (cls.AUDIO_WARNING,)
+        return RenderRequest(
+            project_id=project.project_id,
+            sequence=sequence,
+            profile=profile,
+            assets=tuple(manifest),
+            warnings=warnings,
+        )
+
+    def submit(self, project, sequence_id: str, profile: RenderProfile) -> RenderJob:
+        request = self.build_request(project, sequence_id, profile)
+        handle = self.backend.submit(request, self.asset_reader)
+        if not isinstance(handle, str) or not handle.strip():
+            raise ValueError("render backend returned an invalid job handle")
+        job = RenderJob(
+            request_id=request.request_id,
+            backend_id=self.backend.backend_id,
+            backend_handle=handle,
+            status=RenderJobStatus(RenderJobState.QUEUED),
+        )
+        self._requests[request.request_id] = request
+        self._jobs[job.job_id] = job
+        return job
+
+    def get_job(self, job_id: str) -> RenderJob:
+        try:
+            return self._jobs[job_id]
+        except KeyError as exc:
+            raise ValueError("render job was not found") from exc
+
+    def get_request(self, job_id: str) -> RenderRequest:
+        job = self.get_job(job_id)
+        return self._requests[job.request_id]
+
+    @staticmethod
+    def _validate_transition(previous: RenderJobStatus, current: RenderJobStatus):
+        allowed = {
+            RenderJobState.QUEUED: {RenderJobState.RUNNING, RenderJobState.CANCELLED},
+            RenderJobState.RUNNING: {
+                RenderJobState.SUCCEEDED,
+                RenderJobState.FAILED,
+                RenderJobState.CANCELLED,
+            },
+            RenderJobState.SUCCEEDED: set(),
+            RenderJobState.FAILED: set(),
+            RenderJobState.CANCELLED: set(),
+        }
+        if current.state == previous.state:
+            pass
+        elif current.state not in allowed[previous.state]:
+            raise ValueError("render backend reported an invalid job state transition")
+        if previous.progress is not None and current.progress is not None:
+            if current.progress < previous.progress:
+                raise ValueError("render backend progress must be monotonic")
+        if previous.state in (
+            RenderJobState.SUCCEEDED,
+            RenderJobState.FAILED,
+            RenderJobState.CANCELLED,
+        ) and current != previous:
+            raise ValueError("terminal render job status cannot change")
+
+    def refresh(self, job_id: str) -> RenderJob:
+        job = self.get_job(job_id)
+        if job.status.state in (
+            RenderJobState.SUCCEEDED,
+            RenderJobState.FAILED,
+            RenderJobState.CANCELLED,
+        ):
+            return job
+        reported = self.backend.get_status(job.backend_handle)
+        if not isinstance(reported, RenderJobStatus):
+            raise TypeError("render backend get_status must return RenderJobStatus")
+        reported = RenderJobStatus(
+            state=reported.state,
+            progress=reported.progress,
+            diagnostic=self._safe_diagnostic(reported.diagnostic),
+        )
+        self._validate_transition(job.status, reported)
+        updated = RenderJob(
+            request_id=job.request_id,
+            backend_id=job.backend_id,
+            backend_handle=job.backend_handle,
+            job_id=job.job_id,
+            status=reported,
+        )
+        self._jobs[job_id] = updated
+        return updated
+
+    def cancel(self, job_id: str) -> RenderJob:
+        job = self.get_job(job_id)
+        if job.status.state in (
+            RenderJobState.SUCCEEDED,
+            RenderJobState.FAILED,
+            RenderJobState.CANCELLED,
+        ):
+            return job
+        self.backend.cancel(job.backend_handle)
+        return self.refresh(job_id)
+
+    def finalize(self, job_id: str, project, storage, creative_service) -> RenderResult:
+        from .models import CreativeProject, MediaAssetCategory
+
+        if not isinstance(project, CreativeProject):
+            raise TypeError("project must be a CreativeProject instance")
+        job = self.get_job(job_id)
+        if job_id in self._results:
+            return self._results[job_id]
+        if job.status.state is not RenderJobState.SUCCEEDED:
+            raise ValueError("only a successfully completed render can be finalized")
+        request = self.get_request(job_id)
+        if project.project_id != request.project_id:
+            raise ValueError("render output must be registered in the originating project")
+        output = self.backend.open_output(job.backend_handle)
+        if not callable(getattr(output, "read", None)):
+            raise TypeError("render backend output must be a readable binary stream")
+        extension = request.profile.container.lower().lstrip(".")
+        display_name = "{}-render.{}".format(request.sequence.name, extension)
+        with output:
+            asset = creative_service.import_asset(
+                project,
+                storage,
+                output,
+                display_name,
+                MediaAssetCategory.VIDEO,
+                mime_type="video/{}".format(extension),
+            )
+        warnings = request.warnings
+        result = RenderResult(
+            job_id=job_id,
+            output_asset_id=asset.asset_id,
+            warnings=warnings,
+        )
+        self._results[job_id] = result
+        return result

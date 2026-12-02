@@ -101,8 +101,8 @@ class MemoryReviewRecord:
     decision: object
     created_at: str
     updated_at: str
+    events: tuple
     expires_at: str = None
-    events: tuple = ()
 
 
 class SQLiteMemoryReviewStore:
@@ -121,16 +121,23 @@ class SQLiteMemoryReviewStore:
             raise ValueError("timeout must be a non-negative finite number")
         if not math.isfinite(float(timeout)) or timeout < 0:
             raise ValueError("timeout must be a non-negative finite number")
-        if pending_ttl_seconds is not None and (
-            isinstance(pending_ttl_seconds, bool)
-            or not isinstance(pending_ttl_seconds, (int, float))
-            or not math.isfinite(float(pending_ttl_seconds))
-            or pending_ttl_seconds < 0
-        ):
-            raise ValueError("pending_ttl_seconds must be None or a non-negative finite number")
-        self.pending_ttl_seconds = (
-            None if pending_ttl_seconds is None else float(pending_ttl_seconds)
-        )
+        if pending_ttl_seconds is not None:
+            if isinstance(pending_ttl_seconds, bool) or not isinstance(
+                pending_ttl_seconds, (int, float)
+            ):
+                raise ValueError(
+                    "pending_ttl_seconds must be None or a non-negative finite number"
+                )
+            try:
+                pending_ttl_seconds = float(pending_ttl_seconds)
+                if not math.isfinite(pending_ttl_seconds) or pending_ttl_seconds < 0:
+                    raise ValueError
+                timedelta(seconds=pending_ttl_seconds)
+            except (OverflowError, TypeError, ValueError):
+                raise ValueError(
+                    "pending_ttl_seconds must be None or a non-negative finite number"
+                )
+        self.pending_ttl_seconds = pending_ttl_seconds
         self.path = os.fspath(path)
         self.owner_id = owner_id
         self.namespace = namespace

@@ -1,14 +1,18 @@
 from .continuity import validate_continuity as _validate_continuity
 from .scene_breakdown import validate_scene_breakdown as _validate_scene_breakdown
 from .models import (
+    AssetAssociation,
+    AssetTargetType,
     Character,
     CharacterContinuityFact,
     CharacterRelationship,
     CreativeProject,
     Location,
+    MediaAsset,
     Scene,
 )
 from .serialization import export_fountain, project_from_json, project_to_json
+from .assets import validate_assets as _validate_assets
 
 
 class CreativeService:
@@ -45,6 +49,60 @@ class CreativeService:
 
 
 
+
+
+    def add_asset(
+        self,
+        project: CreativeProject,
+        display_name: str,
+        category,
+        *,
+        description="",
+        tags=(),
+        mime_type=None,
+        byte_size=None,
+        checksum_sha256=None,
+        storage_provider=None,
+        storage_key=None,
+    ):
+        asset = MediaAsset(
+            display_name=display_name,
+            category=category,
+            description=description,
+            tags=tuple(tags),
+            mime_type=mime_type,
+            byte_size=byte_size,
+            checksum_sha256=checksum_sha256,
+            storage_provider=storage_provider,
+            storage_key=storage_key,
+        )
+        return project.add_asset(asset)
+
+    def associate_asset(
+        self,
+        project: CreativeProject,
+        asset_id: str,
+        target_type,
+        target_id: str,
+        *,
+        purpose="",
+    ):
+        association = AssetAssociation(
+            asset_id=asset_id,
+            target_type=target_type,
+            target_id=target_id,
+            purpose=purpose,
+        )
+        return project.add_asset_association(association)
+
+    def remove_asset_association(self, project: CreativeProject, association_id: str):
+        return project.remove_asset_association(association_id)
+
+    def remove_asset_record(self, project: CreativeProject, asset_id: str):
+        return project.remove_asset_record(asset_id)
+
+    def validate_assets(self, project: CreativeProject):
+        return _validate_assets(project)
 
     def validate_scene_breakdown(self, project: CreativeProject):
         return _validate_scene_breakdown(project)

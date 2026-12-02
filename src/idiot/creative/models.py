@@ -5,6 +5,24 @@ from typing import Any, Dict, List, Optional, Tuple
 from uuid import uuid4
 
 
+class MediaAssetCategory(str, Enum):
+    IMAGE = "image"
+    AUDIO = "audio"
+    VIDEO = "video"
+    DOCUMENT = "document"
+    OTHER = "other"
+
+
+class AssetTargetType(str, Enum):
+    PROJECT = "project"
+    CHARACTER = "character"
+    LOCATION = "location"
+    SCENE = "scene"
+    SCENE_BEAT = "scene_beat"
+    SHOT = "shot"
+    STORYBOARD_PANEL = "storyboard_panel"
+
+
 class ScreenplayElementType(str, Enum):
     ACTION = "action"
     CHARACTER = "character"
@@ -295,6 +313,110 @@ class CharacterContinuityFact:
             raise ValueError("story_order must be a non-negative integer")
 
 
+@dataclass(frozen=True)
+class MediaAsset:
+    display_name: str
+    category: MediaAssetCategory
+    description: str = ""
+    tags: Tuple[str, ...] = ()
+    mime_type: Optional[str] = None
+    byte_size: Optional[int] = None
+    checksum_sha256: Optional[str] = None
+    storage_provider: Optional[str] = None
+    storage_key: Optional[str] = None
+    asset_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self):
+        if not isinstance(self.asset_id, str) or not self.asset_id.strip():
+            raise ValueError("asset_id must be a non-empty string")
+        if not isinstance(self.display_name, str) or not self.display_name.strip():
+            raise ValueError("asset display_name must not be empty")
+        try:
+            category = (
+                self.category
+                if isinstance(self.category, MediaAssetCategory)
+                else MediaAssetCategory(self.category)
+            )
+        except (TypeError, ValueError) as exc:
+            raise ValueError("unsupported media asset category") from exc
+        if not isinstance(self.description, str):
+            raise TypeError("asset description must be a string")
+        tags = tuple(self.tags)
+        if any(not isinstance(tag, str) or not tag.strip() for tag in tags):
+            raise ValueError("asset tags must be non-empty strings")
+        if len(set(tags)) != len(tags):
+            raise ValueError("asset tags must be unique")
+        if self.mime_type is not None:
+            if not isinstance(self.mime_type, str):
+                raise TypeError("mime_type must be a string or None")
+            parts = self.mime_type.split("/")
+            if (
+                len(parts) != 2
+                or not all(parts)
+                or any(
+                    not all(char.isalnum() or char in ".+-" for char in part)
+                    for part in parts
+                )
+            ):
+                raise ValueError("mime_type must be a valid type/subtype value")
+        if self.byte_size is not None and (
+            isinstance(self.byte_size, bool)
+            or not isinstance(self.byte_size, int)
+            or self.byte_size < 0
+        ):
+            raise ValueError("byte_size must be a non-negative integer or None")
+        if self.checksum_sha256 is not None:
+            checksum = self.checksum_sha256
+            if (
+                not isinstance(checksum, str)
+                or len(checksum) != 64
+                or any(char not in "0123456789abcdefABCDEF" for char in checksum)
+            ):
+                raise ValueError("checksum_sha256 must contain 64 hexadecimal characters")
+            object.__setattr__(self, "checksum_sha256", checksum.lower())
+        if (self.storage_provider is None) != (self.storage_key is None):
+            raise ValueError("storage_provider and storage_key must be supplied together")
+        for name, value in (
+            ("storage_provider", self.storage_provider),
+            ("storage_key", self.storage_key),
+        ):
+            if value is not None and (
+                not isinstance(value, str) or not value.strip()
+            ):
+                raise ValueError("{} must be a non-empty string or None".format(name))
+        object.__setattr__(self, "category", category)
+        object.__setattr__(self, "tags", tags)
+
+
+@dataclass(frozen=True)
+class AssetAssociation:
+    asset_id: str
+    target_type: AssetTargetType
+    target_id: str
+    purpose: str = ""
+    association_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self):
+        for name, value in (
+            ("asset_id", self.asset_id),
+            ("target_id", self.target_id),
+            ("association_id", self.association_id),
+        ):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError("{} must be a non-empty string".format(name))
+        try:
+            target_type = (
+                self.target_type
+                if isinstance(self.target_type, AssetTargetType)
+                else AssetTargetType(self.target_type)
+            )
+        except (TypeError, ValueError) as exc:
+            raise ValueError("unsupported asset association target type") from exc
+        if not isinstance(self.purpose, str):
+            raise TypeError("asset association purpose must be a string")
+        object.__setattr__(self, "target_type", target_type)
+
+
 @dataclass
 class CreativeProject:
     title: str
@@ -305,6 +427,8 @@ class CreativeProject:
     project_id: str = field(default_factory=lambda: str(uuid4()))
     relationships: List[CharacterRelationship] = field(default_factory=list)
     continuity_facts: List[CharacterContinuityFact] = field(default_factory=list)
+    assets: List[MediaAsset] = field(default_factory=list)
+    asset_associations: List[AssetAssociation] = field(default_factory=list)
 
     def __post_init__(self):
         if not self.title or not self.title.strip():
@@ -313,12 +437,20 @@ class CreativeProject:
             raise ValueError("project format must not be empty")
         relationships = tuple(self.relationships)
         continuity_facts = tuple(self.continuity_facts)
+        assets = tuple(self.assets)
+        asset_associations = tuple(self.asset_associations)
         self.relationships = []
         self.continuity_facts = []
+        self.assets = []
+        self.asset_associations = []
         for relationship in relationships:
             self.add_relationship(relationship)
         for fact in continuity_facts:
             self.add_continuity_fact(fact)
+        for asset in assets:
+            self.add_asset(asset)
+        for association in asset_associations:
+            self.add_asset_association(association)
 
     def add_character(self, character: Character):
         if not isinstance(character, Character):
@@ -416,3 +548,78 @@ class CreativeProject:
                 raise ValueError("shot beat reference must belong to the same scene")
         self.scenes.append(scene)
         return scene
+
+    def _asset_target_exists(self, target_type, target_id):
+        if target_type is AssetTargetType.PROJECT:
+            return target_id == self.project_id
+        if target_type is AssetTargetType.CHARACTER:
+            return any(item.character_id == target_id for item in self.characters)
+        if target_type is AssetTargetType.LOCATION:
+            return any(item.location_id == target_id for item in self.locations)
+        if target_type is AssetTargetType.SCENE:
+            return any(item.scene_id == target_id for item in self.scenes)
+        if target_type is AssetTargetType.SCENE_BEAT:
+            return any(
+                beat.beat_id == target_id
+                for scene in self.scenes
+                for beat in scene.beats
+            )
+        if target_type is AssetTargetType.SHOT:
+            return any(
+                shot.shot_id == target_id
+                for scene in self.scenes
+                for shot in scene.shots
+            )
+        if target_type is AssetTargetType.STORYBOARD_PANEL:
+            return any(
+                panel.panel_id == target_id
+                for scene in self.scenes
+                for shot in scene.shots
+                for panel in shot.storyboard_panels
+            )
+        return False
+
+    def add_asset(self, asset: MediaAsset):
+        if not isinstance(asset, MediaAsset):
+            raise TypeError("asset must be a MediaAsset instance")
+        if any(item.asset_id == asset.asset_id for item in self.assets):
+            raise ValueError("asset is already part of this project")
+        self.assets.append(asset)
+        return asset
+
+    def add_asset_association(self, association: AssetAssociation):
+        if not isinstance(association, AssetAssociation):
+            raise TypeError("association must be an AssetAssociation instance")
+        if not any(item.asset_id == association.asset_id for item in self.assets):
+            raise ValueError("asset association must reference an asset in this project")
+        if not self._asset_target_exists(association.target_type, association.target_id):
+            raise ValueError("asset association target must belong to this project")
+        if any(
+            item.association_id == association.association_id
+            for item in self.asset_associations
+        ):
+            raise ValueError("asset association is already part of this project")
+        if any(
+            item.asset_id == association.asset_id
+            and item.target_type is association.target_type
+            and item.target_id == association.target_id
+            and item.purpose == association.purpose
+            for item in self.asset_associations
+        ):
+            raise ValueError("duplicate asset association")
+        self.asset_associations.append(association)
+        return association
+
+    def remove_asset_association(self, association_id: str):
+        for index, association in enumerate(self.asset_associations):
+            if association.association_id == association_id:
+                return self.asset_associations.pop(index)
+        raise ValueError("asset association was not found")
+
+    def remove_asset_record(self, asset_id: str):
+        if any(item.asset_id == asset_id for item in self.asset_associations):
+            raise ValueError("asset is still associated with project entities")
+        for index, asset in enumerate(self.assets):
+            if asset.asset_id == asset_id:
+                return self.assets.pop(index)
+        raise ValueError("asset was not found")

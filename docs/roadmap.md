@@ -65,11 +65,11 @@
 ## Active Creative milestone
 
 - M30 Media Asset Management:
-  - M30.1 asset identity, metadata, association, storage, and lifecycle design contract: in review
-  - M30.2 project-scoped asset metadata and association models: planned
+  - M30.1 asset identity, metadata, association, storage, and lifecycle design contract: complete
+  - M30.2 project-scoped asset metadata, associations, and schema-v6 serialization: in review
   - M30.3 storage adapter contract and confined local filesystem backend: planned
   - M30.4 asset import, retrieval, replacement, and deletion lifecycle: planned
-  - M30.5 serialization, migration, validation, documentation, and Python 3.9–3.13 CI closeout: planned
+  - M30.5 validation, documentation, full regression review, and Python 3.9–3.13 CI closeout: planned
 
 ## Creative capabilities planned
 

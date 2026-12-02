@@ -1,6 +1,6 @@
 # M30 Media Asset Management — Design Contract
 
-Status: M30.1 design contract in review.
+Status: M30.1 design contract complete; M30.2 model implementation in review.
 
 ## 1. Goal
 
@@ -85,7 +85,7 @@ Deleting an asset record must not silently delete the underlying binary object. 
 
 Project JSON stores asset metadata, stable IDs, associations, and opaque storage references only. It never embeds binary bytes, local absolute paths, credentials, or signed/temporary URLs.
 
-The project schema advances from version 5 only when the asset models are implemented. Versions 1–5 remain importable; older projects load with empty asset and association collections.
+The project schema advances to version 6 alongside the asset models. Versions 1–5 remain importable; older projects load with empty asset and association collections. Version-6 documents require both asset and association arrays.
 
 Exporting a project does not package or copy media bytes. Importing a project with storage references must preserve those references as metadata and must not claim the referenced bytes are available until the configured adapter can resolve them. A future portable project bundle is a separate capability and is not part of M30.
 
@@ -102,11 +102,11 @@ Exporting a project does not package or copy media bytes. Importing a project wi
 
 ## 9. Delivery plan
 
-- M30.1: asset identity, metadata, association, storage, lifecycle, compatibility, and security design contract — in review.
-- M30.2: immutable project-scoped asset metadata and association models, project integration, and validation.
+- M30.1: asset identity, metadata, association, storage, lifecycle, compatibility, and security design contract — complete.
+- M30.2: immutable project-scoped asset metadata and association models, project integration, schema-v6 serialization, and validation — in review.
 - M30.3: provider-neutral storage adapter contract and confined local filesystem backend.
 - M30.4: explicit import, retrieval, replacement, association removal, and asset deletion lifecycle.
-- M30.5: serialization/migration, API documentation, regression review, and Python 3.9–3.13 CI closeout.
+- M30.5: API documentation, full regression review, and Python 3.9–3.13 CI closeout.
 
 Each stage uses a feature branch and reviewed pull request. No stage is complete until tests, CI, API documentation, and roadmap status are reconciled.
 

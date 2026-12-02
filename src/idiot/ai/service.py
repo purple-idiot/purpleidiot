@@ -1,3 +1,5 @@
+import random
+import time
 from typing import Optional
 
 from ..core.registry import ProviderRegistry
@@ -19,7 +21,7 @@ from .contracts import (
 )
 from .embeddings import EmbeddingService
 from .schema_validation import BuiltinJSONSchemaValidator
-from .routing import ProviderOperation, ProviderRouter
+from .routing import ProviderOperation, ProviderRouter, classify_provider_failure
 
 
 class AIService:
@@ -29,11 +31,19 @@ class AIService:
         *,
         structured_output_validator=None,
         provider_router=None,
+        retry_sleep=None,
+        retry_random=None,
     ):
         if provider_router is not None and not isinstance(provider_router, ProviderRouter):
             raise TypeError("provider_router must be a ProviderRouter or None")
         self._providers = provider_registry or ProviderRegistry()
         self._provider_router = provider_router
+        if retry_sleep is not None and not callable(retry_sleep):
+            raise TypeError("retry_sleep must be callable or None")
+        if retry_random is not None and not callable(retry_random):
+            raise TypeError("retry_random must be callable or None")
+        self._retry_sleep = retry_sleep if retry_sleep is not None else time.sleep
+        self._retry_random = retry_random if retry_random is not None else random.random
         self._default_provider = None
         self.embeddings = EmbeddingService()
         self.structured_output_validator = (
@@ -58,40 +68,77 @@ class AIService:
     def provider_router(self):
         return self._provider_router
 
-    def _select_provider(self, operation):
+    def _resolve_route(self, operation):
         capability = {
             ProviderOperation.TEXT: "generate_text",
             ProviderOperation.STRUCTURED: "generate_structured",
             ProviderOperation.TOOL_CALLING: "generate_with_tools",
         }[operation]
-
         if self._provider_router is None:
             if self._default_provider is None:
                 raise ProviderNotConfiguredError("no AI provider has been configured")
             provider = self._providers.get(self._default_provider)
             if not callable(getattr(provider, capability, None)):
                 raise ProviderCapabilityError(
-                    "provider '{}' does not support '{}'".format(
-                        provider.name, operation.value
-                    )
+                    "provider '{}' does not support '{}'".format(provider.name, operation.value)
                 )
-            return provider
-
+            return (provider,), None
         route = self._provider_router.get_route(operation)
+        candidates = []
         for provider_name in route.provider_names:
             try:
                 provider = self._providers.get(provider_name)
             except KeyError as exc:
                 raise ProviderRouteError(
-                    "route '{}' references unregistered provider '{}'".format(
-                        operation.value, provider_name
-                    )
+                    "route '{}' references unregistered provider '{}'".format(operation.value, provider_name)
                 ) from exc
             if callable(getattr(provider, capability, None)):
-                return provider
-        raise ProviderCapabilityError(
-            "no provider in the '{}' route supports this operation".format(operation.value)
-        )
+                candidates.append(provider)
+        if not candidates:
+            raise ProviderCapabilityError(
+                "no provider in the '{}' route supports this operation".format(operation.value)
+            )
+        return tuple(candidates), route
+
+    def _retry_delay(self, policy, retry_number):
+        delay = policy.base_delay_seconds
+        for _ in range(retry_number - 1):
+            delay = min(policy.max_delay_seconds, delay * policy.multiplier)
+        if policy.jitter_ratio:
+            sample = self._retry_random()
+            if isinstance(sample, bool) or not isinstance(sample, (int, float)) or not 0.0 <= sample <= 1.0:
+                raise ValueError("retry_random must return a number between 0 and 1")
+            factor = 1.0 - policy.jitter_ratio + (2.0 * policy.jitter_ratio * sample)
+            delay = min(policy.max_delay_seconds, max(0.0, delay * factor))
+        return delay
+
+    def _invoke_provider(self, operation, request):
+        providers, route = self._resolve_route(operation)
+        if route is None:
+            return self._call_provider(providers[0], operation, request)
+        policy = route.retry_policy
+        attempt_budget = min(policy.max_attempts, len(providers)) if route.fallback_enabled else policy.max_attempts
+        for attempt in range(1, attempt_budget + 1):
+            provider = providers[attempt - 1] if route.fallback_enabled else providers[0]
+            try:
+                return self._call_provider(provider, operation, request)
+            except Exception as exc:
+                failure_kind = classify_provider_failure(exc)
+                if failure_kind not in policy.retryable_failures or attempt >= attempt_budget:
+                    raise
+                delay = self._retry_delay(policy, attempt)
+                if delay > 0:
+                    self._retry_sleep(delay)
+        raise RuntimeError("provider attempt budget exhausted unexpectedly")
+
+    @staticmethod
+    def _call_provider(provider, operation, request):
+        method_name = {
+            ProviderOperation.TEXT: "generate_text",
+            ProviderOperation.STRUCTURED: "generate_structured",
+            ProviderOperation.TOOL_CALLING: "generate_with_tools",
+        }[operation]
+        return getattr(provider, method_name)(request)
 
     def bind_provider_registry(self, registry):
         if registry is self._providers:
@@ -141,7 +188,6 @@ class AIService:
         max_tokens: Optional[int] = None,
         metadata=None,
     ) -> TextGenerationResponse:
-        provider = self._select_provider(ProviderOperation.TEXT)
         request = TextGenerationRequest(
             prompt=prompt,
             system_prompt=system_prompt,
@@ -149,7 +195,7 @@ class AIService:
             max_tokens=max_tokens,
             metadata=metadata or {},
         )
-        response = provider.generate_text(request)
+        response = self._invoke_provider(ProviderOperation.TEXT, request)
         if not isinstance(response, TextGenerationResponse):
             raise TypeError("AI providers must return TextGenerationResponse")
         return response
@@ -164,7 +210,6 @@ class AIService:
         max_tokens: Optional[int] = None,
         metadata=None,
     ) -> StructuredGenerationResponse:
-        provider = self._select_provider(ProviderOperation.STRUCTURED)
         request = StructuredGenerationRequest(
             prompt=prompt,
             system_prompt=system_prompt,
@@ -179,12 +224,7 @@ class AIService:
         ):
             raise TypeError("structured_output_validator must implement validate_schema and validate")
         validator.validate_schema(request.schema)
-        generate = getattr(provider, "generate_structured", None)
-        if not callable(generate):
-            raise ProviderCapabilityError(
-                "provider '{}' does not support structured output".format(provider.name)
-            )
-        response = generate(request)
+        response = self._invoke_provider(ProviderOperation.STRUCTURED, request)
         if not isinstance(response, StructuredGenerationResponse):
             raise TypeError("structured output providers must return StructuredGenerationResponse")
         try:
@@ -208,7 +248,6 @@ class AIService:
         max_tokens: Optional[int] = None,
         metadata=None,
     ) -> ToolCallingResponse:
-        provider = self._select_provider(ProviderOperation.TOOL_CALLING)
         request = ToolCallingRequest(
             messages=messages,
             tools=tools,
@@ -240,12 +279,7 @@ class AIService:
                         )
                     ) from exc
 
-        generate = getattr(provider, "generate_with_tools", None)
-        if not callable(generate):
-            raise ProviderCapabilityError(
-                "provider '{}' does not support native tool calling".format(provider.name)
-            )
-        response = generate(request)
+        response = self._invoke_provider(ProviderOperation.TOOL_CALLING, request)
         if not isinstance(response, ToolCallingResponse):
             raise TypeError("tool-calling providers must return ToolCallingResponse")
         for call in response.tool_calls:

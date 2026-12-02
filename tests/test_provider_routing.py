@@ -17,6 +17,9 @@ from idiot.ai import (
 from idiot.exceptions import (
     ProviderCapabilityError,
     ProviderRequestError,
+    ProviderAuthenticationError,
+    ProviderTimeoutError,
+    StructuredOutputValidationError,
     ProviderRouteError,
 )
 from idiot.core.registry import ProviderRegistry
@@ -256,8 +259,8 @@ class AIServiceRoutingIntegrationTests(unittest.TestCase):
             service.generate_structured("structured", schema={"type": "object"})
         self.assertEqual(provider.calls, 0)
 
-    def test_runtime_failures_do_not_fallback_until_m24_5(self):
-        primary = TextOnlyProvider("primary", error=ProviderRequestError("failure"))
+    def test_runtime_failures_use_explicit_fallback(self):
+        primary = SequenceTextProvider("primary", (ProviderTimeoutError("timeout"),))
         backup = TextOnlyProvider("backup")
         service = AIService(
             provider_router=ProviderRouter((
@@ -271,15 +274,163 @@ class AIServiceRoutingIntegrationTests(unittest.TestCase):
         )
         service.register_provider(primary)
         service.register_provider(backup)
-        with self.assertRaises(ProviderRequestError):
-            service.generate_text("hello")
+        result = service.generate_text("hello")
+        self.assertEqual(result.provider, "backup")
         self.assertEqual(primary.calls, 1)
-        self.assertEqual(backup.calls, 0)
+        self.assertEqual(backup.calls, 1)
 
     def test_invalid_router_type_is_rejected(self):
         with self.assertRaises(TypeError):
             AIService(provider_router=object())
 
+
+
+class SequenceTextProvider(TextOnlyProvider):
+    def __init__(self, name, outcomes):
+        super().__init__(name)
+        self.outcomes = list(outcomes)
+
+    def generate_text(self, request):
+        self.calls += 1
+        if self.outcomes:
+            outcome = self.outcomes.pop(0)
+            if isinstance(outcome, Exception):
+                raise outcome
+            return outcome
+        return TextGenerationResponse(text=self.name, provider=self.name)
+
+
+class ProviderRetryExecutionTests(unittest.TestCase):
+    def test_retries_same_provider_with_bounded_exponential_backoff(self):
+        provider = SequenceTextProvider("primary", (ProviderTimeoutError("timeout"), ProviderTimeoutError("timeout")))
+        delays = []
+        policy = RetryPolicy(max_attempts=3, base_delay_seconds=0.25, max_delay_seconds=0.3, multiplier=2.0)
+        service = AIService(provider_router=ProviderRouter((ProviderRoute("text", ("primary",), retry_policy=policy),)), retry_sleep=delays.append)
+        service.register_provider(provider)
+        result = service.generate_text("retry")
+        self.assertEqual(result.provider, "primary")
+        self.assertEqual(provider.calls, 3)
+        self.assertEqual(delays, [0.25, 0.3])
+
+    def test_non_retryable_failure_stops_without_sleep_or_fallback(self):
+        primary = SequenceTextProvider("primary", (ProviderAuthenticationError("denied"),))
+        backup = TextOnlyProvider("backup")
+        delays = []
+        service = AIService(provider_router=ProviderRouter((ProviderRoute("text", ("primary", "backup"), fallback_enabled=True, retry_policy=RetryPolicy(max_attempts=2)),)), retry_sleep=delays.append)
+        service.register_provider(primary)
+        service.register_provider(backup)
+        with self.assertRaises(ProviderAuthenticationError):
+            service.generate_text("do not retry")
+        self.assertEqual(primary.calls, 1)
+        self.assertEqual(backup.calls, 0)
+        self.assertEqual(delays, [])
+
+    def test_fallback_advances_after_retryable_failure(self):
+        primary = SequenceTextProvider("primary", (ProviderTimeoutError("timeout"),))
+        backup = TextOnlyProvider("backup")
+        delays = []
+        policy = RetryPolicy(max_attempts=2, base_delay_seconds=0.1)
+        service = AIService(provider_router=ProviderRouter((ProviderRoute("text", ("primary", "backup"), fallback_enabled=True, retry_policy=policy),)), retry_sleep=delays.append)
+        service.register_provider(primary)
+        service.register_provider(backup)
+        result = service.generate_text("fallback")
+        self.assertEqual(result.provider, "backup")
+        self.assertEqual(primary.calls, 1)
+        self.assertEqual(backup.calls, 1)
+        self.assertEqual(delays, [0.1])
+
+    def test_jitter_is_deterministic_when_random_source_is_injected(self):
+        provider = SequenceTextProvider("primary", (ProviderTimeoutError("timeout"),))
+        delays = []
+        policy = RetryPolicy(max_attempts=2, base_delay_seconds=1.0, max_delay_seconds=2.0, jitter_ratio=0.5)
+        service = AIService(provider_router=ProviderRouter((ProviderRoute("text", ("primary",), retry_policy=policy),)), retry_sleep=delays.append, retry_random=lambda: 0.75)
+        service.register_provider(provider)
+        service.generate_text("jitter")
+        self.assertEqual(delays, [1.25])
+
+    def test_legacy_default_provider_path_does_not_retry(self):
+        provider = SequenceTextProvider("legacy", (ProviderTimeoutError("timeout"),))
+        service = AIService(retry_sleep=lambda delay: self.fail("legacy path must not sleep"))
+        service.register_provider(provider, default=True)
+        with self.assertRaises(ProviderTimeoutError):
+            service.generate_text("legacy")
+        self.assertEqual(provider.calls, 1)
+
+
+class SequenceStructuredProvider(StructuredProvider):
+    def __init__(self, name, outcomes):
+        super().__init__(name)
+        self.outcomes = list(outcomes)
+
+    def generate_structured(self, request):
+        self.calls += 1
+        if self.outcomes:
+            outcome = self.outcomes.pop(0)
+            if isinstance(outcome, Exception):
+                raise outcome
+            return outcome
+        return StructuredGenerationResponse(value={"ok": True}, provider=self.name)
+
+
+class SequenceToolCallingProvider(ToolCallingProviderStub):
+    def __init__(self, name, outcomes):
+        super().__init__(name)
+        self.outcomes = list(outcomes)
+
+    def generate_with_tools(self, request):
+        self.calls += 1
+        if self.outcomes:
+            outcome = self.outcomes.pop(0)
+            if isinstance(outcome, Exception):
+                raise outcome
+            return outcome
+        return ToolCallingResponse(provider=self.name, content="tool route selected")
+
+
+class ProviderRetryOperationCoverageTests(unittest.TestCase):
+    def test_structured_output_falls_back_after_transient_provider_failure(self):
+        primary = SequenceStructuredProvider("primary", (ProviderTimeoutError("timeout"),))
+        backup = StructuredProvider("backup")
+        service = AIService(provider_router=ProviderRouter((
+            ProviderRoute("structured", ("primary", "backup"), fallback_enabled=True, retry_policy=RetryPolicy(max_attempts=2)),
+        )))
+        service.register_provider(primary)
+        service.register_provider(backup)
+        result = service.generate_structured("structured", schema={"type": "object", "properties": {"ok": {"type": "boolean"}}})
+        self.assertEqual(result.provider, "backup")
+        self.assertEqual(primary.calls, 1)
+        self.assertEqual(backup.calls, 1)
+
+    def test_native_tool_calling_falls_back_after_transient_provider_failure(self):
+        primary = SequenceToolCallingProvider("primary", (ProviderTimeoutError("timeout"),))
+        backup = ToolCallingProviderStub("backup")
+        service = AIService(provider_router=ProviderRouter((
+            ProviderRoute("tool_calling", ("primary", "backup"), fallback_enabled=True, retry_policy=RetryPolicy(max_attempts=2)),
+        )))
+        service.register_provider(primary)
+        service.register_provider(backup)
+        result = service.generate_with_tools(
+            (ToolCallingMessage(role="user", content="call a tool"),),
+            tools=(ToolDefinition("lookup", "Look up a value", {"type": "object", "properties": {}, "additionalProperties": False}),),
+        )
+        self.assertEqual(result.provider, "backup")
+        self.assertEqual(primary.calls, 1)
+        self.assertEqual(backup.calls, 1)
+
+    def test_structured_validation_failure_does_not_trigger_fallback(self):
+        primary = SequenceStructuredProvider("primary", (
+            StructuredGenerationResponse(value={"ok": "not-a-boolean"}, provider="primary"),
+        ))
+        backup = StructuredProvider("backup")
+        service = AIService(provider_router=ProviderRouter((
+            ProviderRoute("structured", ("primary", "backup"), fallback_enabled=True, retry_policy=RetryPolicy(max_attempts=2)),
+        )))
+        service.register_provider(primary)
+        service.register_provider(backup)
+        with self.assertRaises(StructuredOutputValidationError):
+            service.generate_structured("structured", schema={"type": "object", "properties": {"ok": {"type": "boolean"}}})
+        self.assertEqual(primary.calls, 1)
+        self.assertEqual(backup.calls, 0)
 
 
 if __name__ == "__main__":

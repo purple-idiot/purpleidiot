@@ -1,7 +1,7 @@
 """Immutable contracts and validation for host-authored agent workflows."""
 
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 from typing import Tuple
 
 from .agents import Agent, AgentResult

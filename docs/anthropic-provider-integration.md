@@ -30,8 +30,8 @@ The implementation will add `AnthropicProvider` under `idiot.ai.providers`.
 
 - Use the Anthropic Messages API at `POST /v1/messages`.
 - Use the standard library HTTP transport already used by the existing adapter; do not add a mandatory Anthropic SDK or other runtime dependency.
-- Default API key lookup uses `ANTHROPIC_API_KEY`; an explicit key may be injected by the host.
-- Keep the base URL, timeout, API version header, provider name, and default output-token budget configurable.
+- Default Developer API key lookup uses `ANTHROPIC_API_KEY`; an explicit key may be injected by the host and sent through `x-api-key`. The required `anthropic-version` header is sent on every request.
+- Keep the base URL, timeout, API version header, provider name, and default output-token budget configurable. The initial API-version default is `2026-10-21`; callers may explicitly pin another supported version.
 - Never include credentials, request content, or raw provider error bodies in raised exception messages.
 - Do not log prompts, completions, tool arguments, or credentials.
 
@@ -50,7 +50,7 @@ The provider name defaults to `anthropic`. The host remains responsible for regi
 - Map the prompt to a user message.
 - Map `max_tokens` to the required Messages API field.
 - Because the shared contract permits `max_tokens=None` while the Messages API requires a value, the adapter must have a validated, configurable `default_max_tokens` used only when the request omits a value. The initial default is 1024. An explicit request value always takes precedence.
-- Preserve the shared request contract's temperature range. Since the Anthropic API accepts a narrower range, reject unsupported values before network I/O with a typed invalid-request failure; never silently clamp or rewrite the value.
+- Do not send `temperature`, `top_p`, or `top_k`: the current Anthropic API version (2026-10-21) does not support these sampling parameters. The shared contract retains its existing defaults and fields, but the Anthropic adapter documents that temperature has no effect. Do not silently clamp or invent an alternate sampling parameter; applications that require sampling controls should route to a provider that supports them.
 - Do not silently reinterpret unsupported metadata.
 
 ### 4.2 Structured generation
@@ -116,3 +116,5 @@ Each implementation stage is delivered through a feature branch and reviewed pul
 - [Anthropic Messages API](https://platform.claude.com/docs/en/api/messages/create)
 - [Anthropic structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
 - [Anthropic API usage primer](https://platform.claude.com/docs/en/claude_api_primer)
+- [Anthropic API overview and authentication headers](https://platform.claude.com/docs/en/api/overview)
+- [Using the Messages API and current sampling-parameter behavior](https://platform.claude.com/docs/en/build-with-claude/working-with-messages)

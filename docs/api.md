@@ -144,6 +144,53 @@ To opt into persistent memory, pass a `MemoryVectorIndex` already bound to the a
 
 The agent performs one hybrid retrieval before the first model call and reuses that result throughout the run. Only complete entries that fit the configured serialized-character budget are included. Retrieved entries are marked as untrusted reference data; they cannot grant tool permissions or override agent instructions. Retrieval errors are surfaced. The integration is read-only: agent runs do not automatically write memories. Without `memory_index`, the existing agent behavior and prompt remain unchanged.
 
+
+### Explicit agent memory proposals and review
+
+Agent runs remain read-only. Applications that want a controlled write workflow can wrap a trusted `MemoryVectorIndex` with `AgentMemory`, an explicit extraction service, and an owner/workspace-matched `SQLiteMemoryReviewStore`:
+
+    from idiot.ai import (
+        AgentMemory,
+        MemoryExtractionService,
+        ModelBackedMemoryCandidateExtractor,
+        OpenAICompatibleProvider,
+        SQLiteMemoryReviewStore,
+    )
+
+    extractor_provider = OpenAICompatibleProvider(model="your-model")
+    extraction = MemoryExtractionService(
+        ModelBackedMemoryCandidateExtractor(extractor_provider)
+    )
+    with SQLiteMemoryReviewStore(
+        "assistant-reviews.sqlite3",
+        owner_id=authenticated_user.id,
+        namespace=authorized_workspace.id,
+    ) as review_store:
+        agent_memory = AgentMemory(
+            memory_index,
+            extraction,
+            review_store,
+        )
+        agent = Agent("assistant", ai, memory_index=agent_memory)
+
+        # The host explicitly selects the source text to propose for review.
+        proposals = agent_memory.propose(
+            approved_source_text,
+            source_ref="application:approved-source-123",
+        )
+
+        # An authenticated reviewer makes an explicit decision.
+        approved = agent_memory.decide(
+            proposals[0].review_id,
+            action="approve",
+            reviewer=authenticated_user.id,
+        )
+        saved = agent_memory.commit(proposals[0].review_id)
+
+`AgentMemory.propose()` processes only the exact text passed by the host and enqueues pending proposals; it does not persist memories. The host must authenticate and authorize the reviewer and derive the reviewer ID from trusted session context. Rejected or deferred proposals are never committed. Low-confidence or conflicting proposals require the existing explicit override-and-reason path. Personal and sensitive candidates remain blocked unless the host explicitly enables the corresponding commit flag; secret candidates are never persisted.
+
+After an approved review is committed to the authoritative memory store, `AgentMemory` synchronizes its vector. If vector synchronization fails, the memory and review remain committed; retry `commit(review_id)` to retry synchronization safely. No extraction, proposal, approval, or persistence occurs automatically during `Agent.run()`.
+
 ## Creative project model
 
 CreativeService manages projects, characters, locations, and scenes. Project and scene management do not require a configured AI provider.

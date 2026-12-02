@@ -49,7 +49,10 @@ Prompt delimiters and warnings reduce confusion but do not guarantee protection 
 - M22.2 is read-only: completing a task, tool execution, or model output must not automatically create or modify memories.
 - Memory writes are a separate explicit capability with an application-controlled policy.
 - No automatic conversation transcript persistence, extraction, approval, or promotion of working memory is introduced by default.
-- If M22.3 adds writes, they must use the injected bound memory integration and existing memory review/approval controls where applicable.
+- M22.3 uses an explicit `AgentMemory` facade over a trusted `MemoryVectorIndex`, injected `MemoryExtractionService`, `MemoryReviewService`, and scope-matched `SQLiteMemoryReviewStore`.
+- The host explicitly calls `AgentMemory.propose(source_text, source_ref=...)`; it processes only the supplied text and enqueues pending review items. `Agent.run()` never extracts, proposes, approves, or writes memory.
+- An authenticated host reviewer must explicitly call `decide()` with a reviewer identity derived from trusted application context. Only approved queue items can be committed.
+- `commit()` persists through the existing snapshot-checked review coordinator and then synchronizes the vector index. A vector failure is surfaced; retrying `commit()` retries synchronization without duplicating the authoritative memory.
 - A failed vector indexing operation must not erase an authoritative memory write; use the existing `sync()`/`rebuild()` recovery contract.
 
 ## 7. Failure and lifecycle
@@ -64,7 +67,7 @@ Prompt delimiters and warnings reduce confusion but do not guarantee protection 
 
 - M22.1: this design contract.
 - M22.2: opt-in, read-only retrieval and bounded prompt context.
-- M22.3: explicit, policy-controlled memory writes; no autonomous persistence by default.
+- M22.3: explicit `AgentMemory` proposal/review/commit facade; no autonomous persistence by default.
 - M22.4: tests for scope isolation, prompt boundaries, context budgets, retrieval failures, and legacy behavior.
 - M22.5: public API documentation and Python 3.9–3.13 CI.
 

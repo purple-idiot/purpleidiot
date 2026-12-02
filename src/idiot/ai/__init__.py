@@ -1,5 +1,6 @@
 from ..exceptions import AgentProtocolError, AgentStepLimitError, AgentToolError
 from .agents import Agent, AgentResult, AgentStep, Tool, ToolRegistry
+from .agent_memory import AgentMemory
 from .contracts import TextGenerationProvider, TextGenerationRequest, TextGenerationResponse
 from .document_catalog import DocumentCatalog, DocumentCatalogEntry
 from .embeddings import EmbeddingProvider, EmbeddingRequest, EmbeddingResponse, EmbeddingService
@@ -67,6 +68,7 @@ __all__ = [
     "SQLiteMemoryReviewStore",
     "AIService",
     "Agent",
+    "AgentMemory",
     "AgentProtocolError",
     "AgentResult",
     "AgentStep",

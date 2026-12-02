@@ -5,8 +5,6 @@ from .models import (
     CharacterRelationship,
     CreativeProject,
     Location,
-    RelationshipDirectionality,
-    RelationshipType,
     Scene,
     ScreenplayElement,
     ScreenplayElementType,

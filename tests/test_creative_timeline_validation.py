@@ -119,11 +119,13 @@ class CreativeTimelineValidationTests(unittest.TestCase):
         track = TimelineTrack(name="Video", track_type="video", clips=(clip,))
         sequence = EditSequence(name="Malformed", frame_rate_numerator=24, tracks=(track,))
         object.__setattr__(sequence, "frame_rate_numerator", 0)
+        object.__setattr__(clip, "source_out", TimelineTime(0))
         object.__setattr__(track, "clips", (clip, object()))
         self.project.sequences.extend((sequence, object()))
         codes = {issue.code for issue in self.service.validate_timeline(self.project)}
         self.assertIn("invalid_frame_rate", codes)
         self.assertIn("invalid_timeline_start", codes)
+        self.assertIn("invalid_source_range", codes)
         self.assertIn("invalid_clip_record", codes)
         self.assertIn("invalid_sequence_record", codes)
 

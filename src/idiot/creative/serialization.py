@@ -6,10 +6,15 @@ from .models import (
     Character,
     CharacterRelationship,
     CharacterContinuityFact,
+    EditSequence,
     CreativeProject,
     Location,
     MediaAsset,
     MediaAssetCategory,
+    TimelineClip,
+    TimelineTime,
+    TimelineTrack,
+    TimelineTrackType,
     Scene,
     SceneBeat,
     Shot,
@@ -19,8 +24,8 @@ from .models import (
     ScreenplayElementType,
 )
 
-_SCHEMA_VERSION = 6
-_SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3, 4, 5, 6)
+_SCHEMA_VERSION = 7
+_SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3, 4, 5, 6, 7)
 
 
 def project_to_dict(project):
@@ -83,6 +88,42 @@ def project_to_dict(project):
                     "purpose": item.purpose,
                 }
                 for item in project.asset_associations
+            ],
+            "sequences": [
+                {
+                    "sequence_id": sequence.sequence_id,
+                    "name": sequence.name,
+                    "frame_rate_numerator": sequence.frame_rate_numerator,
+                    "frame_rate_denominator": sequence.frame_rate_denominator,
+                    "tracks": [
+                        {
+                            "track_id": track.track_id,
+                            "name": track.name,
+                            "track_type": track.track_type.value,
+                            "clips": [
+                                {
+                                    "clip_id": clip.clip_id,
+                                    "asset_id": clip.asset_id,
+                                    "timeline_start": {
+                                        "numerator": clip.timeline_start.numerator,
+                                        "denominator": clip.timeline_start.denominator,
+                                    },
+                                    "source_in": {
+                                        "numerator": clip.source_in.numerator,
+                                        "denominator": clip.source_in.denominator,
+                                    },
+                                    "source_out": {
+                                        "numerator": clip.source_out.numerator,
+                                        "denominator": clip.source_out.denominator,
+                                    },
+                                }
+                                for clip in track.clips
+                            ],
+                        }
+                        for track in sequence.tracks
+                    ],
+                }
+                for sequence in project.sequences
             ],
             "locations": [
                 {"location_id": item.location_id, "name": item.name, "description": item.description}
@@ -314,6 +355,57 @@ def project_from_dict(data):
                 target_type=item["target_type"],
                 target_id=item["target_id"],
                 purpose=item.get("purpose", ""),
+            ))
+
+    if schema_version >= 7:
+        raw_sequences = payload.get("sequences")
+        if not isinstance(raw_sequences, list):
+            raise ValueError("version-7 projects must contain a sequences array")
+        for sequence_data in raw_sequences:
+            if not isinstance(sequence_data, dict):
+                raise ValueError("sequences must be objects")
+            raw_tracks = sequence_data.get("tracks")
+            if not isinstance(raw_tracks, list):
+                raise ValueError("sequence tracks must be arrays")
+            tracks = []
+            for track_data in raw_tracks:
+                if not isinstance(track_data, dict):
+                    raise ValueError("timeline tracks must be objects")
+                raw_clips = track_data.get("clips")
+                if not isinstance(raw_clips, list):
+                    raise ValueError("timeline track clips must be arrays")
+                clips = []
+                for clip_data in raw_clips:
+                    if not isinstance(clip_data, dict):
+                        raise ValueError("timeline clips must be objects")
+                    times = {}
+                    for field_name in ("timeline_start", "source_in", "source_out"):
+                        time_data = clip_data.get(field_name)
+                        if not isinstance(time_data, dict):
+                            raise ValueError("timeline clip times must be objects")
+                        times[field_name] = TimelineTime(
+                            numerator=time_data["numerator"],
+                            denominator=time_data["denominator"],
+                        )
+                    clips.append(TimelineClip(
+                        clip_id=clip_data["clip_id"],
+                        asset_id=clip_data["asset_id"],
+                        timeline_start=times["timeline_start"],
+                        source_in=times["source_in"],
+                        source_out=times["source_out"],
+                    ))
+                tracks.append(TimelineTrack(
+                    track_id=track_data["track_id"],
+                    name=track_data["name"],
+                    track_type=track_data["track_type"],
+                    clips=tuple(clips),
+                ))
+            project.add_sequence(EditSequence(
+                sequence_id=sequence_data["sequence_id"],
+                name=sequence_data["name"],
+                frame_rate_numerator=sequence_data["frame_rate_numerator"],
+                frame_rate_denominator=sequence_data["frame_rate_denominator"],
+                tracks=tuple(tracks),
             ))
     return project
 

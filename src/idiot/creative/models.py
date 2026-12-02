@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from enum import Enum
+from math import gcd
 from types import MappingProxyType
 from typing import Any, Dict, List, Optional, Tuple
 from uuid import uuid4
@@ -417,6 +418,150 @@ class AssetAssociation:
         object.__setattr__(self, "target_type", target_type)
 
 
+@dataclass(frozen=True)
+class TimelineTime:
+    numerator: int
+    denominator: int = 1
+
+    def __post_init__(self):
+        if (
+            isinstance(self.numerator, bool)
+            or not isinstance(self.numerator, int)
+            or self.numerator < 0
+        ):
+            raise ValueError("timeline time numerator must be a non-negative integer")
+        if (
+            isinstance(self.denominator, bool)
+            or not isinstance(self.denominator, int)
+            or self.denominator <= 0
+        ):
+            raise ValueError("timeline time denominator must be a positive integer")
+        divisor = gcd(self.numerator, self.denominator)
+        object.__setattr__(self, "numerator", self.numerator // divisor)
+        object.__setattr__(self, "denominator", self.denominator // divisor)
+
+    def __lt__(self, other):
+        if not isinstance(other, TimelineTime):
+            return NotImplemented
+        return self.numerator * other.denominator < other.numerator * self.denominator
+
+    def __add__(self, other):
+        if not isinstance(other, TimelineTime):
+            return NotImplemented
+        return TimelineTime(
+            self.numerator * other.denominator + other.numerator * self.denominator,
+            self.denominator * other.denominator,
+        )
+
+    def __sub__(self, other):
+        if not isinstance(other, TimelineTime):
+            return NotImplemented
+        numerator = (
+            self.numerator * other.denominator
+            - other.numerator * self.denominator
+        )
+        if numerator < 0:
+            raise ValueError("timeline time subtraction cannot be negative")
+        return TimelineTime(numerator, self.denominator * other.denominator)
+
+
+class TimelineTrackType(str, Enum):
+    VIDEO = "video"
+    AUDIO = "audio"
+
+
+@dataclass(frozen=True)
+class TimelineClip:
+    asset_id: str
+    timeline_start: TimelineTime
+    source_in: TimelineTime
+    source_out: TimelineTime
+    clip_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self):
+        for name, value in (("asset_id", self.asset_id), ("clip_id", self.clip_id)):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError("{} must be a non-empty string".format(name))
+        for name, value in (
+            ("timeline_start", self.timeline_start),
+            ("source_in", self.source_in),
+            ("source_out", self.source_out),
+        ):
+            if not isinstance(value, TimelineTime):
+                raise TypeError("{} must be a TimelineTime".format(name))
+        if not self.source_in < self.source_out:
+            raise ValueError("clip source_out must be greater than source_in")
+
+    @property
+    def duration(self):
+        return self.source_out - self.source_in
+
+
+@dataclass(frozen=True)
+class TimelineTrack:
+    name: str
+    track_type: TimelineTrackType
+    clips: Tuple[TimelineClip, ...] = ()
+    track_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self):
+        if not isinstance(self.name, str) or not self.name.strip():
+            raise ValueError("timeline track name must not be empty")
+        if not isinstance(self.track_id, str) or not self.track_id.strip():
+            raise ValueError("track_id must be a non-empty string")
+        try:
+            track_type = (
+                self.track_type
+                if isinstance(self.track_type, TimelineTrackType)
+                else TimelineTrackType(self.track_type)
+            )
+        except (TypeError, ValueError) as exc:
+            raise ValueError("unsupported timeline track type") from exc
+        clips = tuple(self.clips)
+        if any(not isinstance(clip, TimelineClip) for clip in clips):
+            raise TypeError("timeline track clips must be TimelineClip instances")
+        object.__setattr__(self, "track_type", track_type)
+        object.__setattr__(self, "clips", clips)
+
+
+@dataclass(frozen=True)
+class EditSequence:
+    name: str
+    frame_rate_numerator: int
+    frame_rate_denominator: int = 1
+    tracks: Tuple[TimelineTrack, ...] = ()
+    sequence_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self):
+        if not isinstance(self.name, str) or not self.name.strip():
+            raise ValueError("sequence name must not be empty")
+        if not isinstance(self.sequence_id, str) or not self.sequence_id.strip():
+            raise ValueError("sequence_id must be a non-empty string")
+        if (
+            isinstance(self.frame_rate_numerator, bool)
+            or not isinstance(self.frame_rate_numerator, int)
+            or self.frame_rate_numerator <= 0
+        ):
+            raise ValueError("frame_rate_numerator must be a positive integer")
+        if (
+            isinstance(self.frame_rate_denominator, bool)
+            or not isinstance(self.frame_rate_denominator, int)
+            or self.frame_rate_denominator <= 0
+        ):
+            raise ValueError("frame_rate_denominator must be a positive integer")
+        divisor = gcd(self.frame_rate_numerator, self.frame_rate_denominator)
+        object.__setattr__(
+            self, "frame_rate_numerator", self.frame_rate_numerator // divisor
+        )
+        object.__setattr__(
+            self, "frame_rate_denominator", self.frame_rate_denominator // divisor
+        )
+        tracks = tuple(self.tracks)
+        if any(not isinstance(track, TimelineTrack) for track in tracks):
+            raise TypeError("sequence tracks must be TimelineTrack instances")
+        object.__setattr__(self, "tracks", tracks)
+
+
 @dataclass
 class CreativeProject:
     title: str
@@ -429,6 +574,7 @@ class CreativeProject:
     continuity_facts: List[CharacterContinuityFact] = field(default_factory=list)
     assets: List[MediaAsset] = field(default_factory=list)
     asset_associations: List[AssetAssociation] = field(default_factory=list)
+    sequences: List[EditSequence] = field(default_factory=list)
 
     def __post_init__(self):
         if not self.title or not self.title.strip():
@@ -439,10 +585,12 @@ class CreativeProject:
         continuity_facts = tuple(self.continuity_facts)
         assets = tuple(self.assets)
         asset_associations = tuple(self.asset_associations)
+        sequences = tuple(self.sequences)
         self.relationships = []
         self.continuity_facts = []
         self.assets = []
         self.asset_associations = []
+        self.sequences = []
         for relationship in relationships:
             self.add_relationship(relationship)
         for fact in continuity_facts:
@@ -451,6 +599,8 @@ class CreativeProject:
             self.add_asset(asset)
         for association in asset_associations:
             self.add_asset_association(association)
+        for sequence in sequences:
+            self.add_sequence(sequence)
 
     def add_character(self, character: Character):
         if not isinstance(character, Character):
@@ -632,3 +782,11 @@ class CreativeProject:
                 self.assets[index] = asset
                 return existing
         raise ValueError("asset was not found")
+
+    def add_sequence(self, sequence: EditSequence):
+        if not isinstance(sequence, EditSequence):
+            raise TypeError("sequence must be an EditSequence instance")
+        if any(item.sequence_id == sequence.sequence_id for item in self.sequences):
+            raise ValueError("sequence is already part of this project")
+        self.sequences.append(sequence)
+        return sequence

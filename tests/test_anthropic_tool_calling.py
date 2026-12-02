@@ -13,6 +13,7 @@ from idiot.ai import (
 )
 from idiot.exceptions import (
     ProviderMalformedResponseError,
+    ProviderRequestError,
     ToolCallingProtocolError,
 )
 
@@ -116,7 +117,12 @@ class AnthropicToolCallingTests(unittest.TestCase):
         self.assertEqual(payload["tools"], [{
             "name": "lookup",
             "description": "Look up a record by query",
-            "input_schema": TOOL.parameters.copy(),
+            "input_schema": {
+                "type": "object",
+                "properties": {"query": {"type": "string"}},
+                "required": ["query"],
+                "additionalProperties": False,
+            },
         }])
         self.assertNotIn("temperature", payload)
         self.assertEqual(payload["messages"][0], {

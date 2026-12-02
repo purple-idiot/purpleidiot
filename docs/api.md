@@ -36,6 +36,22 @@ The provider can also be configured with a custom base_url for local inference s
 
 TextGenerationRequest and TextGenerationResponse validate their public fields and expose immutable metadata/usage mappings. The provider adapter does not retry requests automatically; callers retain control over retry and backoff policy.
 
+The built-in `AnthropicProvider` implements the same text-generation contract through Anthropic's Messages API. It reads `ANTHROPIC_API_KEY` by default, sends the `x-api-key` and `anthropic-version` headers, and uses the standard-library HTTP client without adding a runtime dependency. The adapter defaults to a 1,024-token output budget when `TextGenerationRequest.max_tokens` is omitted; configure `default_max_tokens` to change that budget. It maps `system_prompt` to Anthropic's top-level `system` field and preserves response model and usage metadata. API version `2026-10-21` does not accept sampling parameters, so the shared `temperature` field is intentionally omitted from Anthropic requests. The adapter rejects refusals, truncated/incomplete responses, malformed content, and invalid metadata with safe typed provider errors. It does not retry automatically; routing and retry policy remain owned by `AIService`.
+
+    from idiot.ai import AnthropicProvider
+
+    runtime = idiot.create()
+    runtime.providers.register(
+        AnthropicProvider(
+            model="your-claude-model",
+            # Optional: override the default 1,024-token response budget.
+            default_max_tokens=2048,
+        )
+    )
+    runtime.start()
+
+The adapter currently implements text generation only. Structured generation and native tool calling are separate M26 delivery stages.
+
 ## Embeddings
 
 The AI service exposes an independent embedding service at `ai.embeddings`. Embedding providers implement the `EmbeddingProvider` protocol and return an `EmbeddingResponse` containing one finite, consistently sized numeric vector per input text.

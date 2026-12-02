@@ -1044,3 +1044,27 @@ Install the optional integration with `pip install purple-idot[otio]`. `OpenTime
 ## Portable production packages (M34.3)
 
 `create_production_package(project, sequence_id, storage_providers, destination)` creates a portable directory with `timeline.otio`, `manifest.json`, and copied media under `media/`. Pass a mapping from each asset's `storage_provider` ID to its `AssetStorage` implementation. `verify_production_package(directory)` validates the manifest, relative paths, file types, sizes, and SHA-256 digests and returns a `ProductionPackage`. Use `package.asset_path(asset_id)` to resolve a verified asset file. Package creation never changes the source project or source media. The destination must not already exist.
+
+
+## Creative production integrations (M34)
+
+OpenTimelineIO is an optional integration. Install it with `pip install purple-idot[otio]`; importing `idiot.creative` does not import the OpenTimelineIO library. `OpenTimelineIOAdapter` exports and imports Creative edit sequences, preserving rational timing and Purple Idiot identifiers in namespaced metadata. Foreign media references require an explicit `asset_resolver`; unsupported timeline items are rejected rather than silently discarded.
+
+Portable handoff packages are created with `create_production_package(project, sequence_id, storage_providers, destination)`. The package contains an OTIO timeline, a manifest, and copied media. `verify_production_package(directory)` verifies manifest structure, confined relative paths, file types, sizes, and SHA-256 digests before returning a `ProductionPackage`.
+
+The `DaVinciResolveAdapter` is an application handoff adapter, not a remote-control integration:
+
+    from idiot.creative import DaVinciResolveAdapter
+
+    adapter = DaVinciResolveAdapter()
+    handoff = adapter.prepare_handoff("/path/to/production-package")
+    print(handoff.timeline_path)
+    print(handoff.instructions)
+
+    proposal = adapter.propose_import(
+        "/path/to/exported-timeline.otio",
+        asset_resolver=resolve_media_reference,
+    )
+    sequence = proposal.sequence  # review before applying to a project
+
+`capabilities()` reports OTIO handoff availability and accepts optional host-supplied Resolve state; it does not probe for or connect to Resolve. `prepare_handoff` verifies a package and returns manual import instructions. `propose_import` returns a reviewable sequence proposal and never mutates a Creative project. The adapter does not launch Resolve, execute scripts, or claim fidelity for Resolve-specific grades, effects, Fusion compositions, titles, retiming, keyframes, or markers. Direct scripting remains deliberately deferred.

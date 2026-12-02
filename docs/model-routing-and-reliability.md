@@ -102,3 +102,16 @@ The provider-neutral contracts are available in `idiot.ai.routing`:
 - `ProviderRouter` stores one immutable route per operation and raises `ProviderRouteError` when a requested route is absent.
 
 Attempt semantics are explicit: without fallback, all permitted attempts target the single configured provider. With fallback enabled, each attempt advances to the next candidate in order; no candidate is attempted more than once for a route execution. `max_attempts` is the total provider-call budget, including the initial call. The router and policies are configuration contracts only in M24.2; `AIService` does not use them until M24.3.
+
+
+## M24.3 AIService routing integration
+
+`AIService(provider_router=router)` now resolves each request by operation before invoking a provider:
+
+- `generate_text()` resolves `text`.
+- `generate_structured()` resolves `structured`.
+- `generate_with_tools()` resolves `tool_calling`.
+
+The router takes precedence over `default_provider` when configured. Without a router, the previous default-provider path is preserved. A route referencing an unregistered provider raises `ProviderRouteError`; registered candidates lacking the required method are skipped; if none supports the operation, `ProviderCapabilityError` is raised before provider invocation.
+
+M24.3 performs capability-aware selection only. It does not retry or switch providers after a runtime request failure, even when the route has fallback enabled. Runtime retry and fallback execution are M24.5.

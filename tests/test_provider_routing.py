@@ -2,13 +2,24 @@ import math
 import unittest
 
 from idiot.ai import (
+    AIService,
+    StructuredGenerationResponse,
+    ToolCallingMessage,
+    ToolCallingResponse,
+    ToolDefinition,
+    TextGenerationResponse,
     ProviderFailureKind,
     ProviderOperation,
     ProviderRoute,
     ProviderRouter,
     RetryPolicy,
 )
-from idiot.exceptions import ProviderRouteError
+from idiot.exceptions import (
+    ProviderCapabilityError,
+    ProviderRequestError,
+    ProviderRouteError,
+)
+from idiot.core.registry import ProviderRegistry
 
 
 class ProviderRoutingContractTests(unittest.TestCase):
@@ -126,6 +137,149 @@ class ProviderRoutingContractTests(unittest.TestCase):
             router.get_route("structured")
         with self.assertRaises(ProviderRouteError):
             router.get_route("unknown")
+
+
+class TextOnlyProvider:
+    def __init__(self, name, error=None):
+        self.name = name
+        self.error = error
+        self.calls = 0
+
+    def generate_text(self, request):
+        self.calls += 1
+        if self.error is not None:
+            raise self.error
+        return TextGenerationResponse(text=self.name, provider=self.name)
+
+
+class StructuredProvider(TextOnlyProvider):
+    def generate_structured(self, request):
+        self.calls += 1
+        return StructuredGenerationResponse(
+            value={"ok": True},
+            provider=self.name,
+        )
+
+
+class ToolCallingProviderStub(TextOnlyProvider):
+    def generate_with_tools(self, request):
+        self.calls += 1
+        return ToolCallingResponse(provider=self.name, content="tool route selected")
+
+
+class AIServiceRoutingIntegrationTests(unittest.TestCase):
+    def test_router_selects_distinct_provider_for_each_operation(self):
+        text_provider = TextOnlyProvider("text-primary")
+        structured_provider = StructuredProvider("structured-primary")
+        tool_provider = ToolCallingProviderStub("tool-primary")
+        registry = ProviderRegistry()
+        for provider in (text_provider, structured_provider, tool_provider):
+            registry.register(provider)
+        router = ProviderRouter((
+            ProviderRoute("text", ("text-primary",)),
+            ProviderRoute("structured", ("text-primary", "structured-primary"), fallback_enabled=True, retry_policy=RetryPolicy(max_attempts=2)),
+            ProviderRoute("tool_calling", ("tool-primary",)),
+        ))
+        service = AIService(provider_registry=registry, provider_router=router)
+
+        text_result = service.generate_text("hello")
+        structured_result = service.generate_structured(
+            "structured", schema={"type": "object", "properties": {"ok": {"type": "boolean"}}}
+        )
+        tool_result = service.generate_with_tools(
+            (ToolCallingMessage(role="user", content="call a tool"),),
+            tools=(
+                ToolDefinition(
+                    "lookup",
+                    "Look up a value",
+                    {"type": "object", "properties": {}, "additionalProperties": False},
+                ),
+            ),
+        )
+        self.assertEqual(text_result.provider, "text-primary")
+        self.assertEqual(structured_result.provider, "structured-primary")
+        self.assertEqual(tool_result.provider, "tool-primary")
+        self.assertEqual(text_provider.calls, 1)
+        self.assertEqual(structured_provider.calls, 1)
+        self.assertEqual(tool_provider.calls, 1)
+        self.assertIsNone(service.default_provider)
+
+    def test_router_takes_precedence_over_default_provider(self):
+        default_provider = TextOnlyProvider("default")
+        routed_provider = TextOnlyProvider("routed")
+        service = AIService(
+            provider_router=ProviderRouter((ProviderRoute("text", ("routed",)),))
+        )
+        service.register_provider(default_provider, default=True)
+        service.register_provider(routed_provider)
+        result = service.generate_text("route me")
+        self.assertEqual(result.provider, "routed")
+        self.assertEqual(default_provider.calls, 0)
+        self.assertEqual(routed_provider.calls, 1)
+
+    def test_router_skips_registered_candidates_without_required_capability(self):
+        text_provider = TextOnlyProvider("text-only")
+        structured_provider = StructuredProvider("structured")
+        service = AIService(
+            provider_router=ProviderRouter((
+                ProviderRoute("structured", ("text-only", "structured"), fallback_enabled=True, retry_policy=RetryPolicy(max_attempts=2)),
+            ))
+        )
+        service.register_provider(text_provider)
+        service.register_provider(structured_provider)
+        result = service.generate_structured(
+            "structured", schema={"type": "object", "properties": {"ok": {"type": "boolean"}}}
+        )
+        self.assertEqual(result.provider, "structured")
+        self.assertEqual(text_provider.calls, 0)
+
+    def test_missing_route_and_unregistered_candidate_fail_explicitly(self):
+        service = AIService(
+            provider_router=ProviderRouter((ProviderRoute("text", ("primary",)),))
+        )
+        service.register_provider(TextOnlyProvider("primary"))
+        with self.assertRaises(ProviderRouteError):
+            service.generate_structured("structured", schema={"type": "object"})
+        missing = AIService(
+            provider_router=ProviderRouter((ProviderRoute("text", ("not-registered",)),))
+        )
+        with self.assertRaises(ProviderRouteError):
+            missing.generate_text("hello")
+
+    def test_route_with_no_capable_provider_fails_before_provider_call(self):
+        provider = TextOnlyProvider("text-only")
+        service = AIService(
+            provider_router=ProviderRouter((ProviderRoute("structured", ("text-only",)),))
+        )
+        service.register_provider(provider)
+        with self.assertRaises(ProviderCapabilityError):
+            service.generate_structured("structured", schema={"type": "object"})
+        self.assertEqual(provider.calls, 0)
+
+    def test_runtime_failures_do_not_fallback_until_m24_5(self):
+        primary = TextOnlyProvider("primary", error=ProviderRequestError("failure"))
+        backup = TextOnlyProvider("backup")
+        service = AIService(
+            provider_router=ProviderRouter((
+                ProviderRoute(
+                    "text",
+                    ("primary", "backup"),
+                    fallback_enabled=True,
+                    retry_policy=RetryPolicy(max_attempts=2),
+                ),
+            ))
+        )
+        service.register_provider(primary)
+        service.register_provider(backup)
+        with self.assertRaises(ProviderRequestError):
+            service.generate_text("hello")
+        self.assertEqual(primary.calls, 1)
+        self.assertEqual(backup.calls, 0)
+
+    def test_invalid_router_type_is_rejected(self):
+        with self.assertRaises(TypeError):
+            AIService(provider_router=object())
+
 
 
 if __name__ == "__main__":

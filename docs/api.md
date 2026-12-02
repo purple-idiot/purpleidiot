@@ -591,3 +591,12 @@ M24.2 adds configuration contracts in `idiot.ai.routing`. `ProviderRouter` maps 
     ))
 
 The default retry policy permits one attempt and classifies only timeout, transport, rate-limit, and temporary-unavailability failures as retryable. `RetryPolicy` validates limits and delay settings but does not sleep or retry requests. These are configuration contracts only; `AIService` routing integration is M24.3. Existing default-provider behavior is unchanged.
+
+
+### AIService router integration
+
+Pass a `ProviderRouter` to `AIService` to enable operation-specific provider selection:
+
+    service = AIService(provider_router=router)
+
+The router takes precedence over `default_provider`. Without a router, the existing default-provider behavior is unchanged. The service selects the first registered candidate supporting the required capability; unregistered route targets raise `ProviderRouteError`, and routes with no capable candidate raise `ProviderCapabilityError`. M24.3 does not yet perform runtime retries or fallback after provider failures.

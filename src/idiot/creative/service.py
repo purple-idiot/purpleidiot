@@ -1,4 +1,5 @@
 from .continuity import validate_continuity as _validate_continuity
+from .scene_breakdown import validate_scene_breakdown as _validate_scene_breakdown
 from .models import (
     Character,
     CharacterContinuityFact,
@@ -43,6 +44,10 @@ class CreativeService:
         return project.add_relationship(relationship)
 
 
+
+
+    def validate_scene_breakdown(self, project: CreativeProject):
+        return _validate_scene_breakdown(project)
 
     def validate_continuity(self, project: CreativeProject):
         return _validate_continuity(project)

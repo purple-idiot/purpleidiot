@@ -821,3 +821,13 @@ Beat character references must belong to the project. A shot's optional beat ref
 
 Current project JSON exports use schema version 5. Version-1 through version-4 imports remain supported; scenes from older documents receive empty beats and shots.
 
+
+### Scene breakdown validation
+
+    issues = creative.validate_scene_breakdown(project)
+    for issue in issues:
+        print(issue.code, issue.scene_id)
+        print(issue.beat_ids, issue.shot_ids, issue.panel_ids)
+
+The validator returns a stable tuple of `SceneBreakdownIssue` records. It checks malformed nested records, duplicate beat/shot/panel IDs, beat character references, and shot-to-beat references. Validation is deterministic and non-mutating; it does not reorder, delete, or repair scene data.
+

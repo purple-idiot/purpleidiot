@@ -20,6 +20,11 @@ from .memory_extraction import (
     ModelBackedMemoryCandidateExtractor,
 )
 from .memory_review import MemoryReviewItem, MemoryReviewService
+from .sqlite_memory_review_store import (
+    MemoryReviewEvent,
+    MemoryReviewRecord,
+    SQLiteMemoryReviewStore,
+)
 from .sqlite_memory_store import SQLiteMemoryStore
 from .providers import OpenAICompatibleEmbeddingProvider, OpenAICompatibleProvider
 from .rag import Document, DocumentChunk, GroundedAnswer, IngestionResult, RAGService, TextChunker
@@ -47,6 +52,9 @@ __all__ = [
     "ModelBackedMemoryCandidateExtractor",
     "MemoryReviewItem",
     "MemoryReviewService",
+    "MemoryReviewEvent",
+    "MemoryReviewRecord",
+    "SQLiteMemoryReviewStore",
     "AIService",
     "Agent",
     "AgentProtocolError",

@@ -1,0 +1,157 @@
+import os
+import tempfile
+import unittest
+
+from idiot.ai import (
+    MemoryCandidate,
+    MemoryExtractionService,
+    MemoryReviewService,
+    MemoryService,
+    SQLiteMemoryReviewStore,
+    SQLiteMemoryStore,
+)
+
+
+class Extractor:
+    def __init__(self, candidates):
+        self.candidates = candidates
+
+    def extract(self, text, *, source_ref):
+        return self.candidates
+
+
+class SQLiteMemoryReviewStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.review_path = os.path.join(self.directory.name, "reviews.sqlite3")
+        self.memory_path = os.path.join(self.directory.name, "memory.sqlite3")
+        self.memory_store = SQLiteMemoryStore(self.memory_path)
+        self.memory = MemoryService(
+            self.memory_store, owner_id="owner-a", namespace="workspace-a"
+        )
+        candidate = MemoryCandidate(
+            content="The project uses Python.",
+            proposed_kind="semantic",
+            source_ref="conversation:turn-20",
+            confidence=0.95,
+            rationale="Explicit source statement.",
+            candidate_id="candidate-20",
+            evidence="We use Python.",
+            metadata={"tags": ["project"]},
+        )
+        extraction = MemoryExtractionService(
+            Extractor((candidate,))
+        ).extract("We use Python.", source_ref="conversation:turn-20")
+        self.item = MemoryReviewService().prepare(extraction)[0]
+        self.store = SQLiteMemoryReviewStore(
+            self.review_path, owner_id="owner-a", namespace="workspace-a"
+        )
+
+    def tearDown(self):
+        self.store.close()
+        self.memory_store.close()
+        self.directory.cleanup()
+
+    def test_enqueue_survives_store_restart_with_candidate_and_assessment(self):
+        record = self.store.enqueue(self.item)
+        review_id = record.review_id
+        self.assertEqual(record.status, "pending")
+        self.assertEqual(record.item.candidate, self.item.candidate)
+        self.assertEqual(record.events[0].event_type, "enqueued")
+        self.store.close()
+
+        reopened = SQLiteMemoryReviewStore(
+            self.review_path, owner_id="owner-a", namespace="workspace-a"
+        )
+        try:
+            restored = reopened.get(review_id)
+            self.assertEqual(restored.item.candidate, self.item.candidate)
+            self.assertEqual(
+                restored.item.assessment.memory_snapshot,
+                self.item.assessment.memory_snapshot,
+            )
+            self.assertEqual(restored.status, "pending")
+        finally:
+            reopened.close()
+
+    def test_decision_and_audit_event_survive_restart(self):
+        record = self.store.enqueue(self.item)
+        decision = MemoryReviewService().decide(
+            self.item, action="approve", reviewer="trusted-session-user",
+            reason="Checked against the evidence.",
+        )
+        decided = self.store.decide(record.review_id, decision)
+        self.assertEqual(decided.status, "approved")
+        self.assertEqual(decided.decision, decision)
+        self.assertEqual(decided.events[-1].action, "approve")
+        self.assertEqual(decided.events[-1].reviewer, "trusted-session-user")
+
+        self.store.close()
+        reopened = SQLiteMemoryReviewStore(
+            self.review_path, owner_id="owner-a", namespace="workspace-a"
+        )
+        try:
+            restored = reopened.get(record.review_id)
+            self.assertEqual(restored.status, "approved")
+            self.assertEqual(restored.decision, decision)
+            self.assertEqual(len(restored.events), 2)
+        finally:
+            reopened.close()
+
+    def test_decision_cannot_be_replayed(self):
+        record = self.store.enqueue(self.item)
+        decision = MemoryReviewService().decide(
+            self.item, action="reject", reviewer="trusted-session-user"
+        )
+        self.store.decide(record.review_id, decision)
+        with self.assertRaisesRegex(ValueError, "terminal decision"):
+            self.store.decide(record.review_id, decision)
+
+    def test_decision_must_match_exact_review_snapshot(self):
+        record = self.store.enqueue(self.item)
+        decision = MemoryReviewService().decide(
+            self.item, action="approve", reviewer="trusted-session-user"
+        )
+        from idiot.ai import MemoryDecision
+        tampered = MemoryDecision(
+            candidate_id=decision.candidate_id,
+            action=decision.action,
+            reviewer=decision.reviewer,
+            candidate_fingerprint=decision.candidate_fingerprint,
+            memory_snapshot="0" * 64,
+        )
+        with self.assertRaisesRegex(ValueError, "memory snapshot"):
+            self.store.decide(record.review_id, tampered)
+        self.assertEqual(self.store.get(record.review_id).status, "pending")
+
+    def test_scopes_are_isolated(self):
+        record = self.store.enqueue(self.item)
+        other = SQLiteMemoryReviewStore(
+            self.review_path, owner_id="owner-b", namespace="workspace-a"
+        )
+        try:
+            self.assertIsNone(other.get(record.review_id))
+            self.assertEqual(other.list(), ())
+            with self.assertRaises(KeyError):
+                other.decide(record.review_id, MemoryReviewService().decide(
+                    self.item, action="reject", reviewer="reviewer"
+                ))
+        finally:
+            other.close()
+
+    def test_list_filters_by_state(self):
+        pending = self.store.enqueue(self.item)
+        decision = MemoryReviewService().decide(
+            self.item, action="defer", reviewer="trusted-session-user"
+        )
+        self.store.decide(pending.review_id, decision)
+        self.assertEqual(self.store.list(status="pending"), ())
+        self.assertEqual(self.store.list(status="deferred")[0].review_id, pending.review_id)
+
+    def test_queue_does_not_write_memory(self):
+        self.store.enqueue(self.item)
+        self.assertEqual(self.memory.list(), ())
+
+
+if __name__ == "__main__":
+    unittest.main()

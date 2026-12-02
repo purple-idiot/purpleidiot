@@ -172,16 +172,24 @@ sys.exit({exit_code})
         with self.assertRaises(ValueError):
             RenderProfile("mp4", "libx264", 1280, 720, audio_codec=" ")
 
-    def test_audio_tracks_require_an_audio_codec(self):
+    def test_video_only_profile_explicitly_omits_audio_tracks(self):
         with tempfile.TemporaryDirectory() as directory:
             executable = self.make_executable(directory)
             backend = FFmpegRenderBackend(executable)
             try:
-                with self.assertRaises(ValueError):
-                    backend.submit(
-                        self.make_audiovisual_request(audio_codec=None),
-                        FakeAssetReader(),
-                    )
+                handle = backend.submit(
+                    self.make_audiovisual_request(audio_codec=None),
+                    FakeAssetReader(),
+                )
+                self.assertEqual(
+                    backend.wait(handle, timeout=5).state,
+                    RenderJobState.SUCCEEDED,
+                )
+                record = backend._jobs[handle]
+                with open(record.output_path + ".args", encoding="utf-8") as stream:
+                    args = stream.read()
+                self.assertIn("-an", args)
+                self.assertNotIn("audio_source_0000.bin", args)
             finally:
                 backend.close()
 

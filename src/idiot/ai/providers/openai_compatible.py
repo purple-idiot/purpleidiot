@@ -161,7 +161,7 @@ class OpenAICompatibleProvider:
         )
         system_prompt = request.system_prompt
         if system_prompt:
-            system_prompt = system_prompt.rstrip() + "\\n\\n" + instruction
+            system_prompt = system_prompt.rstrip() + "\n\n" + instruction
         else:
             system_prompt = instruction
         messages = [
@@ -203,14 +203,18 @@ class OpenAICompatibleProvider:
         try:
             with urlopen(http_request, timeout=self.timeout) as response:
                 raw_response = response.read()
-            result = json.loads(raw_response.decode("utf-8"))
+            result = json.loads(
+                raw_response.decode("utf-8"),
+                parse_constant=self._reject_json_constant,
+                object_pairs_hook=self._reject_duplicate_json_keys,
+            )
         except HTTPError as exc:
             raise ProviderRequestError(
                 "AI provider returned HTTP {}".format(exc.code)
             ) from exc
         except (URLError, TimeoutError, OSError) as exc:
             raise ProviderRequestError("AI provider connection failed") from exc
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        except (UnicodeDecodeError, ValueError) as exc:
             raise ProviderRequestError(
                 "AI provider returned invalid JSON or text encoding"
             ) from exc

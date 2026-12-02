@@ -288,7 +288,7 @@ class SceneBreakdownModelTests(unittest.TestCase):
         screenplay = self.service.export_screenplay(self.project)
         self.assertEqual(
             screenplay,
-            "NIGHT SIGNAL\\n\\nINT. SIGNAL ROOM - NIGHT\\nMira studies the signal.\\n",
+            "NIGHT SIGNAL\n\nINT. SIGNAL ROOM - NIGHT\nMira studies the signal.\n",
         )
         self.assertNotIn("production-only", screenplay)
         self.assertNotIn("storyboard frame", screenplay)

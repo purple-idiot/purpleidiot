@@ -616,7 +616,7 @@ class CreativeProject:
                 return self.asset_associations.pop(index)
         raise ValueError("asset association was not found")
 
-    def remove_asset(self, asset_id: str):
+    def remove_asset_record(self, asset_id: str):
         if any(item.asset_id == asset_id for item in self.asset_associations):
             raise ValueError("asset is still associated with project entities")
         for index, asset in enumerate(self.assets):

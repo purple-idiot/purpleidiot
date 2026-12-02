@@ -5,6 +5,10 @@ from ..exceptions import (
     ProviderTransportError, ProviderUnavailableError, ProviderMalformedResponseError,
 )
 from .agents import Agent, AgentResult, AgentStep, Tool, ToolRegistry
+from .orchestration import (
+    AgentRegistry, OrchestrationPlan, OrchestrationPlanError,
+    OrchestrationResult, OrchestrationTask, OrchestrationTaskResult, validate_plan,
+)
 from .agent_memory import AgentMemory
 from .contracts import (
     StructuredGenerationRequest,
@@ -63,7 +67,9 @@ from .sqlite_vector_store import SQLiteVectorStore
 from .namespaced_vector_store import NamespacedVectorStore
 
 __all__ = [
-    "AIModule", "MEMORY_KINDS", "MemoryEntry", "MemoryService", "MemoryVectorIndex",
+    "AIModule", "AgentRegistry", "OrchestrationPlan", "OrchestrationPlanError",
+    "OrchestrationResult", "OrchestrationTask", "OrchestrationTaskResult", "validate_plan",
+    "MEMORY_KINDS", "MemoryEntry", "MemoryService", "MemoryVectorIndex",
     "MemoryRetrievalResult", "MemorySnapshotChangedError", "MemoryStore", "SQLiteMemoryStore",
     "DECISION_ACTIONS", "MEMORY_SENSITIVITIES", "MemoryAssessment", "MemoryCandidate",
     "MemoryCandidateExtractor", "MemoryDecision", "MemoryIntelligence", "MemoryExtractionResult",

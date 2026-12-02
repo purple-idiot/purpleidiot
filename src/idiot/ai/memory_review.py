@@ -133,6 +133,8 @@ class MemoryReviewService:
         *,
         allow_personal=False,
         allow_sensitive=False,
+        memory_id=None,
+        idempotent=False,
     ):
         """Commit only the exact candidate represented by an approved review item."""
         if not isinstance(item, MemoryReviewItem):
@@ -145,4 +147,6 @@ class MemoryReviewService:
             memory_service,
             allow_personal=allow_personal,
             allow_sensitive=allow_sensitive,
+            memory_id=memory_id,
+            idempotent=idempotent,
         )

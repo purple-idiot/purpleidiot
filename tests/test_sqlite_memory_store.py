@@ -3,6 +3,7 @@ import tempfile
 import unittest
 
 from idiot.ai import MemoryEntry, MemoryService, SQLiteMemoryStore
+from idiot.ai.memory import memory_snapshot_digest
 
 
 class SQLiteMemoryStoreTests(unittest.TestCase):
@@ -186,6 +187,62 @@ class SQLiteMemoryStoreTests(unittest.TestCase):
                 "This must not be persisted", metadata={"not-json": object()}
             )
         self.assertEqual(self.memory.list(), ())
+
+    def test_snapshot_write_is_idempotent_for_same_memory_id_and_intent(self):
+        saved = self.memory.remember_if_snapshot(
+            "Approved memory",
+            expected_snapshot=memory_snapshot_digest(()),
+            kind="semantic",
+            memory_id="review:stable-id",
+            source="conversation:stable",
+            metadata={"candidate_id": "candidate-stable"},
+        )
+        retried = self.memory.remember_if_snapshot(
+            "Approved memory",
+            expected_snapshot="0" * 64,
+            kind="semantic",
+            memory_id="review:stable-id",
+            source="conversation:stable",
+            metadata={"candidate_id": "candidate-stable"},
+            idempotent=True,
+        )
+        self.assertEqual(retried, saved)
+        self.assertEqual(len(self.memory.list()), 1)
+
+    def test_idempotent_snapshot_retry_requires_stable_memory_id(self):
+        with self.assertRaisesRegex(ValueError, "caller-supplied stable memory_id"):
+            self.memory.remember_if_snapshot(
+                "Stable content",
+                expected_snapshot=memory_snapshot_digest(()),
+                idempotent=True,
+            )
+
+    def test_snapshot_retry_requires_explicit_idempotency(self):
+        self.memory.remember_if_snapshot(
+            "Stable content",
+            expected_snapshot=memory_snapshot_digest(()),
+            kind="semantic",
+            memory_id="review:explicit-retry",
+        )
+        with self.assertRaisesRegex(ValueError, "explicit idempotent retry"):
+            self.memory.remember_if_snapshot(
+                "Stable content",
+                expected_snapshot=memory_snapshot_digest(()),
+                kind="semantic",
+                memory_id="review:explicit-retry",
+            )
+
+    def test_snapshot_write_rejects_memory_id_collision_with_different_intent(self):
+        self.memory.remember("First approved content", kind="semantic", memory_id="review:collision")
+        with self.assertRaisesRegex(ValueError, "different content or provenance"):
+            self.memory.remember_if_snapshot(
+                "Different content",
+                expected_snapshot=memory_snapshot_digest(()),
+                kind="semantic",
+                memory_id="review:collision",
+                idempotent=True,
+            )
+        self.assertEqual(len(self.memory.list()), 1)
 
     def test_close_is_idempotent_and_operations_after_close_fail(self):
         self.store.close()

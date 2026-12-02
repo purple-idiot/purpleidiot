@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from .memory import (
     MEMORY_KINDS,
     MemoryEntry,
+    MemorySnapshotChangedError,
     _validate_scope_value,
     _validate_timestamp,
     memory_snapshot_digest,
@@ -151,12 +152,14 @@ class SQLiteMemoryStore:
                 )
         return entry
 
-    def put_if_snapshot(self, entry, *, expected_snapshot):
+    def put_if_snapshot(self, entry, *, expected_snapshot, idempotent=False):
         """Compare the complete active scope and insert in one write transaction."""
         if not isinstance(entry, MemoryEntry):
             raise TypeError("entry must be a MemoryEntry")
         if not isinstance(expected_snapshot, str) or len(expected_snapshot) != 64:
             raise ValueError("expected_snapshot must be a SHA-256 hex digest")
+        if not isinstance(idempotent, bool):
+            raise TypeError("idempotent must be a boolean")
         try:
             metadata_json = json.dumps(
                 _thaw_metadata(entry.metadata), allow_nan=False,
@@ -169,6 +172,33 @@ class SQLiteMemoryStore:
             self._connection.execute("BEGIN IMMEDIATE")
             try:
                 now = datetime.now(timezone.utc).isoformat()
+                existing_row = self._connection.execute(
+                    """
+                    SELECT namespace, owner_id, id, kind, content, metadata_json,
+                           source, created_at, expires_at
+                    FROM idiot_memories
+                    WHERE namespace = ? AND owner_id = ? AND id = ?
+                    """,
+                    (entry.namespace, entry.owner_id, entry.id),
+                ).fetchone()
+                if existing_row is not None:
+                    if not idempotent:
+                        raise ValueError("memory_id already exists; use an explicit idempotent retry")
+                    existing_entry = self._entry_from_row(existing_row)
+                    same_intent = (
+                        existing_entry.kind == entry.kind
+                        and existing_entry.content == entry.content
+                        and _thaw_metadata(existing_entry.metadata)
+                        == _thaw_metadata(entry.metadata)
+                        and existing_entry.source == entry.source
+                    )
+                    if not same_intent:
+                        raise ValueError(
+                            "memory_id already exists with different content or provenance"
+                        )
+                    self._connection.commit()
+                    return existing_entry
+
                 rows = self._connection.execute(
                     """
                     SELECT namespace, owner_id, id, kind, content, metadata_json,
@@ -181,7 +211,7 @@ class SQLiteMemoryStore:
                 ).fetchall()
                 current = tuple(self._entry_from_row(row) for row in rows)
                 if memory_snapshot_digest(current) != expected_snapshot:
-                    raise ValueError("memory changed after assessment; candidate must be reviewed again")
+                    raise MemorySnapshotChangedError("memory changed after assessment; candidate must be reviewed again")
                 self._connection.execute(
                     """
                     INSERT INTO idiot_memories (

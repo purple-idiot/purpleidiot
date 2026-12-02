@@ -11,6 +11,11 @@ from typing import Any, Optional, Protocol, Sequence
 
 MEMORY_KINDS = frozenset(("episodic", "semantic", "working"))
 
+class MemorySnapshotChangedError(ValueError):
+    """Raised when a reviewed memory snapshot no longer matches active memory."""
+
+
+
 
 def _validate_scope_value(value, name):
     if not isinstance(value, str) or not value.strip():
@@ -134,7 +139,10 @@ class MemoryStore(Protocol):
     def put(self, entry: MemoryEntry) -> MemoryEntry:
         ...
 
-    def put_if_snapshot(self, entry: MemoryEntry, *, expected_snapshot: str) -> MemoryEntry:
+    def put_if_snapshot(
+        self, entry: MemoryEntry, *, expected_snapshot: str,
+        idempotent: bool = False
+    ) -> MemoryEntry:
         ...
 
     def get(self, memory_id: str, *, owner_id: str, namespace: str) -> Optional[MemoryEntry]:
@@ -223,7 +231,7 @@ class MemoryService:
 
     def remember_if_snapshot(
         self, content, *, expected_snapshot, kind="episodic", memory_id=None,
-        source=None, metadata=None, ttl_seconds=None
+        source=None, metadata=None, ttl_seconds=None, idempotent=False
     ):
         """Persist only if the complete active memory snapshot is unchanged.
 
@@ -232,10 +240,14 @@ class MemoryService:
         """
         if not callable(getattr(self.store, "put_if_snapshot", None)):
             raise TypeError("store must implement atomic put_if_snapshot()")
+        if not isinstance(idempotent, bool):
+            raise TypeError("idempotent must be a boolean")
         if not isinstance(kind, str) or kind not in MEMORY_KINDS:
             raise ValueError("kind must be episodic, semantic, or working")
         if not isinstance(content, str) or not content.strip():
             raise ValueError("content must be a non-empty string")
+        if idempotent and memory_id is None:
+            raise ValueError("idempotent retries require a caller-supplied stable memory_id")
         if memory_id is None:
             memory_id = uuid.uuid4().hex
         if metadata is None:
@@ -255,6 +267,10 @@ class MemoryService:
             kind=kind, content=content, metadata=metadata, source=source,
             created_at=now.isoformat(), expires_at=expires_at,
         )
+        if idempotent:
+            return self.store.put_if_snapshot(
+                entry, expected_snapshot=expected_snapshot, idempotent=True
+            )
         return self.store.put_if_snapshot(entry, expected_snapshot=expected_snapshot)
 
     def get(self, memory_id):

@@ -9,7 +9,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from .memory import _validate_scope_value
+from .memory import MemorySnapshotChangedError, _validate_scope_value
 from .memory_intelligence import (
     MemoryAssessment,
     MemoryCandidate,
@@ -18,7 +18,7 @@ from .memory_intelligence import (
 from .memory_review import MemoryReviewItem
 
 
-_REVIEW_STATES = frozenset(("pending", "approved", "rejected", "deferred", "expired"))
+_REVIEW_STATES = frozenset(("pending", "approved", "rejected", "deferred", "expired", "stale", "committed"))
 
 
 def _now():
@@ -103,13 +103,15 @@ class MemoryReviewRecord:
     updated_at: str
     events: tuple
     expires_at: str = None
+    memory_id: str = None
 
 
 class SQLiteMemoryReviewStore:
-    """Durable review queue bound to one trusted owner and workspace.
+    """Durable review queue and recoverable commit coordinator.
 
-    This store persists proposals and decisions only. It does not authenticate
-    reviewers or write approved candidates into the memory store.
+    The store does not authenticate reviewers. Hosts must derive scope and
+    reviewer identity from trusted authorization context. Its commit method
+    uses a deterministic memory ID so interrupted commits can be retried.
     """
 
     def __init__(self, path, *, owner_id, namespace, pending_ttl_seconds=2592000, timeout=5.0):
@@ -157,6 +159,7 @@ class SQLiteMemoryReviewStore:
                 decision_json TEXT,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
+                memory_id TEXT,
                 PRIMARY KEY (namespace, owner_id, review_id)
             )
         """)
@@ -168,6 +171,10 @@ class SQLiteMemoryReviewStore:
         if "expires_at" not in columns:
             self._connection.execute(
                 "ALTER TABLE idiot_memory_reviews ADD COLUMN expires_at TEXT"
+            )
+        if "memory_id" not in columns:
+            self._connection.execute(
+                "ALTER TABLE idiot_memory_reviews ADD COLUMN memory_id TEXT"
             )
         self._connection.execute("""
             CREATE INDEX IF NOT EXISTS idiot_memory_reviews_queue
@@ -200,7 +207,7 @@ class SQLiteMemoryReviewStore:
     def _record(self, review_id):
         row = self._connection.execute("""
             SELECT review_id, item_json, status, decision_json, created_at, updated_at,
-                   expires_at
+                   expires_at, memory_id
             FROM idiot_memory_reviews
             WHERE namespace = ? AND owner_id = ? AND review_id = ?
         """, (self.namespace, self.owner_id, review_id)).fetchone()
@@ -220,6 +227,7 @@ class SQLiteMemoryReviewStore:
             created_at=row[4],
             updated_at=row[5],
             expires_at=row[6],
+            memory_id=row[7],
             events=tuple(MemoryReviewEvent(*event) for event in events),
         )
 
@@ -430,6 +438,109 @@ class SQLiteMemoryReviewStore:
                 self._connection.rollback()
                 raise
             return self._record(review_id)
+
+    def _append_event_locked(
+        self, review_id, event_type, timestamp, *,
+        reviewer=None, action=None, reason=None
+    ):
+        sequence = self._connection.execute("""
+            SELECT COALESCE(MAX(sequence), 0) + 1
+            FROM idiot_memory_review_events
+            WHERE namespace = ? AND owner_id = ? AND review_id = ?
+        """, (self.namespace, self.owner_id, review_id)).fetchone()[0]
+        self._connection.execute("""
+            INSERT INTO idiot_memory_review_events (
+                namespace, owner_id, review_id, sequence, event_type,
+                occurred_at, reviewer, action, reason
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            self.namespace, self.owner_id, review_id, sequence,
+            event_type, timestamp, reviewer, action, reason,
+        ))
+
+    def _mark_stale(self, review_id, reason):
+        timestamp = _now()
+        with self._lock:
+            self._ensure_open()
+            self._connection.execute("BEGIN IMMEDIATE")
+            try:
+                row = self._connection.execute("SELECT decision_json FROM idiot_memory_reviews WHERE namespace = ? AND owner_id = ? AND review_id = ? AND status = 'approved'", (self.namespace, self.owner_id, review_id)).fetchone()
+                if row is not None:
+                    self._connection.execute("UPDATE idiot_memory_reviews SET status = 'stale', updated_at = ? WHERE namespace = ? AND owner_id = ? AND review_id = ? AND status = 'approved'", (timestamp, self.namespace, self.owner_id, review_id))
+                    decision = _decision_from_payload(row[0])
+                    self._append_event_locked(review_id, "assessment_stale", timestamp, reviewer=decision.reviewer, action="approve", reason=reason)
+                self._connection.commit()
+            except Exception:
+                self._connection.rollback()
+                raise
+            return self._record(review_id)
+
+    def _mark_committed(self, review_id, memory_id):
+        timestamp = _now()
+        with self._lock:
+            self._ensure_open()
+            self._connection.execute("BEGIN IMMEDIATE")
+            try:
+                row = self._connection.execute("SELECT status, memory_id, decision_json FROM idiot_memory_reviews WHERE namespace = ? AND owner_id = ? AND review_id = ?", (self.namespace, self.owner_id, review_id)).fetchone()
+                if row is None:
+                    raise KeyError("review item was not found in this scope")
+                if row[0] == "committed":
+                    if row[1] != memory_id:
+                        raise ValueError("review item was committed with a different memory ID")
+                    self._connection.commit()
+                    return self._record(review_id)
+                if row[0] != "approved":
+                    raise ValueError("only approved review items can be marked committed")
+                self._connection.execute("UPDATE idiot_memory_reviews SET status = 'committed', memory_id = ?, updated_at = ? WHERE namespace = ? AND owner_id = ? AND review_id = ? AND status = 'approved'", (memory_id, timestamp, self.namespace, self.owner_id, review_id))
+                decision = _decision_from_payload(row[2])
+                self._append_event_locked(review_id, "memory_committed", timestamp, reviewer=decision.reviewer, action="approve", reason="Persisted as memory {}".format(memory_id))
+                self._connection.commit()
+            except Exception:
+                self._connection.rollback()
+                raise
+            return self._record(review_id)
+
+    def commit(
+        self, review_id, review_service, memory_service, *,
+        allow_personal=False, allow_sensitive=False
+    ):
+        """Commit an approved item using a deterministic, retry-safe memory ID."""
+        _validate_scope_value(review_id, "review_id")
+        if (
+            getattr(memory_service, "owner_id", None) != self.owner_id
+            or getattr(memory_service, "namespace", None) != self.namespace
+        ):
+            raise ValueError(
+                "memory service scope must match the review store owner and namespace"
+            )
+        record = self.get(review_id)
+        if record is None:
+            raise KeyError("review item was not found in this scope")
+        memory_id = "review:" + review_id
+        if record.status == "committed":
+            if record.memory_id != memory_id:
+                raise ValueError("committed review record has an invalid memory ID")
+            saved = memory_service.get(memory_id)
+            if saved is None:
+                raise RuntimeError(
+                    "review is committed but its memory is no longer active"
+                )
+            return saved
+        if record.status != "approved" or record.decision is None:
+            raise ValueError("only approved review items can be committed")
+        try:
+            saved = review_service.commit(
+                record.item, record.decision, memory_service,
+                allow_personal=allow_personal,
+                allow_sensitive=allow_sensitive,
+                memory_id=memory_id,
+                idempotent=True,
+            )
+        except MemorySnapshotChangedError as exc:
+            self._mark_stale(review_id, str(exc))
+            raise
+        self._mark_committed(review_id, memory_id)
+        return saved
 
     def close(self):
         with self._lock:

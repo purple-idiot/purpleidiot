@@ -65,3 +65,22 @@ result = ai.generate_structured(
 )
 print(result.value["title"])
 ```
+
+
+## OpenAI-compatible chat-completions adapter
+
+The `OpenAICompatibleProvider` implements the optional structured-output capability using the chat-completions `response_format` field. The default mode is `json_schema`, with `strict=False` by default so endpoints can apply best-effort schema guidance while Purple Idiot still validates the returned value locally.
+
+    from idiot.ai import OpenAICompatibleProvider
+
+    provider = OpenAICompatibleProvider(
+        model="your-model",
+        structured_output_mode="json_schema",
+        structured_output_strict=True,
+    )
+
+Set `structured_output_strict=True` only when the selected model and endpoint support strict Structured Outputs and the supplied schema meets that endpoint's strict-schema requirements. For older or more limited OpenAI-compatible servers, use `structured_output_mode="json_object"`; this asks for valid JSON but does not constrain the model to the schema, so local validation remains essential. Strictness is never inferred from a model name and unsupported endpoint behavior is surfaced as `ProviderRequestError`.
+
+The adapter parses exactly one JSON value. It rejects markdown fences, trailing commentary, duplicate object keys, NaN/Infinity constants, empty content, refusals, and incomplete length/content-filter responses. The parsed value is returned in `StructuredGenerationResponse`; `AIService.generate_structured()` then applies the configured local schema validator. Existing `generate_text()` request and response behavior is unchanged.
+
+OpenAI's Chat Completions API distinguishes JSON mode (`json_object`, valid JSON without schema adherence) from Structured Outputs (`json_schema`, schema-constrained output when supported). See the [Chat Completions response-format reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) and [Structured Outputs guide](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=chat). OpenAI-compatible local servers may support only one of these modes or neither.

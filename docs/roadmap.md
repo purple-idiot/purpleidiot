@@ -17,8 +17,8 @@
 - M22 Agent Memory Integration: complete (retrieval, explicit review-gated writes, isolation, recovery, and API documentation)
 - M23 Structured Generation and Model-Native Tool Calling:
   - M23.1 design contract: complete
-  - M23.2 structured output contracts and validator policy: in progress
-  - M23.3 OpenAI-compatible structured output
+  - M23.2 structured output contracts and validator policy: complete
+  - M23.3 OpenAI-compatible structured output: in progress
   - M23.4 native tool-call contracts
   - M23.5 OpenAI-compatible native tool calling
   - M23.6 Agent native tool mode

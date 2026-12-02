@@ -6,7 +6,13 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from ...exceptions import ProviderRequestError
-from ..contracts import TextGenerationRequest, TextGenerationResponse
+from ..contracts import (
+    StructuredGenerationRequest,
+    StructuredGenerationResponse,
+    TextGenerationRequest,
+    TextGenerationResponse,
+    thaw_json_value,
+)
 
 
 class OpenAICompatibleProvider:
@@ -19,6 +25,8 @@ class OpenAICompatibleProvider:
         base_url="https://api.openai.com/v1",
         name="openai-compatible",
         timeout=60,
+        structured_output_mode="json_schema",
+        structured_output_strict=False,
     ):
         if not isinstance(model, str) or not model.strip():
             raise ValueError("model must be a non-empty string")
@@ -52,7 +60,16 @@ class OpenAICompatibleProvider:
         self.model = model.strip()
         self.api_key = api_key if api_key is not None else os.getenv(api_key_env)
         self.base_url = base_url.rstrip("/")
+        if structured_output_mode not in ("json_schema", "json_object"):
+            raise ValueError("structured_output_mode must be 'json_schema' or 'json_object'")
+        if not isinstance(structured_output_strict, bool):
+            raise TypeError("structured_output_strict must be a boolean")
+        if structured_output_strict and structured_output_mode != "json_schema":
+            raise ValueError("strict structured output requires json_schema mode")
+
         self.timeout = float(timeout)
+        self.structured_output_mode = structured_output_mode
+        self.structured_output_strict = structured_output_strict
 
     def generate_text(self, request):
         if not isinstance(request, TextGenerationRequest):
@@ -132,3 +149,145 @@ class OpenAICompatibleProvider:
             model=response_model,
             usage=usage,
         )
+
+
+    def generate_structured(self, request):
+        if not isinstance(request, StructuredGenerationRequest):
+            raise TypeError("request must be a StructuredGenerationRequest")
+
+        instruction = (
+            "Return exactly one valid JSON value matching the supplied JSON schema. "
+            "Do not use markdown fences or add commentary."
+        )
+        system_prompt = request.system_prompt
+        if system_prompt:
+            system_prompt = system_prompt.rstrip() + "\\n\\n" + instruction
+        else:
+            system_prompt = instruction
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": request.prompt},
+        ]
+
+        if self.structured_output_mode == "json_schema":
+            response_format = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "structured_response",
+                    "strict": self.structured_output_strict,
+                    "schema": thaw_json_value(request.schema),
+                },
+            }
+        else:
+            response_format = {"type": "json_object"}
+
+        payload = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": request.temperature,
+            "response_format": response_format,
+        }
+        if request.max_tokens is not None:
+            payload["max_tokens"] = request.max_tokens
+
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = "Bearer " + self.api_key
+        http_request = Request(
+            self.base_url + "/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+
+        try:
+            with urlopen(http_request, timeout=self.timeout) as response:
+                raw_response = response.read()
+            result = json.loads(raw_response.decode("utf-8"))
+        except HTTPError as exc:
+            raise ProviderRequestError(
+                "AI provider returned HTTP {}".format(exc.code)
+            ) from exc
+        except (URLError, TimeoutError, OSError) as exc:
+            raise ProviderRequestError("AI provider connection failed") from exc
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ProviderRequestError(
+                "AI provider returned invalid JSON or text encoding"
+            ) from exc
+
+        if not isinstance(result, dict):
+            raise ProviderRequestError("AI provider response must be a JSON object")
+        try:
+            choices = result["choices"]
+            first_choice = choices[0]
+            message_object = first_choice["message"]
+            finish_reason = first_choice.get("finish_reason")
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ProviderRequestError(
+                "AI provider response did not contain a completion message"
+            ) from exc
+        if not isinstance(message_object, dict):
+            raise ProviderRequestError("AI provider returned an invalid completion message")
+        if message_object.get("refusal"):
+            raise ProviderRequestError("AI provider refused the structured output request")
+        if finish_reason in ("length", "content_filter"):
+            raise ProviderRequestError(
+                "AI provider did not complete the structured output response"
+            )
+
+        message = message_object.get("content")
+        if isinstance(message, list):
+            text_parts = []
+            for item in message:
+                if not isinstance(item, dict):
+                    raise ProviderRequestError("AI provider returned an invalid content part")
+                if item.get("type") == "text":
+                    part_text = item.get("text")
+                    if not isinstance(part_text, str):
+                        raise ProviderRequestError(
+                            "AI provider returned an invalid text content part"
+                        )
+                    text_parts.append(part_text)
+            message = "".join(text_parts)
+        if not isinstance(message, str) or not message.strip():
+            raise ProviderRequestError(
+                "AI provider returned empty or unsupported structured content"
+            )
+
+        try:
+            value = json.loads(
+                message,
+                parse_constant=self._reject_json_constant,
+                object_pairs_hook=self._reject_duplicate_json_keys,
+            )
+        except (json.JSONDecodeError, TypeError, ValueError) as exc:
+            raise ProviderRequestError(
+                "AI provider returned invalid structured JSON"
+            ) from exc
+
+        response_model = result.get("model", self.model)
+        usage = result.get("usage", {})
+        if response_model is not None and not isinstance(response_model, str):
+            raise ProviderRequestError("AI provider returned an invalid model identifier")
+        if not isinstance(usage, dict):
+            raise ProviderRequestError("AI provider returned invalid usage metadata")
+
+        return StructuredGenerationResponse(
+            value=value,
+            provider=self.name,
+            model=response_model,
+            usage=usage,
+        )
+
+    @staticmethod
+    def _reject_json_constant(value):
+        raise ValueError("non-standard JSON constant {!r}".format(value))
+
+    @staticmethod
+    def _reject_duplicate_json_keys(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("duplicate JSON object key")
+            result[key] = value
+        return result

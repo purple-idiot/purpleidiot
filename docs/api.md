@@ -531,3 +531,14 @@ Structured generation is an opt-in provider capability. Existing text-only provi
 The request schema and response value are recursively copied and frozen. The service validates the schema before calling the provider and validates the returned value before exposing it. A text-only provider raises `ProviderCapabilityError` without a generation call. Invalid schemas or values raise `StructuredOutputValidationError`.
 
 The default `BuiltinJSONSchemaValidator` is standard-library-only and deliberately supports a subset: the JSON types; `properties`, `required`, boolean `additionalProperties`, and `items`; `enum` and `const`; string length, numeric bounds, array length, and object property-count constraints. Unsupported keywords (including `$ref`, `$defs`, `oneOf`, `anyOf`, `allOf`, and `format`) are rejected. This is not full JSON Schema or a claim of compatibility with a particular JSON Schema draft. Applications can inject a validator implementing `validate_schema(schema)` and `validate(value, schema)` using `AIService(structured_output_validator=...)`. No external validation dependency is installed or required.
+
+
+The built-in `OpenAICompatibleProvider` also implements structured output. Its default `structured_output_mode="json_schema"` sends the requested schema through Chat Completions `response_format`; `structured_output_strict=False` is the default. Set strict mode only when the target model and endpoint support strict Structured Outputs and the schema is compatible. For older or more limited compatible servers, choose `structured_output_mode="json_object"`, which requests valid JSON but does not constrain the model to the schema. Both modes are followed by local schema validation in `AIService.generate_structured()`.
+
+    provider = OpenAICompatibleProvider(
+        model="your-model",
+        structured_output_mode="json_schema",
+        structured_output_strict=True,
+    )
+
+The adapter rejects malformed JSON, trailing commentary, markdown fences, duplicate object keys, non-standard numeric constants, refusals, and incomplete responses. Local compatible endpoints may support only one mode or neither; unsupported request formats are surfaced as `ProviderRequestError`.

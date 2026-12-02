@@ -121,5 +121,51 @@ class DaVinciResolveAdapterTests(unittest.TestCase):
         subprocess.run([sys.executable, "-c", code], check=True)
 
 
+    def test_capability_report_rejects_non_boolean_host_values(self):
+        from idiot.creative import ResolveCapabilities
+
+        for value in ("yes", 1, object()):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    ResolveCapabilities(otio_handoff=True, resolve_detected=value)
+
+    def test_import_rejects_symlink_before_reading_timeline(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = os.path.join(directory, "target.otio")
+            link = os.path.join(directory, "linked.otio")
+            with open(target, "w", encoding="utf-8") as stream:
+                stream.write("placeholder")
+            try:
+                os.symlink(target, link)
+            except (OSError, NotImplementedError):
+                self.skipTest("symbolic links are unavailable on this platform")
+            with patch.object(self.adapter._otio_adapter, "read_from_file") as read:
+                with self.assertRaises(ResolveIntegrationError):
+                    self.adapter.propose_import(link)
+            read.assert_not_called()
+
+    def test_handoff_rejects_timeline_outside_verified_package(self):
+        with tempfile.TemporaryDirectory() as directory:
+            outside = tempfile.TemporaryDirectory()
+            self.addCleanup(outside.cleanup)
+            timeline = os.path.join(outside.name, "timeline.otio")
+            with open(timeline, "w", encoding="utf-8") as stream:
+                stream.write("placeholder")
+            package = SimpleNamespace(root_path=directory, timeline_path=timeline)
+            with patch(
+                "idiot.creative.resolve_adapter.verify_production_package",
+                return_value=package,
+            ):
+                with self.assertRaises(ResolveIntegrationError):
+                    self.adapter.prepare_handoff(directory)
+
+    def test_import_rejects_missing_file_before_otio_parser(self):
+        with tempfile.TemporaryDirectory() as directory:
+            missing = os.path.join(directory, "missing.otio")
+            with patch.object(self.adapter._otio_adapter, "read_from_file") as read:
+                with self.assertRaises(ResolveIntegrationError):
+                    self.adapter.propose_import(missing)
+            read.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()

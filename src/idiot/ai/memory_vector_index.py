@@ -135,6 +135,10 @@ class MemoryVectorIndex:
             raise ValueError(
                 "embedding response dimensions do not match the configured dimensions"
             )
+        if len(response.vectors) != len(entries):
+            raise ValueError(
+                "embedding response vector count does not match the requested entry count"
+            )
         records = []
         for entry, vector in zip(entries, response.vectors):
             metadata = {

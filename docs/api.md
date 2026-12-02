@@ -607,3 +607,26 @@ The router takes precedence over `default_provider`. Without a router, the exist
 Provider HTTP adapters raise typed subclasses of `ProviderRequestError`: `ProviderAuthenticationError`, `ProviderInvalidRequestError`, `ProviderRateLimitError`, `ProviderTimeoutError`, `ProviderTransportError`, `ProviderUnavailableError`, and `ProviderMalformedResponseError`. Existing `except ProviderRequestError` handlers remain compatible. Each typed error has a stable `failure_kind` and may expose an HTTP `status_code`; exception messages omit response bodies and credentials.
 
 Use `classify_provider_failure(error)` from `idiot.ai` to normalize known errors to `ProviderFailureKind`. It identifies configuration, capability, authentication, invalid request, rate limit, timeout, transport, unavailable, malformed response, validation, and tool protocol categories. Unknown exceptions map to `ProviderFailureKind.UNKNOWN` and must not be retried by default. This function classifies only; it does not perform retries or fallback.
+
+### Host-authored multi-agent orchestration contracts (M25.2)
+
+M25.2 adds immutable workflow contracts and validation. It does not yet execute workflows; deterministic scheduling and bounded dependency handoff are delivered in later milestones.
+
+    from idiot.ai import AgentRegistry, OrchestrationPlan, OrchestrationTask, validate_plan
+
+    registry = AgentRegistry()
+    registry.register("researcher", researcher_agent)
+    registry.register("writer", writer_agent)
+
+    plan = OrchestrationPlan((
+        OrchestrationTask("research", "researcher", "Gather the source facts."),
+        OrchestrationTask(
+            "draft", "writer", "Write a concise draft.",
+            depends_on=("research",),
+        ),
+    ))
+    ordered_tasks = validate_plan(plan, registry)
+
+The registry accepts only already-constructed `Agent` instances and rejects duplicate aliases. Task IDs and dependencies are explicit; plans reject duplicate IDs, unknown dependencies, self-dependencies, cycles, unknown registered agents (when a registry is supplied), empty plans, and task-count or instruction-size budget violations. `validate_plan` returns a deterministic topological order using task declaration order as the tie-breaker. Validation never invokes an agent.
+
+`OrchestrationTask`, `OrchestrationPlan`, `OrchestrationTaskResult`, and `OrchestrationResult` are immutable value contracts. Result contracts are defined now for API consistency; the execution engine arrives in a later milestone.

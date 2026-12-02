@@ -62,7 +62,7 @@
   - M29.4 API documentation, architecture updates, and regression review: complete
   - M29.5 reliability and Python 3.9–3.13 CI closeout: complete
 
-## Active Creative milestone
+## Completed Creative milestone
 
 - M30 Media Asset Management:
   - M30.1 asset identity, metadata, association, storage, and lifecycle design contract: complete
@@ -71,9 +71,20 @@
   - M30.4 asset import, retrieval, replacement, and deletion lifecycle: complete
   - M30.5 validation, API documentation, full regression review, and Python 3.9–3.13 CI closeout: complete
 
+## Active Creative milestone
+
+- M31 Creative Editing Timeline:
+  - M31.1 editing timeline design contract: in review
+  - M31.2 sequence, track, clip models, and schema-v7 serialization: planned
+  - M31.3 deterministic non-destructive editing operations: planned
+  - M31.4 timeline validation and asset-reference regression: planned
+  - M31.5 API documentation, full regression review, and Python 3.9–3.13 CI closeout: planned
+
 ## Creative capabilities planned
 
-- Editing, rendering, audio, and production integrations
+- Rendering and export workflows
+- Audio production workflows
+- Production integrations
 
 ## Ecosystem capabilities planned
 

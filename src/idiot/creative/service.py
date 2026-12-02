@@ -170,14 +170,10 @@ class CreativeService:
         character_names = ", ".join(item.name for item in project.characters)
         location_names = ", ".join(item.name for item in project.locations)
         prompt = (
-            f"Project: {project.title}
-"
-            f"Format: {project.format}
-"
-            f"Characters: {character_names or 'Not specified'}
-"
-            f"Locations: {location_names or 'Not specified'}
-"
+            f"Project: {project.title}\n"
+            f"Format: {project.format}\n"
+            f"Characters: {character_names or 'Not specified'}\n"
+            f"Locations: {location_names or 'Not specified'}\n"
             f"Scene brief: {brief}"
         )
         response = self.ai.generate_text(

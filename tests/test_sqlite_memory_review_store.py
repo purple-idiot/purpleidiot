@@ -1,6 +1,8 @@
 import os
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 from idiot.ai import (
     MemoryCandidate,
@@ -335,6 +337,112 @@ class SQLiteMemoryReviewStoreTests(unittest.TestCase):
     def test_queue_does_not_write_memory(self):
         self.store.enqueue(self.item)
         self.assertEqual(self.memory.list(), ())
+
+
+    def test_concurrent_decisions_from_separate_connections_record_exactly_one_winner(self):
+        first = self.store.enqueue(self.item)
+        second_store = SQLiteMemoryReviewStore(
+            self.review_path, owner_id="owner-a", namespace="workspace-a"
+        )
+        barrier = Barrier(2)
+        decisions = (
+            MemoryReviewService().decide(
+                first.item, action="approve", reviewer="reviewer-a"
+            ),
+            MemoryReviewService().decide(
+                first.item, action="reject", reviewer="reviewer-b"
+            ),
+        )
+
+        def decide(queue, decision):
+            barrier.wait(timeout=5)
+            try:
+                queue.decide(first.review_id, decision)
+                return "accepted"
+            except ValueError:
+                return "rejected"
+
+        try:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                outcomes = list(pool.map(
+                    lambda args: decide(*args),
+                    ((self.store, decisions[0]), (second_store, decisions[1])),
+                ))
+            self.assertEqual(sorted(outcomes), ["accepted", "rejected"])
+            record = self.store.get(first.review_id)
+            self.assertIn(record.status, ("approved", "rejected"))
+            self.assertEqual(len(record.events), 2)
+            self.assertEqual(record.events[-1].event_type, "decision_recorded")
+            self.assertEqual(
+                record.decision.action,
+                "approve" if record.status == "approved" else "reject",
+            )
+        finally:
+            second_store.close()
+
+    def test_concurrent_idempotent_commits_from_separate_connections_write_once(self):
+        record = self.store.enqueue(self.item)
+        review = MemoryReviewService()
+        decision = review.decide(
+            record.item, action="approve", reviewer="trusted-session-user"
+        )
+        self.store.decide(record.review_id, decision)
+        second_store = SQLiteMemoryReviewStore(
+            self.review_path, owner_id="owner-a", namespace="workspace-a"
+        )
+        barrier = Barrier(2)
+
+        def commit(queue):
+            barrier.wait(timeout=5)
+            return queue.commit(record.review_id, review, self.memory)
+
+        try:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                saved_entries = list(pool.map(commit, (self.store, second_store)))
+            self.assertEqual(
+                {entry.id for entry in saved_entries},
+                {"review:" + record.review_id},
+            )
+            self.assertEqual(len(self.memory.list()), 1)
+            committed = self.store.get(record.review_id)
+            self.assertEqual(committed.status, "committed")
+            self.assertEqual(
+                [event.event_type for event in committed.events],
+                ["enqueued", "decision_recorded", "memory_committed"],
+            )
+        finally:
+            second_store.close()
+
+    def test_commit_recovery_after_review_store_reopen(self):
+        record = self.store.enqueue(self.item)
+        review = MemoryReviewService()
+        decision = review.decide(
+            record.item, action="approve", reviewer="trusted-session-user"
+        )
+        self.store.decide(record.review_id, decision)
+
+        # Simulate a crash after the authoritative memory write but before
+        # the review queue records its committed acknowledgement.
+        saved = review.commit(
+            record.item, decision, self.memory,
+            memory_id="review:" + record.review_id,
+        )
+        self.store.close()
+
+        reopened = SQLiteMemoryReviewStore(
+            self.review_path, owner_id="owner-a", namespace="workspace-a"
+        )
+        try:
+            recovered = reopened.commit(record.review_id, review, self.memory)
+            self.assertEqual(recovered.id, saved.id)
+            self.assertEqual(reopened.get(record.review_id).status, "committed")
+            self.assertEqual(len(self.memory.list()), 1)
+            self.assertEqual(
+                [event.event_type for event in reopened.get(record.review_id).events],
+                ["enqueued", "decision_recorded", "memory_committed"],
+            )
+        finally:
+            reopened.close()
 
 
 if __name__ == "__main__":

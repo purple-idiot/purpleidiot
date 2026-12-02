@@ -79,3 +79,7 @@ Prompt delimiters and warnings reduce confusion but do not guarantee protection 
 - Replacing the existing memory review queue.
 - Background memory retrieval or writes.
 - Introducing a database, embedding provider, or network dependency implicitly.
+
+## 10. M22.4 reliability and isolation hardening
+
+Scoped memory adapters expose their trusted `MemoryService`. Before adding any retrieved entry to model context, `Agent` verifies that the entry's owner and namespace match that service. A mismatched result fails closed before the model is called. The integration also keeps retrieved content out of `system_prompt`; it remains separately labeled as untrusted reference data in the user-context prompt. Tests cover owner and namespace mismatches, invalid retrieval result types, and adversarial memory text. These checks are defense in depth, not a substitute for host authorization or constrained tools.

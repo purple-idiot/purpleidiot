@@ -5,7 +5,7 @@ from urllib.error import HTTPError, URLError
 from unittest.mock import patch
 
 from idiot.ai import OpenAICompatibleProvider, TextGenerationRequest
-from idiot.exceptions import ProviderRequestError, ProviderRateLimitError
+from idiot.exceptions import ProviderMalformedResponseError, ProviderRateLimitError, ProviderRequestError
 
 
 class FakeResponse:
@@ -105,10 +105,15 @@ class OpenAICompatibleProviderTests(unittest.TestCase):
 
     def test_connection_and_timeout_errors_are_normalized(self):
         provider = OpenAICompatibleProvider("test-model")
-        for error in (URLError("offline"), socket.timeout("timed out"), OSError("socket failed")):
+        cases = (
+            (URLError("offline"), "connection failed"),
+            (socket.timeout("timed out"), "request timed out"),
+            (OSError("socket failed"), "connection failed"),
+        )
+        for error, message in cases:
             with self.subTest(error=error):
                 with patch("idiot.ai.providers.openai_compatible.urlopen", side_effect=error):
-                    with self.assertRaisesRegex(ProviderRequestError, "connection failed"):
+                    with self.assertRaisesRegex(ProviderRequestError, message):
                         provider.generate_text(TextGenerationRequest("Hello"))
 
     def test_invalid_json_and_non_object_payloads_are_rejected(self):
@@ -119,7 +124,7 @@ class OpenAICompatibleProviderTests(unittest.TestCase):
                     "idiot.ai.providers.openai_compatible.urlopen",
                     return_value=FakeResponse(payload),
                 ):
-                    with self.assertRaises(ProviderRequestError):
+                    with self.assertRaises(ProviderMalformedResponseError):
                         provider.generate_text(TextGenerationRequest("Hello"))
 
     def test_malformed_completion_and_metadata_are_rejected(self):

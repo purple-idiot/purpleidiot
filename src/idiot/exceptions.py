@@ -90,24 +90,40 @@ class RuntimeShutdownError(RuntimeErrorBase):
 
 class ProviderFailureError(ProviderRequestError):
     """Base class for provider failures with a stable classification."""
+
     failure_kind = "unknown"
+
     def __init__(self, message, *, status_code=None):
         self.status_code = status_code
         super().__init__(message)
 
 class ProviderAuthenticationError(ProviderFailureError):
+    """A provider failure in the authentication category."""
+
     failure_kind = "authentication"
 class ProviderInvalidRequestError(ProviderFailureError):
+    """A provider failure in the invalidrequest category."""
+
     failure_kind = "invalid_request"
 class ProviderRateLimitError(ProviderFailureError):
+    """A provider failure in the ratelimit category."""
+
     failure_kind = "rate_limited"
 class ProviderTimeoutError(ProviderFailureError):
+    """A provider failure in the timeout category."""
+
     failure_kind = "timeout"
 class ProviderTransportError(ProviderFailureError):
+    """A provider failure in the transport category."""
+
     failure_kind = "transport"
 class ProviderUnavailableError(ProviderFailureError):
+    """A provider failure in the unavailable category."""
+
     failure_kind = "unavailable"
 class ProviderMalformedResponseError(ProviderFailureError):
+    """A provider failure in the malformedresponse category."""
+
     failure_kind = "malformed_response"
 
 def provider_http_error(status_code, subject="AI provider"):

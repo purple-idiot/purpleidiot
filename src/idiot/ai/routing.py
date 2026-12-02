@@ -184,15 +184,26 @@ class ProviderRouter:
 
 def classify_provider_failure(error):
     """Normalize known provider/service errors; unknown errors are never retryable by implication."""
-    if isinstance(error, ToolCallingProtocolError): return ProviderFailureKind.TOOL_PROTOCOL
-    if isinstance(error, StructuredOutputValidationError): return ProviderFailureKind.VALIDATION
-    if isinstance(error, ProviderAuthenticationError): return ProviderFailureKind.AUTHENTICATION
-    if isinstance(error, ProviderInvalidRequestError): return ProviderFailureKind.INVALID_REQUEST
-    if isinstance(error, ProviderRateLimitError): return ProviderFailureKind.RATE_LIMITED
-    if isinstance(error, ProviderTimeoutError): return ProviderFailureKind.TIMEOUT
-    if isinstance(error, ProviderTransportError): return ProviderFailureKind.TRANSPORT
-    if isinstance(error, ProviderUnavailableError): return ProviderFailureKind.UNAVAILABLE
-    if isinstance(error, ProviderMalformedResponseError): return ProviderFailureKind.MALFORMED_RESPONSE
-    if isinstance(error, ProviderCapabilityError): return ProviderFailureKind.CAPABILITY
-    if isinstance(error, ProviderNotConfiguredError): return ProviderFailureKind.CONFIGURATION
+    if isinstance(error, ToolCallingProtocolError):
+        return ProviderFailureKind.TOOL_PROTOCOL
+    if isinstance(error, StructuredOutputValidationError):
+        return ProviderFailureKind.VALIDATION
+    if isinstance(error, ProviderAuthenticationError):
+        return ProviderFailureKind.AUTHENTICATION
+    if isinstance(error, ProviderInvalidRequestError):
+        return ProviderFailureKind.INVALID_REQUEST
+    if isinstance(error, ProviderRateLimitError):
+        return ProviderFailureKind.RATE_LIMITED
+    if isinstance(error, ProviderTimeoutError):
+        return ProviderFailureKind.TIMEOUT
+    if isinstance(error, ProviderTransportError):
+        return ProviderFailureKind.TRANSPORT
+    if isinstance(error, ProviderUnavailableError):
+        return ProviderFailureKind.UNAVAILABLE
+    if isinstance(error, ProviderMalformedResponseError):
+        return ProviderFailureKind.MALFORMED_RESPONSE
+    if isinstance(error, ProviderCapabilityError):
+        return ProviderFailureKind.CAPABILITY
+    if isinstance(error, ProviderNotConfiguredError):
+        return ProviderFailureKind.CONFIGURATION
     return ProviderFailureKind.UNKNOWN

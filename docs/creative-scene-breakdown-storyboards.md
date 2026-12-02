@@ -1,6 +1,6 @@
 # M29 Scene Breakdown, Shot Design, and Storyboards — Design Contract
 
-Status: M29.4 documentation and regression review in review.
+Status: M29.5 reliability and compatibility closeout in review.
 
 ## 1. Goal
 
@@ -100,8 +100,8 @@ Panels are text-first planning records. They do not contain image bytes, arbitra
 - M29.1: scene breakdown, shot design, and storyboard design contract — complete.
 - M29.2: immutable SceneBeat, Shot, and StoryboardPanel models; Scene integration; version-5 serialization and migration — complete.
 - M29.3: project/service validation, shot-to-beat integrity, and stable ordering regression tests — complete.
-- M29.4: API documentation, architecture updates, and full regression review — in review.
-- M29.5: reliability and Python 3.9–3.13 CI closeout — planned.
+- M29.4: API documentation, architecture updates, and full regression review — complete.
+- M29.5: reliability and Python 3.9–3.13 CI closeout — in review.
 
 Each stage uses a feature branch and reviewed pull request. No stage is complete until tests, CI, API documentation, and roadmap status are reconciled.
 

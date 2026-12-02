@@ -3,6 +3,7 @@ import unittest
 
 from idiot.creative import (
     CreativeService,
+    ScreenplayElement,
     SceneBeat,
     Shot,
     ShotType,
@@ -293,6 +294,61 @@ class SceneBreakdownModelTests(unittest.TestCase):
         self.assertNotIn("production-only", screenplay)
         self.assertNotIn("storyboard frame", screenplay)
         self.assertNotIn("production planning", screenplay)
+
+    def test_schema_v5_round_trip_preserves_screenplay_relationship_continuity_and_breakdown(self):
+        arun = self.service.add_character(self.project, "Arun")
+        relationship = self.service.add_relationship(
+            self.project,
+            self.mira.character_id,
+            arun.character_id,
+            "friendship",
+            "childhood friends",
+            directionality="mutual",
+        )
+        beat = SceneBeat(
+            description="Mira realizes Arun has known about the signal.",
+            character_ids=(self.mira.character_id, arun.character_id),
+        )
+        panel = StoryboardPanel(
+            "Mira turns toward Arun as the monitor flashes behind him."
+        )
+        shot = Shot(
+            "over_the_shoulder",
+            "Frame Arun over Mira's shoulder.",
+            beat_id=beat.beat_id,
+            storyboard_panels=(panel,),
+        )
+        scene = self.service.add_scene(
+            self.project,
+            "INT. SIGNAL ROOM - NIGHT",
+            "Mira turns to Arun.",
+            character_ids=(self.mira.character_id, arun.character_id),
+            elements=(
+                ScreenplayElement(
+                    "character",
+                    character_id=self.mira.character_id,
+                ),
+                ScreenplayElement("dialogue", "You knew."),
+            ),
+            beats=(beat,),
+            shots=(shot,),
+        )
+        fact = self.service.add_continuity_fact(
+            self.project,
+            self.mira.character_id,
+            scene.scene_id,
+            "knows.signal_source",
+            "true",
+            40,
+        )
+
+        restored = self.service.load_project(self.service.save_project(self.project))
+        self.assertEqual(project_to_dict(restored), project_to_dict(self.project))
+        self.assertEqual(restored.relationships[0], relationship)
+        self.assertEqual(restored.continuity_facts[0], fact)
+        self.assertEqual(restored.scenes[0].elements, scene.elements)
+        self.assertEqual(restored.scenes[0].beats, (beat,))
+        self.assertEqual(restored.scenes[0].shots, (shot,))
 
 
 if __name__ == "__main__":

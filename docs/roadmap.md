@@ -29,7 +29,7 @@
   - M25.2 immutable orchestration contracts and DAG validation: complete
   - M25.3 deterministic sequential scheduler and dependency ordering: complete
   - M25.4 bounded dependency handoff, partial results, and fail-fast semantics: complete
-  - M25.5 reliability, API documentation, and Python 3.9–3.13 CI review: in progress
+  - M25.5 reliability, API documentation, and Python 3.9–3.13 CI review: complete
 
 ## AI capabilities planned
 

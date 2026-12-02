@@ -78,7 +78,7 @@ Existing project assets and sequences are not overwritten implicitly. Conflictin
 ## 8. Delivery plan
 
 - M34.1: integration architecture, adapter capabilities, interchange fidelity, package safety, and import conflict policy — in review.
-- M34.2: OTIO interchange adapter for Creative sequence import/export, optional dependency boundary, and loss reporting — planned.
+- M34.2: OTIO interchange adapter for Creative sequence import/export, optional dependency boundary, and loss reporting — in implementation.
 - M34.3: portable media package, sidecar manifest, checksum verification, and confined asset handoff — planned.
 - M34.4: first application-specific production adapter, selected after M34.2/M34.3 validation — planned.
 - M34.5: integration documentation, end-to-end tests, Python 3.9–3.13 CI, and roadmap closeout — planned.
@@ -93,3 +93,12 @@ Each stage is independently reviewed and merged. M34 is complete only when an ex
 - Unattended desktop control, remote uploads, cloud collaboration, or account authentication.
 - Automatic destructive synchronization or overwriting external projects.
 - Silently approximating unsupported effects, transitions, timing, or metadata.
+
+ 
+## 10. M34.2 OpenTimelineIO adapter
+
+The optional `OpenTimelineIOAdapter` exports and imports Creative edit sequences as OTIO timelines. The adapter is lazy-loaded: importing `idiot.creative` does not import OpenTimelineIO. Install the `otio` extra to use it. The initial compatibility target is OpenTimelineIO 0.18.1; the optional dependency is constrained to the 0.18 release line and is installed in the Python 3.9–3.13 CI matrix.
+
+Creative rational seconds and stable IDs are retained in the `purple_idiot` metadata namespace, because OTIO's in-memory time values are floating-point rational-time pairs. Audio overlaps on one Creative track are represented as deterministic OTIO lanes carrying the same source track ID; import merges those lanes back into one Creative audio track. Empty gaps are represented explicitly. Media is referenced, not embedded: the default reference is a `purple-idot://asset/<id>` URI, and callers may supply safe relative paths. Importing foreign OTIO media requires an explicit asset resolver.
+
+The adapter supports sequence frame rate, video/audio tracks, clip source ranges and placement, asset IDs, clip/track IDs, gain, pan, mute, and fades through namespaced metadata. It rejects unsupported track items such as transitions rather than silently dropping them. File read/write uses OTIO's standard adapters; M34.3 will add portable media packaging and relative-reference resolution.

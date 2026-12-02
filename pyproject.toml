@@ -27,5 +27,8 @@ classifiers = [
     "Topic :: Software Development :: Libraries",
 ]
 
+[project.optional-dependencies]
+otio = ["OpenTimelineIO>=0.18.1,<0.19"]
+
 [tool.setuptools.packages.find]
 where = ["src"]

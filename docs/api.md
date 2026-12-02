@@ -1034,3 +1034,8 @@ The optional `FFmpegRenderBackend` now renders active audio tracks with video. `
 ## Audio production lifecycle (M33.5)
 
 The Creative render coordinator captures every referenced video and audio asset in an exact immutable manifest. It uses the registered storage provider to stage inputs for the selected backend, tracks the render lifecycle, and registers a successful audiovisual master as a new project video asset. The source assets and edit sequence are not modified. Backends can advertise `supports_audio = True`; when audio is unavailable or `RenderProfile.audio_codec` is `None`, the request carries an explicit warning that audio tracks are omitted. The local FFmpeg backend advertises audio support and retains the video-only path for explicit video-only profiles.
+
+ 
+## OpenTimelineIO interchange (M34.2)
+
+Install the optional integration with `pip install purple-idot[otio]`. `OpenTimelineIOAdapter.export_sequence` converts an `EditSequence` to an OTIO timeline; `import_sequence` restores a Creative sequence. `write_to_file` and `read_from_file` use OTIO's adapter registry. Supply `asset_urls` to export safe relative media paths, or use the default `purple-idot://asset/<id>` references. When importing third-party OTIO files without Purple Idiot asset metadata, provide `asset_resolver(target_url)`. Exact Creative rational times and metadata are preserved in the `purple_idiot` namespace. Overlapping audio clips are represented as OTIO lanes and reassembled during import. Unsupported items are rejected with `OTIOInterchangeError` rather than silently discarded.

@@ -194,9 +194,9 @@ class OpenTimelineIOAdapter:
         otio_tracks = []
         for source_index, source_track in enumerate(sequence.tracks):
             if source_track.track_type is TimelineTrackType.VIDEO:
-                kind = "Video"
+                kind = otio.schema.Track.Kind.Video
             elif source_track.track_type is TimelineTrackType.AUDIO:
-                kind = "Audio"
+                kind = otio.schema.Track.Kind.Audio
             else:
                 raise OTIOInterchangeError("unsupported Creative timeline track type")
             lanes = _allocate_lanes(source_track)

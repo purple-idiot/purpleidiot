@@ -9,7 +9,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from .memory import _validate_scope_value
+from .memory import MemorySnapshotChangedError, _validate_scope_value
 from .memory_intelligence import (
     MemoryAssessment,
     MemoryCandidate,
@@ -506,6 +506,13 @@ class SQLiteMemoryReviewStore:
     ):
         """Commit an approved item using a deterministic, retry-safe memory ID."""
         _validate_scope_value(review_id, "review_id")
+        if (
+            getattr(memory_service, "owner_id", None) != self.owner_id
+            or getattr(memory_service, "namespace", None) != self.namespace
+        ):
+            raise ValueError(
+                "memory service scope must match the review store owner and namespace"
+            )
         record = self.get(review_id)
         if record is None:
             raise KeyError("review item was not found in this scope")
@@ -513,7 +520,12 @@ class SQLiteMemoryReviewStore:
         if record.status == "committed":
             if record.memory_id != memory_id:
                 raise ValueError("committed review record has an invalid memory ID")
-            return memory_service.get(memory_id)
+            saved = memory_service.get(memory_id)
+            if saved is None:
+                raise RuntimeError(
+                    "review is committed but its memory is no longer active"
+                )
+            return saved
         if record.status != "approved" or record.decision is None:
             raise ValueError("only approved review items can be committed")
         try:
@@ -524,9 +536,8 @@ class SQLiteMemoryReviewStore:
                 memory_id=memory_id,
                 idempotent=True,
             )
-        except ValueError as exc:
-            if "memory changed after assessment" in str(exc):
-                self._mark_stale(review_id, str(exc))
+        except MemorySnapshotChangedError as exc:
+            self._mark_stale(review_id, str(exc))
             raise
         self._mark_committed(review_id, memory_id)
         return saved

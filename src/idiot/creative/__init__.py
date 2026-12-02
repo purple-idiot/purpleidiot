@@ -1,5 +1,6 @@
 from .assets import AssetIssue, validate_assets
 from .storage import AssetStorage, LocalFileSystemAssetStore, StoredAsset
+from .timeline_validation import TimelineIssue, validate_timeline
 from .continuity import ContinuityIssue, validate_continuity
 from .scene_breakdown import SceneBreakdownIssue, validate_scene_breakdown
 from .models import (
@@ -67,6 +68,7 @@ __all__ = [
     "TimelineTime",
     "TimelineTrack",
     "TimelineTrackType",
+    "TimelineIssue",
     "ScreenplayElement",
     "ScreenplayElementType",
     "export_fountain",
@@ -75,6 +77,7 @@ __all__ = [
     "project_to_dict",
     "project_to_json",
     "validate_assets",
+    "validate_timeline",
     "validate_continuity",
     "validate_scene_breakdown",
 ]

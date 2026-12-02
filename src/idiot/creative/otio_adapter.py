@@ -45,8 +45,10 @@ def _fraction_metadata(value):
 
 
 def _read_fraction(value, field_name):
-    if not isinstance(value, dict):
-        raise OTIOInterchangeError("{} metadata must be an object".format(field_name))
+    try:
+        value = dict(value)
+    except (TypeError, ValueError) as exc:
+        raise OTIOInterchangeError("{} metadata must be an object".format(field_name)) from exc
     numerator = value.get("numerator")
     denominator = value.get("denominator")
     if (

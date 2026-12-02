@@ -1,0 +1,53 @@
+# Native tool-calling contracts
+
+M23.4 adds provider-neutral contracts for native tool calling. This stage does not execute tools and does not yet add a wire adapter; those are later milestones.
+
+## Public API
+
+- `ToolDefinition(name, description, parameters)` defines a host-supplied tool. Names are limited to letters, numbers, underscores, and hyphens (1–64 characters). Parameters must be an object-typed JSON Schema object and are recursively copied and frozen.
+- `ToolCall(id, name, arguments)` represents one provider call. Arguments must be a JSON object and are recursively frozen.
+- `ToolCallingMessage(role, content=None, tool_call_id=None, tool_calls=())` represents a normalized conversation message. Roles are `system`, `user`, `assistant`, and `tool`. Tool messages must carry the matching call ID.
+- `ToolCallingRequest(messages, tools, ...)` contains a non-empty conversation and a unique tool-definition set. Prior assistant calls in the supplied history must have matching tool-result messages.
+- `ToolCallingResponse(provider, content=None, tool_calls=(), finish_reason=None, model=None, usage={})` contains assistant text and/or calls. Duplicate call IDs and empty responses are rejected.
+- `ToolCallingProvider` is an optional capability protocol implemented by providers that support `generate_with_tools(request)`.
+
+## AIService entry point
+
+```python
+from idiot.ai import AIService, ToolCallingMessage, ToolDefinition
+
+ai = AIService()
+ai.register_provider(provider, default=True)  # provider also implements generate_text
+
+result = ai.generate_with_tools(
+    messages=(
+        ToolCallingMessage(role="user", content="Find documents about memory"),
+    ),
+    tools=(
+        ToolDefinition(
+            name="search_docs",
+            description="Search the documentation index",
+            parameters={
+                "type": "object",
+                "properties": {"query": {"type": "string"}},
+                "required": ["query"],
+                "additionalProperties": False,
+            },
+        ),
+    ),
+)
+for call in result.tool_calls:
+    print(call.id, call.name, call.arguments)
+```
+
+The selected provider must implement both the existing text-generation method and the optional `generate_with_tools` method. Providers without native tool calling remain valid for text generation; requesting this capability raises `ProviderCapabilityError` before the provider is called.
+
+Before provider invocation, `AIService` validates every tool parameter schema with the configured structured-output validator. After the provider responds, it rejects unknown tool names and validates each call's arguments against the corresponding schema. Invalid returned calls raise `ToolCallingProtocolError`. Tool calls are returned to the host and are never executed by `AIService`.
+
+## Conversation history and trust boundaries
+
+To continue a native conversation after executing a call, append an assistant message containing the returned `ToolCall` objects and one `ToolCallingMessage(role="tool", tool_call_id=call.id, content=...)` per executed call. Request construction verifies that each historical assistant call has a matching tool result.
+
+The host must dispatch only through its own registered tool registry. It must independently authenticate and authorize side effects, validate business rules, constrain tool output, and enforce call/step budgets. Provider-generated tool calls are requests, not permissions. Tool results remain untrusted data.
+
+M23.5 will map these contracts to OpenAI-compatible Chat Completions tool calls. M23.6 will add opt-in Agent native mode while preserving prompt-based Agent behavior as the default.

@@ -6,10 +6,13 @@ from ..exceptions import (
     ProviderCapabilityError,
     ProviderNotConfiguredError,
     StructuredOutputValidationError,
+    ToolCallingProtocolError,
 )
 from .contracts import (
     StructuredGenerationRequest,
     StructuredGenerationResponse,
+    ToolCallingRequest,
+    ToolCallingResponse,
     TextGenerationRequest,
     TextGenerationResponse,
 )
@@ -148,3 +151,69 @@ class AIService:
             model=response.model,
             usage=response.usage,
         )
+
+
+    def generate_with_tools(
+        self,
+        messages,
+        *,
+        tools,
+        temperature: float = 0.0,
+        max_tokens: Optional[int] = None,
+        metadata=None,
+    ) -> ToolCallingResponse:
+        if self._default_provider is None:
+            raise ProviderNotConfiguredError("no AI provider has been configured")
+        request = ToolCallingRequest(
+            messages=messages,
+            tools=tools,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            metadata=metadata or {},
+        )
+        validator = self.structured_output_validator
+        if not callable(getattr(validator, "validate_schema", None)) or not callable(
+            getattr(validator, "validate", None)
+        ):
+            raise TypeError("structured_output_validator must implement validate_schema and validate")
+        definitions = {tool.name: tool for tool in request.tools}
+        for tool in request.tools:
+            validator.validate_schema(tool.parameters)
+        for message in request.messages:
+            for call in message.tool_calls:
+                definition = definitions.get(call.name)
+                if definition is None:
+                    raise ToolCallingProtocolError(
+                        "message history contains unknown tool '{}'".format(call.name)
+                    )
+                try:
+                    validator.validate(call.arguments, definition.parameters)
+                except StructuredOutputValidationError as exc:
+                    raise ToolCallingProtocolError(
+                        "message history contains invalid arguments for tool '{}'".format(
+                            call.name
+                        )
+                    ) from exc
+
+        provider = self._providers.get(self._default_provider)
+        generate = getattr(provider, "generate_with_tools", None)
+        if not callable(generate):
+            raise ProviderCapabilityError(
+                "provider '{}' does not support native tool calling".format(provider.name)
+            )
+        response = generate(request)
+        if not isinstance(response, ToolCallingResponse):
+            raise TypeError("tool-calling providers must return ToolCallingResponse")
+        for call in response.tool_calls:
+            definition = definitions.get(call.name)
+            if definition is None:
+                raise ToolCallingProtocolError(
+                    "provider requested unknown tool '{}'".format(call.name)
+                )
+            try:
+                validator.validate(call.arguments, definition.parameters)
+            except StructuredOutputValidationError as exc:
+                raise ToolCallingProtocolError(
+                    "provider returned invalid arguments for tool '{}'".format(call.name)
+                ) from exc
+        return response

@@ -1,4 +1,4 @@
-from ..exceptions import AgentProtocolError, AgentStepLimitError, AgentToolError
+from ..exceptions import AgentProtocolError, AgentStepLimitError, AgentToolError, ToolCallingProtocolError
 from .agents import Agent, AgentResult, AgentStep, Tool, ToolRegistry
 from .agent_memory import AgentMemory
 from .contracts import (
@@ -6,6 +6,12 @@ from .contracts import (
     StructuredGenerationResponse,
     StructuredOutputProvider,
     StructuredOutputValidator,
+    ToolCall,
+    ToolCallingMessage,
+    ToolCallingProvider,
+    ToolCallingRequest,
+    ToolCallingResponse,
+    ToolDefinition,
     TextGenerationProvider,
     TextGenerationRequest,
     TextGenerationResponse,
@@ -66,5 +72,7 @@ __all__ = [
     "IngestionResult", "GroundedAnswer", "RAGService", "TextGenerationProvider",
     "TextGenerationRequest", "TextGenerationResponse", "StructuredGenerationRequest",
     "StructuredGenerationResponse", "StructuredOutputProvider", "StructuredOutputValidator",
-    "BuiltinJSONSchemaValidator", "Tool", "ToolRegistry",
+    "BuiltinJSONSchemaValidator", "Tool", "ToolRegistry", "ToolCallingProtocolError",
+    "ToolDefinition", "ToolCall", "ToolCallingMessage", "ToolCallingRequest",
+    "ToolCallingResponse", "ToolCallingProvider",
 ]

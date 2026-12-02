@@ -542,3 +542,10 @@ The built-in `OpenAICompatibleProvider` also implements structured output. Its d
     )
 
 The adapter rejects malformed JSON, trailing commentary, markdown fences, duplicate object keys, non-standard numeric constants, refusals, and incomplete responses. Local compatible endpoints may support only one mode or neither; unsupported request formats are surfaced as `ProviderRequestError`.
+
+
+## Native tool calling
+
+M23.4 introduces provider-neutral native tool-calling contracts. Define tools with `ToolDefinition`, supply normalized `ToolCallingMessage` history, and call `AIService.generate_with_tools(messages, tools=...)`. The selected provider must implement the optional `generate_with_tools(request)` capability in addition to text generation. Text-only providers remain supported; unsupported native tool calling raises `ProviderCapabilityError`.
+
+The service validates tool parameter schemas before provider invocation and validates returned tool names and arguments before returning them. Unknown tool names and invalid arguments raise `ToolCallingProtocolError`. The service does not execute handlers. Host applications must dispatch only through their own registered tools and authorize every side effect. See [Native tool-calling contracts](native-tool-calling.md) for message-history rules and examples.

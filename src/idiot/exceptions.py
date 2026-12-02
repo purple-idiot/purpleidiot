@@ -46,6 +46,10 @@ class StructuredOutputValidationError(StructuredOutputError, ValueError):
     pass
 
 
+class ToolCallingProtocolError(ProviderRequestError):
+    pass
+
+
 class AgentError(PurpleIdiotError):
     pass
 

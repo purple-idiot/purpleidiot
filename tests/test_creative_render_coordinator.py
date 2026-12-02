@@ -281,7 +281,7 @@ class RenderCoordinatorTests(unittest.TestCase):
         self.assertEqual(self.backend.submitted, 0)
 
     def test_submit_rejects_invalid_selected_timeline_with_diagnostics(self):
-        object.__setattr__(self.sequence, "frame_rate_numerator", 0)
+        object.__setattr__(self.project.sequences[0], "frame_rate_numerator", 0)
         with self.assertRaises(RenderSubmissionError) as context:
             self.submit()
         self.assertTrue(context.exception.issues)

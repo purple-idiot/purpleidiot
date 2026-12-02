@@ -5,7 +5,7 @@ from ..exceptions import (
     RenderLifecycleError,
     RenderSubmissionError,
 )
-from .models import CreativeProject, MediaAsset
+from .models import CreativeProject, EditSequence, MediaAsset
 from .rendering import (
     RenderAssetReference,
     RenderJob,
@@ -134,7 +134,10 @@ class RenderCoordinator:
             raise RenderSubmissionError("render backend is not registered")
 
         sequence = next(
-            (item for item in project.sequences if item.sequence_id == sequence_id),
+            (
+                item for item in project.sequences
+                if isinstance(item, EditSequence) and item.sequence_id == sequence_id
+            ),
             None,
         )
         if sequence is None:
@@ -149,6 +152,15 @@ class RenderCoordinator:
                 "selected edit sequence failed validation", issues=issues
             )
 
+        video_clip_count = sum(
+            len(track.clips)
+            for track in sequence.tracks
+            if track.track_type.value == "video"
+        )
+        if video_clip_count == 0:
+            raise RenderSubmissionError(
+                "video-only rendering requires at least one video clip"
+            )
         referenced_ids = {
             clip.asset_id
             for track in sequence.tracks
@@ -197,7 +209,7 @@ class RenderCoordinator:
         audio_track_ids = tuple(
             track.track_id
             for track in sequence.tracks
-            if track.track_type.value == "audio"
+            if track.track_type.value == "audio" and track.clips
         )
         warnings = tuple(
             "Audio track {} is preserved in the timeline but omitted from this video-only render.".format(track_id)
@@ -242,8 +254,6 @@ class RenderCoordinator:
         if not isinstance(status, RenderJobStatus):
             raise RenderLifecycleError("render backend returned an invalid job status")
 
-        current_state = job.status.state
-        next_state = status.state
         allowed = {
             RenderJobState.QUEUED: {
                 RenderJobState.QUEUED,
@@ -260,32 +270,35 @@ class RenderCoordinator:
             RenderJobState.FAILED: {RenderJobState.FAILED},
             RenderJobState.CANCELLED: {RenderJobState.CANCELLED},
         }
-        if next_state not in allowed[current_state]:
-            raise RenderLifecycleError(
-                "render backend reported an invalid state transition"
-            )
-        previous_progress = job.status.progress
-        next_progress = status.progress
-        if (
-            previous_progress is not None
-            and next_progress is not None
-            and next_progress < previous_progress
-        ):
-            raise RenderLifecycleError("render progress must be monotonic")
-        if next_progress is None and previous_progress is not None:
-            status = RenderJobStatus(
-                state=status.state,
-                progress=previous_progress,
-                diagnostic=status.diagnostic,
-            )
-        updated = RenderJob(
-            job_id=job.job_id,
-            request_id=job.request_id,
-            backend_id=job.backend_id,
-            backend_handle=job.backend_handle,
-            status=status,
-        )
         with self._lock:
+            current = self._jobs[job_id]
+            current_state = current.status.state
+            next_state = status.state
+            if next_state not in allowed[current_state]:
+                raise RenderLifecycleError(
+                    "render backend reported an invalid state transition"
+                )
+            previous_progress = current.status.progress
+            next_progress = status.progress
+            if (
+                previous_progress is not None
+                and next_progress is not None
+                and next_progress < previous_progress
+            ):
+                raise RenderLifecycleError("render progress must be monotonic")
+            if next_progress is None and previous_progress is not None:
+                status = RenderJobStatus(
+                    state=status.state,
+                    progress=previous_progress,
+                    diagnostic=status.diagnostic,
+                )
+            updated = RenderJob(
+                job_id=current.job_id,
+                request_id=current.request_id,
+                backend_id=current.backend_id,
+                backend_handle=current.backend_handle,
+                status=status,
+            )
             self._jobs[job_id] = updated
         return updated
 

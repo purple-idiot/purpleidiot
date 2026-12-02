@@ -1,6 +1,6 @@
 # M32 Rendering and Export Workflows — Design Contract
 
-Status: M30 Media Asset Management, M31 Creative Editing Timeline, and M32.1 rendering design contract complete; M32.2 render contracts in review.
+Status: M30 Media Asset Management, M31 Creative Editing Timeline, and M32.1–M32.2 rendering design/contracts complete.
 
 ## 1. Goal
 
@@ -67,7 +67,7 @@ M32 video-only output must report that audio tracks were not rendered. It must n
 ## 7. Delivery plan
 
 - M32.1: render pipeline, immutable snapshot, backend/asset-reader contracts, job lifecycle, output handling, and non-goals design contract — in review.
-- M32.2: immutable render profile/request/job/status/result records and backend protocols — in review.
+- M32.2: immutable render profile/request/job/status/result records and backend protocols — complete.
 - M32.3: timeline validation, snapshot creation, backend coordination, and bounded job lifecycle.
 - M32.4: optional isolated local rendering adapter, only if a supported executable/runtime can be detected and safely configured; no base dependency.
 - M32.5: API documentation, integration/regression review, and Python 3.9–3.13 CI closeout.

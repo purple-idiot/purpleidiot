@@ -188,8 +188,10 @@ class OrchestrationContractTests(unittest.TestCase):
             OrchestrationTask("first", "failing", "Fail"),
             OrchestrationTask("second", "later", "Do not run", ("first",)),
         ))
-        with self.assertRaisesRegex(RuntimeError, "agent failed"):
+        with self.assertRaises(OrchestrationExecutionError) as caught:
             AgentOrchestrator(registry).run(plan)
+        self.assertEqual(caught.exception.failed_task_id, "first")
+        self.assertIsInstance(caught.exception.__cause__, RuntimeError)
         self.assertEqual(events, ["failing"])
 
     def test_orchestrator_hands_off_only_declared_outputs_in_dependency_order(self):

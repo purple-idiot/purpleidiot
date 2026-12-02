@@ -299,6 +299,8 @@ class RenderCoordinator:
             RenderJobState.QUEUED: {
                 RenderJobState.QUEUED,
                 RenderJobState.RUNNING,
+                RenderJobState.SUCCEEDED,
+                RenderJobState.FAILED,
                 RenderJobState.CANCELLED,
             },
             RenderJobState.RUNNING: {

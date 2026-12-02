@@ -139,10 +139,8 @@ class OpenTimelineIOAdapterTests(unittest.TestCase):
             ),
         )
         track = otio.schema.Track(name="Dialogue", kind=otio.schema.Track.Kind.Audio, children=[clip])
-        timeline = otio.schema.Timeline(
-            name="Foreign",
-            tracks=otio.schema.Stack(name="tracks", children=[track]),
-        )
+        timeline = otio.schema.Timeline(name="Foreign")
+        timeline.tracks.append(track)
         with self.assertRaises(OTIOInterchangeError):
             self.adapter.import_sequence(
                 timeline,

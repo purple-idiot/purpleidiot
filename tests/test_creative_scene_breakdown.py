@@ -75,13 +75,19 @@ class SceneBreakdownModelTests(unittest.TestCase):
 
         panel_a = StoryboardPanel("Panel A", panel_id="same-panel")
         panel_b = StoryboardPanel("Panel B", panel_id="same-panel")
-        shot = Shot("wide", "A wide shot.", storyboard_panels=(panel_a, panel_b))
+        with self.assertRaisesRegex(ValueError, "panel IDs"):
+            Shot("wide", "A wide shot.", storyboard_panels=(panel_a, panel_b))
+
+        panel_c = StoryboardPanel("Panel C", panel_id="shared-panel")
+        panel_d = StoryboardPanel("Panel D", panel_id="shared-panel")
+        shot_a = Shot("wide", "A wide shot.", storyboard_panels=(panel_c,))
+        shot_b = Shot("close_up", "A close-up.", storyboard_panels=(panel_d,))
         with self.assertRaisesRegex(ValueError, "panel IDs"):
             self.service.add_scene(
                 self.project,
                 "INT. ROOM - DAY",
                 "Legacy content.",
-                shots=(shot,),
+                shots=(shot_a, shot_b),
             )
 
     def test_project_validates_beat_characters_and_shot_beat_references(self):

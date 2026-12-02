@@ -129,11 +129,20 @@ class RenderCoordinatorTests(unittest.TestCase):
                 )
 
     def test_submit_rejects_missing_storage_reference(self):
-        self.asset.storage_provider = None
+        project = self.service.create_project("Unstored Source")
+        asset = self.service.add_asset(
+            project, "source.mp4", MediaAssetCategory.VIDEO
+        )
+        sequence = self.service.create_sequence(project, "Cut", 24)
+        track = self.service.add_timeline_track(
+            project, sequence.sequence_id, "Video", TimelineTrackType.VIDEO
+        )
+        self.service.insert_timeline_clip(
+            project, sequence.sequence_id, track.track_id, asset.asset_id,
+            TimelineTime(0), TimelineTime(0), TimelineTime(2),
+        )
         with self.assertRaises(ValueError):
-            self.coordinator.submit(
-                self.project, self.sequence.sequence_id, self.profile
-            )
+            self.coordinator.submit(project, sequence.sequence_id, self.profile)
 
 
 if __name__ == "__main__":

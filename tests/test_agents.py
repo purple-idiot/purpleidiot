@@ -152,7 +152,7 @@ class AgentTests(unittest.TestCase):
         ai = ScriptedAI(['{"type":"final","output":"Done."}'])
         agent = Agent(
             "bounded-memory", ai,
-            memory_index=MemoryIndex(), memory_context_chars=180,
+            memory_index=MemoryIndex(), memory_context_chars=200,
         )
         agent.run("Summarize the project.")
 

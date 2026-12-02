@@ -145,7 +145,9 @@ class Agent:
             or memory_context_chars < 1
         ):
             raise ValueError("memory_context_chars must be a positive integer")
-        if memory_kind is not None and memory_kind not in MEMORY_KINDS:
+        if memory_kind is not None and (
+            not isinstance(memory_kind, str) or memory_kind not in MEMORY_KINDS
+        ):
             raise ValueError("memory_kind must be episodic, semantic, working, or None")
         self.name = name
         self.ai = ai_service
@@ -214,7 +216,9 @@ class Agent:
             task, kind=self.memory_kind, limit=self.memory_limit
         )
         selected = []
-        for result in results:
+        for result_number, result in enumerate(results):
+            if result_number >= self.memory_limit:
+                break
             if not isinstance(result, MemoryRetrievalResult):
                 raise TypeError(
                     "memory_index.hybrid_search() must return MemoryRetrievalResult values"

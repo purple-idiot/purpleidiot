@@ -86,14 +86,10 @@ class CreativeProductionPackageTests(unittest.TestCase):
             {asset.asset_id for asset in package.assets},
             {self.video.asset_id, self.audio.asset_id},
         )
-        self.assertEqual(
-            open(package.asset_path(self.video.asset_id), "rb").read(),
-            self.video_bytes,
-        )
-        self.assertEqual(
-            open(package.asset_path(self.audio.asset_id), "rb").read(),
-            self.audio_bytes,
-        )
+        with open(package.asset_path(self.video.asset_id), "rb") as stream:
+            self.assertEqual(stream.read(), self.video_bytes)
+        with open(package.asset_path(self.audio.asset_id), "rb") as stream:
+            self.assertEqual(stream.read(), self.audio_bytes)
 
         restored = OpenTimelineIOAdapter().read_from_file(package.timeline_path)
         self.assertEqual(restored.sequence_id, self.sequence.sequence_id)

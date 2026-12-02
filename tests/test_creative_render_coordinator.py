@@ -287,6 +287,39 @@ class RenderCoordinatorTests(unittest.TestCase):
         self.assertTrue(context.exception.issues)
         self.assertEqual(self.backend.submitted, 0)
 
+
+    def test_backend_diagnostics_are_redacted_before_exposure(self):
+        self.backend.statuses = [
+            RenderJobStatus(
+                RenderJobState.RUNNING,
+                progress=10,
+                diagnostic=(
+                    "Bearer abc123 password=hunter2 /var/tmp/render.mp4 "
+                    "C:\\Users\\private\\render.mp4 https://user:pass@example.test/path"
+                ),
+            )
+        ]
+        job = self.submit()
+        diagnostic = self.coordinator.refresh(job.job_id).status.diagnostic
+        self.assertIn("[redacted]", diagnostic)
+        self.assertIn("[path]", diagnostic)
+        self.assertIn("[url]", diagnostic)
+        for secret in ("abc123", "hunter2", "/var/tmp", "C:\\Users", "user:pass"):
+            self.assertNotIn(secret, diagnostic)
+
+    def test_register_output_rejects_non_project_input(self):
+        self.backend.statuses = [
+            RenderJobStatus(RenderJobState.RUNNING, progress=10),
+            RenderJobStatus(RenderJobState.SUCCEEDED, progress=100),
+        ]
+        job = self.submit()
+        self.coordinator.refresh(job.job_id)
+        self.coordinator.refresh(job.job_id)
+        with self.assertRaises(TypeError):
+            self.coordinator.register_output(
+                object(), job.job_id, self.storage, "Bad", "video/mp4"
+            )
+
     def test_output_must_be_registered_in_originating_project(self):
         self.backend.statuses = [
             RenderJobStatus(RenderJobState.RUNNING, progress=10),

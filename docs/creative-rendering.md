@@ -1,6 +1,6 @@
 # M32 Rendering and Export Workflows — Design Contract
 
-Status: M30 Media Asset Management, M31 Creative Editing Timeline, and M32.1–M32.2 rendering design/contracts complete.
+Status: M30 Media Asset Management, M31 Creative Editing Timeline, and M32.1–M32.2 rendering design/contracts complete; M32.3 coordinator implementation in review.
 
 ## 1. Goal
 
@@ -68,7 +68,7 @@ M32 video-only output must report that audio tracks were not rendered. It must n
 
 - M32.1: render pipeline, immutable snapshot, backend/asset-reader contracts, job lifecycle, output handling, and non-goals design contract — in review.
 - M32.2: immutable render profile/request/job/status/result records and backend protocols — complete.
-- M32.3: timeline validation, snapshot creation, backend coordination, and bounded job lifecycle.
+- M32.3: timeline validation, snapshot creation, backend coordination, and bounded job lifecycle — implementation in review.
 - M32.4: optional isolated local rendering adapter, only if a supported executable/runtime can be detected and safely configured; no base dependency.
 - M32.5: API documentation, integration/regression review, and Python 3.9–3.13 CI closeout.
 
@@ -81,3 +81,18 @@ M32 video-only output must report that audio tracks were not rendered. It must n
 - Mandatory FFmpeg, MoviePy, OpenCV, or other media-processing dependencies in the base package.
 - Mutating source assets or edit sequences during rendering.
 - AI-generated edit decisions or autonomous project mutation.
+
+
+## 9. M32.3 coordinator implementation
+
+The default `RenderCoordinator` now provides an in-memory orchestration layer over the M32.2 contracts:
+
+- `build_request` validates the project timeline, selects one sequence, and captures an immutable asset manifest from its referenced project assets.
+- Assets without captured storage provider/key references are rejected before backend submission.
+- Audio clips are retained in the captured sequence and surfaced as an explicit video-only render warning; the backend remains responsible for ignoring audio during M32.
+- `submit` creates a queued job and binds it to the immutable request and opaque backend handle.
+- `refresh` normalizes backend status, enforces the documented state transitions and monotonic progress, and bounds/sanitizes diagnostics.
+- `cancel` requests cooperative backend cancellation and then reads the backend's authoritative state.
+- `finalize` is allowed only after success and imports the backend output as a new video asset through `CreativeService.import_asset`. Repeated finalization within the same coordinator returns the same result.
+
+The coordinator's default job/request/result registry is process-local and is not a durable queue. Hosts requiring restart recovery must persist operational job records in a separate job store and rehydrate them under their own authorization boundary. No render engine, scheduler, database, or new runtime dependency is introduced by M32.3.

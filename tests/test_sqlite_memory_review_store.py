@@ -148,6 +148,64 @@ class SQLiteMemoryReviewStoreTests(unittest.TestCase):
         self.assertEqual(self.store.list(status="pending"), ())
         self.assertEqual(self.store.list(status="deferred")[0].review_id, pending.review_id)
 
+
+    def test_expired_pending_item_is_retained_with_audit_event(self):
+        queue = SQLiteMemoryReviewStore(
+            self.review_path, owner_id="owner-a", namespace="workspace-a",
+            pending_ttl_seconds=0,
+        )
+        try:
+            record = queue.enqueue(self.item)
+            expired = queue.get(record.review_id)
+            self.assertEqual(expired.status, "expired")
+            self.assertIsNotNone(expired.expires_at)
+            self.assertEqual(
+                [event.event_type for event in expired.events],
+                ["enqueued", "expired"],
+            )
+            self.assertEqual(queue.list(status="expired")[0].review_id, record.review_id)
+            self.assertEqual(queue.expire_pending(), 0)
+        finally:
+            queue.close()
+
+    def test_expired_item_cannot_be_decided(self):
+        queue = SQLiteMemoryReviewStore(
+            self.review_path, owner_id="owner-a", namespace="workspace-a",
+            pending_ttl_seconds=0,
+        )
+        try:
+            record = queue.enqueue(self.item)
+            decision = MemoryReviewService().decide(
+                self.item, action="approve", reviewer="trusted-session-user"
+            )
+            with self.assertRaisesRegex(ValueError, "expired"):
+                queue.decide(record.review_id, decision)
+            self.assertEqual(queue.get(record.review_id).status, "expired")
+        finally:
+            queue.close()
+
+    def test_retention_can_be_disabled_explicitly(self):
+        queue = SQLiteMemoryReviewStore(
+            self.review_path, owner_id="owner-a", namespace="workspace-a",
+            pending_ttl_seconds=None,
+        )
+        try:
+            record = queue.enqueue(self.item)
+            self.assertIsNone(record.expires_at)
+            self.assertEqual(queue.expire_pending(), 0)
+            self.assertEqual(queue.get(record.review_id).status, "pending")
+        finally:
+            queue.close()
+
+    def test_expiry_requires_non_negative_finite_ttl(self):
+        for ttl in (-1, float("inf"), float("nan"), True):
+            with self.subTest(ttl=ttl):
+                with self.assertRaises(ValueError):
+                    SQLiteMemoryReviewStore(
+                        self.review_path, owner_id="owner-a",
+                        namespace="workspace-a", pending_ttl_seconds=ttl,
+                    )
+
     def test_queue_does_not_write_memory(self):
         self.store.enqueue(self.item)
         self.assertEqual(self.memory.list(), ())

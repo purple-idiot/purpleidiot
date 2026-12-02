@@ -4,6 +4,7 @@ from .contracts import TextGenerationProvider, TextGenerationRequest, TextGenera
 from .document_catalog import DocumentCatalog, DocumentCatalogEntry
 from .embeddings import EmbeddingProvider, EmbeddingRequest, EmbeddingResponse, EmbeddingService
 from .module import AIModule
+from .memory_vector_index import MemoryVectorIndex
 from .memory import (
     MEMORY_KINDS,
     MemoryEntry,
@@ -44,6 +45,7 @@ __all__ = [
     "MEMORY_KINDS",
     "MemoryEntry",
     "MemoryService",
+    "MemoryVectorIndex",
     "MemorySnapshotChangedError",
     "MemoryStore",
     "SQLiteMemoryStore",

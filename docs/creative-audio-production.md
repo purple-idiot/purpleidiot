@@ -1,6 +1,6 @@
 # M33 Audio Production — Design Contract
 
-Status: M33.1 design contract complete; M33.2 audio timeline controls and schema-v8 serialization complete; M33.3 deterministic audio mix planning in implementation. M32 rendering and export is complete.
+Status: M33.1 design contract complete; M33.2 audio timeline controls and schema-v8 serialization complete; M33.3 deterministic audio mix planning complete; M33.4 optional FFmpeg audiovisual rendering in implementation. M32 rendering and export is complete.
 
 ## 1. Goal
 
@@ -105,3 +105,12 @@ The provider-neutral `build_audio_mix_plan` function consumes an immutable `Edit
 The initial mix target is stereo planar floating-point (`fltp`) at 48 kHz by default; 44.1 kHz and 96 kHz are also accepted. Surround layouts and integer output sample formats are outside this stage. Muted audio tracks are omitted from the plan. Effective clip gain is track gain plus clip gain in dB. Effective pan is the sum of track and clip pan, clamped to [-1, 1]. Fades remain exact rational durations. Overlapping clips are retained as separate deterministic instructions ordered by timeline start, track ID, and clip ID.
 
 The plan's duration is the exact end time of its final active audio clip, or zero when there are no active audio clips. It is not the final video export duration. M33.4 will align the mix to the render's video duration by applying its explicit end-padding/trimming policy without shifting timeline placements.
+
+ 
+## 11. M33.4 optional FFmpeg audiovisual rendering
+
+The local FFmpeg adapter consumes the M33.3 mix plan and stages audio inputs through the same host-provided asset reader used for video. It trims each source range, resamples to the profile rate, converts to stereo planar float, applies combined dB gain, linear stereo balance, rational fade durations, and exact timeline timestamp placement before mixing. Muted tracks are not staged. A silence input anchors the mix at sequence time zero; the mix is padded or trimmed to the video render duration, so late starts and short audio do not shift or shorten the picture.
+
+The initial render profile defaults to AAC audio, 48 kHz, stereo. Supported sample rates are 44.1, 48, and 96 kHz. Set `audio_codec=None` for a video-only profile; an active audio mix with no audio codec is rejected. The existing video-only path continues to map no audio stream.
+
+Pan is a linear stereo balance: negative values attenuate the right channel, positive values attenuate the left channel, and hard pan mutes the opposite channel. This first renderer does not add automatic loudness normalization, limiting, compression, EQ, denoising, or mastering. Mixed peaks can exceed 0 dBFS; the caller should manage track/clip gain to avoid clipping in the chosen encoder.

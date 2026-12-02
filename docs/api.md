@@ -153,11 +153,13 @@ Agent runs remain read-only. Applications that want a controlled write workflow 
         AgentMemory,
         MemoryExtractionService,
         ModelBackedMemoryCandidateExtractor,
+        OpenAICompatibleProvider,
         SQLiteMemoryReviewStore,
     )
 
+    extractor_provider = OpenAICompatibleProvider(model="your-model")
     extraction = MemoryExtractionService(
-        ModelBackedMemoryCandidateExtractor(ai)
+        ModelBackedMemoryCandidateExtractor(extractor_provider)
     )
     with SQLiteMemoryReviewStore(
         "assistant-reviews.sqlite3",

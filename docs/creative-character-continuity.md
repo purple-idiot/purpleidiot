@@ -1,6 +1,6 @@
 # M28 Character Relationships and Continuity — Design Contract
 
-Status: M28.3 continuity timeline implementation in review.
+Status: M28.4 deterministic continuity validation in review.
 
 ## 1. Goal
 
@@ -97,8 +97,8 @@ The host remains responsible for presenting issues and allowing the writer to re
 
 - M28.1: relationship graph and continuity timeline design contract — complete.
 - M28.2: immutable relationship model, project/service integration, validation, and version-3 relationship serialization — complete.
-- M28.3: scene-anchored continuity facts with explicit story order and version-4 serialization migration — in review.
-- M28.4: deterministic continuity issue reporting, regression tests, and API documentation — planned.
+- M28.3: scene-anchored continuity facts with explicit story order and version-4 serialization migration — complete.
+- M28.4: deterministic continuity issue reporting, regression tests, and API documentation — in review.
 - M28.5: reliability, full regression suite, and Python 3.9–3.13 CI review — planned.
 
 Each stage uses a feature branch and reviewed pull request. No stage is complete until its tests, CI, API documentation, and roadmap status are reconciled.

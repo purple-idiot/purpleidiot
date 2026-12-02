@@ -26,7 +26,7 @@ output = sys.argv[-1]
 with open(output, "wb") as stream:
     stream.write(b"integrated-audiovisual-output")
 with open(output + ".args", "w") as stream:
-    stream.write("\n".join(sys.argv[1:]))
+    stream.write("\\n".join(sys.argv[1:]))
 print("out_time_ms=1000000", flush=True)
 print("progress=end", flush=True)
 """.format(python=sys.executable)

@@ -166,6 +166,25 @@ class NativeToolContractTests(unittest.TestCase):
             )
         self.assertEqual(provider.called, 0)
 
+    def test_history_tool_arguments_are_validated_before_provider_call(self):
+        provider = ToolProvider(ToolCallingResponse(provider="tool-provider", content="done"))
+        service = AIService()
+        service.register_provider(provider, default=True)
+        messages = (
+            ToolCallingMessage(role="user", content="Search"),
+            ToolCallingMessage(
+                role="assistant",
+                tool_calls=(ToolCall("call_1", "search_docs", {"query": 7}),),
+            ),
+            ToolCallingMessage(role="tool", content="result", tool_call_id="call_1"),
+        )
+        with self.assertRaises(ToolCallingProtocolError):
+            service.generate_with_tools(
+                messages,
+                tools=(ToolDefinition("search_docs", "Search documents", PARAMETERS),),
+            )
+        self.assertEqual(provider.called, 0)
+
     def test_unknown_tool_and_invalid_arguments_fail_closed(self):
         responses = (
             ToolCallingResponse(

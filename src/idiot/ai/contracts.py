@@ -190,7 +190,7 @@ class ToolDefinition:
     parameters: Mapping[str, Any]
 
     def __post_init__(self):
-        if not isinstance(self.name, str) or not re.match(r"^[A-Za-z0-9_-]{1,64}$", self.name):
+        if not isinstance(self.name, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", self.name):
             raise ValueError("tool name must contain 1-64 letters, numbers, underscores, or hyphens")
         if not isinstance(self.description, str) or not self.description.strip():
             raise ValueError("tool description must be a non-empty string")

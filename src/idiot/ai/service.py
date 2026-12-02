@@ -179,6 +179,21 @@ class AIService:
         definitions = {tool.name: tool for tool in request.tools}
         for tool in request.tools:
             validator.validate_schema(tool.parameters)
+        for message in request.messages:
+            for call in message.tool_calls:
+                definition = definitions.get(call.name)
+                if definition is None:
+                    raise ToolCallingProtocolError(
+                        "message history contains unknown tool '{}'".format(call.name)
+                    )
+                try:
+                    validator.validate(call.arguments, definition.parameters)
+                except StructuredOutputValidationError as exc:
+                    raise ToolCallingProtocolError(
+                        "message history contains invalid arguments for tool '{}'".format(
+                            call.name
+                        )
+                    ) from exc
 
         provider = self._providers.get(self._default_provider)
         generate = getattr(provider, "generate_with_tools", None)

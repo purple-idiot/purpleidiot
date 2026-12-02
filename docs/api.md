@@ -763,7 +763,7 @@ A `CharacterContinuityFact` records a writer-authored fact about one project cha
 
 Use stable fact keys such as `injury.left_hand`, `knows.secret_identity`, or `has_key`. Different values at different story-order positions represent state changes. The library does not infer chronology from scene order, headings, or dialogue. Conflicting values for the same character/key/story-order are retained so the deterministic validator can report them without silently choosing or rewriting canon.
 
-Continuity facts must reference a Character and Scene in the same project. Current JSON exports use schema version 6; version-1 through version-6 imports remain supported; projects older than version 6 load with empty asset collections, and projects older than version 7 load with empty sequences. Call `creative.validate_continuity(project)` to receive a stable tuple of `ContinuityIssue` records. Validation reports conflicting same-order values, dangling references, duplicate IDs/edges, self-links, and malformed records. It never mutates project data, resolves conflicts, or calls an AI provider.
+Continuity facts must reference a Character and Scene in the same project. Current JSON exports use schema version 7; version-1 through version-6 imports remain supported; projects older than version 6 load with empty asset collections, and projects older than version 7 load with empty sequences. Call `creative.validate_continuity(project)` to receive a stable tuple of `ContinuityIssue` records. Validation reports conflicting same-order values, dangling references, duplicate IDs/edges, self-links, and malformed records. It never mutates project data, resolves conflicts, or calls an AI provider.
 
 
 ### Continuity validation

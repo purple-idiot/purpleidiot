@@ -48,6 +48,7 @@ from .serialization import (
     project_to_json,
 )
 from .service import CreativeService
+from .render_coordinator import RenderCoordinator
 
 __all__ = [
     "AssetAssociation",
@@ -81,6 +82,7 @@ __all__ = [
     "TimelineTrackType",
     "TimelineIssue",
     "RenderResult",
+    "RenderCoordinator",
     "RenderRequest",
     "RenderProfile",
     "RenderJobStatus",

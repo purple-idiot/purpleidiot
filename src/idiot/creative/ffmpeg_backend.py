@@ -32,6 +32,7 @@ class FFmpegRenderBackend:
     """Optional local FFmpeg adapter. FFmpeg is detected/configured at runtime."""
 
     backend_id = "ffmpeg-local"
+    supports_audio = True
 
     def __init__(self, executable=None, *, work_directory=None):
         resolved = executable or shutil.which("ffmpeg")
@@ -98,11 +99,11 @@ class FFmpegRenderBackend:
             request.assets,
             sample_rate=request.profile.audio_sample_rate,
         )
-        if audio_plan.clips and request.profile.audio_codec is None:
-            raise ValueError("render profile must configure an audio codec for audio tracks")
-
+        active_audio_clips = (
+            audio_plan.clips if request.profile.audio_codec is not None else ()
+        )
         video_asset_ids = sorted({clip.asset_id for clip in video_clips})
-        audio_asset_ids = sorted({clip.asset_id for clip in audio_plan.clips})
+        audio_asset_ids = sorted({clip.asset_id for clip in active_audio_clips})
         input_paths = {}
         input_indices = {}
         for index, asset_id in enumerate(video_asset_ids):
@@ -221,9 +222,9 @@ class FFmpegRenderBackend:
                 clip_index += 1
 
         audio_output_label = None
-        if audio_plan.clips:
+        if active_audio_clips:
             audio_labels = []
-            for index, clip in enumerate(audio_plan.clips):
+            for index, clip in enumerate(active_audio_clips):
                 input_index = input_indices[clip.asset_id]
                 label = "audio_clip{}".format(index)
                 chain = (

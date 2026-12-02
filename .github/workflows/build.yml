@@ -35,6 +35,75 @@ jobs:
       - name: Build wheel and source distribution
         run: python -m build --wheel --sdist
 
+      - name: Audit wheel and source distribution contents
+        shell: bash
+        run: |
+          python - <<'PY'
+          from email.parser import Parser
+          from pathlib import Path
+          import tarfile
+          import zipfile
+
+          dist = Path("dist")
+          wheels = list(dist.glob("*.whl"))
+          sdists = list(dist.glob("*.tar.gz"))
+          assert len(wheels) == 1, f"Expected one wheel, found {wheels}"
+          assert len(sdists) == 1, f"Expected one sdist, found {sdists}"
+
+          required = {
+              "idiot/__init__.py",
+              "idiot/exceptions.py",
+              "idiot/core/__init__.py",
+              "idiot/core/runtime.py",
+              "idiot/ai/__init__.py",
+              "idiot/ai/module.py",
+              "idiot/creative/__init__.py",
+              "idiot/creative/module.py",
+              "idiot/creative/production_package.py",
+              "idiot/creative/otio_adapter.py",
+              "idiot/creative/resolve_adapter.py",
+              "idiot/creative/ffmpeg_backend.py",
+          }
+
+          with zipfile.ZipFile(wheels[0]) as archive:
+              names = set(archive.namelist())
+              missing = sorted(required - names)
+              assert not missing, f"Wheel is missing package files: {missing}"
+              assert not any(name.startswith("tests/") for name in names), "Wheel unexpectedly contains tests"
+              metadata_paths = [name for name in names if name.endswith(".dist-info/METADATA")]
+              assert len(metadata_paths) == 1, f"Expected one wheel METADATA, found {metadata_paths}"
+              metadata = Parser().parsestr(archive.read(metadata_paths[0]).decode("utf-8"))
+              assert metadata["Name"] == "purple-idiot", metadata["Name"]
+              assert metadata["Version"] == "0.2.0", metadata["Version"]
+              assert "otio" in metadata.get_all("Provides-Extra", []), "Wheel does not declare the otio extra"
+              requirements = metadata.get_all("Requires-Dist", [])
+              assert any("OpenTimelineIO" in item and "extra == \"otio\"" in item for item in requirements), requirements
+              assert not any("ffmpeg" in item.lower() for item in requirements), requirements
+
+          with tarfile.open(sdists[0], "r:gz") as archive:
+              names = set(archive.getnames())
+              roots = {name.split("/", 1)[0] for name in names if "/" in name}
+              assert len(roots) == 1, f"Expected one sdist root, found {roots}"
+              root = next(iter(roots))
+              required_sdist = {
+                  f"{root}/pyproject.toml",
+                  f"{root}/README.md",
+                  f"{root}/LICENSE",
+                  *(f"{root}/src/{path}" for path in required),
+              }
+              missing = sorted(required_sdist - names)
+              assert not missing, f"Source distribution is missing files: {missing}"
+              pkg_info = f"{root}/PKG-INFO"
+              assert pkg_info in names, f"Source distribution is missing top-level PKG-INFO: {pkg_info}"
+              metadata = Parser().parsestr(archive.extractfile(pkg_info).read().decode("utf-8"))
+              assert metadata["Name"] == "purple-idiot", metadata["Name"]
+              assert metadata["Version"] == "0.2.0", metadata["Version"]
+
+          print(f"Audited wheel: {wheels[0]}")
+          print(f"Audited sdist: {sdists[0]}")
+          print(f"Verified {len(required)} required package modules and distribution metadata.")
+          PY
+
       - name: Install built wheel
         run: python -m pip install dist/*.whl
 
@@ -73,3 +142,12 @@ jobs:
           python -m venv .venv-otio
           .venv-otio/bin/python -m pip install "${wheel}[otio]"
           .venv-otio/bin/python -c "import importlib.metadata as m, opentimelineio, idiot.creative; assert 'otio' in m.metadata('purple-idiot').get_all('Provides-Extra', [])"
+
+      - name: Upload audited distributions
+        if: matrix.python-version == '3.13'
+        uses: actions/upload-artifact@v4
+        with:
+          name: purple-idiot-distributions
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14

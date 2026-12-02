@@ -52,6 +52,7 @@ def project_from_dict(data):
     schema_version = data.get("schema_version")
     if (
         isinstance(schema_version, bool)
+        or not isinstance(schema_version, int)
         or schema_version not in _SUPPORTED_SCHEMA_VERSIONS
     ):
         raise ValueError("unsupported Creative project document")

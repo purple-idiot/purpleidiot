@@ -61,8 +61,8 @@
 ## Active Creative milestone
 
 - M29 Scene Breakdown, Shot Design, and Storyboards:
-  - M29.1 scene breakdown, shot design, and storyboard design contract: in review
-  - M29.2 immutable beat, shot, and storyboard models with version-5 serialization: planned
+  - M29.1 scene breakdown, shot design, and storyboard design contract: complete
+  - M29.2 immutable beat, shot, and storyboard models with version-5 serialization: in review
   - M29.3 project/service validation and shot-to-beat integrity: planned
   - M29.4 API documentation, architecture updates, and regression review: planned
   - M29.5 reliability and Python 3.9–3.13 CI closeout: planned

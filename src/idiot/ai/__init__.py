@@ -1,4 +1,4 @@
-from ..exceptions import AgentProtocolError, AgentStepLimitError, AgentToolError, ToolCallingProtocolError
+from ..exceptions import AgentProtocolError, AgentStepLimitError, AgentToolError, ToolCallingProtocolError, ProviderRouteError
 from .agents import Agent, AgentResult, AgentStep, Tool, ToolRegistry
 from .agent_memory import AgentMemory
 from .contracts import (
@@ -51,6 +51,7 @@ from .sqlite_memory_store import SQLiteMemoryStore
 from .providers import OpenAICompatibleEmbeddingProvider, OpenAICompatibleProvider
 from .rag import Document, DocumentChunk, GroundedAnswer, IngestionResult, RAGService, TextChunker
 from .schema_validation import BuiltinJSONSchemaValidator
+from .routing import ProviderFailureKind, ProviderOperation, ProviderRoute, ProviderRouter, RetryPolicy
 from .service import AIService
 from .vector_store import InMemoryVectorStore, VectorRecord, VectorSearchResult, VectorStore
 from .sqlite_vector_store import SQLiteVectorStore
@@ -73,6 +74,7 @@ __all__ = [
     "TextGenerationRequest", "TextGenerationResponse", "StructuredGenerationRequest",
     "StructuredGenerationResponse", "StructuredOutputProvider", "StructuredOutputValidator",
     "BuiltinJSONSchemaValidator", "Tool", "ToolRegistry", "ToolCallingProtocolError",
+    "ProviderRouteError", "ProviderOperation", "ProviderFailureKind", "ProviderRoute", "ProviderRouter", "RetryPolicy",
     "ToolDefinition", "ToolCall", "ToolCallingMessage", "ToolCallingRequest",
     "ToolCallingResponse", "ToolCallingProvider",
 ]

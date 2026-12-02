@@ -34,6 +34,10 @@ class ProviderCapabilityError(PurpleIdiotError):
     pass
 
 
+class ProviderRouteError(ProviderNotConfiguredError):
+    pass
+
+
 class ProviderRequestError(PurpleIdiotError):
     pass
 

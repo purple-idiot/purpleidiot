@@ -1,0 +1,73 @@
+import unittest
+
+import idiot
+from idiot.frs import CameraConfig, FaceDetection, FaceMatch, FRSConfig, FRSModule
+from idiot.exceptions import FRSBackendNotConfiguredError, FRSStateError
+
+
+class FakeBackend:
+    name = "fake"
+
+    def __init__(self):
+        self.started = None
+        self.stopped = False
+
+    def start(self, config, event_handler):
+        self.started = (config, event_handler)
+
+    def stop(self):
+        self.stopped = True
+
+
+class FRSTests(unittest.TestCase):
+    def camera(self, camera_id="front"):
+        return CameraConfig(camera_id, "rtsp://camera.local/live")
+
+    def test_create_registers_frs_builtin_module(self):
+        runtime = idiot.create()
+        self.assertIn("frs", runtime.modules.names())
+        self.assertIsInstance(runtime.modules.get("frs"), FRSModule)
+
+    def test_config_validates_cameras_and_pipeline_settings(self):
+        config = FRSConfig((self.camera(),))
+        self.assertEqual(config.streaming_backend, "ffmpeg")
+        self.assertEqual(config.detection_model, "yunet")
+        self.assertEqual(config.recognition_model, "arcface")
+        with self.assertRaises(ValueError):
+            FRSConfig((self.camera(), self.camera()))
+        with self.assertRaises(ValueError):
+            CameraConfig("bad", "http://camera.local/live")
+        with self.assertRaises(ValueError):
+            CameraConfig("bad", "rtsp://user:secret@camera.local/live")
+
+    def test_face_contracts_validate_confidence_and_shape(self):
+        FaceDetection("front", 1.0, (1, 2, 30, 40), 0.9)
+        FaceMatch("person-1", 0.95, {"source": "local"})
+        with self.assertRaises(ValueError):
+            FaceMatch("person-1", 1.5)
+
+    def test_service_requires_config_and_backend(self):
+        module = FRSModule()
+        with self.assertRaises(FRSStateError):
+            module.service.start()
+        module.service.configure(FRSConfig((self.camera(),)))
+        with self.assertRaises(FRSBackendNotConfiguredError):
+            module.service.start()
+
+    def test_backend_lifecycle_and_runtime_shutdown(self):
+        backend = FakeBackend()
+        module = FRSModule(FRSConfig((self.camera(),)), backend)
+        runtime = idiot.create(include_builtins=False)
+        runtime.register_module(module)
+        runtime.start()
+        handler = lambda event: None
+        module.service.start(event_handler=handler)
+        self.assertTrue(module.service.running)
+        self.assertIs(backend.started[1], handler)
+        runtime.stop()
+        self.assertTrue(backend.stopped)
+        self.assertFalse(module.service.running)
+
+
+if __name__ == "__main__":
+    unittest.main()

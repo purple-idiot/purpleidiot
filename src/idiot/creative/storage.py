@@ -163,6 +163,8 @@ class LocalFileSystemAssetStore:
             expected = path.lstat()
         except FileNotFoundError as exc:
             raise AssetStorageNotFoundError("asset object was not found") from exc
+        except OSError as exc:
+            raise AssetStorageError("unable to inspect asset object") from exc
         if not stat.S_ISREG(expected.st_mode):
             raise AssetStorageKeyError("asset storage key does not identify a regular file")
 
@@ -205,6 +207,8 @@ class LocalFileSystemAssetStore:
             mode = path.lstat().st_mode
         except FileNotFoundError:
             return False
+        except OSError as exc:
+            raise AssetStorageError("unable to inspect asset object") from exc
         if not stat.S_ISREG(mode):
             raise AssetStorageKeyError("asset storage key does not identify a regular file")
         try:

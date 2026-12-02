@@ -1,0 +1,149 @@
+import io
+import os
+import stat
+import sys
+import tempfile
+import unittest
+
+from idiot.creative import (
+    EditSequence,
+    FFmpegRenderBackend,
+    MediaAssetCategory,
+    RenderAssetReference,
+    RenderJobState,
+    RenderProfile,
+    RenderRequest,
+    TimelineClip,
+    TimelineTime,
+    TimelineTrack,
+)
+
+
+class FakeAssetReader:
+    def open(self, asset_id, storage_provider, storage_key):
+        return io.BytesIO(b"fake source media")
+
+
+class FFmpegBackendTests(unittest.TestCase):
+    def make_request(self, category=MediaAssetCategory.VIDEO):
+        clip = TimelineClip(
+            asset_id="asset-1",
+            timeline_start=TimelineTime(0),
+            source_in=TimelineTime(1, 2),
+            source_out=TimelineTime(5, 2),
+        )
+        track = TimelineTrack(
+            name="Video 1",
+            track_type="video",
+            clips=(clip,),
+        )
+        sequence = EditSequence(
+            name="Sequence",
+            frame_rate_numerator=30000,
+            frame_rate_denominator=1001,
+            tracks=(track,),
+        )
+        asset = RenderAssetReference(
+            asset_id="asset-1",
+            storage_provider="test-storage",
+            storage_key="opaque-key",
+            category=category,
+        )
+        return RenderRequest(
+            project_id="project-1",
+            sequence=sequence,
+            profile=RenderProfile("mp4", "libx264", 1280, 720),
+            assets=(asset,),
+        )
+
+    def make_executable(self, directory, exit_code=0):
+        path = os.path.join(directory, "fake-ffmpeg")
+        script = """#!{python}
+import sys
+output = sys.argv[-1]
+with open(output, "wb") as stream:
+    stream.write(b"fake-rendered-video")
+with open(output + ".args", "w") as stream:
+    stream.write("\\n".join(sys.argv[1:]))
+print("out_time_ms=500000", flush=True)
+print("progress=continue", flush=True)
+print("out_time_ms=1000000", flush=True)
+print("progress=end", flush=True)
+sys.exit({exit_code})
+""".format(python=sys.executable, exit_code=exit_code)
+        with open(path, "w", encoding="utf-8") as stream:
+            stream.write(script)
+        os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
+        return path
+
+    def test_optional_backend_detects_executable_and_renders_video_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executable = self.make_executable(directory)
+            self.assertTrue(FFmpegRenderBackend.is_available(executable))
+            backend = FFmpegRenderBackend(
+                executable, work_directory=os.path.join(directory, "work")
+            )
+            try:
+                handle = backend.submit(self.make_request(), FakeAssetReader())
+                status = backend.wait(handle, timeout=5)
+                self.assertEqual(status.state, RenderJobState.SUCCEEDED)
+                self.assertEqual(status.progress, 100)
+                with backend.open_output(handle) as stream:
+                    self.assertEqual(stream.read(), b"fake-rendered-video")
+                record = backend._jobs[handle]
+                with open(record.output_path + ".args", encoding="utf-8") as stream:
+                    args = stream.read()
+                self.assertIn("-an", args)
+                self.assertIn("-filter_complex", args)
+                self.assertIn("overlay=", args)
+                self.assertIn("30000/1001", args)
+            finally:
+                backend.close()
+
+    def test_image_inputs_use_looped_image_demuxer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executable = self.make_executable(directory)
+            backend = FFmpegRenderBackend(executable)
+            try:
+                handle = backend.submit(
+                    self.make_request(MediaAssetCategory.IMAGE),
+                    FakeAssetReader(),
+                )
+                self.assertEqual(
+                    backend.wait(handle, timeout=5).state,
+                    RenderJobState.SUCCEEDED,
+                )
+                record = backend._jobs[handle]
+                with open(record.output_path + ".args", encoding="utf-8") as stream:
+                    args = stream.read()
+                self.assertIn("-loop\n1\n-framerate", args)
+            finally:
+                backend.close()
+
+    def test_nonzero_ffmpeg_exit_is_reported_without_local_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executable = self.make_executable(directory, exit_code=7)
+            backend = FFmpegRenderBackend(executable)
+            try:
+                handle = backend.submit(self.make_request(), FakeAssetReader())
+                status = backend.wait(handle, timeout=5)
+                self.assertEqual(status.state, RenderJobState.FAILED)
+                self.assertIn("code 7", status.diagnostic)
+                self.assertNotIn(directory, status.diagnostic)
+            finally:
+                backend.close()
+
+    def test_missing_executable_fails_closed_without_import_time_dependency(self):
+        self.assertFalse(
+            FFmpegRenderBackend.is_available(
+                os.path.join(tempfile.gettempdir(), "missing-ffmpeg-binary")
+            )
+        )
+        with self.assertRaises(FileNotFoundError):
+            FFmpegRenderBackend(
+                os.path.join(tempfile.gettempdir(), "missing-ffmpeg-binary")
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

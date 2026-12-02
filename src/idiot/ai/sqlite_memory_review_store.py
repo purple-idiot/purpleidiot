@@ -1,6 +1,7 @@
 """SQLite-backed, owner/workspace-scoped memory review queue and audit log."""
 
 import json
+import math
 import os
 import sqlite3
 import threading
@@ -115,8 +116,10 @@ class SQLiteMemoryReviewStore:
             raise ValueError("path must be a non-empty filesystem path")
         _validate_scope_value(owner_id, "owner_id")
         _validate_scope_value(namespace, "namespace")
-        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout < 0:
-            raise ValueError("timeout must be a non-negative number")
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
+            raise ValueError("timeout must be a non-negative finite number")
+        if not math.isfinite(float(timeout)) or timeout < 0:
+            raise ValueError("timeout must be a non-negative finite number")
         self.path = os.fspath(path)
         self.owner_id = owner_id
         self.namespace = namespace
@@ -225,7 +228,9 @@ class SQLiteMemoryReviewStore:
             return self._record(review_id)
 
     def list(self, *, status=None, limit=100):
-        if status is not None and status not in _REVIEW_STATES:
+        if status is not None and (
+            not isinstance(status, str) or status not in _REVIEW_STATES
+        ):
             raise ValueError("unsupported review status")
         if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
             raise ValueError("limit must be a positive integer")
@@ -270,6 +275,13 @@ class SQLiteMemoryReviewStore:
                     raise ValueError("decision does not match the reviewed candidate")
                 if decision.memory_snapshot != item.assessment.memory_snapshot:
                     raise ValueError("decision does not match the reviewed memory snapshot")
+                if decision.action == "approve" and item.assessment.status == "duplicate":
+                    raise ValueError("duplicate candidates cannot be approved")
+                if decision.action == "approve" and item.assessment.status != "ready":
+                    if not decision.override_review or not decision.reason:
+                        raise ValueError(
+                            "non-ready candidates require an explicit review override and reason"
+                        )
                 status = {
                     "approve": "approved",
                     "reject": "rejected",

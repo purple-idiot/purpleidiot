@@ -1,11 +1,15 @@
 import json
 
 from .models import (
+    AssetAssociation,
+    AssetTargetType,
     Character,
     CharacterRelationship,
     CharacterContinuityFact,
     CreativeProject,
     Location,
+    MediaAsset,
+    MediaAssetCategory,
     Scene,
     SceneBeat,
     Shot,
@@ -15,8 +19,8 @@ from .models import (
     ScreenplayElementType,
 )
 
-_SCHEMA_VERSION = 5
-_SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3, 4, 5)
+_SCHEMA_VERSION = 6
+_SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3, 4, 5, 6)
 
 
 def project_to_dict(project):
@@ -54,6 +58,31 @@ def project_to_dict(project):
                     "story_order": item.story_order,
                 }
                 for item in project.continuity_facts
+            ],
+            "assets": [
+                {
+                    "asset_id": item.asset_id,
+                    "display_name": item.display_name,
+                    "category": item.category.value,
+                    "description": item.description,
+                    "tags": list(item.tags),
+                    "mime_type": item.mime_type,
+                    "byte_size": item.byte_size,
+                    "checksum_sha256": item.checksum_sha256,
+                    "storage_provider": item.storage_provider,
+                    "storage_key": item.storage_key,
+                }
+                for item in project.assets
+            ],
+            "asset_associations": [
+                {
+                    "association_id": item.association_id,
+                    "asset_id": item.asset_id,
+                    "target_type": item.target_type.value,
+                    "target_id": item.target_id,
+                    "purpose": item.purpose,
+                }
+                for item in project.asset_associations
             ],
             "locations": [
                 {"location_id": item.location_id, "name": item.name, "description": item.description}
@@ -254,6 +283,37 @@ def project_from_dict(data):
                 key=item["key"],
                 value=item["value"],
                 story_order=item["story_order"],
+            ))
+
+    if schema_version >= 6:
+        raw_assets = payload.get("assets")
+        raw_associations = payload.get("asset_associations")
+        if not isinstance(raw_assets, list) or not isinstance(raw_associations, list):
+            raise ValueError("version-6 projects must contain assets and asset_associations arrays")
+        for item in raw_assets:
+            if not isinstance(item, dict):
+                raise ValueError("media assets must be objects")
+            project.add_asset(MediaAsset(
+                asset_id=item["asset_id"],
+                display_name=item["display_name"],
+                category=item["category"],
+                description=item.get("description", ""),
+                tags=tuple(item.get("tags", ())),
+                mime_type=item.get("mime_type"),
+                byte_size=item.get("byte_size"),
+                checksum_sha256=item.get("checksum_sha256"),
+                storage_provider=item.get("storage_provider"),
+                storage_key=item.get("storage_key"),
+            ))
+        for item in raw_associations:
+            if not isinstance(item, dict):
+                raise ValueError("asset associations must be objects")
+            project.add_asset_association(AssetAssociation(
+                association_id=item["association_id"],
+                asset_id=item["asset_id"],
+                target_type=item["target_type"],
+                target_id=item["target_id"],
+                purpose=item.get("purpose", ""),
             ))
     return project
 

@@ -104,6 +104,8 @@ class MemoryVectorIndexTests(unittest.TestCase):
         class FailingVectorStore:
             def upsert(self, records):
                 raise RuntimeError("index unavailable")
+            def search(self, query_vector, *, top_k=10, metadata_filter=None):
+                return ()
             def delete(self, ids):
                 return 0
 

@@ -187,6 +187,55 @@ class StructuredScreenplayElementTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "element kind"):
             project_from_dict(version_2)
 
+    def test_fountain_export_formats_typed_elements_and_preserves_legacy_scenes(self):
+        service = CreativeService()
+        project = service.create_project("Night Signal")
+        mira = service.add_character(project, "Mira")
+        service.add_scene(
+            project,
+            "EXT. PLATFORM - NIGHT",
+            "Legacy text is preserved in the project.",
+            elements=(
+                ScreenplayElement("action", "A train approaches through the fog."),
+                ScreenplayElement("character", character_id=mira.character_id),
+                ScreenplayElement("parenthetical", "quietly"),
+                ScreenplayElement("dialogue", "We are late."),
+                ScreenplayElement("transition", "cut to:"),
+            ),
+        )
+        service.add_scene(
+            project,
+            "INT. TRAIN - NIGHT",
+            "The doors close.",
+        )
+
+        screenplay = service.export_screenplay(project)
+        self.assertEqual(
+            screenplay,
+            "NIGHT SIGNAL\n\n"
+            "EXT. PLATFORM - NIGHT\n\n"
+            "A train approaches through the fog.\n\n"
+            "MIRA\n"
+            "(quietly)\n"
+            "We are late.\n\n"
+            "> CUT TO:\n\n"
+            "INT. TRAIN - NIGHT\n"
+            "The doors close.\n",
+        )
+
+    def test_legacy_fountain_export_remains_unchanged(self):
+        service = CreativeService()
+        project = service.create_project("Night Signal")
+        service.add_scene(
+            project,
+            "INT. SIGNAL ROOM - NIGHT",
+            "A light flickers.",
+        )
+        self.assertEqual(
+            service.export_screenplay(project),
+            "NIGHT SIGNAL\n\nINT. SIGNAL ROOM - NIGHT\nA light flickers.\n",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

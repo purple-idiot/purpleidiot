@@ -1,7 +1,6 @@
 # M21 Semantic Memory Retrieval — Design Contract
 
-Status: proposed contract for M21.1  
-Scope: design only; no public API or persistence behavior changes in this milestone.
+Status: M21.1 and M21.2 merged; M21.3 implementation in progress.
 
 ## 1. Goal and compatibility
 
@@ -151,3 +150,25 @@ non-authoritative and must be rejected by semantic retrieval through a fresh
 `MemoryService.get(memory_id)` check in M21.3. Likewise, synchronization is
 explicit: direct writes made through `MemoryService` must be followed by
 `MemoryVectorIndex.sync`, or repaired by `rebuild`.
+
+## 10. M21.3 public retrieval API
+
+`MemoryVectorIndex.semantic_search(query, kind=None, limit=10)` returns
+`MemoryRetrievalResult` objects ordered by cosine similarity. Each result
+contains the authoritative `MemoryEntry`, the similarity `score`, and the
+same value as `semantic_score`.
+
+`MemoryVectorIndex.hybrid_search(query, kind=None, limit=10, rrf_k=60)`
+combines the existing lexical ranking with semantic ranking using reciprocal
+rank fusion. The result exposes its fused `score`, optional `semantic_score`,
+and one-based `lexical_rank` and `semantic_rank` values. Results are ordered
+by fused score descending and then memory ID ascending.
+
+Both methods preserve the lexical `MemoryService.search` API. Semantic
+candidates are checked against the current memory entry, including owner,
+namespace, kind, creation timestamp, and content. Missing or superseded
+vectors are discarded and opportunistically deleted. The embedding provider
+may be configured after constructing an empty index; an empty scope returns
+without invoking it, while a non-empty semantic search without a configured
+provider raises `ProviderNotConfiguredError`. Provider changes require a
+new index so vectors from different embedding spaces cannot be mixed.

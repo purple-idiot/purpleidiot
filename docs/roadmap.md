@@ -71,7 +71,7 @@
   - M30.4 asset import, retrieval, replacement, and deletion lifecycle: complete
   - M30.5 validation, API documentation, full regression review, and Python 3.9–3.13 CI closeout: complete
 
-## Active Creative milestone
+## Completed Creative milestone
 
 - M31 Creative Editing Timeline:
   - M31.1 editing timeline design contract: complete
@@ -80,11 +80,19 @@
   - M31.4 timeline validation and asset-reference regression: complete
   - M31.5 API documentation, full regression review, and Python 3.9–3.13 CI closeout: complete
 
+## Active Creative milestone
+
+- M32 Rendering and Export Workflows:
+  - M32.1 render pipeline and backend design contract: in review
+  - M32.2 render request/profile/job contracts: planned
+  - M32.3 render coordination and job lifecycle: planned
+  - M32.4 optional isolated local render adapter: planned
+  - M32.5 API documentation, integration regression, and Python 3.9–3.13 CI closeout: planned
+
 ## Creative capabilities planned
 
-- Rendering and export workflows
-- Audio production workflows
-- Production integrations
+- Audio production workflows (M33)
+- Production integrations (M34)
 
 ## Ecosystem capabilities planned
 

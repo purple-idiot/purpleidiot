@@ -111,7 +111,7 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
     - M34.4.2 optional adapter, package handoff, and OTIO import proposal: complete
     - M34.4.3 safety, capability, package-boundary, symlink, and no-side-effect regression review: complete
     - M34.4.4 direct-scripting evaluation and documented deferral; manual OTIO handoff retained as the supported baseline: complete
-  - M34.5 integration documentation, end-to-end tests, Python 3.9–3.13 CI, and roadmap closeout: planned
+  - M34.5 integration documentation, end-to-end tests, Python 3.9–3.13 CI, and roadmap closeout: complete
 
 ## Creative capabilities planned
 

@@ -1,11 +1,13 @@
 import random
 import time
+import threading
 from typing import Optional
 
 from ..core.registry import ProviderRegistry
 from ..exceptions import (
     DuplicateProviderError,
     ProviderCapabilityError,
+    ProviderCircuitOpenError,
     ProviderNotConfiguredError,
     ProviderRouteError,
     StructuredOutputValidationError,
@@ -21,7 +23,7 @@ from .contracts import (
 )
 from .embeddings import EmbeddingService
 from .schema_validation import BuiltinJSONSchemaValidator
-from .routing import ProviderOperation, ProviderRouter, classify_provider_failure
+from .routing import (ProviderOperation, ProviderRouter, ProviderLifecycleEvent, classify_provider_failure)
 
 
 class AIService:
@@ -33,6 +35,8 @@ class AIService:
         provider_router=None,
         retry_sleep=None,
         retry_random=None,
+        event_callback=None,
+        monotonic=None,
     ):
         if provider_router is not None and not isinstance(provider_router, ProviderRouter):
             raise TypeError("provider_router must be a ProviderRouter or None")
@@ -44,6 +48,14 @@ class AIService:
             raise TypeError("retry_random must be callable or None")
         self._retry_sleep = retry_sleep if retry_sleep is not None else time.sleep
         self._retry_random = retry_random if retry_random is not None else random.random
+        if event_callback is not None and not callable(event_callback):
+            raise TypeError("event_callback must be callable or None")
+        if monotonic is not None and not callable(monotonic):
+            raise TypeError("monotonic must be callable or None")
+        self._event_callback = event_callback
+        self._monotonic = monotonic if monotonic is not None else time.monotonic
+        self._breaker_states = {}
+        self._breaker_lock = threading.RLock()
         self._default_provider = None
         self.embeddings = EmbeddingService()
         self.structured_output_validator = (
@@ -112,24 +124,140 @@ class AIService:
             delay = min(policy.max_delay_seconds, max(0.0, delay * factor))
         return delay
 
+    def _emit(self, event_type, operation, provider_name=None, attempt=None, duration=None, failure_kind=None):
+        if self._event_callback is None:
+            return
+        event = ProviderLifecycleEvent(
+            event_type=event_type,
+            operation=operation,
+            provider_name=provider_name,
+            attempt=attempt,
+            duration_seconds=duration,
+            failure_kind=failure_kind,
+        )
+        try:
+            self._event_callback(event)
+        except Exception:
+            # Observability integrations must never change provider request behavior.
+            pass
+
+    def _breaker_state(self, provider, operation):
+        return self._breaker_states.setdefault(
+            (provider.name, operation),
+            {"state": "closed", "failures": 0, "opened_at": None, "probe_in_flight": False},
+        )
+
+    def _breaker_allow(self, provider, operation, policy):
+        if policy is None:
+            return True
+        event = None
+        with self._breaker_lock:
+            state = self._breaker_state(provider, operation)
+            now = self._monotonic()
+            if state["state"] == "open":
+                if now - state["opened_at"] < policy.reset_timeout_seconds:
+                    allowed = False
+                else:
+                    state["state"] = "half_open"
+                    state["probe_in_flight"] = False
+                    event = "circuit_half_open"
+                    allowed = True
+            elif state["state"] == "half_open":
+                allowed = not state["probe_in_flight"]
+            else:
+                allowed = True
+            if allowed and state["state"] == "half_open":
+                if state["probe_in_flight"]:
+                    allowed = False
+                else:
+                    state["probe_in_flight"] = True
+        if event:
+            self._emit(event, operation, provider.name)
+        if not allowed:
+            self._emit("circuit_rejected", operation, provider.name)
+        return allowed
+
+    def _breaker_success(self, provider, operation, policy):
+        if policy is None:
+            return
+        was_open = False
+        with self._breaker_lock:
+            state = self._breaker_state(provider, operation)
+            was_open = state["state"] != "closed"
+            state.update(state="closed", failures=0, opened_at=None, probe_in_flight=False)
+        if was_open:
+            self._emit("circuit_closed", operation, provider.name)
+
+    def _breaker_failure(self, provider, operation, policy, failure_kind):
+        if policy is None or failure_kind not in policy.failure_kinds:
+            if policy is not None:
+                with self._breaker_lock:
+                    state = self._breaker_state(provider, operation)
+                    if state["state"] == "half_open":
+                        state.update(state="open", opened_at=self._monotonic(), probe_in_flight=False)
+                        self._emit("circuit_opened", operation, provider.name, failure_kind=failure_kind)
+            return
+        opened = False
+        with self._breaker_lock:
+            state = self._breaker_state(provider, operation)
+            if state["state"] == "half_open":
+                opened = True
+            else:
+                state["failures"] += 1
+                opened = state["failures"] >= policy.failure_threshold
+            if opened:
+                state.update(state="open", opened_at=self._monotonic(), probe_in_flight=False)
+        if opened:
+            self._emit("circuit_opened", operation, provider.name, failure_kind=failure_kind)
+
     def _invoke_provider(self, operation, request):
         providers, route = self._resolve_route(operation)
+        self._emit("route_selected", operation)
         if route is None:
             return self._call_provider(providers[0], operation, request)
         policy = route.retry_policy
+        breaker_policy = route.circuit_breaker
         attempt_budget = min(policy.max_attempts, len(providers)) if route.fallback_enabled else policy.max_attempts
-        for attempt in range(1, attempt_budget + 1):
-            provider = providers[attempt - 1] if route.fallback_enabled else providers[0]
+        attempted = 0
+        last_error = None
+        for candidate_index in range(len(providers) if route.fallback_enabled else 1):
+            provider = providers[candidate_index]
+            if not self._breaker_allow(provider, operation, breaker_policy):
+                continue
+            if attempted >= attempt_budget:
+                break
+            attempted += 1
+            if candidate_index:
+                self._emit("fallback_selected", operation, provider.name, attempted)
+            self._emit("attempt_started", operation, provider.name, attempted)
+            started = self._monotonic()
             try:
-                return self._call_provider(provider, operation, request)
+                response = self._call_provider(provider, operation, request)
             except Exception as exc:
+                duration = max(0.0, self._monotonic() - started)
                 failure_kind = classify_provider_failure(exc)
-                if failure_kind not in policy.retryable_failures or attempt >= attempt_budget:
+                self._emit("attempt_failed", operation, provider.name, attempted, duration, failure_kind)
+                self._breaker_failure(provider, operation, breaker_policy, failure_kind)
+                last_error = exc
+                if failure_kind not in policy.retryable_failures or attempted >= attempt_budget:
                     raise
-                delay = self._retry_delay(policy, attempt)
+                self._emit("retry_scheduled", operation, provider.name, attempted, duration, failure_kind)
+                delay = self._retry_delay(policy, attempted)
                 if delay > 0:
                     self._retry_sleep(delay)
-        raise RuntimeError("provider attempt budget exhausted unexpectedly")
+                if not route.fallback_enabled:
+                    continue
+            else:
+                duration = max(0.0, self._monotonic() - started)
+                self._breaker_success(provider, operation, breaker_policy)
+                self._emit("attempt_succeeded", operation, provider.name, attempted, duration)
+                return response
+        if last_error is not None:
+            raise last_error
+        raise ProviderCircuitOpenError(
+            "all configured providers for '{}' are currently circuit-open".format(operation.value)
+        )
+
 
     @staticmethod
     def _call_provider(provider, operation, request):

@@ -84,8 +84,12 @@ class RenderCoordinator:
                 not isinstance(provider_id, str)
                 or not provider_id.strip()
                 or getattr(provider, "provider_id", None) != provider_id
+                or any(
+                    not callable(getattr(provider, method, None))
+                    for method in ("exists", "open")
+                )
             ):
-                raise ValueError("storage registry keys must match provider IDs")
+                raise ValueError("storage registry entries must expose matching IDs and read methods")
         self._creative_service = creative_service or CreativeService()
         self._jobs = {}
         self._requests = {}

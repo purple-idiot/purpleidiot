@@ -22,10 +22,22 @@ from .timeline_validation import validate_timeline
 class StorageAssetReader:
     """Resolve captured asset references through registered storage providers."""
 
-    def __init__(self, storage_providers):
+    def __init__(self, storage_providers, asset_manifest):
         self._storage_providers = dict(storage_providers)
+        self._asset_manifest = {
+            asset.asset_id: asset for asset in asset_manifest
+        }
 
     def open(self, asset_id, storage_provider, storage_key):
+        reference = self._asset_manifest.get(asset_id)
+        if (
+            reference is None
+            or reference.storage_provider != storage_provider
+            or reference.storage_key != storage_key
+        ):
+            raise RenderLifecycleError(
+                "renderer requested an asset outside its immutable manifest"
+            )
         provider = self._storage_providers.get(storage_provider)
         if provider is None:
             raise RenderLifecycleError(
@@ -61,8 +73,12 @@ class RenderCoordinator:
                 not isinstance(backend_id, str)
                 or not backend_id.strip()
                 or getattr(backend, "backend_id", None) != backend_id
+                or any(
+                    not callable(getattr(backend, method, None))
+                    for method in ("submit", "get_status", "cancel", "open_output")
+                )
             ):
-                raise ValueError("backend registry keys must match backend IDs")
+                raise ValueError("backend registry entries must implement the render backend contract")
         for provider_id, provider in self._storage_providers.items():
             if (
                 not isinstance(provider_id, str)
@@ -113,18 +129,21 @@ class RenderCoordinator:
         if backend is None:
             raise RenderSubmissionError("render backend is not registered")
 
-        issues = validate_timeline(project)
-        if issues:
-            raise RenderSubmissionError(
-                "project timeline failed validation", issues=issues
-            )
-
         sequence = next(
             (item for item in project.sequences if item.sequence_id == sequence_id),
             None,
         )
         if sequence is None:
             raise RenderSubmissionError("edit sequence was not found")
+        all_issues = validate_timeline(project)
+        issues = tuple(
+            issue for issue in all_issues
+            if issue.sequence_id == sequence_id or issue.sequence_id is None
+        )
+        if issues:
+            raise RenderSubmissionError(
+                "selected edit sequence failed validation", issues=issues
+            )
 
         referenced_ids = {
             clip.asset_id
@@ -187,7 +206,7 @@ class RenderCoordinator:
             assets=tuple(assets),
             warnings=warnings,
         )
-        reader = StorageAssetReader(self._storage_providers)
+        reader = StorageAssetReader(self._storage_providers, request.assets)
         try:
             backend_handle = backend.submit(request, reader)
         except Exception as exc:

@@ -5,7 +5,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-from ...exceptions import ProviderRequestError
+from ...exceptions import ProviderMalformedResponseError, provider_connection_error, provider_http_error
 from ..embeddings import EmbeddingRequest, EmbeddingResponse
 
 
@@ -82,33 +82,29 @@ class OpenAICompatibleEmbeddingProvider:
                 raw_response = response.read()
             result = json.loads(raw_response.decode("utf-8"))
         except HTTPError as exc:
-            raise ProviderRequestError(
-                "embedding provider returned HTTP {}".format(exc.code)
-            ) from exc
+            raise provider_http_error(exc.code, "embedding provider") from exc
         except (URLError, TimeoutError, OSError) as exc:
-            raise ProviderRequestError(
-                "embedding provider connection failed"
-            ) from exc
+            raise provider_connection_error(exc, "embedding provider") from exc
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "embedding provider returned invalid JSON or text encoding"
             ) from exc
 
         if not isinstance(result, dict):
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "embedding provider response must be a JSON object"
             )
 
         data = result.get("data")
         if not isinstance(data, list) or len(data) != len(request.texts):
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "embedding provider returned an invalid number of embeddings"
             )
 
         ordered_vectors = [None] * len(request.texts)
         for item in data:
             if not isinstance(item, dict):
-                raise ProviderRequestError(
+                raise ProviderMalformedResponseError(
                     "embedding provider returned an invalid embedding item"
                 )
             index = item.get("index")
@@ -120,28 +116,28 @@ class OpenAICompatibleEmbeddingProvider:
                 or index >= len(ordered_vectors)
                 or ordered_vectors[index] is not None
             ):
-                raise ProviderRequestError(
+                raise ProviderMalformedResponseError(
                     "embedding provider returned invalid embedding indexes"
                 )
             if not isinstance(vector, list):
-                raise ProviderRequestError(
+                raise ProviderMalformedResponseError(
                     "embedding provider returned an invalid vector"
                 )
             ordered_vectors[index] = vector
 
         if any(vector is None for vector in ordered_vectors):
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "embedding provider response omitted an embedding"
             )
 
         response_model = result.get("model", model)
         usage = result.get("usage", {})
         if not isinstance(response_model, str) or not response_model.strip():
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "embedding provider returned an invalid model identifier"
             )
         if not isinstance(usage, dict):
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "embedding provider returned invalid usage metadata"
             )
 
@@ -153,6 +149,6 @@ class OpenAICompatibleEmbeddingProvider:
                 usage=usage,
             )
         except (TypeError, ValueError, OverflowError) as exc:
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "embedding provider returned invalid vector data"
             ) from exc

@@ -4,7 +4,12 @@ from enum import Enum
 from types import MappingProxyType
 from typing import Mapping, Tuple
 
-from ..exceptions import ProviderRouteError
+from ..exceptions import (
+    ProviderAuthenticationError, ProviderCapabilityError, ProviderInvalidRequestError,
+    ProviderMalformedResponseError, ProviderNotConfiguredError, ProviderRateLimitError,
+    ProviderRouteError, ProviderTimeoutError, ProviderTransportError,
+    ProviderUnavailableError, StructuredOutputValidationError, ToolCallingProtocolError,
+)
 
 
 class ProviderOperation(str, Enum):
@@ -24,6 +29,7 @@ class ProviderFailureKind(str, Enum):
     CAPABILITY = "capability"
     VALIDATION = "validation"
     TOOL_PROTOCOL = "tool_protocol"
+    CONFIGURATION = "configuration"
     UNKNOWN = "unknown"
 
 
@@ -174,3 +180,19 @@ class ProviderRouter:
             raise ProviderRouteError(
                 "no provider route is configured for '{}'".format(normalized.value)
             ) from exc
+
+
+def classify_provider_failure(error):
+    """Normalize known provider/service errors; unknown errors are never retryable by implication."""
+    if isinstance(error, ToolCallingProtocolError): return ProviderFailureKind.TOOL_PROTOCOL
+    if isinstance(error, StructuredOutputValidationError): return ProviderFailureKind.VALIDATION
+    if isinstance(error, ProviderAuthenticationError): return ProviderFailureKind.AUTHENTICATION
+    if isinstance(error, ProviderInvalidRequestError): return ProviderFailureKind.INVALID_REQUEST
+    if isinstance(error, ProviderRateLimitError): return ProviderFailureKind.RATE_LIMITED
+    if isinstance(error, ProviderTimeoutError): return ProviderFailureKind.TIMEOUT
+    if isinstance(error, ProviderTransportError): return ProviderFailureKind.TRANSPORT
+    if isinstance(error, ProviderUnavailableError): return ProviderFailureKind.UNAVAILABLE
+    if isinstance(error, ProviderMalformedResponseError): return ProviderFailureKind.MALFORMED_RESPONSE
+    if isinstance(error, ProviderCapabilityError): return ProviderFailureKind.CAPABILITY
+    if isinstance(error, ProviderNotConfiguredError): return ProviderFailureKind.CONFIGURATION
+    return ProviderFailureKind.UNKNOWN

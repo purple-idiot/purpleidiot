@@ -86,3 +86,48 @@ class RuntimeShutdownError(RuntimeErrorBase):
     def __init__(self, errors):
         self.errors = tuple(errors)
         super().__init__("{} module shutdown operation(s) failed".format(len(self.errors)))
+
+
+class ProviderFailureError(ProviderRequestError):
+    """Base class for provider failures with a stable classification."""
+    failure_kind = "unknown"
+    def __init__(self, message, *, status_code=None):
+        self.status_code = status_code
+        super().__init__(message)
+
+class ProviderAuthenticationError(ProviderFailureError):
+    failure_kind = "authentication"
+class ProviderInvalidRequestError(ProviderFailureError):
+    failure_kind = "invalid_request"
+class ProviderRateLimitError(ProviderFailureError):
+    failure_kind = "rate_limited"
+class ProviderTimeoutError(ProviderFailureError):
+    failure_kind = "timeout"
+class ProviderTransportError(ProviderFailureError):
+    failure_kind = "transport"
+class ProviderUnavailableError(ProviderFailureError):
+    failure_kind = "unavailable"
+class ProviderMalformedResponseError(ProviderFailureError):
+    failure_kind = "malformed_response"
+
+def provider_http_error(status_code, subject="AI provider"):
+    """Create a safe typed failure from an HTTP status without exposing its body."""
+    message = "{} returned HTTP {}".format(subject, status_code)
+    error_type = ProviderInvalidRequestError
+    if status_code in (401, 403):
+        error_type = ProviderAuthenticationError
+    elif status_code == 429:
+        error_type = ProviderRateLimitError
+    elif status_code in (408, 504):
+        error_type = ProviderTimeoutError
+    elif 500 <= status_code <= 599:
+        error_type = ProviderUnavailableError
+    return error_type(message, status_code=status_code)
+
+def provider_connection_error(error, subject="AI provider"):
+    """Classify transport failures without exposing low-level exception details."""
+    import socket
+    reason = getattr(error, "reason", None)
+    if isinstance(error, (TimeoutError, socket.timeout)) or isinstance(reason, (TimeoutError, socket.timeout)):
+        return ProviderTimeoutError("{} request timed out".format(subject))
+    return ProviderTransportError("{} connection failed".format(subject))

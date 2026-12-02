@@ -5,7 +5,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-from ...exceptions import ProviderRequestError
+from ...exceptions import ProviderMalformedResponseError, provider_connection_error, provider_http_error
 from ..contracts import (
     StructuredGenerationRequest,
     StructuredGenerationResponse,
@@ -105,22 +105,20 @@ class OpenAICompatibleProvider:
                 raw_response = response.read()
             result = json.loads(raw_response.decode("utf-8"))
         except HTTPError as exc:
-            raise ProviderRequestError(
-                "AI provider returned HTTP {}".format(exc.code)
-            ) from exc
+            raise provider_http_error(exc.code, "AI provider") from exc
         except (URLError, TimeoutError, OSError) as exc:
-            raise ProviderRequestError("AI provider connection failed") from exc
+            raise provider_connection_error(exc, "AI provider") from exc
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise ProviderRequestError("AI provider returned invalid JSON or text encoding") from exc
+            raise ProviderMalformedResponseError("AI provider returned invalid JSON or text encoding") from exc
 
         if not isinstance(result, dict):
-            raise ProviderRequestError("AI provider response must be a JSON object")
+            raise ProviderMalformedResponseError("AI provider response must be a JSON object")
         try:
             choices = result["choices"]
             first_choice = choices[0]
             message = first_choice["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "AI provider response did not contain a completion message"
             ) from exc
 
@@ -128,23 +126,23 @@ class OpenAICompatibleProvider:
             text_parts = []
             for item in message:
                 if not isinstance(item, dict):
-                    raise ProviderRequestError("AI provider returned an invalid content part")
+                    raise ProviderMalformedResponseError("AI provider returned an invalid content part")
                 if item.get("type") == "text":
                     part_text = item.get("text")
                     if not isinstance(part_text, str):
-                        raise ProviderRequestError("AI provider returned an invalid text content part")
+                        raise ProviderMalformedResponseError("AI provider returned an invalid text content part")
                     text_parts.append(part_text)
             message = "".join(text_parts)
 
         if not isinstance(message, str) or not message.strip():
-            raise ProviderRequestError("AI provider returned empty or unsupported generated content")
+            raise ProviderMalformedResponseError("AI provider returned empty or unsupported generated content")
 
         response_model = result.get("model", self.model)
         usage = result.get("usage", {})
         if response_model is not None and not isinstance(response_model, str):
-            raise ProviderRequestError("AI provider returned an invalid model identifier")
+            raise ProviderMalformedResponseError("AI provider returned an invalid model identifier")
         if not isinstance(usage, dict):
-            raise ProviderRequestError("AI provider returned invalid usage metadata")
+            raise ProviderMalformedResponseError("AI provider returned invalid usage metadata")
 
         return TextGenerationResponse(
             text=message,
@@ -217,35 +215,35 @@ class OpenAICompatibleProvider:
                 object_pairs_hook=self._reject_duplicate_json_keys,
             )
         except HTTPError as exc:
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "AI provider returned HTTP {}".format(exc.code)
             ) from exc
         except (URLError, TimeoutError, OSError) as exc:
-            raise ProviderRequestError("AI provider connection failed") from exc
+            raise ProviderMalformedResponseError("AI provider connection failed") from exc
         except (UnicodeDecodeError, ValueError) as exc:
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "AI provider returned invalid JSON or text encoding"
             ) from exc
 
         if not isinstance(result, dict):
-            raise ProviderRequestError("AI provider response must be a JSON object")
+            raise ProviderMalformedResponseError("AI provider response must be a JSON object")
         try:
             choices = result["choices"]
             if not isinstance(choices, list) or len(choices) != 1:
-                raise ProviderRequestError("AI provider must return exactly one completion choice")
+                raise ProviderMalformedResponseError("AI provider must return exactly one completion choice")
             first_choice = choices[0]
             message_object = first_choice["message"]
             finish_reason = first_choice.get("finish_reason")
         except (KeyError, IndexError, TypeError) as exc:
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "AI provider response did not contain a completion message"
             ) from exc
         if not isinstance(message_object, dict):
-            raise ProviderRequestError("AI provider returned an invalid completion message")
+            raise ProviderMalformedResponseError("AI provider returned an invalid completion message")
         if message_object.get("refusal"):
-            raise ProviderRequestError("AI provider refused the structured output request")
+            raise ProviderMalformedResponseError("AI provider refused the structured output request")
         if finish_reason in ("length", "content_filter"):
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "AI provider did not complete the structured output response"
             )
 
@@ -254,17 +252,17 @@ class OpenAICompatibleProvider:
             text_parts = []
             for item in message:
                 if not isinstance(item, dict):
-                    raise ProviderRequestError("AI provider returned an invalid content part")
+                    raise ProviderMalformedResponseError("AI provider returned an invalid content part")
                 if item.get("type") == "text":
                     part_text = item.get("text")
                     if not isinstance(part_text, str):
-                        raise ProviderRequestError(
+                        raise ProviderMalformedResponseError(
                             "AI provider returned an invalid text content part"
                         )
                     text_parts.append(part_text)
             message = "".join(text_parts)
         if not isinstance(message, str) or not message.strip():
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "AI provider returned empty or unsupported structured content"
             )
 
@@ -275,16 +273,16 @@ class OpenAICompatibleProvider:
                 object_pairs_hook=self._reject_duplicate_json_keys,
             )
         except (json.JSONDecodeError, TypeError, ValueError) as exc:
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "AI provider returned invalid structured JSON"
             ) from exc
 
         response_model = result.get("model", self.model)
         usage = result.get("usage", {})
         if response_model is not None and not isinstance(response_model, str):
-            raise ProviderRequestError("AI provider returned an invalid model identifier")
+            raise ProviderMalformedResponseError("AI provider returned an invalid model identifier")
         if not isinstance(usage, dict):
-            raise ProviderRequestError("AI provider returned invalid usage metadata")
+            raise ProviderMalformedResponseError("AI provider returned invalid usage metadata")
 
         return StructuredGenerationResponse(
             value=value,
@@ -382,62 +380,62 @@ class OpenAICompatibleProvider:
                 object_pairs_hook=self._reject_duplicate_json_keys,
             )
         except HTTPError as exc:
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "AI provider returned HTTP {}".format(exc.code)
             ) from exc
         except (URLError, TimeoutError, OSError) as exc:
-            raise ProviderRequestError("AI provider connection failed") from exc
+            raise ProviderMalformedResponseError("AI provider connection failed") from exc
         except (UnicodeDecodeError, ValueError) as exc:
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "AI provider returned invalid JSON or text encoding"
             ) from exc
 
         if not isinstance(result, dict):
-            raise ProviderRequestError("AI provider response must be a JSON object")
+            raise ProviderMalformedResponseError("AI provider response must be a JSON object")
         try:
             choices = result["choices"]
             if not isinstance(choices, list) or len(choices) != 1:
-                raise ProviderRequestError("AI provider must return exactly one completion choice")
+                raise ProviderMalformedResponseError("AI provider must return exactly one completion choice")
             first_choice = choices[0]
             message_object = first_choice["message"]
             finish_reason = first_choice.get("finish_reason")
         except (KeyError, IndexError, TypeError) as exc:
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "AI provider response did not contain a completion message"
             ) from exc
         if not isinstance(message_object, dict):
-            raise ProviderRequestError("AI provider returned an invalid completion message")
+            raise ProviderMalformedResponseError("AI provider returned an invalid completion message")
         if finish_reason in ("length", "content_filter"):
-            raise ProviderRequestError(
+            raise ProviderMalformedResponseError(
                 "AI provider did not complete the tool-calling response"
             )
 
         content = message_object.get("content")
         if content is not None and not isinstance(content, str):
-            raise ProviderRequestError("AI provider returned invalid assistant content")
+            raise ProviderMalformedResponseError("AI provider returned invalid assistant content")
         refusal = message_object.get("refusal")
         raw_calls = message_object.get("tool_calls", [])
         if not isinstance(raw_calls, list):
-            raise ProviderRequestError("AI provider returned an invalid tool_calls collection")
+            raise ProviderMalformedResponseError("AI provider returned an invalid tool_calls collection")
         if refusal and raw_calls:
-            raise ProviderRequestError("AI provider returned both a refusal and tool calls")
+            raise ProviderMalformedResponseError("AI provider returned both a refusal and tool calls")
         if refusal and not content:
             content = refusal
         if refusal and not isinstance(content, str):
-            raise ProviderRequestError("AI provider returned an invalid refusal")
+            raise ProviderMalformedResponseError("AI provider returned an invalid refusal")
 
         calls = []
         for raw_call in raw_calls:
             if not isinstance(raw_call, dict) or raw_call.get("type") != "function":
-                raise ProviderRequestError("AI provider returned an invalid function tool call")
+                raise ProviderMalformedResponseError("AI provider returned an invalid function tool call")
             function = raw_call.get("function")
             if not isinstance(function, dict):
-                raise ProviderRequestError("AI provider returned an invalid function definition")
+                raise ProviderMalformedResponseError("AI provider returned an invalid function definition")
             call_id = raw_call.get("id")
             name = function.get("name")
             arguments_text = function.get("arguments")
             if not isinstance(arguments_text, str):
-                raise ProviderRequestError("AI provider returned non-string tool arguments")
+                raise ProviderMalformedResponseError("AI provider returned non-string tool arguments")
             try:
                 arguments = json.loads(
                     arguments_text,
@@ -445,22 +443,22 @@ class OpenAICompatibleProvider:
                     object_pairs_hook=self._reject_duplicate_json_keys,
                 )
             except (json.JSONDecodeError, TypeError, ValueError) as exc:
-                raise ProviderRequestError(
+                raise ProviderMalformedResponseError(
                     "AI provider returned invalid JSON tool arguments"
                 ) from exc
             if not isinstance(arguments, dict):
-                raise ProviderRequestError("tool call arguments must decode to a JSON object")
+                raise ProviderMalformedResponseError("tool call arguments must decode to a JSON object")
             try:
                 calls.append(ToolCall(call_id, name, arguments))
             except (TypeError, ValueError) as exc:
-                raise ProviderRequestError("AI provider returned an invalid tool call") from exc
+                raise ProviderMalformedResponseError("AI provider returned an invalid tool call") from exc
 
         response_model = result.get("model", self.model)
         usage = result.get("usage", {})
         if response_model is not None and not isinstance(response_model, str):
-            raise ProviderRequestError("AI provider returned an invalid model identifier")
+            raise ProviderMalformedResponseError("AI provider returned an invalid model identifier")
         if not isinstance(usage, dict):
-            raise ProviderRequestError("AI provider returned invalid usage metadata")
+            raise ProviderMalformedResponseError("AI provider returned invalid usage metadata")
         try:
             return ToolCallingResponse(
                 provider=self.name,
@@ -471,4 +469,4 @@ class OpenAICompatibleProvider:
                 usage=usage,
             )
         except (TypeError, ValueError) as exc:
-            raise ProviderRequestError("AI provider returned an invalid tool-calling response") from exc
+            raise ProviderMalformedResponseError("AI provider returned an invalid tool-calling response") from exc

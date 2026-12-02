@@ -600,3 +600,10 @@ Pass a `ProviderRouter` to `AIService` to enable operation-specific provider sel
     service = AIService(provider_router=router)
 
 The router takes precedence over `default_provider`. Without a router, the existing default-provider behavior is unchanged. The service selects the first registered candidate supporting the required capability; unregistered route targets raise `ProviderRouteError`, and routes with no capable candidate raise `ProviderCapabilityError`. M24.3 does not yet perform runtime retries or fallback after provider failures.
+
+
+### Typed provider failures
+
+Provider HTTP adapters raise typed subclasses of `ProviderRequestError`: `ProviderAuthenticationError`, `ProviderInvalidRequestError`, `ProviderRateLimitError`, `ProviderTimeoutError`, `ProviderTransportError`, `ProviderUnavailableError`, and `ProviderMalformedResponseError`. Existing `except ProviderRequestError` handlers remain compatible. Each typed error has a stable `failure_kind` and may expose an HTTP `status_code`; exception messages omit response bodies and credentials.
+
+Use `classify_provider_failure(error)` from `idiot.ai` to normalize known errors to `ProviderFailureKind`. It identifies configuration, capability, authentication, invalid request, rate limit, timeout, transport, unavailable, malformed response, validation, and tool protocol categories. Unknown exceptions map to `ProviderFailureKind.UNKNOWN` and must not be retried by default. This function classifies only; it does not perform retries or fallback.

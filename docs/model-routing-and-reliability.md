@@ -115,3 +115,18 @@ Attempt semantics are explicit: without fallback, all permitted attempts target 
 The router takes precedence over `default_provider` when configured. Without a router, the previous default-provider path is preserved. A route referencing an unregistered provider raises `ProviderRouteError`; registered candidates lacking the required method are skipped; if none supports the operation, `ProviderCapabilityError` is raised before provider invocation.
 
 M24.3 performs capability-aware selection only. It does not retry or switch providers after a runtime request failure, even when the route has fallback enabled. Runtime retry and fallback execution are M24.5.
+
+
+## M24.4 typed provider failure classification
+
+Provider adapters expose stable typed failures while retaining `ProviderRequestError` as the backward-compatible base class. The OpenAI-compatible chat and embeddings adapters classify HTTP responses without including response bodies or credentials in exception messages:
+
+- HTTP 401/403: `ProviderAuthenticationError` (`authentication`)
+- HTTP 429: `ProviderRateLimitError` (`rate_limited`)
+- HTTP 408/504 and socket timeouts: `ProviderTimeoutError` (`timeout`)
+- Other HTTP 4xx: `ProviderInvalidRequestError` (`invalid_request`)
+- HTTP 5xx: `ProviderUnavailableError` (`unavailable`)
+- Connection failures: `ProviderTransportError` (`transport`)
+- Invalid JSON, malformed envelopes, and invalid response data: `ProviderMalformedResponseError` (`malformed_response`)
+
+Each typed provider exception exposes a stable `failure_kind` string and optional `status_code`. Existing code catching `ProviderRequestError` continues to catch all these subclasses. `classify_provider_failure(error)` returns a `ProviderFailureKind` for provider and service exceptions, including configuration, capability, structured validation, and tool protocol failures. Unrecognized exceptions return `unknown`; they are not implicitly retryable. Classification does not itself retry, sleep, switch providers, or execute tools. M24.5 owns bounded retry and explicit fallback execution.

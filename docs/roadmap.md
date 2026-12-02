@@ -19,9 +19,9 @@
 - M24 Model Routing and Provider Reliability:
   - M24.1 routing and reliability design contract: complete
   - M24.2 route, capability, and retry-policy contracts: complete
-  - M24.3 capability-aware AIService routing integration: in progress
-  - M24.4 typed provider failure classification
-  - M24.5 bounded retry and explicit fallback execution
+  - M24.3 capability-aware AIService routing integration: complete
+  - M24.4 typed provider failure classification: complete
+  - M24.5 bounded retry and explicit fallback execution: next
   - M24.6 circuit-breaker and host-consumable telemetry hooks
   - M24.7 reliability, regression, documentation, and Python 3.9–3.13 CI review
 

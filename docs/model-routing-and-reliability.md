@@ -1,0 +1,91 @@
+# Model routing and provider reliability
+
+M24 defines explicit, capability-aware provider selection and bounded failure handling. Routing is an optional layer over the existing provider registry; it must not silently change the behavior of existing applications.
+
+## Goals
+
+- Route text, structured-output, and native-tool-calling requests across multiple registered provider instances.
+- Keep provider/model selection deterministic and host-controlled.
+- Detect optional capabilities before making a network request.
+- Make fallback, retries, timeouts, and telemetry explicit, bounded, and observable.
+- Preserve the existing provider-neutral contracts and avoid mandatory SDK/runtime dependencies.
+
+## Backward compatibility
+
+- When no router is configured, `AIService` continues using its selected default provider exactly as it does today.
+- `register_provider()`, `use_provider()`, and the current provider registry remain supported.
+- Existing provider implementations remain valid if they implement only `generate_text()`.
+- A configured router takes precedence for routed operations. A missing route is an explicit configuration error; it must not silently fall back to the default provider.
+- Providers are registered as configured instances. To route between models, the host registers separate provider instances with distinct names and model settings; the router does not mutate a provider's model in place.
+
+## Route model
+
+A route is a host-authored, ordered list of registered provider names for one operation:
+
+- `text`
+- `structured`
+- `tool_calling`
+
+The router resolves the first registered candidate that implements the required operation capability. Candidate order is deterministic. A route may contain one provider or several candidates for explicitly enabled fallback.
+
+The router must not infer routes from prompt content, model-generated text, tool arguments, or untrusted user metadata. Route selection and any policy labels come from trusted application configuration. No provider secrets or request contents are passed to the router.
+
+The router does not choose a model by scraping provider catalogs or guessing endpoint compatibility. The host configures each provider instance with its model, endpoint, credentials, and timeout.
+
+## Capability requirements
+
+- Every registered AI provider continues to implement `generate_text(request)`.
+- Structured requests require the optional `generate_structured(request)` capability.
+- Native tool requests require the optional `generate_with_tools(request)` capability.
+- Capability checks happen before network activity. A provider missing the requested capability is skipped during route resolution; if no candidate supports it, the request fails with a typed capability/route error.
+
+## Fallback and retries
+
+- No retries or provider fallback are implicit.
+- A route with multiple candidates does not automatically imply fallback; fallback must be explicitly enabled by policy.
+- Retry attempts are bounded and configured by the host. The default maximum attempt count is one.
+- Only classified transient failures (for example, connection timeout, temporary unavailability, or rate limiting) are retry candidates by default.
+- Authentication, invalid request, unsupported capability, schema validation, malformed response, and tool protocol failures are not retryable by default.
+- Every retry/fallback is a new provider request and may incur additional cost or return a different answer. It must be observable.
+- Provider routing/retry happens before any Agent tool handler is executed. Tool handlers are never retried by the provider layer; an Agent must not re-execute a completed handler merely because a later model request fails.
+
+## Failure taxonomy
+
+Provider failures should be typed and preserve safe context:
+
+- configuration/route missing
+- capability unsupported
+- authentication/authorization
+- invalid request or model configuration
+- rate limited
+- timeout or transient transport failure
+- provider temporarily unavailable
+- malformed provider response
+- structured-output validation failure
+- native tool-call protocol failure
+
+Only transient transport, rate-limit, and temporary-unavailability classes are retryable by default. Provider error messages must not expose API keys, authorization headers, full request bodies, prompts, tool arguments, or raw sensitive response content.
+
+## Observability and privacy
+
+The core may emit host-consumable lifecycle events for route selection, attempt start, success, failure, retry, and fallback. Useful fields include operation, provider name, configured model identifier, attempt number, duration, failure category, and token usage when supplied.
+
+Prompts, system instructions, memory contents, tool arguments, tool results, credentials, and raw model output are excluded by default. Telemetry is local/in-process unless the host explicitly connects an external sink. No hidden network telemetry is permitted.
+
+## Reliability boundaries
+
+- Provider-level timeouts remain explicit; M24 may add a service-level total deadline.
+- Retry/backoff must be bounded and injectable for deterministic tests.
+- Circuit breaking, if added, is per provider and operation, has explicit thresholds/cooldowns, and never silently disables all routes.
+- Fallback must preserve the request contract and revalidate the response using the same local schema/tool validators.
+- A failure after an Agent has executed a tool is not permission to replay that tool. Host-side side effects remain outside provider retry logic.
+
+## Delivery plan
+
+- M24.1 routing and reliability design contract
+- M24.2 route, capability, and retry-policy contracts
+- M24.3 capability-aware AIService routing integration
+- M24.4 typed provider failure classification
+- M24.5 bounded retry and explicit fallback execution
+- M24.6 circuit-breaker and host-consumable telemetry hooks
+- M24.7 reliability, regression, documentation, and Python 3.9–3.13 CI review

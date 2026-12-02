@@ -562,3 +562,10 @@ In native mode, the Agent executes returned calls only through its registered `T
 
 
 Native-mode Agent tool results are bounded by `tool_result_chars` (default 4,000 characters; minimum 32). Oversized results are represented as a JSON object with `truncated: true` and a bounded preview. The provider adapter rejects ambiguous multiple-choice responses and the native tool-call contracts keep usage metadata recursively immutable.
+
+
+## Model routing and provider reliability
+
+M24 introduces optional, host-configured routing across registered provider instances. When no router is configured, `AIService` continues using its existing default provider. Routes are deterministic, operation-specific (`text`, `structured`, or `tool_calling`), and capability-aware. Missing routes or capabilities fail explicitly; no prompt-derived routing or hidden default fallback is permitted.
+
+Retries and provider fallback are opt-in and bounded. Only typed transient failures are retryable by default; authentication, invalid requests, schema validation, malformed responses, and tool protocol errors fail without retry. Provider retries never execute or replay Agent tool handlers. See [Model routing and provider reliability](model-routing-and-reliability.md) for the M24 contract.

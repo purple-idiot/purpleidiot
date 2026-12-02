@@ -1,14 +1,18 @@
 from .continuity import validate_continuity as _validate_continuity
 from .scene_breakdown import validate_scene_breakdown as _validate_scene_breakdown
 from .models import (
+    AssetAssociation,
+    AssetTargetType,
     Character,
     CharacterContinuityFact,
     CharacterRelationship,
     CreativeProject,
     Location,
+    MediaAsset,
     Scene,
 )
-from .serialization import export_fountain, project_from_json, project_to_json\nfrom .assets import validate_assets as _validate_assets
+from .serialization import export_fountain, project_from_json, project_to_json
+from .assets import validate_assets as _validate_assets
 
 
 class CreativeService:
@@ -166,10 +170,14 @@ class CreativeService:
         character_names = ", ".join(item.name for item in project.characters)
         location_names = ", ".join(item.name for item in project.locations)
         prompt = (
-            f"Project: {project.title}\n"
-            f"Format: {project.format}\n"
-            f"Characters: {character_names or 'Not specified'}\n"
-            f"Locations: {location_names or 'Not specified'}\n"
+            f"Project: {project.title}
+"
+            f"Format: {project.format}
+"
+            f"Characters: {character_names or 'Not specified'}
+"
+            f"Locations: {location_names or 'Not specified'}
+"
             f"Scene brief: {brief}"
         )
         response = self.ai.generate_text(

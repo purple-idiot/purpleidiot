@@ -121,3 +121,33 @@ after synchronization semantics are implemented and tested.
 - M21.4: complete isolation, lifecycle, failure, and persistence tests.
 - M21.5: document public API and verify CI across Python 3.9–3.13.
 
+
+## 9. M21.2 implementation boundary
+
+The initial `MemoryVectorIndex` adapter is implemented as an explicit
+synchronization layer. It accepts a trusted `MemoryService`, an explicitly
+configured `EmbeddingService`, and a `VectorStore`. It does not change the
+behavior or signature of `MemoryService.search`.
+
+The adapter provides:
+- `sync(memory_id)` to upsert the current active entry, or remove its vector
+  when the authoritative entry is missing or expired.
+- `remember(content, **kwargs)` to persist first and then index. If indexing
+  fails, the memory remains persisted and the exception is surfaced; callers
+  can retry with `sync` or `rebuild`.
+- `forget`, `clear`, and `purge_expired` to perform the authoritative
+  memory operation and then remove vectors for the affected known entries.
+- `rebuild()` to idempotently upsert all active entries in the bound scope.
+
+Physical vector IDs and an internal metadata marker use a SHA-256 digest of
+the trusted owner, namespace, and configured embedding identity. Raw owner and
+namespace values are never written to vector IDs or index metadata. The
+backing store is expected to support atomic batch upsert and delete operations.
+
+The current `VectorStore` protocol has no scoped enumeration operation.
+Consequently, rebuild upserts the authoritative active set but does not attempt
+to discover and globally delete orphaned vector records. Such records remain
+non-authoritative and must be rejected by semantic retrieval through a fresh
+`MemoryService.get(memory_id)` check in M21.3. Likewise, synchronization is
+explicit: direct writes made through `MemoryService` must be followed by
+`MemoryVectorIndex.sync`, or repaired by `rebuild`.

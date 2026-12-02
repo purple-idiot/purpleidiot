@@ -29,6 +29,10 @@ The AI service contains a separate embedding service with its own provider regis
 
 The AI package defines a provider-neutral `VectorStore` protocol and immutable vector record and search-result contracts. Its in-memory backend supports deterministic cosine-similarity search for tests and ephemeral workloads. `SQLiteVectorStore` adds durable local persistence using Python's standard library, transactional batch upserts, metadata equality filters, and exact cosine search. The SQLite adapter performs a linear scan and is intended for local and moderate-sized collections, not large-scale approximate-nearest-neighbor workloads.
 
+### Face Recognition System (FRS)
+
+The FRS module defines provider-neutral camera configuration, normalized face detection and match records, and a backend lifecycle contract. It is designed to orchestrate multiple RTSP cameras while keeping stream decoding, face detection, recognition, and tracking replaceable behind an execution backend. The core package does not install OpenCV, FFmpeg, GStreamer, ONNX Runtime, or TensorRT, and the module does not persist biometric templates. A concrete backend and an explicitly selected storage/retention policy are required before live recognition can run. Camera credentials must not be embedded in RTSP URLs; applications should inject them through a secure backend configuration mechanism.
+
 ### Creative
 
 The Creative module provides project, character, location, and scene models; typed screenplay elements and Fountain export; project-scoped character relationships and scene-anchored continuity facts; structured scene beats, shot design, and text-first storyboard panels; project-scoped media assets and provider-neutral storage; non-destructive video/audio editing timelines; deterministic audio mix planning; and optional local FFmpeg audiovisual rendering. Version-8 project JSON supports migrations from earlier schemas. Production integrations include optional OpenTimelineIO interchange, checksum-verified portable media packages, and a non-launching DaVinci Resolve handoff adapter. AI-assisted scene drafting remains optional through the provider-neutral AI service contract.

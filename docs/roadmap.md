@@ -38,7 +38,7 @@
   - M26.2 text-generation adapter: complete
   - M26.3 structured-generation adapter: complete
   - M26.4 native tool-calling adapter: in review
-  - M26.5 reliability, documentation, and Python 3.9–3.13 CI review: planned
+  - M26.5 reliability, documentation, and Python 3.9–3.13 CI review: in review
 
 ## AI capabilities planned
 

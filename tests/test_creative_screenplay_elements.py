@@ -236,6 +236,56 @@ class StructuredScreenplayElementTests(unittest.TestCase):
             "NIGHT SIGNAL\n\nINT. SIGNAL ROOM - NIGHT\nA light flickers.\n",
         )
 
+    def test_multiline_action_and_dialogue_preserve_authored_line_breaks(self):
+        service = CreativeService()
+        project = service.create_project("Line Breaks")
+        service.add_scene(
+            project,
+            "INT. SIGNAL ROOM - NIGHT",
+            "Legacy content.",
+            elements=(
+                ScreenplayElement("action", "The monitor flickers.\nA warning appears."),
+                ScreenplayElement("character", "MIRA"),
+                ScreenplayElement("dialogue", "We have a problem.\nA serious one."),
+                ScreenplayElement("transition", "BURN TO WHITE."),
+            ),
+        )
+        self.assertEqual(
+            service.export_screenplay(project),
+            "LINE BREAKS\n\n"
+            "INT. SIGNAL ROOM - NIGHT\n\n"
+            "The monitor flickers.\n"
+            "A warning appears.\n\n"
+            "MIRA\n"
+            "We have a problem.\n"
+            "A serious one.\n\n"
+            "> BURN TO WHITE.\n",
+        )
+
+    def test_character_cue_uses_authored_name_when_no_project_reference_exists(self):
+        service = CreativeService()
+        project = service.create_project("Unregistered Character")
+        service.add_scene(
+            project,
+            "INT. ROOM - DAY",
+            "Legacy content.",
+            elements=(
+                ScreenplayElement("character", "MYSTERIOUS VOICE"),
+                ScreenplayElement("dialogue", "Who is there?"),
+            ),
+        )
+        screenplay = service.export_screenplay(project)
+        self.assertIn("MYSTERIOUS VOICE\nWho is there?", screenplay)
+
+    def test_schema_version_requires_an_integer_not_boolean_or_float(self):
+        for schema_version in (True, 1.0, 2.0):
+            with self.subTest(schema_version=schema_version):
+                with self.assertRaises(ValueError):
+                    project_from_dict({
+                        "schema_version": schema_version,
+                        "project": {},
+                    })
+
 
 if __name__ == "__main__":
     unittest.main()

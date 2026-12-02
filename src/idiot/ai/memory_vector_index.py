@@ -2,7 +2,7 @@ import hashlib
 import json
 from datetime import datetime, timezone
 
-from .memory import MemoryEntry, MemoryService
+from .memory import MemoryService
 from .vector_store import VectorRecord
 
 
@@ -29,16 +29,14 @@ class MemoryVectorIndex:
         for method in ("upsert", "delete"):
             if not callable(getattr(vector_store, method, None)):
                 raise TypeError("vector_store must implement {}".format(method))
-        if model is not None and (
-            not isinstance(model, str) or not model.strip()
-        ):
-            raise ValueError("model must be a non-empty string or None")
-        if dimensions is not None and (
+        if not isinstance(model, str) or not model.strip():
+            raise ValueError("model must be a non-empty configured model name")
+        if (
             isinstance(dimensions, bool)
             or not isinstance(dimensions, int)
             or dimensions < 1
         ):
-            raise ValueError("dimensions must be a positive integer or None")
+            raise ValueError("dimensions must be a positive integer")
         provider = getattr(embedding_service, "default_provider", None)
         if not isinstance(provider, str) or not provider.strip():
             raise ValueError("embedding_service must have an explicitly selected provider")
@@ -48,6 +46,7 @@ class MemoryVectorIndex:
         self.vector_store = vector_store
         self.model = model
         self.dimensions = dimensions
+        self._provider = provider
         scope_payload = json.dumps(
             [memory_service.owner_id, memory_service.namespace, provider, model, dimensions],
             ensure_ascii=False, separators=(",", ":"),
@@ -70,6 +69,18 @@ class MemoryVectorIndex:
             model=self.model,
             dimensions=self.dimensions,
         )
+        if response.provider != self._provider:
+            raise ValueError(
+                "embedding response provider does not match the configured provider"
+            )
+        if response.model != self.model:
+            raise ValueError(
+                "embedding response model does not match the configured model"
+            )
+        if response.dimensions != self.dimensions:
+            raise ValueError(
+                "embedding response dimensions do not match the configured dimensions"
+            )
         records = []
         for entry, vector in zip(entries, response.vectors):
             metadata = {

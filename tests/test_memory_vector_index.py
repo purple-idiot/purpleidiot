@@ -7,7 +7,6 @@ from idiot.ai import (
     MemoryService,
     MemoryVectorIndex,
     SQLiteMemoryStore,
-    VectorRecord,
 )
 
 
@@ -34,7 +33,7 @@ class MemoryVectorIndexTests(unittest.TestCase):
         self.embeddings.register_provider(FakeEmbeddingProvider())
         self.vectors = InMemoryVectorStore()
         self.index = MemoryVectorIndex(
-            self.memory, self.embeddings, self.vectors, dimensions=2
+            self.memory, self.embeddings, self.vectors, model="fake-v1", dimensions=2
         )
 
     def tearDown(self):
@@ -67,7 +66,7 @@ class MemoryVectorIndexTests(unittest.TestCase):
             self.memory_store, owner_id="owner-b", namespace="workspace-a"
         )
         other_index = MemoryVectorIndex(
-            other_memory, self.embeddings, self.vectors, dimensions=2
+            other_memory, self.embeddings, self.vectors, model="fake-v1", dimensions=2
         )
         first = self.index.remember("An apple is a fruit")
         second = other_index.remember("Another apple is a fruit")
@@ -93,7 +92,7 @@ class MemoryVectorIndexTests(unittest.TestCase):
             self.memory_store, owner_id="owner-b", namespace="workspace-a"
         )
         other_index = MemoryVectorIndex(
-            other_memory, self.embeddings, self.vectors, dimensions=2
+            other_memory, self.embeddings, self.vectors, model="fake-v1", dimensions=2
         )
         second = other_index.remember("Another apple")
         self.assertEqual(self.index.clear(), 1)
@@ -109,7 +108,7 @@ class MemoryVectorIndexTests(unittest.TestCase):
                 return 0
 
         failing = MemoryVectorIndex(
-            self.memory, self.embeddings, FailingVectorStore(), dimensions=2
+            self.memory, self.embeddings, FailingVectorStore(), model="fake-v1", dimensions=2
         )
         with self.assertRaisesRegex(RuntimeError, "index unavailable"):
             failing.remember("An apple is a fruit", memory_id="persisted")
@@ -126,7 +125,7 @@ class MemoryVectorIndexTests(unittest.TestCase):
         service = EmbeddingService()
         service.register_provider(provider)
         index = MemoryVectorIndex(
-            self.memory, service, self.vectors, dimensions=2
+            self.memory, service, self.vectors, model="fake-v1", dimensions=2
         )
         self.assertEqual(index.rebuild(), 0)
         self.assertEqual(provider.calls, 0)

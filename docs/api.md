@@ -50,7 +50,7 @@ The built-in `AnthropicProvider` implements the same text-generation contract th
     )
     runtime.start()
 
-The adapter currently implements text generation only. Structured generation and native tool calling are separate M26 delivery stages.
+The same adapter also implements structured generation and native tool calling through the existing provider-neutral contracts. See the structured-output and native-tool-calling sections below for request mapping, validation, and host-controlled execution behavior.
 
 ## Embeddings
 
@@ -675,3 +675,42 @@ AgentOrchestrator.run(plan) passes each task its own instruction and the success
 OrchestrationPlan.max_dependency_chars bounds the complete rendered dependency-context section, including its explanatory framing. If all declared outputs cannot fit, the dependent agent is not called; the orchestrator does not drop or truncate output. Tasks without dependencies receive their original instruction unchanged.
 
 If dependency serialization or an agent invocation fails, OrchestrationExecutionError identifies failed_task_id, agent_name, and failure_kind (agent_execution_failed, dependency_context_too_large, or invalid_dependency_output), and exposes an immutable partial_result containing only tasks that completed successfully before the failure. For an agent exception, the original exception is available through exception chaining (__cause__). The orchestrator stops immediately and never retries or replays completed tasks. It does not roll back tool side effects; the host remains responsible for compensation and recovery.
+
+## Creative screenplay elements
+
+Creative projects now support typed screenplay elements while retaining the existing free-form `Scene.content` field. Use `ScreenplayElement` to represent action, character cues, dialogue, parentheticals, and transitions. Scene headings remain in `Scene.heading`.
+
+    from idiot.creative import (
+        CreativeService,
+        ScreenplayElement,
+        ScreenplayElementType,
+    )
+
+    creative = CreativeService()
+    project = creative.create_project("Night Signal")
+    mira = creative.add_character(project, "Mira")
+
+    elements = (
+        ScreenplayElement("action", "A train approaches through the fog."),
+        ScreenplayElement(
+            ScreenplayElementType.CHARACTER,
+            character_id=mira.character_id,
+        ),
+        ScreenplayElement("dialogue", "We have one minute."),
+        ScreenplayElement("transition", "CUT TO:"),
+    )
+    scene = creative.add_scene(
+        project,
+        "EXT. PLATFORM - NIGHT",
+        "Legacy scene text remains preserved.",
+        elements=elements,
+    )
+
+    document = creative.save_project(project)
+
+A character cue may reference a project Character by ID and omit its display text; the screenplay formatter can resolve its name from the project. Cues may also contain authored text for characters that are not registered in the project. Character references on other element kinds are rejected, and cross-project character references are rejected when a scene is added.
+
+Project JSON exports use schema version 2 and include each scene's ordered element list. Version-1 project documents remain importable; their existing free-form scene content is preserved and their elements tuple is empty. Unknown schema versions and unknown screenplay element kinds fail closed. The model does not parse old free-form scene text automatically.
+
+M27.2 adds structured storage and serialization. The existing Fountain exporter continues its legacy output behavior for now; formatting typed screenplay elements into Fountain is M27.3.
+

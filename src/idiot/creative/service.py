@@ -23,12 +23,14 @@ class CreativeService:
         *,
         location_id=None,
         character_ids=(),
+        elements=(),
     ):
         scene = Scene(
             heading=heading,
             content=content,
             location_id=location_id,
             character_ids=tuple(character_ids),
+            elements=tuple(elements),
         )
         return project.add_scene(scene)
 

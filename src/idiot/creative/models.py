@@ -1,7 +1,45 @@
 from dataclasses import dataclass, field
+from enum import Enum
 from types import MappingProxyType
 from typing import Any, Dict, List, Optional, Tuple
 from uuid import uuid4
+
+
+class ScreenplayElementType(str, Enum):
+    ACTION = "action"
+    CHARACTER = "character"
+    DIALOGUE = "dialogue"
+    PARENTHETICAL = "parenthetical"
+    TRANSITION = "transition"
+
+
+@dataclass(frozen=True)
+class ScreenplayElement:
+    kind: ScreenplayElementType
+    text: str = ""
+    character_id: Optional[str] = None
+
+    def __post_init__(self):
+        try:
+            kind = (
+                self.kind
+                if isinstance(self.kind, ScreenplayElementType)
+                else ScreenplayElementType(self.kind)
+            )
+        except (TypeError, ValueError) as exc:
+            raise ValueError("unsupported screenplay element kind") from exc
+        if not isinstance(self.text, str):
+            raise TypeError("screenplay element text must be a string")
+        if self.character_id is not None:
+            if not isinstance(self.character_id, str) or not self.character_id.strip():
+                raise ValueError("character_id must be a non-empty string or None")
+            if kind is not ScreenplayElementType.CHARACTER:
+                raise ValueError("character_id is only valid on character cue elements")
+        if not self.text.strip() and not (
+            kind is ScreenplayElementType.CHARACTER and self.character_id is not None
+        ):
+            raise ValueError("screenplay element text must not be empty")
+        object.__setattr__(self, "kind", kind)
 
 
 @dataclass(frozen=True)
@@ -34,14 +72,19 @@ class Scene:
     location_id: Optional[str] = None
     character_ids: Tuple[str, ...] = ()
     metadata: Dict[str, Any] = field(default_factory=dict)
+    elements: Tuple[ScreenplayElement, ...] = ()
 
     def __post_init__(self):
         if not self.heading or not self.heading.strip():
             raise ValueError("scene heading must not be empty")
         if not self.content or not self.content.strip():
             raise ValueError("scene content must not be empty")
+        elements = tuple(self.elements)
+        if any(not isinstance(item, ScreenplayElement) for item in elements):
+            raise TypeError("scene elements must contain ScreenplayElement instances")
         object.__setattr__(self, "character_ids", tuple(self.character_ids))
         object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
+        object.__setattr__(self, "elements", elements)
 
 
 @dataclass
@@ -84,5 +127,11 @@ class CreativeProject:
             raise ValueError("scene location must belong to this project")
         if not set(scene.character_ids).issubset(character_ids):
             raise ValueError("scene characters must belong to this project")
+        for element in scene.elements:
+            if (
+                element.character_id is not None
+                and element.character_id not in character_ids
+            ):
+                raise ValueError("screenplay character cue must reference a project character")
         self.scenes.append(scene)
         return scene

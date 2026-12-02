@@ -1,6 +1,6 @@
 # M27 Creative Screenplay Structure and Formatting — Design Contract
 
-Status: M27.1 design contract.
+Status: M27.2 implementation in review.
 
 ## 1. Goal
 
@@ -80,7 +80,7 @@ M27 does not introduce a Fountain parser or promise round-trip import from arbit
 
 ## 7. Serialization and migration
 
-M27.3 introduces Creative project JSON schema version 2 to serialize typed scene elements.
+M27.2 introduces Creative project JSON schema version 2 to serialize typed scene elements.
 
 - New exports write schema version 2.
 - Imports continue to accept version 1 and version 2.
@@ -103,9 +103,9 @@ No database or external serialization dependency is introduced.
 
 ## 9. Delivery plan
 
-- M27.1: screenplay structure and formatting design contract — in review.
-- M27.2: typed screenplay element model and backward-compatible Scene/CreativeService integration — planned.
-- M27.3: Fountain formatting and version-2 serialization with version-1 import compatibility — planned.
+- M27.1: screenplay structure and formatting design contract — complete.
+- M27.2: typed screenplay element model, backward-compatible Scene/CreativeService integration, version-2 JSON serialization, and version-1 import compatibility — in review.
+- M27.3: Fountain formatting for typed screenplay elements — planned.
 - M27.4: validation, documentation, full regression suite, and Python 3.9–3.13 CI review — planned.
 
 Each stage will use a feature branch and reviewed pull request. No stage is complete until tests, CI, API documentation, and roadmap status are reconciled.

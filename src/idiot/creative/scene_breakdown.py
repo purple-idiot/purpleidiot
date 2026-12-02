@@ -147,19 +147,14 @@ def validate_scene_breakdown(project):
                 ))
                 continue
             shot_id = shot.shot_id
-            if (
-                not _non_empty_string(shot_id)
-                or not isinstance(shot.shot_type, ShotType)
-                or not _non_empty_string(shot.description)
-            ):
+            valid_shot_id = _non_empty_string(shot_id)
+            if not valid_shot_id:
                 issues.append(SceneBreakdownIssue(
                     code="invalid_shot_record",
-                    message="A shot has an invalid ID, type, or description.",
+                    message="A shot has an invalid ID.",
                     scene_id=scene_id,
-                    shot_ids=(shot_id,) if _non_empty_string(shot_id) else (),
                 ))
-                continue
-            if shot_id in shot_ids:
+            elif shot_id in shot_ids:
                 issues.append(SceneBreakdownIssue(
                     code="duplicate_shot_id",
                     message="A scene contains duplicate shot IDs.",
@@ -168,6 +163,16 @@ def validate_scene_breakdown(project):
                 ))
             else:
                 shot_ids.add(shot_id)
+            if (
+                not isinstance(shot.shot_type, ShotType)
+                or not _non_empty_string(shot.description)
+            ):
+                issues.append(SceneBreakdownIssue(
+                    code="invalid_shot_record",
+                    message="A shot has an invalid type or description.",
+                    scene_id=scene_id,
+                    shot_ids=(shot_id,) if valid_shot_id else (),
+                ))
             if shot.beat_id is not None and (
                 not _non_empty_string(shot.beat_id) or shot.beat_id not in beat_ids
             ):
@@ -175,8 +180,8 @@ def validate_scene_breakdown(project):
                     code="dangling_shot_beat",
                     message="A shot references a beat outside its scene.",
                     scene_id=scene_id,
-                    beat_ids=(shot.beat_id,),
-                    shot_ids=(shot_id,),
+                    beat_ids=(shot.beat_id,) if _non_empty_string(shot.beat_id) else (),
+                    shot_ids=(shot_id,) if valid_shot_id else (),
                 ))
             try:
                 panels = tuple(shot.storyboard_panels)

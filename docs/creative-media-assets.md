@@ -1,6 +1,6 @@
 # M30 Media Asset Management — Design Contract
 
-Status: M30.1 design contract, M30.2 asset models/schema-v6 integration, and M30.3 storage adapter complete.
+Status: M30.1 design contract, M30.2 asset models/schema-v6 integration, and M30.3 storage adapter complete; M30.4 lifecycle integration in review.
 
 ## 1. Goal
 
@@ -81,6 +81,17 @@ Metadata registration and binary storage must have clear failure behavior. A fai
 
 Deleting an asset record must not silently delete the underlying binary object. Physical deletion is a separate explicit adapter operation so hosts can enforce retention, backup, and shared-reference policies. The implementation must prevent accidental deletion of an object still referenced by another asset record or report the dependency clearly.
 
+
+CreativeService lifecycle operations:
+- \`import_asset(project, storage, source, ...)\` stores bytes first, then registers metadata; failed metadata registration attempts to remove the newly written object.
+- \`open_asset(project, storage, asset_id)\` returns a caller-owned binary stream and verifies the provider identity.
+- \`replace_asset_content(...)\` writes a new object and atomically swaps the project metadata record, returning both the new and previous records. The previous object is retained until explicitly cleaned up.
+- \`delete_asset(...)\` requires associations to be detached, rejects storage objects shared by another project asset, deletes the binary object, and then removes the metadata record.
+- \`delete_unreferenced_storage_object(...)\` is the explicit cleanup path for an old or orphaned object and refuses deletion while the project still references it.
+- \`remove_asset_record(...)\` remains metadata-only and never deletes binary content.
+
+The host owns stream opening/closing and authorization. Cross-project sharing must be coordinated by the host because project-local reference checks cannot see other projects.
+
 ## 7. Serialization and portability
 
 Project JSON stores asset metadata, stable IDs, associations, and opaque storage references only. It never embeds binary bytes, local absolute paths, credentials, or signed/temporary URLs.
@@ -105,7 +116,7 @@ Exporting a project does not package or copy media bytes. Importing a project wi
 - M30.1: asset identity, metadata, association, storage, lifecycle, compatibility, and security design contract — complete.
 - M30.2: immutable project-scoped asset metadata and association models, project integration, schema-v6 serialization, and validation — complete.
 - M30.3: provider-neutral storage adapter contract and confined local filesystem backend — complete.
-- M30.4: explicit import, retrieval, replacement, association removal, and asset deletion lifecycle.
+- M30.4: explicit import, retrieval, replacement, association removal, and asset deletion lifecycle — in review.
 - M30.5: API documentation, full regression review, and Python 3.9–3.13 CI closeout.
 
 Each stage uses a feature branch and reviewed pull request. No stage is complete until tests, CI, API documentation, and roadmap status are reconciled.

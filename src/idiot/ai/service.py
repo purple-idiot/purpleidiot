@@ -189,13 +189,19 @@ class AIService:
             self._emit("circuit_closed", operation, provider.name)
 
     def _breaker_failure(self, provider, operation, policy, failure_kind):
-        if policy is None or failure_kind not in policy.failure_kinds:
-            if policy is not None:
-                with self._breaker_lock:
-                    state = self._breaker_state(provider, operation)
-                    if state["state"] == "half_open":
-                        state.update(state="open", opened_at=self._monotonic(), probe_in_flight=False)
-                        self._emit("circuit_opened", operation, provider.name, failure_kind=failure_kind)
+        if policy is None:
+            return
+        if failure_kind not in policy.failure_kinds:
+            reopened = False
+            with self._breaker_lock:
+                state = self._breaker_state(provider, operation)
+                if state["state"] == "half_open":
+                    state.update(state="open", opened_at=self._monotonic(), probe_in_flight=False)
+                    reopened = True
+                elif state["state"] == "closed":
+                    state["failures"] = 0
+            if reopened:
+                self._emit("circuit_opened", operation, provider.name, failure_kind=failure_kind)
             return
         opened = False
         with self._breaker_lock:
@@ -219,12 +225,10 @@ class AIService:
         breaker_policy = route.circuit_breaker
         attempt_budget = min(policy.max_attempts, len(providers)) if route.fallback_enabled else policy.max_attempts
         last_error = None
-        attempted = 0
         for attempt in range(1, attempt_budget + 1):
             provider = providers[attempt - 1] if route.fallback_enabled else providers[0]
             if not self._breaker_allow(provider, operation, breaker_policy):
                 continue
-            attempted += 1
             if route.fallback_enabled and attempt > 1:
                 self._emit("fallback_selected", operation, provider.name, attempt)
             self._emit("attempt_started", operation, provider.name, attempt)

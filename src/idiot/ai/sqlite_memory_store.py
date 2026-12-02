@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from .memory import (
     MEMORY_KINDS,
     MemoryEntry,
+    MemorySnapshotChangedError,
     _validate_scope_value,
     _validate_timestamp,
     memory_snapshot_digest,
@@ -210,7 +211,7 @@ class SQLiteMemoryStore:
                 ).fetchall()
                 current = tuple(self._entry_from_row(row) for row in rows)
                 if memory_snapshot_digest(current) != expected_snapshot:
-                    raise ValueError("memory changed after assessment; candidate must be reviewed again")
+                    raise MemorySnapshotChangedError("memory changed after assessment; candidate must be reviewed again")
                 self._connection.execute(
                     """
                     INSERT INTO idiot_memories (

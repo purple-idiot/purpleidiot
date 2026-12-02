@@ -98,8 +98,8 @@ class CreativeService:
     def remove_asset_association(self, project: CreativeProject, association_id: str):
         return project.remove_asset_association(association_id)
 
-    def remove_asset(self, project: CreativeProject, asset_id: str):
-        return project.remove_asset(asset_id)
+    def remove_asset_record(self, project: CreativeProject, asset_id: str):
+        return project.remove_asset_record(asset_id)
 
     def validate_assets(self, project: CreativeProject):
         return _validate_assets(project)

@@ -5,7 +5,11 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-from ...exceptions import ProviderMalformedResponseError, provider_connection_error, provider_http_error
+from ...exceptions import (
+    ProviderMalformedResponseError,
+    provider_connection_error,
+    provider_http_error,
+)
 from ..contracts import (
     StructuredGenerationRequest,
     StructuredGenerationResponse,
@@ -215,11 +219,9 @@ class OpenAICompatibleProvider:
                 object_pairs_hook=self._reject_duplicate_json_keys,
             )
         except HTTPError as exc:
-            raise ProviderMalformedResponseError(
-                "AI provider returned HTTP {}".format(exc.code)
-            ) from exc
+            raise provider_http_error(exc.code, "AI provider") from exc
         except (URLError, TimeoutError, OSError) as exc:
-            raise ProviderMalformedResponseError("AI provider connection failed") from exc
+            raise provider_connection_error(exc, "AI provider") from exc
         except (UnicodeDecodeError, ValueError) as exc:
             raise ProviderMalformedResponseError(
                 "AI provider returned invalid JSON or text encoding"
@@ -380,11 +382,9 @@ class OpenAICompatibleProvider:
                 object_pairs_hook=self._reject_duplicate_json_keys,
             )
         except HTTPError as exc:
-            raise ProviderMalformedResponseError(
-                "AI provider returned HTTP {}".format(exc.code)
-            ) from exc
+            raise provider_http_error(exc.code, "AI provider") from exc
         except (URLError, TimeoutError, OSError) as exc:
-            raise ProviderMalformedResponseError("AI provider connection failed") from exc
+            raise provider_connection_error(exc, "AI provider") from exc
         except (UnicodeDecodeError, ValueError) as exc:
             raise ProviderMalformedResponseError(
                 "AI provider returned invalid JSON or text encoding"

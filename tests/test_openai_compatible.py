@@ -5,7 +5,7 @@ from urllib.error import HTTPError, URLError
 from unittest.mock import patch
 
 from idiot.ai import OpenAICompatibleProvider, TextGenerationRequest
-from idiot.exceptions import ProviderRequestError
+from idiot.exceptions import ProviderRequestError, ProviderRateLimitError
 
 
 class FakeResponse:
@@ -100,7 +100,7 @@ class OpenAICompatibleProviderTests(unittest.TestCase):
             fp=None,
         )
         with patch("idiot.ai.providers.openai_compatible.urlopen", side_effect=error):
-            with self.assertRaisesRegex(ProviderRequestError, "HTTP 429"):
+            with self.assertRaisesRegex(ProviderRateLimitError, "HTTP 429"):
                 provider.generate_text(TextGenerationRequest("Hello"))
 
     def test_connection_and_timeout_errors_are_normalized(self):

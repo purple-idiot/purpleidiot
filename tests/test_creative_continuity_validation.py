@@ -91,7 +91,14 @@ class ContinuityValidationTests(unittest.TestCase):
             directionality="mutual",
         )
         self.project.relationships.append(duplicate_edge)
-        object.__setattr__(duplicate_edge, "directionality", "both")
+        invalid_relationship = CharacterRelationship(
+            source_character_id=self.mira.character_id,
+            target_character_id=self.arun.character_id,
+            relationship_type="friendship",
+            label="rivals",
+        )
+        object.__setattr__(invalid_relationship, "directionality", "both")
+        self.project.relationships.append(invalid_relationship)
 
         fact = CharacterContinuityFact(
             character_id=self.mira.character_id,

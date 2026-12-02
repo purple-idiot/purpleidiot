@@ -51,3 +51,12 @@ To continue a native conversation after executing a call, append an assistant me
 The host must dispatch only through its own registered tool registry. It must independently authenticate and authorize side effects, validate business rules, constrain tool output, and enforce call/step budgets. Provider-generated tool calls are requests, not permissions. Tool results remain untrusted data.
 
 M23.5 will map these contracts to OpenAI-compatible Chat Completions tool calls. M23.6 will add opt-in Agent native mode while preserving prompt-based Agent behavior as the default.
+
+
+## OpenAI-compatible Chat Completions adapter
+
+`OpenAICompatibleProvider` implements `ToolCallingProvider.generate_with_tools()`. It maps normalized message roles to Chat Completions messages, sends the supplied tool definitions as function tools, and requests automatic tool selection. Prior assistant tool calls and tool-result messages retain their original call IDs.
+
+The adapter parses every returned function argument string as exactly one JSON object. It rejects malformed JSON, trailing text, duplicate keys, NaN/Infinity, non-object arguments, malformed function-call envelopes, duplicate call IDs, and incomplete responses. The normalized `ToolCallingResponse` is then checked by `AIService` against the request's known tool names and parameter schemas.
+
+The adapter returns calls; it never dispatches or executes them. The host must authorize and execute each call, then append an assistant message containing those calls and one tool-result message per call before requesting the next model turn. See the [Chat Completions create reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) for the provider wire format.

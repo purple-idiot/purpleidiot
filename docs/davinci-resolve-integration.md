@@ -1,6 +1,6 @@
 # M34.4.1 DaVinci Resolve Application Adapter — Design Contract
 
-Status: M34.4.1 design selected; implementation not yet started.
+Status: M34.4.1 design complete; M34.4.2 adapter implementation in review.
 
 ## 1. Target and intent
 
@@ -80,7 +80,7 @@ Capability detection must be side-effect-free. A probe must not launch the appli
 ## 7. Implementation sequence
 
 - M34.4.1: this target-specific design contract — selected.
-- M34.4.2: implement optional Resolve adapter contracts, capability report, package handoff, and OTIO import proposal; keep Resolve itself optional.
+- M34.4.2: optional Resolve adapter contracts, capability report, verified package handoff, and OTIO import proposal — implemented; tests and review in progress.
 - M34.4.3: tests for package validation, handoff paths, missing dependencies, foreign-media resolver requirements, and no-side-effect behavior.
 - M34.4.4: evaluate direct scripting only if it can be tested safely without weakening the manual OTIO workflow.
 - M34.5: end-to-end documentation, Python 3.9–3.13 CI, and integration closeout.

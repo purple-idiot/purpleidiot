@@ -643,4 +643,13 @@ The registry accepts only already-constructed `Agent` instances and rejects dupl
     for task_result in result.task_results:
         print(task_result.task_id, task_result.result.output)
 
-Each task currently receives only its own instruction. Dependency outputs are not yet handed off; bounded output-only context transfer, typed failure details, and immutable partial results are M25.4. An agent exception propagates unchanged and stops later tasks; completed tasks are not replayed. Execution is synchronous and sequential, including tasks with no dependencies. No parallelism, dynamic agent creation, or autonomous delegation is performed.
+At the M25.3 stage, each task received only its own instruction. M25.4 adds bounded output-only handoff and typed partial-failure reporting. The scheduler remains sequential and does not replay completed tasks. Execution is synchronous and sequential, including tasks with no dependencies. No parallelism, dynamic agent creation, or autonomous delegation is performed.
+
+
+### Bounded dependency handoff and partial failures (M25.4)
+
+AgentOrchestrator.run(plan) passes each task its own instruction and the successful final outputs of only its declared dependencies, in the order listed by depends_on. The handoff is JSON-serialized and clearly labeled untrusted data, not instructions. Tool arguments, tool results, prompt history, provider metadata, and private memory are not shared.
+
+OrchestrationPlan.max_dependency_chars bounds the complete rendered dependency-context section, including its explanatory framing. If all declared outputs cannot fit, the dependent agent is not called; the orchestrator does not drop or truncate output. Tasks without dependencies receive their original instruction unchanged.
+
+If dependency serialization or an agent invocation fails, OrchestrationExecutionError identifies failed_task_id, agent_name, and failure_kind, and exposes an immutable partial_result containing only tasks that completed successfully before the failure. For an agent exception, the original exception is available through exception chaining (__cause__). The orchestrator stops immediately and never retries or replays completed tasks. It does not roll back tool side effects; the host remains responsible for compensation and recovery.

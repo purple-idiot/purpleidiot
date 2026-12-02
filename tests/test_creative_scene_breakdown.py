@@ -147,7 +147,7 @@ class SceneBreakdownModelTests(unittest.TestCase):
         )
         document = self.service.save_project(self.project)
         data = json.loads(document)
-        self.assertEqual(data["schema_version"], 5)
+        self.assertEqual(data["schema_version"], 6)
         self.assertEqual(len(data["project"]["scenes"][0]["beats"]), 1)
         self.assertEqual(len(data["project"]["scenes"][0]["shots"][0]["storyboard_panels"]), 1)
 
@@ -179,7 +179,7 @@ class SceneBreakdownModelTests(unittest.TestCase):
             with self.subTest(version=data["schema_version"]):
                 project = project_from_dict(data)
                 self.assertEqual(project.scenes, [])
-                self.assertEqual(project_to_dict(project)["schema_version"], 5)
+                self.assertEqual(project_to_dict(project)["schema_version"], 6)
 
     def test_version_5_requires_breakdown_arrays_and_rejects_unknown_types(self):
         missing = {

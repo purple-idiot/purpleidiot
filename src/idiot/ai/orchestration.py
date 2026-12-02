@@ -178,3 +178,33 @@ def validate_plan(plan, agent_registry=None):
         for dependencies in pending.values():
             dependencies.discard(task_id)
     return tuple(ordered)
+
+
+class AgentOrchestrator:
+    """Execute a validated host-authored plan sequentially.
+
+    Tasks run in deterministic topological order. In this milestone each
+    agent receives only its own instruction; dependency output handoff and
+    typed partial-failure reporting are added by the next milestone.
+    """
+
+    def __init__(self, agent_registry):
+        if not isinstance(agent_registry, AgentRegistry):
+            raise TypeError("agent_registry must be an AgentRegistry")
+        self.agent_registry = agent_registry
+
+    def run(self, plan):
+        """Run every task in stable dependency order and return its results.
+
+        Plan and registry validation completes before the first agent call.
+        Agent exceptions propagate unchanged; completed work is never replayed.
+        """
+        ordered_tasks = validate_plan(plan, self.agent_registry)
+        task_results = []
+        for task in ordered_tasks:
+            agent = self.agent_registry.get(task.agent_name)
+            result = agent.run(task.instruction)
+            task_results.append(
+                OrchestrationTaskResult(task.task_id, task.agent_name, result)
+            )
+        return OrchestrationResult(tuple(task_results))

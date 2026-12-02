@@ -26,8 +26,8 @@
   - M24.7 reliability, regression, documentation, and Python 3.9–3.13 CI review: complete
 - M25 Multi-Agent Orchestration:
   - M25.1 multi-agent orchestration design contract: complete
-  - M25.2 immutable orchestration contracts and DAG validation: in progress
-  - M25.3 deterministic sequential scheduler and dependency ordering
+  - M25.2 immutable orchestration contracts and DAG validation: complete
+  - M25.3 deterministic sequential scheduler and dependency ordering: in progress
   - M25.4 bounded dependency handoff, partial results, and fail-fast semantics
   - M25.5 reliability, API documentation, and Python 3.9–3.13 CI review
 

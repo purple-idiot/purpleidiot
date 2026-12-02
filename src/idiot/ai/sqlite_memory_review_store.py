@@ -522,6 +522,7 @@ class SQLiteMemoryReviewStore:
                 allow_personal=allow_personal,
                 allow_sensitive=allow_sensitive,
                 memory_id=memory_id,
+                idempotent=True,
             )
         except ValueError as exc:
             if "memory changed after assessment" in str(exc):

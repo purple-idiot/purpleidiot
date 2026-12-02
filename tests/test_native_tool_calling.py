@@ -84,7 +84,13 @@ class NativeToolContractTests(unittest.TestCase):
     def test_messages_enforce_tool_call_id_correlation(self):
         call = ToolCall("call_1", "search_docs", {"query": "memory"})
         with self.assertRaises(ValueError):
-            ToolCallingMessage(role="tool", content="result", tool_call_id="missing")
+            ToolCallingRequest(
+                messages=(
+                    ToolCallingMessage(role="user", content="Search"),
+                    ToolCallingMessage(role="tool", content="result", tool_call_id="missing"),
+                ),
+                tools=(ToolDefinition("search_docs", "Search documents", PARAMETERS),),
+            )
         history = (
             ToolCallingMessage(role="user", content="Search for memory"),
             ToolCallingMessage(role="assistant", tool_calls=(call,)),

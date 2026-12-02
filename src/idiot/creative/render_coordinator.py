@@ -1,3 +1,4 @@
+import re
 from threading import RLock
 
 from ..exceptions import (
@@ -17,6 +18,32 @@ from .rendering import (
 )
 from .service import CreativeService
 from .timeline_validation import validate_timeline
+
+
+
+
+
+def _safe_render_diagnostic(value):
+    """Bound diagnostics and redact secrets, URLs, and machine-local paths."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        return None
+    message = " ".join(value.split())
+    message = re.sub(r"(?i)https?://\\S+", "[url]", message)
+    message = re.sub(
+        r"(?i)(authorization\\s*[:=]\\s*bearer|bearer)\\s+[^\\s,;]+",
+        r"\\1 [redacted]",
+        message,
+    )
+    message = re.sub(
+        r"(?i)(api[_-]?key|token|password|secret)(\\s*[=:]\\s*)[^\\s,;]+",
+        r"\\1\\2[redacted]",
+        message,
+    )
+    message = re.sub(r"(?<!\\w)[A-Za-z]:\\\\[^\\s]+", "[path]", message)
+    message = re.sub(r"(?<!\\w)/(?:[^/\\s]+/)*[^/\\s]+", "[path]", message)
+    return message[:2048] or None
 
 
 class StorageAssetReader:
@@ -253,6 +280,11 @@ class RenderCoordinator:
             raise RenderLifecycleError("unable to retrieve render job status") from exc
         if not isinstance(status, RenderJobStatus):
             raise RenderLifecycleError("render backend returned an invalid job status")
+        status = RenderJobStatus(
+            state=status.state,
+            progress=status.progress,
+            diagnostic=_safe_render_diagnostic(status.diagnostic),
+        )
 
         allowed = {
             RenderJobState.QUEUED: {
@@ -334,6 +366,8 @@ class RenderCoordinator:
         display_name: str,
         mime_type: str,
     ) -> RenderResult:
+        if not isinstance(project, CreativeProject):
+            raise TypeError("project must be a CreativeProject instance")
         job = self._get_job_record(job_id)
         if job.status.state is not RenderJobState.SUCCEEDED:
             raise RenderLifecycleError(

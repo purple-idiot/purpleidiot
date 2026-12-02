@@ -1068,3 +1068,22 @@ The `DaVinciResolveAdapter` is an application handoff adapter, not a remote-cont
     sequence = proposal.sequence  # review before applying to a project
 
 `capabilities()` reports OTIO handoff availability and accepts optional host-supplied Resolve state; it does not probe for or connect to Resolve. `prepare_handoff` verifies a package and returns manual import instructions. `propose_import` returns a reviewable sequence proposal and never mutates a Creative project. The adapter does not launch Resolve, execute scripts, or claim fidelity for Resolve-specific grades, effects, Fusion compositions, titles, retiming, keyframes, or markers. Direct scripting remains deliberately deferred.
+
+
+## Face Recognition System (FRS)
+
+The built-in FRS module exposes validated RTSP camera configuration and a backend protocol without adding camera or model-runtime dependencies to the base install.
+
+    import idiot
+    from idiot.frs import CameraConfig, FRSConfig
+
+    runtime = idiot.create()
+    frs = runtime.modules.get("frs").service
+    frs.configure(FRSConfig(
+        cameras=(CameraConfig("gate-1", "rtsp://camera-host/live"),),
+        streaming_backend="ffmpeg",
+        detection_model="yunet",
+        recognition_model="arcface",
+    ))
+
+A concrete backend implementing `start(config, event_handler)` and `stop()` must be attached with `frs.use_backend(backend)` before calling `frs.start()`. The module currently supplies configuration, contracts, and lifecycle integration only; it does not itself decode streams or perform inference. Backends own camera reconnects, decoding, detection, recognition, tracking, and event delivery. Do not put credentials in camera URLs. Biometric enrollment, template storage, access control, retention, and audit policy must be designed explicitly before production deployment.

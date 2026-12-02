@@ -13,6 +13,8 @@ from idiot.ai import (
     ProviderRoute,
     ProviderRouter,
     RetryPolicy,
+    CircuitBreakerPolicy,
+    ProviderLifecycleEvent,
 )
 from idiot.exceptions import (
     ProviderCapabilityError,
@@ -21,6 +23,7 @@ from idiot.exceptions import (
     ProviderTimeoutError,
     StructuredOutputValidationError,
     ProviderRouteError,
+    ProviderCircuitOpenError,
 )
 from idiot.core.registry import ProviderRegistry
 
@@ -431,6 +434,130 @@ class ProviderRetryOperationCoverageTests(unittest.TestCase):
             service.generate_structured("structured", schema={"type": "object", "properties": {"ok": {"type": "boolean"}}})
         self.assertEqual(primary.calls, 1)
         self.assertEqual(backup.calls, 0)
+
+
+class ProviderCircuitBreakerAndTelemetryTests(unittest.TestCase):
+    def test_circuit_opens_after_threshold_and_rejects_until_cooldown(self):
+        now = [10.0]
+        events = []
+        provider = SequenceTextProvider("flaky", (ProviderTimeoutError("one"), ProviderTimeoutError("two")))
+        policy = CircuitBreakerPolicy(failure_threshold=2, reset_timeout_seconds=5)
+        service = AIService(
+            provider_router=ProviderRouter((ProviderRoute("text", ("flaky",), retry_policy=RetryPolicy(max_attempts=1), circuit_breaker=policy),)),
+            monotonic=lambda: now[0],
+            event_callback=events.append,
+        )
+        service.register_provider(provider)
+        for _ in range(2):
+            with self.assertRaises(ProviderTimeoutError):
+                service.generate_text("request")
+        with self.assertRaises(ProviderCircuitOpenError):
+            service.generate_text("blocked")
+        self.assertEqual(provider.calls, 2)
+        self.assertIn("circuit_opened", [event.event_type for event in events])
+        self.assertIn("circuit_rejected", [event.event_type for event in events])
+        now[0] += 5
+        result = service.generate_text("probe")
+        self.assertEqual(result.provider, "flaky")
+        self.assertIn("circuit_half_open", [event.event_type for event in events])
+        self.assertIn("circuit_closed", [event.event_type for event in events])
+
+    def test_breaker_isolated_per_operation(self):
+        now = [0.0]
+        text_provider = SequenceTextProvider("shared", (ProviderTimeoutError("timeout"),))
+        structured_provider = StructuredProvider("shared")
+        service = AIService(
+            provider_router=ProviderRouter((
+                ProviderRoute("text", ("shared",), circuit_breaker=CircuitBreakerPolicy(failure_threshold=1)),
+                ProviderRoute("structured", ("shared",), circuit_breaker=CircuitBreakerPolicy(failure_threshold=1)),
+            )),
+            monotonic=lambda: now[0],
+        )
+        service.register_provider(text_provider)
+        # Replace the registry's provider with a combined provider exposing both capabilities.
+        class CombinedProvider(SequenceTextProvider):
+            def generate_structured(self, request):
+                self.structured_calls += 1
+                return StructuredGenerationResponse(value={"ok": True}, provider=self.name)
+        combined = CombinedProvider("shared", (ProviderTimeoutError("timeout"),))
+        combined.structured_calls = 0
+        service = AIService(
+            provider_router=ProviderRouter((
+                ProviderRoute("text", ("shared",), circuit_breaker=CircuitBreakerPolicy(failure_threshold=1)),
+                ProviderRoute("structured", ("shared",), circuit_breaker=CircuitBreakerPolicy(failure_threshold=1)),
+            )),
+            monotonic=lambda: now[0],
+        )
+        service.register_provider(combined)
+        with self.assertRaises(ProviderTimeoutError):
+            service.generate_text("fail text")
+        result = service.generate_structured("ok", schema={"type": "object", "properties": {"ok": {"type": "boolean"}}})
+        self.assertEqual(result.provider, "shared")
+        self.assertEqual(combined.structured_calls, 1)
+
+    def test_fallback_skips_open_provider_and_uses_backup(self):
+        primary = SequenceTextProvider("primary", (ProviderTimeoutError("one"),))
+        backup = TextOnlyProvider("backup")
+        events = []
+        breaker = CircuitBreakerPolicy(failure_threshold=1)
+        service = AIService(
+            provider_router=ProviderRouter((ProviderRoute("text", ("primary", "backup"), fallback_enabled=True, retry_policy=RetryPolicy(max_attempts=2), circuit_breaker=breaker),)),
+            event_callback=events.append,
+        )
+        service.register_provider(primary)
+        service.register_provider(backup)
+        result = service.generate_text("fallback")
+        self.assertEqual(result.provider, "backup")
+        self.assertEqual(primary.calls, 1)
+        self.assertEqual(backup.calls, 1)
+
+    def test_lifecycle_events_are_safe_and_callback_errors_are_isolated(self):
+        events = []
+        provider = TextOnlyProvider("safe-provider")
+        service = AIService(
+            provider_router=ProviderRouter((ProviderRoute("text", ("safe-provider",)),)),
+            event_callback=events.append,
+        )
+        service.register_provider(provider)
+        service.generate_text("private prompt")
+        self.assertEqual([e.event_type for e in events], ["route_selected", "attempt_started", "attempt_succeeded"])
+        for event in events:
+            self.assertIsInstance(event, ProviderLifecycleEvent)
+            self.assertFalse(hasattr(event, "prompt"))
+            self.assertFalse(hasattr(event, "request"))
+        broken = AIService(
+            provider_router=ProviderRouter((ProviderRoute("text", ("safe-provider",)),)),
+            event_callback=lambda event: (_ for _ in ()).throw(RuntimeError("telemetry down")),
+        )
+        broken.register_provider(TextOnlyProvider("safe-provider"))
+        self.assertEqual(broken.generate_text("still works").provider, "safe-provider")
+
+    def test_half_open_allows_only_one_probe(self):
+        now = [100.0]
+        provider = TextOnlyProvider("probe")
+        policy = CircuitBreakerPolicy(failure_threshold=1, reset_timeout_seconds=1)
+        service = AIService(
+            provider_router=ProviderRouter((ProviderRoute("text", ("probe",), circuit_breaker=policy),)),
+            monotonic=lambda: now[0],
+        )
+        service.register_provider(provider)
+        service._breaker_states[("probe", ProviderOperation.TEXT)] = {
+            "state": "open", "failures": 1, "opened_at": 98.0, "probe_in_flight": False
+        }
+        self.assertTrue(service._breaker_allow(provider, ProviderOperation.TEXT, policy))
+        self.assertFalse(service._breaker_allow(provider, ProviderOperation.TEXT, policy))
+
+    def test_invalid_breaker_configuration_is_rejected(self):
+        for kwargs in (
+            {"failure_threshold": 0},
+            {"failure_threshold": True},
+            {"reset_timeout_seconds": 0},
+            {"reset_timeout_seconds": float("nan")},
+            {"failure_kinds": ("unknown-kind",)},
+        ):
+            with self.subTest(kwargs=kwargs):
+                with self.assertRaises((TypeError, ValueError)):
+                    CircuitBreakerPolicy(**kwargs)
 
 
 if __name__ == "__main__":

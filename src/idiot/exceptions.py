@@ -42,6 +42,11 @@ class ProviderRequestError(PurpleIdiotError):
     pass
 
 
+class ProviderCircuitOpenError(ProviderRequestError):
+    """Raised when a configured provider circuit is open or its probe is busy."""
+
+
+
 class StructuredOutputError(PurpleIdiotError):
     pass
 

@@ -532,6 +532,21 @@ class ProviderCircuitBreakerAndTelemetryTests(unittest.TestCase):
         broken.register_provider(TextOnlyProvider("safe-provider"))
         self.assertEqual(broken.generate_text("still works").provider, "safe-provider")
 
+    def test_half_open_allows_only_one_probe(self):
+        now = [100.0]
+        provider = TextOnlyProvider("probe")
+        policy = CircuitBreakerPolicy(failure_threshold=1, reset_timeout_seconds=1)
+        service = AIService(
+            provider_router=ProviderRouter((ProviderRoute("text", ("probe",), circuit_breaker=policy),)),
+            monotonic=lambda: now[0],
+        )
+        service.register_provider(provider)
+        service._breaker_states[("probe", ProviderOperation.TEXT)] = {
+            "state": "open", "failures": 1, "opened_at": 98.0, "probe_in_flight": False
+        }
+        self.assertTrue(service._breaker_allow(provider, ProviderOperation.TEXT, policy))
+        self.assertFalse(service._breaker_allow(provider, ProviderOperation.TEXT, policy))
+
     def test_invalid_breaker_configuration_is_rejected(self):
         for kwargs in (
             {"failure_threshold": 0},

@@ -9,6 +9,7 @@ from idiot.ai import (
     ToolCall,
     ToolCallingMessage,
     ToolDefinition,
+    ToolCallingRequest,
 )
 from idiot.exceptions import (
     ProviderMalformedResponseError,
@@ -97,7 +98,7 @@ class AnthropicToolCallingTests(unittest.TestCase):
             return_value=FakeResponse(message(stop_reason="end_turn")),
         ) as open_url:
             response = provider.generate_with_tools(
-                __import__("idiot.ai", fromlist=["ToolCallingRequest"]).ToolCallingRequest(
+                ToolCallingRequest(
                     messages=history,
                     tools=(TOOL,),
                     temperature=0.4,

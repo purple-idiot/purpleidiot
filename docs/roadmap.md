@@ -57,8 +57,8 @@
   - M28.1 relationship graph and continuity timeline design contract: complete
   - M28.2 immutable relationship model and project integration: complete
   - M28.3 scene-anchored continuity facts and explicit story order: complete
-  - M28.4 deterministic continuity validation and API documentation: in review
-  - M28.5 reliability, regression, and Python 3.9–3.13 CI review: planned
+  - M28.4 deterministic continuity validation and API documentation: complete
+  - M28.5 reliability, regression, and Python 3.9–3.13 CI review: in review
 
 ## Creative capabilities planned
 

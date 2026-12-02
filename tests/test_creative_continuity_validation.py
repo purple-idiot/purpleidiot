@@ -187,6 +187,78 @@ class ContinuityValidationTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             validate_continuity("not a project")
 
+    def test_duplicate_relationship_ids_and_malformed_fact_values_are_reported(self):
+        first = CharacterRelationship(
+            source_character_id=self.mira.character_id,
+            target_character_id=self.arun.character_id,
+            relationship_type="friendship",
+            label="friends",
+            relationship_id="same-relationship-id",
+        )
+        second = CharacterRelationship(
+            source_character_id=self.arun.character_id,
+            target_character_id=self.mira.character_id,
+            relationship_type="professional",
+            label="colleagues",
+            relationship_id="same-relationship-id",
+        )
+        self.project.relationships.extend((first, second))
+
+        malformed_fact = CharacterContinuityFact(
+            character_id=self.mira.character_id,
+            scene_id=self.scene_one.scene_id,
+            key="state",
+            value="present",
+            story_order=5,
+        )
+        object.__setattr__(malformed_fact, "story_order", True)
+        self.project.continuity_facts.append(malformed_fact)
+
+        issues = self.service.validate_continuity(self.project)
+        codes = {issue.code for issue in issues}
+        self.assertIn("duplicate_relationship_id", codes)
+        self.assertIn("invalid_continuity_fact_record", codes)
+
+    def test_project_constructor_validates_supplied_relationships_and_facts(self):
+        relationship = CharacterRelationship(
+            source_character_id=self.mira.character_id,
+            target_character_id=self.arun.character_id,
+            relationship_type="family",
+            label="siblings",
+            directionality="mutual",
+        )
+        fact = CharacterContinuityFact(
+            character_id=self.mira.character_id,
+            scene_id=self.scene_one.scene_id,
+            key="has_key",
+            value="true",
+            story_order=10,
+        )
+        from idiot.creative import CreativeProject
+
+        project = CreativeProject(
+            title="Constructed Project",
+            characters=[self.mira, self.arun],
+            scenes=[self.scene_one],
+            relationships=[relationship],
+            continuity_facts=[fact],
+        )
+        self.assertEqual(project.relationships, [relationship])
+        self.assertEqual(project.continuity_facts, [fact])
+
+        dangling = CharacterRelationship(
+            source_character_id="missing-character",
+            target_character_id=self.arun.character_id,
+            relationship_type="friendship",
+            label="friends",
+        )
+        with self.assertRaisesRegex(ValueError, "belong to this project"):
+            CreativeProject(
+                title="Invalid Project",
+                characters=[self.arun],
+                relationships=[dangling],
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

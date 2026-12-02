@@ -745,7 +745,7 @@ Creative projects support an explicit, project-scoped character relationship gra
 
 Relationship categories are `family`, `romantic`, `friendship`, `professional`, `adversarial`, and `other`. Directed relationships describe the source character's relation to the target; mutual relationships describe one symmetric edge. The service does not silently create reciprocal edges. Self-links, dangling character references, duplicate relationship edges, and duplicate relationship IDs are rejected. Different categories or labels can describe distinct relationships between the same characters.
 
-Project JSON exports use schema version 3 and include the relationships array. Version-1 and version-2 project documents remain importable and load with an empty relationship collection. Continuity facts and explicit story-order tracking are introduced separately in M28.3.
+Current project JSON exports use schema version 4 and include both relationships and continuity facts. Version-1 and version-2 project documents remain importable and load with empty relationship and continuity collections; version-3 documents preserve relationships and load with an empty continuity collection.
 
 
 ## Creative character continuity facts

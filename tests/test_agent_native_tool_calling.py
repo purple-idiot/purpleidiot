@@ -117,6 +117,25 @@ class AgentNativeToolCallingTests(unittest.TestCase):
                 native_tool_calling=True,
             )
 
+    def test_native_mode_rejects_unsupported_tool_schema_before_provider_call(self):
+        ai = ScriptedNativeAI([])
+        invalid_tool = Tool(
+            "echo",
+            "Echo",
+            lambda value: value,
+            parameters={"type": "object", "$ref": "#/definitions/echo"},
+        )
+        agent = Agent(
+            "invalid-schema",
+            ai,
+            tools=[invalid_tool],
+            native_tool_calling=True,
+        )
+        from idiot.exceptions import StructuredOutputValidationError
+        with self.assertRaises(StructuredOutputValidationError):
+            agent.run("Echo.")
+        self.assertEqual(ai.requests, [])
+
     def test_native_mode_requires_at_least_one_registered_tool(self):
         agent = Agent("no-tools", ScriptedNativeAI([]), native_tool_calling=True)
         with self.assertRaises(AgentProtocolError):
@@ -186,7 +205,7 @@ class AgentNativeToolCallingTests(unittest.TestCase):
                     content="The project uses Python.",
                     source="explicit-user-statement",
                 )
-                return (MemoryRetrievalResult(entry, 0.9, 0.9),)
+                return (MemoryRetrievalResult(entry=entry, score=0.9, semantic_score=0.9),)
 
         ai = ScriptedNativeAI([
             ToolCallingResponse(provider="native", content="Done."),

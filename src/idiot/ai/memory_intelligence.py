@@ -233,6 +233,7 @@ class MemoryIntelligence:
         *,
         allow_personal=False,
         allow_sensitive=False,
+        memory_id=None,
     ):
         if not isinstance(candidate, MemoryCandidate):
             raise TypeError("candidate must be a MemoryCandidate")
@@ -272,4 +273,5 @@ class MemoryIntelligence:
             kind=candidate.proposed_kind,
             source=candidate.source_ref,
             metadata=metadata,
+            memory_id=memory_id,
         )

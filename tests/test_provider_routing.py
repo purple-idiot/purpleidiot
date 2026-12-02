@@ -464,17 +464,6 @@ class ProviderCircuitBreakerAndTelemetryTests(unittest.TestCase):
 
     def test_breaker_isolated_per_operation(self):
         now = [0.0]
-        text_provider = SequenceTextProvider("shared", (ProviderTimeoutError("timeout"),))
-        structured_provider = StructuredProvider("shared")
-        service = AIService(
-            provider_router=ProviderRouter((
-                ProviderRoute("text", ("shared",), circuit_breaker=CircuitBreakerPolicy(failure_threshold=1)),
-                ProviderRoute("structured", ("shared",), circuit_breaker=CircuitBreakerPolicy(failure_threshold=1)),
-            )),
-            monotonic=lambda: now[0],
-        )
-        service.register_provider(text_provider)
-        # Replace the registry's provider with a combined provider exposing both capabilities.
         class CombinedProvider(SequenceTextProvider):
             def generate_structured(self, request):
                 self.structured_calls += 1

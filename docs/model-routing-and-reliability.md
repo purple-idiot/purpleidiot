@@ -55,6 +55,7 @@ Provider failures should be typed and preserve safe context:
 
 - configuration/route missing
 - capability unsupported
+- circuit open (all configured candidates are open or a half-open probe is already in flight)
 - authentication/authorization
 - invalid request or model configuration
 - rate limited
@@ -139,13 +140,13 @@ AIService executes the configured route policy for text, structured-output, and 
 - The default route budget remains one attempt. No-router legacy calls remain single-attempt and preserve prior default-provider behavior.
 - With fallback disabled, retries target the single selected provider. With fallback enabled, each retryable failure advances to the next capable candidate in configured order; no candidate is called more than once per request.
 - The total call budget is bounded by RetryPolicy.max_attempts (1–10). Fallback routes cannot exceed their candidate count.
-- Only failure kinds explicitly listed in retryable_failures are retried. The default set is timeout, transport, rate limit, and temporary unavailability. Authentication, invalid requests, configuration/capability errors, malformed responses, schema validation, tool protocol errors, and unknown exceptions stop immediately.
+- Only failure kinds explicitly listed in retryable_failures are retried. The default set is timeout, transport, rate limit, and temporary unavailability. Authentication, invalid requests, configuration/capability errors, malformed responses, schema validation, tool protocol errors, and circuit-open errors stop immediately; unknown exceptions are also non-retryable.
 - Exponential backoff is capped by max_delay_seconds; optional symmetric jitter is bounded by the same cap. Hosts may inject retry_sleep and retry_random into AIService for deterministic tests or custom scheduling.
 - Provider invocation alone is inside the retry boundary. Structured response validation and native tool-call schema/protocol validation run after a provider response and are never retried. The service never executes Agent handlers, and a later model request cannot replay a completed handler.
 
 
 ## M24.6 circuit breakers and lifecycle telemetry
 
-Circuit breaking is opt-in per route through `CircuitBreakerPolicy`. State is held in-process by each `AIService` instance and isolated by provider name and operation. The default is disabled. A configured breaker counts only its configured failure kinds (transient classes by default), opens after the threshold, rejects calls during the cooldown, and permits one half-open probe after the cooldown. A successful probe closes and resets it; a failed probe reopens it. When a fallback route is configured, open candidates are skipped so later candidates can still be used. If no candidate is available, `ProviderCircuitOpenError` is raised.
+Circuit breaking is opt-in per route through `CircuitBreakerPolicy`. State is held in-process by each `AIService` instance and isolated by provider name and operation. The default is disabled. A configured breaker counts only its configured failure kinds (transient classes by default), opens after the threshold, rejects calls during the cooldown, and permits one half-open probe after the cooldown. A successful probe closes and resets it; a failed probe reopens it. When a fallback route is configured, open candidates are skipped so later candidates can still be used. If no candidate is available, `ProviderCircuitOpenError` is raised and classified as `circuit_open` (a non-retryable failure).
 
 An optional `event_callback` receives immutable `ProviderLifecycleEvent` values for route selection, attempt start/success/failure, retry scheduling, fallback selection, and circuit transitions/rejections. Events contain only event type, operation, provider name, attempt number, duration, and classified failure kind. They never contain prompts, messages, memory, metadata, schemas, tool arguments/results, credentials, or model output. Callback exceptions are isolated and cannot fail or alter a provider request. Telemetry remains local; the host owns any export or persistence. Inject `monotonic` for deterministic cooldown tests.

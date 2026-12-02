@@ -5,7 +5,7 @@ from types import MappingProxyType
 from typing import Mapping, Tuple
 
 from ..exceptions import (
-    ProviderAuthenticationError, ProviderCapabilityError, ProviderInvalidRequestError,
+    ProviderAuthenticationError, ProviderCapabilityError, ProviderCircuitOpenError, ProviderInvalidRequestError,
     ProviderMalformedResponseError, ProviderNotConfiguredError, ProviderRateLimitError,
     ProviderRouteError, ProviderTimeoutError, ProviderTransportError,
     ProviderUnavailableError, StructuredOutputValidationError, ToolCallingProtocolError,
@@ -30,6 +30,7 @@ class ProviderFailureKind(str, Enum):
     VALIDATION = "validation"
     TOOL_PROTOCOL = "tool_protocol"
     CONFIGURATION = "configuration"
+    CIRCUIT_OPEN = "circuit_open"
     UNKNOWN = "unknown"
 
 
@@ -249,4 +250,6 @@ def classify_provider_failure(error):
         return ProviderFailureKind.CAPABILITY
     if isinstance(error, ProviderNotConfiguredError):
         return ProviderFailureKind.CONFIGURATION
+    if isinstance(error, ProviderCircuitOpenError):
+        return ProviderFailureKind.CIRCUIT_OPEN
     return ProviderFailureKind.UNKNOWN

@@ -2,7 +2,7 @@ import unittest
 
 from idiot.ai import ProviderFailureKind, classify_provider_failure
 from idiot.exceptions import (
-    ProviderAuthenticationError, ProviderCapabilityError, ProviderFailureError,
+    ProviderAuthenticationError, ProviderCapabilityError, ProviderCircuitOpenError, ProviderFailureError,
     ProviderInvalidRequestError, ProviderMalformedResponseError,
     ProviderNotConfiguredError, ProviderRateLimitError, ProviderRequestError,
     ProviderTimeoutError, ProviderTransportError, ProviderUnavailableError,
@@ -46,6 +46,7 @@ class ProviderFailureClassificationTests(unittest.TestCase):
     def test_service_and_provider_failure_families_are_classified(self):
         cases = (
             (ProviderNotConfiguredError("missing"), ProviderFailureKind.CONFIGURATION),
+            (ProviderCircuitOpenError("all routes open"), ProviderFailureKind.CIRCUIT_OPEN),
             (ProviderCapabilityError("unsupported"), ProviderFailureKind.CAPABILITY),
             (ProviderAuthenticationError("auth"), ProviderFailureKind.AUTHENTICATION),
             (ProviderInvalidRequestError("invalid"), ProviderFailureKind.INVALID_REQUEST),

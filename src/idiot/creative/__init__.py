@@ -12,6 +12,13 @@ from .otio_adapter import (
     OTIOUnavailableError,
     OpenTimelineIOAdapter,
 )
+from .resolve_adapter import (
+    DaVinciResolveAdapter,
+    ResolveCapabilities,
+    ResolveHandoff,
+    ResolveImportProposal,
+    ResolveIntegrationError,
+)
 from .storage import AssetStorage, LocalFileSystemAssetStore, StoredAsset
 from .timeline_validation import TimelineIssue, validate_timeline
 from .rendering import (
@@ -73,6 +80,11 @@ __all__ = [
     "OpenTimelineIOAdapter",
     "OTIOInterchangeError",
     "OTIOUnavailableError",
+    "DaVinciResolveAdapter",
+    "ResolveCapabilities",
+    "ResolveHandoff",
+    "ResolveImportProposal",
+    "ResolveIntegrationError",
     "AudioMixClip",
     "AudioMixPlan",
     "build_audio_mix_plan",

@@ -1,6 +1,6 @@
 # M34.4.1 DaVinci Resolve Application Adapter — Design Contract
 
-Status: M34.4.1 design selected; implementation not yet started.
+Status: M34.4.1 design complete; M34.4.2 adapter implementation in review.
 
 ## 1. Target and intent
 
@@ -80,7 +80,7 @@ Capability detection must be side-effect-free. A probe must not launch the appli
 ## 7. Implementation sequence
 
 - M34.4.1: this target-specific design contract — selected.
-- M34.4.2: implement optional Resolve adapter contracts, capability report, package handoff, and OTIO import proposal; keep Resolve itself optional.
+- M34.4.2: optional Resolve adapter contracts, capability report, verified package handoff, and OTIO import proposal — implemented; tests and review in progress.
 - M34.4.3: tests for package validation, handoff paths, missing dependencies, foreign-media resolver requirements, and no-side-effect behavior.
 - M34.4.4: evaluate direct scripting only if it can be tested safely without weakening the manual OTIO workflow.
 - M34.5: end-to-end documentation, Python 3.9–3.13 CI, and integration closeout.
@@ -95,3 +95,13 @@ Capability detection must be side-effect-free. A probe must not launch the appli
 - Foreign media requires an explicit resolver.
 - Unsupported or lost features are surfaced; no silent data loss.
 - Tests run on Python 3.9–3.13 without requiring Resolve to be installed.
+
+## 9. M34.4.2 adapter surface
+
+The optional `DaVinciResolveAdapter` is exposed from `idiot.creative` and provides:
+
+- `capabilities(...)`: a deterministic report for OTIO availability and host-supplied Resolve detection/scripting state. It does not inspect installation paths, import the Resolve SDK, connect to Resolve, or alter preferences. Unknown Resolve state remains `None`.
+- `prepare_handoff(package_directory)`: verifies the existing portable package and returns its canonical package directory and confined `timeline.otio` path with manual import instructions. It does not launch Resolve.
+- `propose_import(timeline_path, ...)`: accepts a regular `.otio` file, delegates parsing and media resolution to `OpenTimelineIOAdapter`, and returns a `ResolveImportProposal`. The host must review and explicitly apply the proposed sequence.
+
+Public result types are `ResolveCapabilities`, `ResolveHandoff`, and `ResolveImportProposal`; `ResolveIntegrationError` reports invalid handoff/import paths. The adapter imports no Resolve SDK and introduces no new runtime dependency.

@@ -1,6 +1,6 @@
 # M34 Production Integrations — Design Contract
 
-Status: M34.1 architecture, M34.2 OTIO interchange, and M34.3 portable media package and integrity verification are complete. M34.4.1 selected DaVinci Resolve as the first application adapter and its target-specific design contract is complete. M33 Audio Production is complete.
+Status: M34.1 architecture, M34.2 OTIO interchange, and M34.3 portable media package and integrity verification are complete. M34.4.1 selected DaVinci Resolve and completed its design contract; M34.4.2 adapter implementation is in review. M33 Audio Production is complete.
 
 ## 1. Goal
 
@@ -82,7 +82,7 @@ Existing project assets and sequences are not overwritten implicitly. Conflictin
 - M34.3: portable media package, sidecar manifest, checksum verification, and confined asset handoff — complete.
 - M34.4: DaVinci Resolve application adapter — active.
   - M34.4.1 target selection and Resolve-specific integration design contract — complete.
-  - M34.4.2 optional adapter, package handoff, and OTIO import proposal — planned.
+  - M34.4.2 optional adapter, package handoff, and OTIO import proposal — implementation in review.
   - M34.4.3 safety, capability, and no-side-effect regression tests — planned.
   - M34.4.4 evaluate optional direct scripting without weakening manual OTIO handoff — planned.
 - M34.5: integration documentation, end-to-end tests, Python 3.9–3.13 CI, and roadmap closeout — planned.
@@ -118,3 +118,7 @@ Package creation requires the exact project asset storage providers and copies r
 ## 12. M34.4.1 DaVinci Resolve application adapter
 
 DaVinci Resolve is the first application-specific target. The baseline integration is a safe OTIO handoff built on the existing portable production package; Resolve remains optional and is never launched automatically. The adapter will return a verified package and timeline path for the user to import in Resolve. The reverse path accepts a user-exported OTIO timeline, resolves foreign media only through an explicit resolver, and returns a proposed Creative sequence for host review. Direct Resolve scripting is a separately detected optional capability; Workflow Integration plugins are not a baseline requirement. See `docs/davinci-resolve-integration.md` for the full boundary, safety rules, capability model, and acceptance criteria.
+
+## 13. M34.4.2 Resolve adapter implementation
+
+The optional `DaVinciResolveAdapter` exposes a side-effect-free capability report, verified portable-package handoff, and OTIO import proposal. Host-provided Resolve detection values remain explicitly optional; the adapter does not inspect machine paths, connect to Resolve, launch the application, or import its SDK. The import proposal delegates to the existing `OpenTimelineIOAdapter`, including explicit foreign-media resolution, and never mutates a Creative project. See `docs/davinci-resolve-integration.md` for the public API and safety contract.

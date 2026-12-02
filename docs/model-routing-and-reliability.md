@@ -125,7 +125,7 @@ Provider adapters expose stable typed failures while retaining `ProviderRequestE
 - HTTP 429: `ProviderRateLimitError` (`rate_limited`)
 - HTTP 408/504 and socket timeouts: `ProviderTimeoutError` (`timeout`)
 - Other HTTP 4xx: `ProviderInvalidRequestError` (`invalid_request`)
-- HTTP 5xx: `ProviderUnavailableError` (`unavailable`)
+- HTTP 5xx other than 504: `ProviderUnavailableError` (`unavailable`)
 - Connection failures: `ProviderTransportError` (`transport`)
 - Invalid JSON, malformed envelopes, and invalid response data: `ProviderMalformedResponseError` (`malformed_response`)
 

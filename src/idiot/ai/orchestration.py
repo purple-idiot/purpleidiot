@@ -24,6 +24,8 @@ class OrchestrationTask:
             value = getattr(self, field_name)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError("{} must be a non-empty string".format(field_name))
+        if isinstance(self.depends_on, (str, bytes)):
+            raise TypeError("depends_on must be an iterable of dependency IDs, not a string")
         dependencies = tuple(self.depends_on)
         if any(not isinstance(item, str) or not item.strip() for item in dependencies):
             raise ValueError("dependency IDs must be non-empty strings")

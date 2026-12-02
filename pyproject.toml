@@ -14,9 +14,6 @@ authors = [
     { name = "Purple Idiot" }
 ]
 dependencies = []
-
-[project.optional-dependencies]
-otio = ["OpenTimelineIO>=0.18.1,<0.19"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -29,6 +26,9 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Topic :: Software Development :: Libraries",
 ]
+
+[project.optional-dependencies]
+otio = ["OpenTimelineIO>=0.18.1,<0.19"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

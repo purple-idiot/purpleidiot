@@ -65,6 +65,7 @@ class CreativeAssetLifecycleTests(unittest.TestCase):
     def test_open_asset_rejects_wrong_provider_and_unbacked_asset(self):
         asset = self.import_sample()
         other = LocalFileSystemAssetStore(os.path.join(self.directory.name, "other"))
+        other.provider_id = "other-provider"
         with self.assertRaises(AssetStorageError):
             self.service.open_asset(self.project, other, asset.asset_id)
         metadata_only = self.service.add_asset(self.project, "Metadata only", "document")

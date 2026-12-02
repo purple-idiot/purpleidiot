@@ -1038,7 +1038,7 @@ The Creative render coordinator captures every referenced video and audio asset 
  
 ## OpenTimelineIO interchange (M34.2)
 
-Install the optional integration with `pip install purple-idot[otio]`. `OpenTimelineIOAdapter.export_sequence` converts an `EditSequence` to an OTIO timeline; `import_sequence` restores a Creative sequence. `write_to_file` and `read_from_file` use OTIO's adapter registry. Supply `asset_urls` to export safe relative media paths, or use the default `purple-idot://asset/<id>` references. When importing third-party OTIO files without Purple Idiot asset metadata, provide `asset_resolver(target_url)`. Exact Creative rational times and metadata are preserved in the `purple_idiot` namespace. Overlapping audio clips are represented as OTIO lanes and reassembled during import. Unsupported items are rejected with `OTIOInterchangeError` rather than silently discarded.
+Install the optional integration with `pip install purple-idiot[otio]`. `OpenTimelineIOAdapter.export_sequence` converts an `EditSequence` to an OTIO timeline; `import_sequence` restores a Creative sequence. `write_to_file` and `read_from_file` use OTIO's adapter registry. Supply `asset_urls` to export safe relative media paths, or use the default `purple-idot://asset/<id>` references. When importing third-party OTIO files without Purple Idiot asset metadata, provide `asset_resolver(target_url)`. Exact Creative rational times and metadata are preserved in the `purple_idiot` namespace. Overlapping audio clips are represented as OTIO lanes and reassembled during import. Unsupported items are rejected with `OTIOInterchangeError` rather than silently discarded.
 
  
 ## Portable production packages (M34.3)
@@ -1048,7 +1048,7 @@ Install the optional integration with `pip install purple-idot[otio]`. `OpenTime
 
 ## Creative production integrations (M34)
 
-OpenTimelineIO is an optional integration. Install it with `pip install purple-idot[otio]`; importing `idiot.creative` does not import the OpenTimelineIO library. `OpenTimelineIOAdapter` exports and imports Creative edit sequences, preserving rational timing and Purple Idiot identifiers in namespaced metadata. Foreign media references require an explicit `asset_resolver`; unsupported timeline items are rejected rather than silently discarded.
+OpenTimelineIO is an optional integration. Install it with `pip install purple-idiot[otio]`; importing `idiot.creative` does not import the OpenTimelineIO library. `OpenTimelineIOAdapter` exports and imports Creative edit sequences, preserving rational timing and Purple Idiot identifiers in namespaced metadata. Foreign media references require an explicit `asset_resolver`; unsupported timeline items are rejected rather than silently discarded.
 
 Portable handoff packages are created with `create_production_package(project, sequence_id, storage_providers, destination)`. The package contains an OTIO timeline, a manifest, and copied media. `verify_production_package(directory)` verifies manifest structure, confined relative paths, file types, sizes, and SHA-256 digests before returning a `ProductionPackage`.
 

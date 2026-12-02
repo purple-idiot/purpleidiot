@@ -15,7 +15,7 @@ The AI module supports hosted and local OpenAI-compatible inference endpoints. A
 
 ## Package
 
-The distribution package is `purple-idot`. The Python import namespace is `idiot`.
+The distribution package is `purple-idiot`. The Python import namespace is `idiot`.
 
 ## Project status
 

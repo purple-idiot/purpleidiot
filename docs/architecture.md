@@ -31,7 +31,7 @@ The AI package defines a provider-neutral `VectorStore` protocol and immutable v
 
 ### Creative
 
-The Creative module provides project, character, location, and scene models; immutable typed screenplay elements for action, character cues, dialogue, parentheticals, and transitions; version-4 JSON persistence with version-1 through version-3 migration support; Fountain text export; a project-scoped character relationship graph; scene-anchored continuity facts with explicit story order; and deterministic, non-mutating continuity validation. AI-assisted scene drafting remains optional through the provider-neutral AI service contract. Scene breakdowns, storyboards, media, editing, rendering, and production pipelines remain subsequent capabilities.
+The Creative module provides project, character, location, and scene models; immutable typed screenplay elements for action, character cues, dialogue, parentheticals, and transitions; version-5 JSON persistence with version-1 through version-4 migration support; Fountain text export; a project-scoped character relationship graph; scene-anchored continuity facts with explicit story order; deterministic, non-mutating continuity validation; structured scene beats, shot design, and text-first storyboard panels. AI-assisted scene drafting remains optional through the provider-neutral AI service contract. Media asset management, editing, rendering, and production pipelines remain subsequent capabilities.
 
 ## Lifecycle
 

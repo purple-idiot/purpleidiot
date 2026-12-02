@@ -710,7 +710,7 @@ Creative projects now support typed screenplay elements while retaining the exis
 
 A character cue may reference a project Character by ID and omit its display text; the screenplay formatter can resolve its name from the project. Cues may also contain authored text for characters that are not registered in the project. Character references on other element kinds are rejected, and cross-project character references are rejected when a scene is added.
 
-Current project JSON exports use schema version 4. They preserve screenplay elements introduced in schema version 2, character relationships introduced in schema version 3, and continuity facts introduced in schema version 4. Version-1 through version-3 project documents remain importable; fields introduced after an older version default to empty collections. Unknown schema versions and unknown screenplay element kinds fail closed. The model does not parse old free-form scene text automatically.
+Current project JSON exports use schema version 5. They preserve screenplay elements introduced in schema version 2, relationships introduced in schema version 3, continuity facts introduced in schema version 4, and scene beats, shots, and storyboard panels introduced in schema version 5. Version-1 through version-4 project documents remain importable; fields introduced after an older version default to empty collections. Unknown schema versions and unknown screenplay element kinds fail closed. The model does not parse old free-form scene text automatically.
 
 M27.2 adds structured storage and serialization. The Fountain exporter now formats typed elements in their declared order: action and dialogue preserve authored text, character cues are uppercased, parentheticals are wrapped in parentheses, and transitions use Fountain's forced-transition marker. Scenes without typed elements retain the exact legacy export behavior. This remains plain-text Fountain serialization, not pagination or PDF rendering.
 
@@ -745,7 +745,7 @@ Creative projects support an explicit, project-scoped character relationship gra
 
 Relationship categories are `family`, `romantic`, `friendship`, `professional`, `adversarial`, and `other`. Directed relationships describe the source character's relation to the target; mutual relationships describe one symmetric edge. The service does not silently create reciprocal edges. Self-links, dangling character references, duplicate relationship edges, and duplicate relationship IDs are rejected. Different categories or labels can describe distinct relationships between the same characters.
 
-Current project JSON exports use schema version 4 and include both relationships and continuity facts. Version-1 and version-2 project documents remain importable and load with empty relationship and continuity collections; version-3 documents preserve relationships and load with an empty continuity collection.
+Current project JSON exports use schema version 5 and include relationships, continuity facts, scene beats, shots, and storyboard panels. Version-1 and version-2 project documents remain importable and load with empty relationship and continuity collections; version-3 documents preserve relationships; version-4 documents preserve relationships and continuity facts. Older documents load with empty breakdown collections.
 
 
 ## Creative character continuity facts
@@ -763,7 +763,7 @@ A `CharacterContinuityFact` records a writer-authored fact about one project cha
 
 Use stable fact keys such as `injury.left_hand`, `knows.secret_identity`, or `has_key`. Different values at different story-order positions represent state changes. The library does not infer chronology from scene order, headings, or dialogue. Conflicting values for the same character/key/story-order are retained so the deterministic validator can report them without silently choosing or rewriting canon.
 
-Continuity facts must reference a Character and Scene in the same project. Current JSON exports use schema version 4; version-1 through version-3 imports remain supported and load with an empty continuity-facts collection. Call `creative.validate_continuity(project)` to receive a stable tuple of `ContinuityIssue` records. Validation reports conflicting same-order values, dangling references, duplicate IDs/edges, self-links, and malformed records. It never mutates project data, resolves conflicts, or calls an AI provider.
+Continuity facts must reference a Character and Scene in the same project. Current JSON exports use schema version 5; version-1 through version-4 imports remain supported and load with an empty scene-breakdown collection. Call `creative.validate_continuity(project)` to receive a stable tuple of `ContinuityIssue` records. Validation reports conflicting same-order values, dangling references, duplicate IDs/edges, self-links, and malformed records. It never mutates project data, resolves conflicts, or calls an AI provider.
 
 
 ### Continuity validation
@@ -774,4 +774,50 @@ Continuity facts must reference a Character and Scene in the same project. Curre
         print(issue.scene_ids, issue.fact_ids, issue.relationship_ids)
 
 Each `ContinuityIssue` has a stable code and the relevant character, scene, fact, or relationship IDs. Results are sorted deterministically. A later story-order value is treated as a state change, not a conflict; only different values for the same character/key/story-order are reported as a conflict. The writer remains responsible for resolving every issue.
+
+
+## Creative scene breakdown, shot design, and storyboards
+
+A scene may contain an ordered tuple of narrative beats and an ordered tuple of shots. A shot may contain an ordered tuple of storyboard panels. These are immutable, text-first planning records; the tuple order is authoritative.
+
+    from idiot.creative import (
+        CreativeService,
+        SceneBeat,
+        Shot,
+        StoryboardPanel,
+    )
+
+    creative = CreativeService()
+    project = creative.create_project("Night Signal")
+    mira = creative.add_character(project, "Mira")
+
+    beat = SceneBeat(
+        description="Mira discovers the signal is coming from inside the station.",
+        purpose="Reveal the central mystery.",
+        character_ids=(mira.character_id,),
+    )
+    panel = StoryboardPanel(
+        visual_description="Mira in silhouette, framed by the blinking monitor.",
+        notes="Keep the monitor as the brightest point.",
+    )
+    shot = Shot(
+        shot_type="close_up",
+        description="A tight shot on Mira as she recognizes the signal.",
+        framing="Tight close-up",
+        camera_angle="Eye level",
+        camera_movement="Slow push-in",
+        beat_id=beat.beat_id,
+        storyboard_panels=(panel,),
+    )
+    scene = creative.add_scene(
+        project,
+        "INT. SIGNAL ROOM - NIGHT",
+        "Mira studies the control panel.",
+        beats=(beat,),
+        shots=(shot,),
+    )
+
+Beat character references must belong to the project. A shot's optional beat reference must resolve within the same scene. Storyboard panels store visual descriptions and notes only; they do not store image files or media asset references. Fountain screenplay export remains focused on screenplay text and does not append shot breakdowns.
+
+Current project JSON exports use schema version 5. Version-1 through version-4 imports remain supported; scenes from older documents receive empty beats and shots.
 

@@ -64,6 +64,104 @@ class Location:
             raise ValueError("location name must not be empty")
 
 
+
+@dataclass(frozen=True)
+class SceneBeat:
+    description: str
+    purpose: str = ""
+    character_ids: Tuple[str, ...] = ()
+    beat_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self):
+        if not isinstance(self.description, str) or not self.description.strip():
+            raise ValueError("scene beat description must not be empty")
+        if not isinstance(self.purpose, str):
+            raise TypeError("scene beat purpose must be a string")
+        if not isinstance(self.beat_id, str) or not self.beat_id.strip():
+            raise ValueError("beat_id must be a non-empty string")
+        character_ids = tuple(self.character_ids)
+        if any(not isinstance(item, str) for item in character_ids):
+            raise TypeError("scene beat character IDs must be strings")
+        if any(not item.strip() for item in character_ids):
+            raise ValueError("scene beat character IDs must not be empty")
+        if len(set(character_ids)) != len(character_ids):
+            raise ValueError("scene beat character IDs must be unique")
+        object.__setattr__(self, "character_ids", character_ids)
+
+
+@dataclass(frozen=True)
+class StoryboardPanel:
+    visual_description: str
+    notes: str = ""
+    panel_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self):
+        if not isinstance(self.visual_description, str) or not self.visual_description.strip():
+            raise ValueError("storyboard panel visual description must not be empty")
+        if not isinstance(self.notes, str):
+            raise TypeError("storyboard panel notes must be a string")
+        if not isinstance(self.panel_id, str) or not self.panel_id.strip():
+            raise ValueError("panel_id must be a non-empty string")
+
+
+class ShotType(str, Enum):
+    ESTABLISHING = "establishing"
+    WIDE = "wide"
+    MEDIUM = "medium"
+    CLOSE_UP = "close_up"
+    EXTREME_CLOSE_UP = "extreme_close_up"
+    OVER_THE_SHOULDER = "over_the_shoulder"
+    POINT_OF_VIEW = "point_of_view"
+    INSERT = "insert"
+    AERIAL = "aerial"
+    OTHER = "other"
+
+
+@dataclass(frozen=True)
+class Shot:
+    shot_type: ShotType
+    description: str
+    framing: str = ""
+    camera_angle: str = ""
+    camera_movement: str = ""
+    beat_id: Optional[str] = None
+    storyboard_panels: Tuple[StoryboardPanel, ...] = ()
+    shot_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self):
+        try:
+            shot_type = (
+                self.shot_type
+                if isinstance(self.shot_type, ShotType)
+                else ShotType(self.shot_type)
+            )
+        except (TypeError, ValueError) as exc:
+            raise ValueError("unsupported shot type") from exc
+        if not isinstance(self.description, str) or not self.description.strip():
+            raise ValueError("shot description must not be empty")
+        for name, value in (
+            ("framing", self.framing),
+            ("camera_angle", self.camera_angle),
+            ("camera_movement", self.camera_movement),
+        ):
+            if not isinstance(value, str):
+                raise TypeError("{} must be a string".format(name))
+        if self.beat_id is not None and (
+            not isinstance(self.beat_id, str) or not self.beat_id.strip()
+        ):
+            raise ValueError("beat_id must be a non-empty string or None")
+        if not isinstance(self.shot_id, str) or not self.shot_id.strip():
+            raise ValueError("shot_id must be a non-empty string")
+        panels = tuple(self.storyboard_panels)
+        if any(not isinstance(item, StoryboardPanel) for item in panels):
+            raise TypeError("shot storyboard_panels must contain StoryboardPanel instances")
+        panel_ids = [item.panel_id for item in panels]
+        if len(set(panel_ids)) != len(panel_ids):
+            raise ValueError("storyboard panel IDs must be unique within a shot")
+        object.__setattr__(self, "shot_type", shot_type)
+        object.__setattr__(self, "storyboard_panels", panels)
+
+
 @dataclass(frozen=True)
 class Scene:
     heading: str
@@ -73,6 +171,8 @@ class Scene:
     character_ids: Tuple[str, ...] = ()
     metadata: Dict[str, Any] = field(default_factory=dict)
     elements: Tuple[ScreenplayElement, ...] = ()
+    beats: Tuple[SceneBeat, ...] = ()
+    shots: Tuple[Shot, ...] = ()
 
     def __post_init__(self):
         if not self.heading or not self.heading.strip():
@@ -82,9 +182,30 @@ class Scene:
         elements = tuple(self.elements)
         if any(not isinstance(item, ScreenplayElement) for item in elements):
             raise TypeError("scene elements must contain ScreenplayElement instances")
+        beats = tuple(self.beats)
+        shots = tuple(self.shots)
+        if any(not isinstance(item, SceneBeat) for item in beats):
+            raise TypeError("scene beats must contain SceneBeat instances")
+        if any(not isinstance(item, Shot) for item in shots):
+            raise TypeError("scene shots must contain Shot instances")
+        beat_ids = [item.beat_id for item in beats]
+        shot_ids = [item.shot_id for item in shots]
+        panel_ids = [
+            panel.panel_id
+            for shot in shots
+            for panel in shot.storyboard_panels
+        ]
+        if len(set(beat_ids)) != len(beat_ids):
+            raise ValueError("scene beat IDs must be unique")
+        if len(set(shot_ids)) != len(shot_ids):
+            raise ValueError("scene shot IDs must be unique")
+        if len(set(panel_ids)) != len(panel_ids):
+            raise ValueError("storyboard panel IDs must be unique within a scene")
         object.__setattr__(self, "character_ids", tuple(self.character_ids))
         object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
         object.__setattr__(self, "elements", elements)
+        object.__setattr__(self, "beats", beats)
+        object.__setattr__(self, "shots", shots)
 
 
 
@@ -286,5 +407,12 @@ class CreativeProject:
                 and element.character_id not in character_ids
             ):
                 raise ValueError("screenplay character cue must reference a project character")
+        for beat in scene.beats:
+            if not set(beat.character_ids).issubset(character_ids):
+                raise ValueError("scene beat characters must belong to this project")
+        beat_ids = {beat.beat_id for beat in scene.beats}
+        for shot in scene.shots:
+            if shot.beat_id is not None and shot.beat_id not in beat_ids:
+                raise ValueError("shot beat reference must belong to the same scene")
         self.scenes.append(scene)
         return scene

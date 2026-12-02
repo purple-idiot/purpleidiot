@@ -77,6 +77,8 @@ class CreativeService:
         location_id=None,
         character_ids=(),
         elements=(),
+        beats=(),
+        shots=(),
     ):
         scene = Scene(
             heading=heading,
@@ -84,6 +86,8 @@ class CreativeService:
             location_id=location_id,
             character_ids=tuple(character_ids),
             elements=tuple(elements),
+            beats=tuple(beats),
+            shots=tuple(shots),
         )
         return project.add_scene(scene)
 

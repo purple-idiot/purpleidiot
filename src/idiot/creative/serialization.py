@@ -7,12 +7,16 @@ from .models import (
     CreativeProject,
     Location,
     Scene,
+    SceneBeat,
+    Shot,
+    ShotType,
+    StoryboardPanel,
     ScreenplayElement,
     ScreenplayElementType,
 )
 
-_SCHEMA_VERSION = 4
-_SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3, 4)
+_SCHEMA_VERSION = 5
+_SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3, 4, 5)
 
 
 def project_to_dict(project):
@@ -70,6 +74,35 @@ def project_to_dict(project):
                             "character_id": element.character_id,
                         }
                         for element in item.elements
+                    ],
+                    "beats": [
+                        {
+                            "beat_id": beat.beat_id,
+                            "description": beat.description,
+                            "purpose": beat.purpose,
+                            "character_ids": list(beat.character_ids),
+                        }
+                        for beat in item.beats
+                    ],
+                    "shots": [
+                        {
+                            "shot_id": shot.shot_id,
+                            "shot_type": shot.shot_type.value,
+                            "description": shot.description,
+                            "framing": shot.framing,
+                            "camera_angle": shot.camera_angle,
+                            "camera_movement": shot.camera_movement,
+                            "beat_id": shot.beat_id,
+                            "storyboard_panels": [
+                                {
+                                    "panel_id": panel.panel_id,
+                                    "visual_description": panel.visual_description,
+                                    "notes": panel.notes,
+                                }
+                                for panel in shot.storyboard_panels
+                            ],
+                        }
+                        for shot in item.shots
                     ],
                 }
                 for item in project.scenes
@@ -150,6 +183,51 @@ def project_from_dict(data):
                     character_id=raw_element.get("character_id"),
                 ))
             elements = tuple(parsed_elements)
+        beats = ()
+        shots = ()
+        if schema_version >= 5:
+            raw_beats = item.get("beats")
+            raw_shots = item.get("shots")
+            if not isinstance(raw_beats, list) or not isinstance(raw_shots, list):
+                raise ValueError("version-5 scenes must contain beats and shots arrays")
+            parsed_beats = []
+            for raw_beat in raw_beats:
+                if not isinstance(raw_beat, dict):
+                    raise ValueError("scene beats must be objects")
+                parsed_beats.append(SceneBeat(
+                    beat_id=raw_beat["beat_id"],
+                    description=raw_beat["description"],
+                    purpose=raw_beat.get("purpose", ""),
+                    character_ids=tuple(raw_beat.get("character_ids", ())),
+                ))
+            parsed_shots = []
+            for raw_shot in raw_shots:
+                if not isinstance(raw_shot, dict):
+                    raise ValueError("scene shots must be objects")
+                raw_panels = raw_shot.get("storyboard_panels")
+                if not isinstance(raw_panels, list):
+                    raise ValueError("shots must contain a storyboard_panels array")
+                panels = []
+                for raw_panel in raw_panels:
+                    if not isinstance(raw_panel, dict):
+                        raise ValueError("storyboard panels must be objects")
+                    panels.append(StoryboardPanel(
+                        panel_id=raw_panel["panel_id"],
+                        visual_description=raw_panel["visual_description"],
+                        notes=raw_panel.get("notes", ""),
+                    ))
+                parsed_shots.append(Shot(
+                    shot_id=raw_shot["shot_id"],
+                    shot_type=raw_shot["shot_type"],
+                    description=raw_shot["description"],
+                    framing=raw_shot.get("framing", ""),
+                    camera_angle=raw_shot.get("camera_angle", ""),
+                    camera_movement=raw_shot.get("camera_movement", ""),
+                    beat_id=raw_shot.get("beat_id"),
+                    storyboard_panels=tuple(panels),
+                ))
+            beats = tuple(parsed_beats)
+            shots = tuple(parsed_shots)
         project.add_scene(Scene(
             scene_id=item["scene_id"],
             heading=item["heading"],
@@ -158,6 +236,8 @@ def project_from_dict(data):
             character_ids=tuple(item.get("character_ids", ())),
             metadata=item.get("metadata", {}),
             elements=elements,
+            beats=beats,
+            shots=shots,
         ))
 
     if schema_version >= 4:

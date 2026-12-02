@@ -14,6 +14,9 @@ authors = [
     { name = "Purple Idiot" }
 ]
 dependencies = []
+
+[project.optional-dependencies]
+otio = ["OpenTimelineIO>=0.18.1,<0.19"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",

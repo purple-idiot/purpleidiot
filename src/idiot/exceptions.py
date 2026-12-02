@@ -168,3 +168,23 @@ class AssetStorageNotFoundError(AssetStorageError):
 
 class AssetStorageAlreadyExistsError(AssetStorageError):
     """Raised when a storage object key collides with an existing object."""
+
+
+class RenderError(PurpleIdiotError):
+    """Base class for rendering workflow failures."""
+
+
+class RenderSubmissionError(RenderError):
+    """Raised when a render request cannot be safely submitted."""
+
+    def __init__(self, message, issues=()):
+        self.issues = tuple(issues)
+        super().__init__(message)
+
+
+class RenderLifecycleError(RenderError):
+    """Raised when a render backend violates the normalized job lifecycle."""
+
+
+class RenderJobNotFoundError(RenderError):
+    """Raised when a render job ID is not registered with the coordinator."""

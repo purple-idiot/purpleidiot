@@ -198,7 +198,7 @@ class OrchestrationContractTests(unittest.TestCase):
     def test_orchestrator_hands_off_only_declared_outputs_in_dependency_order(self):
         events = []
         registry = AgentRegistry()
-        first_ai = RecordingAI("first", events, output='first output with "quotes"\\nand a newline')
+        first_ai = RecordingAI("first", events, output='first output with "quotes"\nand a newline')
         second_ai = RecordingAI("second", events, output="second output")
         private_ai = RecordingAI("private", events, output="private unrelated output")
         final_ai = RecordingAI("final", events, output="combined")
@@ -225,13 +225,13 @@ class OrchestrationContractTests(unittest.TestCase):
         self.assertLess(final_prompt.index("second output"), final_prompt.index("first output"))
         self.assertNotIn("private unrelated output", final_prompt)
         payload_start = final_prompt.index("[", final_prompt.index("DEPENDENCY OUTPUTS"))
-        payload_end = final_prompt.index("\\nEND DEPENDENCY OUTPUTS", payload_start)
+        payload_end = final_prompt.index("\nEND DEPENDENCY OUTPUTS", payload_start)
         payload = json.loads(final_prompt[payload_start:payload_end])
         self.assertEqual(
             [item["task_id"] for item in payload],
             ["second", "first"],
         )
-        self.assertEqual(payload[1]["output"], 'first output with "quotes"\\nand a newline')
+        self.assertEqual(payload[1]["output"], 'first output with "quotes"\nand a newline')
         self.assertNotIn("DEPENDENCY OUTPUTS", first_ai.prompts[0])
         self.assertEqual(len(result.task_results), 4)
 

@@ -168,7 +168,9 @@ def validate_scene_breakdown(project):
                 ))
             else:
                 shot_ids.add(shot_id)
-            if shot.beat_id is not None and shot.beat_id not in beat_ids:
+            if shot.beat_id is not None and (
+                not _non_empty_string(shot.beat_id) or shot.beat_id not in beat_ids
+            ):
                 issues.append(SceneBreakdownIssue(
                     code="dangling_shot_beat",
                     message="A shot references a beat outside its scene.",

@@ -169,6 +169,31 @@ class SQLiteMemoryStore:
             self._connection.execute("BEGIN IMMEDIATE")
             try:
                 now = datetime.now(timezone.utc).isoformat()
+                existing_row = self._connection.execute(
+                    """
+                    SELECT namespace, owner_id, id, kind, content, metadata_json,
+                           source, created_at, expires_at
+                    FROM idiot_memories
+                    WHERE namespace = ? AND owner_id = ? AND id = ?
+                    """,
+                    (entry.namespace, entry.owner_id, entry.id),
+                ).fetchone()
+                if existing_row is not None:
+                    existing_entry = self._entry_from_row(existing_row)
+                    same_intent = (
+                        existing_entry.kind == entry.kind
+                        and existing_entry.content == entry.content
+                        and _thaw_metadata(existing_entry.metadata)
+                        == _thaw_metadata(entry.metadata)
+                        and existing_entry.source == entry.source
+                    )
+                    if not same_intent:
+                        raise ValueError(
+                            "memory_id already exists with different content or provenance"
+                        )
+                    self._connection.commit()
+                    return existing_entry
+
                 rows = self._connection.execute(
                     """
                     SELECT namespace, owner_id, id, kind, content, metadata_json,

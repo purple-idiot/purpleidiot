@@ -105,8 +105,12 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
 - M34 Production Integrations:
   - M34.1 integration architecture, adapter capabilities, interchange fidelity, package safety, and import conflict policy: complete
   - M34.2 OTIO interchange adapter for Creative sequence import/export, optional dependency boundary, and loss reporting: in implementation
-  - M34.3 portable media package, sidecar manifest, checksum verification, and confined asset handoff: in implementation
-  - M34.4 first application-specific production adapter, selected after M34.2/M34.3 validation: planned
+  - M34.3 portable media package, sidecar manifest, checksum verification, and confined asset handoff: complete
+  - M34.4 DaVinci Resolve application adapter:
+    - M34.4.1 target selection and Resolve-specific integration design contract: complete
+    - M34.4.2 optional adapter, package handoff, and OTIO import proposal: planned
+    - M34.4.3 safety, capability, and no-side-effect regression tests: planned
+    - M34.4.4 evaluate optional direct scripting without weakening manual OTIO handoff: planned
   - M34.5 integration documentation, end-to-end tests, Python 3.9–3.13 CI, and roadmap closeout: planned
 
 ## Creative capabilities planned

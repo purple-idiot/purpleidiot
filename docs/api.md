@@ -629,7 +629,7 @@ M25.2 adds immutable workflow contracts and validation. M25.3 adds deterministic
 
 The registry accepts only already-constructed `Agent` instances and rejects duplicate aliases. Task IDs and dependencies are explicit; plans reject duplicate IDs, unknown dependencies, self-dependencies, cycles, unknown registered agents (when a registry is supplied), empty plans, and task-count or instruction-size budget violations. `validate_plan` returns a deterministic topological order using task declaration order as the tie-breaker. Validation never invokes an agent.
 
-`OrchestrationTask`, `OrchestrationPlan`, `OrchestrationTaskResult`, and `OrchestrationResult` are immutable value contracts. Result contracts are defined now for API consistency; the execution engine arrives in a later milestone.
+`OrchestrationTask`, `OrchestrationPlan`, `OrchestrationTaskResult`, and `OrchestrationResult` are immutable value contracts. `AgentOrchestrator` executes validated plans sequentially; dependency-output handoff and typed partial-failure results are added in M25.4.
 
 
 ### Sequential multi-agent execution (M25.3)

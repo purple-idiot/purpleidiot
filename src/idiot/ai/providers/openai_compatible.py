@@ -159,6 +159,11 @@ class OpenAICompatibleProvider:
             "Return exactly one valid JSON value matching the supplied JSON schema. "
             "Do not use markdown fences or add commentary."
         )
+        if self.structured_output_mode == "json_object":
+            instruction += (
+                "\\n\\nJSON schema:\\n"
+                + json.dumps(thaw_json_value(request.schema), ensure_ascii=False)
+            )
         system_prompt = request.system_prompt
         if system_prompt:
             system_prompt = system_prompt.rstrip() + "\n\n" + instruction

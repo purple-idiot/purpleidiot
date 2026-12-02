@@ -91,6 +91,7 @@ class OpenAICompatibleStructuredOutputTests(unittest.TestCase):
         payload = json.loads(open_url.call_args.args[0].data.decode("utf-8"))
         self.assertEqual(payload["response_format"], {"type": "json_object"})
         self.assertIn("JSON", payload["messages"][0]["content"])
+        self.assertIn(json.dumps(SCHEMA), payload["messages"][0]["content"])
         self.assertEqual(response.value["answer"], 7)
         self.assertNotIn("Authorization", open_url.call_args.args[0].headers)
 

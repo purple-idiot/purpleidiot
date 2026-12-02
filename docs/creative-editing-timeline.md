@@ -12,7 +12,7 @@ M31 provides structured editing data and deterministic operations. It does not d
 
 M31 builds on the completed Creative project, screenplay, character relationship, continuity, scene breakdown, storyboard, schema-v6 asset catalogue, provider-neutral storage protocol, and explicit asset lifecycle.
 
-Timeline clips reference stable project asset IDs. They do not contain file paths, storage keys, URLs, or binary content. Existing scenes, screenplay elements, beats, shots, storyboard panels, Fountain export, asset metadata, storage behavior, and schema-v1–v6 imports remain compatible.
+Timeline clips reference stable project asset IDs. They do not contain file paths, storage keys, URLs, or binary content. Existing scenes, screenplay elements, beats, shots, storyboard panels, Fountain export, asset metadata, storage behavior, and schema-v1–v7 imports remain compatible. Schema-v8 adds optional audio mix controls with neutral defaults.
 
 The timeline is an editing/production view, not a replacement for screenplay scene order or storyboard shot order. AI remains optional and is not involved in deterministic editing operations.
 
@@ -27,7 +27,7 @@ The first version introduces four immutable records:
 
 A sequence frame rate is rational so common fractional rates such as 30000/1001 can be represented exactly. Timeline and source positions use rational seconds to avoid floating-point drift and to allow audio and video sources to share a common timeline clock.
 
-Tracks are ordered by their position in the sequence. Clips on a track are ordered by timeline start. Overlapping clips on the same track are rejected in the first version; clips on separate tracks may overlap. This supports basic multi-track assembly while leaving transitions and compositing to later milestones.
+Tracks are ordered by their position in the sequence. Clips on a track are ordered by timeline start. Video clips on the same track must not overlap. Audio clips may overlap on the same track to support layering and crossfades; clip ordering remains deterministic by timeline start and stored order. This supports basic multi-track assembly while leaving transitions and compositing to later milestones.
 
 Video tracks accept image and video assets. Audio tracks accept audio assets. A clip must reference a media asset in the same project and its category must be compatible with the track.
 

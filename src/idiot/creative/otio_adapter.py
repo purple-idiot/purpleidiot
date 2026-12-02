@@ -73,18 +73,29 @@ def _time_from_otio(value):
 
 def _metadata(item):
     metadata = getattr(item, "metadata", None)
-    if not isinstance(metadata, dict):
+    if metadata is None:
+        return {}
+    try:
+        metadata = dict(metadata)
+    except (TypeError, ValueError):
         return {}
     namespace = metadata.get(_METADATA_KEY)
-    return namespace if isinstance(namespace, dict) else {}
+    if namespace is None:
+        return {}
+    try:
+        return dict(namespace)
+    except (TypeError, ValueError):
+        return {}
 
 
 def _ensure_supported_metadata(item, label):
     metadata = getattr(item, "metadata", None)
     if metadata is None:
         return
-    if not isinstance(metadata, dict):
-        raise OTIOInterchangeError("{} metadata must be an object".format(label))
+    try:
+        metadata = dict(metadata)
+    except (TypeError, ValueError) as exc:
+        raise OTIOInterchangeError("{} metadata must be an object".format(label)) from exc
     unknown = set(metadata) - {_METADATA_KEY}
     if unknown:
         raise OTIOInterchangeError(
@@ -92,8 +103,10 @@ def _ensure_supported_metadata(item, label):
         )
     namespace = metadata.get(_METADATA_KEY)
     if namespace is not None:
-        if not isinstance(namespace, dict):
-            raise OTIOInterchangeError("{} Purple Idiot metadata must be an object".format(label))
+        try:
+            namespace = dict(namespace)
+        except (TypeError, ValueError) as exc:
+            raise OTIOInterchangeError("{} Purple Idiot metadata must be an object".format(label)) from exc
         version = namespace.get("version")
         if version is not None and version != _METADATA_VERSION:
             raise OTIOInterchangeError("{} uses an unsupported Purple Idiot metadata version".format(label))

@@ -6,7 +6,6 @@ or persist candidates without an explicit decision.
 """
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
 
 from .memory_extraction import MemoryExtractionResult
 from .memory_intelligence import (
@@ -77,7 +76,7 @@ class MemoryReviewItem:
                 "memory_snapshot": assessment.memory_snapshot,
             },
             "actions": {
-                "approve": assessment.status == "ready",
+                "approve": assessment.status != "duplicate",
                 "reject": True,
                 "defer": True,
                 "approval_requires_override": assessment.status not in ("ready", "duplicate"),

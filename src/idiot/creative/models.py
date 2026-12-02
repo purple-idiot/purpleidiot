@@ -923,7 +923,7 @@ class CreativeProject:
             raise ValueError("timeline clip IDs must be unique within the project")
         for clip in track.clips:
             self._validate_clip_asset(track, clip)
-        self._validate_clip_order_and_overlap(track.clips)
+        self._validate_clip_order_and_overlap(track.clips, track.track_type)
         updated = EditSequence(
             sequence_id=sequence.sequence_id,
             name=sequence.name,
@@ -1005,7 +1005,7 @@ class CreativeProject:
                 item.timeline_start.denominator,
             ),
         ))
-        self._validate_clip_order_and_overlap(clips)
+        self._validate_clip_order_and_overlap(clips, track.track_type)
         updated_track = TimelineTrack(
             track_id=track.track_id,
             name=track.name,
@@ -1060,7 +1060,7 @@ class CreativeProject:
                 item.timeline_start.denominator,
             ),
         ))
-        self._validate_clip_order_and_overlap(clips)
+        self._validate_clip_order_and_overlap(clips, track.track_type)
         updated_track = TimelineTrack(
             track_id=track.track_id,
             name=track.name,

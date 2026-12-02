@@ -26,7 +26,7 @@ output = sys.argv[-1]
 with open(output, "wb") as stream:
     stream.write(b"integrated-audiovisual-output")
 with open(output + ".args", "w") as stream:
-    stream.write("\\n".join(sys.argv[1:]))
+    stream.write("\n".join(sys.argv[1:]))
 print("out_time_ms=1000000", flush=True)
 print("progress=end", flush=True)
 """.format(python=sys.executable)
@@ -130,8 +130,8 @@ print("progress=end", flush=True)
                 with open(record.output_path + ".args", encoding="utf-8") as stream:
                     arguments = stream.read()
                 self.assertIn("amix=inputs=2", arguments)
-                self.assertIn("-map\\n[audio_mix]", arguments)
-                self.assertIn("-c:a\\naac", arguments)
+                self.assertIn("-map\n[audio_mix]", arguments)
+                self.assertIn("-c:a\naac", arguments)
                 self.assertNotIn("-an", arguments)
                 self.assertEqual(len(project.assets), 3)
             finally:

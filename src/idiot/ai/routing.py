@@ -110,6 +110,8 @@ class CircuitBreakerPolicy:
             raise TypeError("reset_timeout_seconds must be a finite number")
         if self.reset_timeout_seconds <= 0:
             raise ValueError("reset_timeout_seconds must be greater than zero")
+        if isinstance(self.failure_kinds, (str, bytes)):
+            raise TypeError("failure_kinds must be a sequence of failure kinds")
         normalized = []
         for failure in tuple(self.failure_kinds):
             try:

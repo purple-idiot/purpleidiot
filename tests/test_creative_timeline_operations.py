@@ -4,10 +4,17 @@ import tempfile
 import unittest
 
 from idiot.creative import (
+    AssetTargetType,
     CreativeService,
     EditSequence,
     LocalFileSystemAssetStore,
     MediaAsset,
+    SceneBeat,
+    ScreenplayElement,
+    ScreenplayElementType,
+    Shot,
+    ShotType,
+    StoryboardPanel,
     TimelineClip,
     TimelineTime,
     TimelineTrack,
@@ -45,6 +52,118 @@ class CreativeTimelineEditingTests(unittest.TestCase):
             TimelineTime(duration),
             clip_id=clip_id,
         )
+
+
+    def test_full_creative_timeline_round_trip_preserves_all_existing_domains(self):
+        from idiot.creative import project_from_dict
+
+        with tempfile.TemporaryDirectory() as directory:
+            project = self.service.create_project("Night Signal")
+            mira = self.service.add_character(project, "Mira")
+            arun = self.service.add_character(project, "Arun")
+            location = self.service.add_location(project, "Control Room")
+            self.service.add_relationship(
+                project,
+                mira.character_id,
+                arun.character_id,
+                "friendship",
+                "colleagues",
+            )
+            beat = SceneBeat(description="Mira discovers the transmitter.")
+            panel = StoryboardPanel(
+                visual_description="A close frame of the transmitter beneath the console."
+            )
+            shot = Shot(
+                shot_type=ShotType.INSERT,
+                description="Reveal the transmitter.",
+                beat_id=beat.beat_id,
+                storyboard_panels=(panel,),
+            )
+            scene = self.service.add_scene(
+                project,
+                "INT. CONTROL ROOM - NIGHT",
+                "Mira searches the room.",
+                location_id=location.location_id,
+                character_ids=(mira.character_id, arun.character_id),
+                elements=(ScreenplayElement(
+                    kind=ScreenplayElementType.ACTION,
+                    text="Mira searches the room.",
+                ),),
+                beats=(beat,),
+                shots=(shot,),
+            )
+            self.service.add_continuity_fact(
+                project,
+                mira.character_id,
+                scene.scene_id,
+                "knows.transmitter_location",
+                "true",
+                12,
+            )
+
+            storage = LocalFileSystemAssetStore(os.path.join(directory, "media"))
+            video_bytes = b"night signal video payload"
+            audio_bytes = b"night signal audio payload"
+            video = self.service.import_asset(
+                project, storage, io.BytesIO(video_bytes),
+                "Control room footage", "video", mime_type="video/mp4",
+            )
+            audio = self.service.import_asset(
+                project, storage, io.BytesIO(audio_bytes),
+                "Room tone", "audio", mime_type="audio/wav",
+            )
+            self.service.associate_asset(
+                project,
+                video.asset_id,
+                AssetTargetType.STORYBOARD_PANEL,
+                panel.panel_id,
+                purpose="shot reference",
+            )
+
+            sequence = self.service.create_sequence(
+                project, "Assembly", 30000, 1001
+            )
+            video_track = self.service.add_timeline_track(
+                project, sequence.sequence_id, "Video 1", "video"
+            )
+            audio_track = self.service.add_timeline_track(
+                project, sequence.sequence_id, "Audio 1", "audio"
+            )
+            self.service.insert_timeline_clip(
+                project,
+                sequence.sequence_id,
+                video_track.track_id,
+                video.asset_id,
+                TimelineTime(0),
+                TimelineTime(1, 2),
+                TimelineTime(9, 2),
+            )
+            self.service.insert_timeline_clip(
+                project,
+                sequence.sequence_id,
+                audio_track.track_id,
+                audio.asset_id,
+                TimelineTime(0),
+                TimelineTime(0),
+                TimelineTime(4),
+            )
+
+            screenplay_before = self.service.export_screenplay(project)
+            document = self.service.save_project(project)
+            self.assertEqual(project_from_dict(__import__("json").loads(document)).sequences[0].name, "Assembly")
+            restored = self.service.load_project(document)
+            self.assertEqual(project_to_dict(restored), project_to_dict(project))
+            self.assertEqual(self.service.export_screenplay(restored), screenplay_before)
+            self.assertEqual(self.service.validate_assets(restored), ())
+            self.assertEqual(self.service.validate_timeline(restored), ())
+            self.assertNotIn(video_bytes.decode("ascii"), document)
+            self.assertNotIn(audio_bytes.decode("ascii"), document)
+            with self.service.open_asset(restored, storage, video.asset_id) as stream:
+                self.assertEqual(stream.read(), video_bytes)
+            with self.service.open_asset(restored, storage, audio.asset_id) as stream:
+                self.assertEqual(stream.read(), audio_bytes)
+            with self.assertRaises(ValueError):
+                self.service.remove_asset_record(restored, video.asset_id)
 
     def test_insert_sorts_clips_by_exact_timeline_start(self):
         later = self.add_video_clip(5, 2)

@@ -138,7 +138,7 @@ class OpenTimelineIOAdapterTests(unittest.TestCase):
                 duration=otio.opentime.RationalTime(48, 24),
             ),
         )
-        track = otio.schema.Track(name="Dialogue", kind="Audio", children=[clip])
+        track = otio.schema.Track(name="Dialogue", kind=otio.schema.Track.Kind.Audio, children=[clip])
         timeline = otio.schema.Timeline(
             name="Foreign",
             tracks=otio.schema.Stack(name="tracks", children=[track]),

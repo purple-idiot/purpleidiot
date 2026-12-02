@@ -43,17 +43,16 @@
 - Additional native provider adapters
 - Image, audio, and video generation interfaces
 
-## Active Creative milestone
+## Completed Creative milestones
 
 - M27 Creative Screenplay Structure and Formatting:
   - M27.1 screenplay structure and formatting design contract: complete
   - M27.2 typed screenplay element model, backward-compatible scene integration, and versioned serialization: complete
   - M27.3 Fountain formatting for typed screenplay elements: complete
-  - M27.4 validation, documentation, regression, and Python 3.9–3.13 CI review: in review
+  - M27.4 validation, documentation, regression, and Python 3.9–3.13 CI review: complete
 
 ## Creative capabilities planned
 
-- Screenplay structure and formatting
 - Character relationships and continuity management
 - Scene breakdowns, shot design, and storyboards
 - Media asset management

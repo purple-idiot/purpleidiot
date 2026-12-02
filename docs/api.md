@@ -956,3 +956,19 @@ Timeline tracks preserve their declared order; clips are kept in timeline-start 
 M31.3 adds deterministic non-destructive operations through CreativeService: create_sequence, add_timeline_track, insert_timeline_clip, move_timeline_clip, trim_timeline_clip, remove_timeline_clip, remove_timeline_track, and remove_sequence. Operations build and validate replacement records before changing project state, so rejected moves/trims/inserts leave the timeline unchanged. Removing an asset record or deleting its stored content is blocked while any timeline clip references it. Call `creative.validate_timeline(project)` to receive a stable tuple of `TimelineIssue` records. Validation reports malformed and duplicate sequence/track/clip records, invalid rational times and frame rates, dangling or incompatible asset references, ordering violations, and same-track overlaps. It is deterministic and non-mutating; it does not repair or reorder the timeline.
 
 Schema-v7 project JSON stores sequences, tracks, clips, asset IDs, and rational time pairs. Versions 1–6 remain importable and load with an empty sequence collection. No media bytes, storage paths, or temporary URLs are embedded.
+
+
+## Creative rendering contracts
+
+M32.2 defines immutable render contracts without introducing a concrete media engine:
+
+- RenderProfile: output container, video codec, dimensions, and an optional rational frame-rate override.
+- RenderAssetReference: the captured asset ID, provider ID, opaque storage key, category, checksum, byte size, and MIME type.
+- RenderRequest: an immutable edit-sequence snapshot, render profile, exact asset manifest, request ID, and explicit warnings.
+- RenderJobState and RenderJobStatus: normalized queued/running/succeeded/failed/cancelled states, bounded progress, and a bounded diagnostic.
+- RenderJob and RenderResult: backend handle/job references and the ID of the newly registered output asset.
+- RenderBackend and RenderAssetReader: runtime-checkable protocols for optional render engines and host-provided asset resolution.
+
+A RenderRequest requires its manifest to exactly match the assets referenced by its sequence. The backend receives no project object or arbitrary file path. RenderBackend.open_output returns a caller-owned stream after successful completion; the host registers it as a new video asset with CreativeService.import_asset.
+
+M32.2 defines contracts only. Render coordination, validation/snapshot creation, state transitions, cancellation handling, and output registration are implemented in M32.3. The initial pipeline is video-only; audio tracks must be reported as omitted until M33.

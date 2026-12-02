@@ -83,8 +83,8 @@
 ## Active Creative milestone
 
 - M32 Rendering and Export Workflows:
-  - M32.1 render pipeline and backend design contract: in review
-  - M32.2 render request/profile/job contracts: planned
+  - M32.1 render pipeline and backend design contract: complete
+  - M32.2 render request/profile/job contracts: in review
   - M32.3 render coordination and job lifecycle: planned
   - M32.4 optional isolated local render adapter: planned
   - M32.5 API documentation, integration regression, and Python 3.9–3.13 CI closeout: planned

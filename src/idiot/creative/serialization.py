@@ -2,15 +2,18 @@ import json
 
 from .models import (
     Character,
+    CharacterRelationship,
     CreativeProject,
     Location,
+    RelationshipDirectionality,
+    RelationshipType,
     Scene,
     ScreenplayElement,
     ScreenplayElementType,
 )
 
-_SCHEMA_VERSION = 2
-_SUPPORTED_SCHEMA_VERSIONS = (1, 2)
+_SCHEMA_VERSION = 3
+_SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3)
 
 
 def project_to_dict(project):
@@ -25,6 +28,18 @@ def project_to_dict(project):
             "characters": [
                 {"character_id": item.character_id, "name": item.name, "description": item.description}
                 for item in project.characters
+            ],
+            "relationships": [
+                {
+                    "relationship_id": item.relationship_id,
+                    "source_character_id": item.source_character_id,
+                    "target_character_id": item.target_character_id,
+                    "relationship_type": item.relationship_type.value,
+                    "label": item.label,
+                    "description": item.description,
+                    "directionality": item.directionality.value,
+                }
+                for item in project.relationships
             ],
             "locations": [
                 {"location_id": item.location_id, "name": item.name, "description": item.description}
@@ -86,6 +101,23 @@ def project_from_dict(data):
             name=item["name"],
             description=item.get("description", ""),
         ))
+
+    if schema_version >= 3:
+        raw_relationships = payload.get("relationships")
+        if not isinstance(raw_relationships, list):
+            raise ValueError("version-3 projects must contain a relationships array")
+        for item in raw_relationships:
+            if not isinstance(item, dict):
+                raise ValueError("character relationships must be objects")
+            project.add_relationship(CharacterRelationship(
+                relationship_id=item["relationship_id"],
+                source_character_id=item["source_character_id"],
+                target_character_id=item["target_character_id"],
+                relationship_type=item["relationship_type"],
+                label=item["label"],
+                description=item.get("description", ""),
+                directionality=item.get("directionality", "directed"),
+            ))
     for item in payload["locations"]:
         project.add_location(Location(
             location_id=item["location_id"],

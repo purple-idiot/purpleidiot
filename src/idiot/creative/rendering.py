@@ -5,7 +5,6 @@ from uuid import uuid4
 from math import gcd
 
 from .models import EditSequence, MediaAssetCategory
-from .storage import AssetStorage
 
 
 @dataclass(frozen=True)

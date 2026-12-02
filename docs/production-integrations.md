@@ -1,6 +1,6 @@
 # M34 Production Integrations — Design Contract
 
-Status: M34.1 architecture, M34.2 OTIO interchange, and M34.3 portable media package and integrity verification are complete. M34.4.1 selected DaVinci Resolve as the first application adapter and its target-specific design contract is complete. M33 Audio Production is complete.
+Status: M34.1 architecture, M34.2 OTIO interchange, and M34.3 portable media package and integrity verification are complete. M34.4.1 selected DaVinci Resolve and completed its design contract; M34.4.2 adapter implementation is in review. M33 Audio Production is complete.
 
 ## 1. Goal
 
@@ -82,7 +82,7 @@ Existing project assets and sequences are not overwritten implicitly. Conflictin
 - M34.3: portable media package, sidecar manifest, checksum verification, and confined asset handoff — complete.
 - M34.4: DaVinci Resolve application adapter — active.
   - M34.4.1 target selection and Resolve-specific integration design contract — complete.
-  - M34.4.2 optional adapter, package handoff, and OTIO import proposal — planned.
+  - M34.4.2 optional adapter, package handoff, and OTIO import proposal — implementation in review.
   - M34.4.3 safety, capability, and no-side-effect regression tests — planned.
   - M34.4.4 evaluate optional direct scripting without weakening manual OTIO handoff — planned.
 - M34.5: integration documentation, end-to-end tests, Python 3.9–3.13 CI, and roadmap closeout — planned.

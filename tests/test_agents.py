@@ -2,7 +2,7 @@ import unittest
 
 from idiot.ai import (
     Agent, AgentStepLimitError, MemoryEntry, MemoryRetrievalResult,
-    TextGenerationResponse, Tool,
+    TextGenerationResponse, Tool, ToolCall, ToolCallingResponse,
 )
 from idiot.exceptions import AgentProtocolError, AgentToolError
 

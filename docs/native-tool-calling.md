@@ -60,3 +60,21 @@ M23.5 will map these contracts to OpenAI-compatible Chat Completions tool calls.
 The adapter parses every returned function argument string as exactly one JSON object. It rejects malformed JSON, trailing text, duplicate keys, NaN/Infinity, non-object arguments, malformed function-call envelopes, duplicate call IDs, and incomplete responses. The normalized `ToolCallingResponse` is then checked by `AIService` against the request's known tool names and parameter schemas.
 
 The adapter returns calls; it never dispatches or executes them. The host must authorize and execute each call, then append an assistant message containing those calls and one tool-result message per call before requesting the next model turn. See the [Chat Completions create reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) for the provider wire format.
+
+
+## Agent native mode
+
+Native tool calling is opt-in on `Agent`:
+
+    agent = Agent(
+        "researcher",
+        ai_service,
+        tools=[search_tool],
+        native_tool_calling=True,
+    )
+
+Each `Tool` supplied to a native-mode Agent must include an explicit object-typed JSON Schema in its `parameters` field. The framework does not infer argument types from the Python handler signature. Tools without a schema remain valid in the existing prompt-based mode, which remains the default.
+
+The Agent sends normalized messages through `AIService.generate_with_tools()`, executes returned calls only through its own `ToolRegistry`, and appends an assistant message plus a matching tool-result message for each call ID. Multiple calls are executed in provider order. The Agent's `max_steps` is a total tool-call budget in native mode; an over-budget batch is rejected before any call in that batch is executed. After using the full budget, the Agent may still request one final model response, but any additional tool call is rejected.
+
+Retrieved memory is fetched once per run and included as untrusted reference context. Tool results are serialized as data and labeled untrusted in the system instructions. Prompt-based JSON tool calling is unchanged when `native_tool_calling=False`.

@@ -124,7 +124,7 @@ def project_from_dict(data):
         ))
     for item in payload["scenes"]:
         elements = ()
-        if schema_version == 2:
+        if schema_version >= 2:
             raw_elements = item.get("elements")
             if not isinstance(raw_elements, list):
                 raise ValueError("version-2 scenes must contain an elements array")

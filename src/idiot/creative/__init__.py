@@ -1,4 +1,5 @@
 from .assets import AssetIssue, validate_assets
+from .storage import AssetStorage, LocalFileSystemAssetStore, StoredAsset
 from .continuity import ContinuityIssue, validate_continuity
 from .scene_breakdown import SceneBreakdownIssue, validate_scene_breakdown
 from .models import (
@@ -33,6 +34,9 @@ from .service import CreativeService
 
 __all__ = [
     "AssetAssociation",
+    "AssetStorage",
+    "LocalFileSystemAssetStore",
+    "StoredAsset",
     "AssetIssue",
     "AssetTargetType",
     "Character",

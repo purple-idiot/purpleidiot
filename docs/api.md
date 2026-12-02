@@ -244,6 +244,77 @@ Records include an ID, owner, namespace, kind, content, optional source/provenan
 The initial search implementation is deterministic case-insensitive substring matching, not semantic/vector search. Memory storage is independent of the RAG document catalogue and vector store. SQLite uses the standard library and stores metadata as JSON. This initial backend does not encrypt data, authenticate callers, or detect secrets; applications should avoid storing credentials or sensitive personal data unless they add appropriate consent, access, encryption, and retention controls. Back up the database and apply filesystem permissions appropriate to the deployment.
 
 
+
+### Semantic and hybrid memory retrieval
+
+Semantic retrieval is an opt-in layer over the existing memory service. It composes a trusted, owner/workspace-bound `MemoryService`, an explicitly configured `EmbeddingService`, and a `VectorStore`. It does not change the existing lexical `MemoryService.search()` method and does not add an embedding dependency.
+
+```python
+from idiot.ai import (
+    EmbeddingService,
+    MemoryService,
+    MemoryVectorIndex,
+    OpenAICompatibleEmbeddingProvider,
+    SQLiteMemoryStore,
+    SQLiteVectorStore,
+)
+
+embeddings = EmbeddingService()
+embeddings.register_provider(
+    OpenAICompatibleEmbeddingProvider(model="text-embedding-3-small")
+)
+
+with SQLiteMemoryStore("assistant-memory.sqlite3") as memory_store:
+    with SQLiteVectorStore("assistant-vectors.sqlite3") as vector_store:
+        memory = MemoryService(
+            memory_store,
+            owner_id=authenticated_user.id,
+            namespace=authorized_workspace.id,
+        )
+        memory_index = MemoryVectorIndex(
+            memory,
+            embeddings,
+            vector_store,
+            model="text-embedding-3-small",
+            dimensions=1536,
+        )
+
+        # Preferred write path: persist the memory, then index it.
+        memory_index.remember(
+            "The project uses Python and SQLite.",
+            kind="semantic",
+        )
+
+        semantic_matches = memory_index.semantic_search(
+            "Which technologies does the project use?",
+            kind="semantic",
+            limit=5,
+        )
+        hybrid_matches = memory_index.hybrid_search(
+            "project technology stack",
+            kind="semantic",
+            limit=5,
+        )
+```
+
+`MemoryVectorIndex` exposes:
+
+- `remember(content, **kwargs)`: persist through the authoritative memory service and then index the new entry. If vector indexing fails, the memory remains saved and the error is raised; retry with `sync(memory_id)` or `rebuild()`.
+- `sync(memory_id)`: synchronize one entry after a direct `MemoryService` write, replacement, or deletion.
+- `rebuild()`: idempotently upsert the active memories in this bound owner/workspace scope. Run it when restoring or repairing an index.
+- `semantic_search(query, kind=None, limit=10)`: return semantically ranked `MemoryRetrievalResult` values.
+- `hybrid_search(query, kind=None, limit=10, rrf_k=60)`: combine lexical and semantic rankings using reciprocal-rank fusion.
+- `forget(memory_id)`, `clear()`, and `purge_expired()`: apply the corresponding authoritative memory operation and remove vectors for the affected known entries.
+
+Each `MemoryRetrievalResult` contains the authoritative `MemoryEntry`, fused or semantic `score`, optional `semantic_score`, and optional one-based `lexical_rank` and `semantic_rank`. Hybrid results are ordered by fused score descending, then memory ID ascending.
+
+The memory database remains the source of truth. Every semantic candidate is revalidated against the current memory record before it is returned; missing, expired, or superseded records are not returned. The vector index is auxiliary and synchronization is explicit: writes made directly through `MemoryService` must be followed by `memory_index.sync(id)`, or repaired with `rebuild()`. A vector-store outage after a memory write does not roll back the saved memory. There is no cross-store transaction.
+
+The index is isolated using both the trusted `MemoryService.owner_id` and `namespace`, together with the embedding provider/model/dimensions. Construct these values from authenticated application context. Do not accept owner or workspace identifiers directly from untrusted requests. If the embedding provider changes, create a new index for that embedding space and rebuild it; do not mix vectors from different models.
+
+An empty memory scope returns empty semantic results without invoking an embedding provider. A non-empty scope without a configured provider raises `ProviderNotConfiguredError`; semantic retrieval does not silently fall back to lexical search. The existing `MemoryService.search()` remains available as deterministic case-insensitive substring search. `InMemoryVectorStore` is useful for development and tests; `SQLiteVectorStore` persists vectors across restarts but performs exact linear scans, so it is intended for local and small-to-medium collections rather than large-scale approximate-nearest-neighbor workloads.
+
+
 ## Model-backed memory extraction
 
 `ModelBackedMemoryCandidateExtractor` implements the provider-neutral `MemoryCandidateExtractor` contract using any configured `TextGenerationProvider`. It is invoked only when the application explicitly calls extraction; it does not read conversation history or persist memory.

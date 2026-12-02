@@ -2,7 +2,7 @@
 
 **Status:** M25.1 design contract; implementation delivered through M25.4  
 **Compatibility target:** Python 3.9–3.13  
-**Implementation status:** M25.2 contracts, M25.3 sequential scheduler, and M25.4 bounded dependency handoff are implemented; M25.5 reliability and compatibility review is in progress.
+**Implementation status:** M25.2 contracts, M25.3 sequential scheduler, and M25.4 bounded dependency handoff are implemented; M25.5 reliability and compatibility review is complete.
 
 ## 1. Purpose
 
@@ -115,7 +115,7 @@ The design does not require changes to provider adapters or model-specific APIs.
 | M25.2 | Immutable orchestration contracts, registry rules, and DAG validation | complete |
 | M25.3 | Deterministic sequential scheduler and dependency ordering | complete |
 | M25.4 | Bounded dependency-output handoff, partial results, and fail-fast semantics | complete |
-| M25.5 | Reliability tests, API documentation, and Python 3.9–3.13 CI review | in progress |
+| M25.5 | Reliability tests, API documentation, and Python 3.9–3.13 CI review | complete |
 
 Parallel execution, autonomous manager-driven delegation, dynamic agent creation, persistent workflow state, cancellation/deadlines, and distributed scheduling are not part of the first delivery. They require separate designs and explicit opt-in contracts.
 

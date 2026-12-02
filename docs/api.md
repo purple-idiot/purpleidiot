@@ -922,6 +922,8 @@ M31 introduces non-destructive edit sequences built from the M30 asset catalogue
     )
     project.add_sequence(sequence)
 
-Timeline tracks preserve their declared order; clips preserve order within each track. Clip duration is derived from source-out minus source-in. M31.2 provides the immutable data model and schema-v7 persistence; deterministic insert/move/trim/remove operations and full timeline validation are subsequent M31 stages.
+Timeline tracks preserve their declared order; clips are kept in timeline-start order within each track. Clip duration is derived from source-out minus source-in. Same-track overlaps are rejected; clips on separate tracks may overlap. Video tracks accept image/video assets and audio tracks accept audio assets. The project rejects missing or incompatible asset references when sequences and clips are added.
+
+M31.3 adds deterministic non-destructive operations through CreativeService: create_sequence, add_timeline_track, insert_timeline_clip, move_timeline_clip, trim_timeline_clip, remove_timeline_clip, remove_timeline_track, and remove_sequence. Operations build and validate replacement records before changing project state, so rejected moves/trims/inserts leave the timeline unchanged. Removing an asset record or deleting its stored content is blocked while any timeline clip references it. Full standalone timeline diagnostics remain part of M31.4.
 
 Schema-v7 project JSON stores sequences, tracks, clips, asset IDs, and rational time pairs. Versions 1–6 remain importable and load with an empty sequence collection. No media bytes, storage paths, or temporary URLs are embedded.

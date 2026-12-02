@@ -835,9 +835,9 @@ The validator returns a stable tuple of `SceneBreakdownIssue` records. It checks
 
 ## Creative media asset management
 
-Creative projects have a project-scoped media asset catalogue. \`MediaAsset\` stores a stable ID, display name, media category, descriptive metadata, optional MIME type/size/SHA-256 checksum, and an optional provider ID plus opaque storage key. \`AssetAssociation\` links an asset to a project, character, location, scene, scene beat, shot, or storyboard panel in the same project.
+Creative projects have a project-scoped media asset catalogue. `MediaAsset` stores a stable ID, display name, media category, descriptive metadata, optional MIME type/size/SHA-256 checksum, and an optional provider ID plus opaque storage key. `AssetAssociation` links an asset to a project, character, location, scene, scene beat, shot, or storyboard panel in the same project.
 
-Binary content is handled by the provider-neutral \`AssetStorage\` protocol. The built-in \`LocalFileSystemAssetStore\` uses an explicitly configured root directory and generated opaque keys. It streams data, calculates byte size and SHA-256, rejects path-like keys and non-regular objects, and protects reads from symlink substitution. It does not fetch remote URLs or interpret filenames as paths.
+Binary content is handled by the provider-neutral `AssetStorage` protocol. The built-in `LocalFileSystemAssetStore` uses an explicitly configured root directory and generated opaque keys. It streams data, calculates byte size and SHA-256, rejects path-like keys and non-regular objects, and protects reads from symlink substitution. It does not fetch remote URLs or interpret filenames as paths.
 
     import io
     from tempfile import TemporaryDirectory
@@ -876,11 +876,11 @@ Binary content is handled by the provider-neutral \`AssetStorage\` protocol. The
 
         issues = creative.validate_assets(project)
 
-\`import_asset\` stores the binary object before registering metadata and attempts cleanup if registration fails. \`open_asset\` returns a caller-owned stream; the caller must close it. \`replace_asset_content\` writes a new object, updates the same asset ID, and returns \`(updated_asset, previous_asset)\`; the previous object is retained until explicitly cleaned up with \`delete_unreferenced_storage_object\`.
+`import_asset` stores the binary object before registering metadata and attempts cleanup if registration fails. `open_asset` returns a caller-owned stream; the caller must close it. `replace_asset_content` writes a new object, updates the same asset ID, and returns `(updated_asset, previous_asset)`; the previous object is retained until explicitly cleaned up with `delete_unreferenced_storage_object`.
 
-\`remove_asset_record\` removes metadata only and never deletes binary content. \`delete_asset\` is the explicit destructive operation: detach all associations first, ensure no other asset record in the project shares the same storage object, then delete the binary object and metadata. If the binary is missing, the metadata record is retained. The host must coordinate references across projects and enforce authorization, retention, and backup policy.
+`remove_asset_record` removes metadata only and never deletes binary content; it refuses removal while the asset is associated with Creative entities or referenced by timeline clips. `delete_asset` is the explicit destructive operation: detach all associations and timeline clips first, ensure no other asset record in the project shares the same storage object, then delete the binary object and metadata. If the binary is missing, the metadata record is retained. The host must coordinate references across projects and enforce authorization, retention, and backup policy.
 
-Call \`creative.validate_assets(project)\` for deterministic, non-mutating checks of malformed records, duplicate IDs/associations, and dangling asset/target references.
+Call `creative.validate_assets(project)` for deterministic, non-mutating checks of malformed records, duplicate IDs/associations, and dangling asset/target references.
 
 Project JSON exports use schema version 7. Asset metadata, stable IDs, associations, and opaque storage references are serialized; binary bytes, absolute paths, credentials, and temporary URLs are not. Versions 1–6 remain importable and receive empty sequence collections when imported into schema version 7.
 
@@ -921,6 +921,34 @@ M31 introduces non-destructive edit sequences built from the M30 asset catalogue
         tracks=(video_track,),
     )
     project.add_sequence(sequence)
+
+
+For editing operations, use the CreativeService façade:
+
+    creative = CreativeService()
+    sequence = creative.create_sequence(project, "Assembly", 24)
+    video_track = creative.add_timeline_track(
+        project, sequence.sequence_id, "Video 1", "video"
+    )
+    clip = creative.insert_timeline_clip(
+        project,
+        sequence.sequence_id,
+        video_track.track_id,
+        footage.asset_id,
+        TimelineTime(0),
+        TimelineTime(1, 2),
+        TimelineTime(9, 2),
+    )
+    creative.move_timeline_clip(
+        project, sequence.sequence_id, video_track.track_id,
+        clip.clip_id, TimelineTime(2),
+    )
+    creative.trim_timeline_clip(
+        project, sequence.sequence_id, video_track.track_id,
+        clip.clip_id, TimelineTime(1), TimelineTime(4),
+    )
+
+The service also exposes remove_timeline_clip, remove_timeline_track, and remove_sequence. Insert/move/trim operations reject same-track overlaps and invalid asset/track combinations without mutating the existing sequence. Track and clip order is deterministic; clips are sorted by exact rational timeline start.
 
 Timeline tracks preserve their declared order; clips are kept in timeline-start order within each track. Clip duration is derived from source-out minus source-in. Same-track overlaps are rejected; clips on separate tracks may overlap. Video tracks accept image/video assets and audio tracks accept audio assets. The project rejects missing or incompatible asset references when sequences and clips are added.
 

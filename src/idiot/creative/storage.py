@@ -4,7 +4,7 @@ import re
 import stat
 from dataclasses import dataclass
 from pathlib import Path
-from typing import BinaryIO, Protocol
+from typing import BinaryIO, Protocol, runtime_checkable
 from uuid import uuid4
 
 from ..exceptions import (
@@ -46,6 +46,7 @@ class StoredAsset:
             raise ValueError("checksum_sha256 must be a lowercase SHA-256 digest")
 
 
+@runtime_checkable
 class AssetStorage(Protocol):
     """Provider-neutral binary storage contract for Creative media assets."""
 

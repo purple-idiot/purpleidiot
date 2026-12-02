@@ -230,6 +230,50 @@ class RenderCoordinatorTests(unittest.TestCase):
         with self.assertRaises(RenderLifecycleError):
             self.coordinator.refresh(second.job_id)
 
+
+    def test_asset_snapshot_survives_later_asset_replacement(self):
+        job = self.submit()
+        captured = next(
+            asset for asset in self.coordinator.get_request(job.job_id).assets
+            if asset.asset_id == self.video.asset_id
+        )
+        updated, previous = self.service.replace_asset_content(
+            self.project,
+            self.storage,
+            self.video.asset_id,
+            io.BytesIO(b"replacement video bytes"),
+        )
+        self.assertNotEqual(updated.storage_key, previous.storage_key)
+        with self.backend.asset_reader.open(
+            captured.asset_id,
+            captured.storage_provider,
+            captured.storage_key,
+        ) as stream:
+            self.assertEqual(stream.read(), self.video_bytes)
+
+    def test_audio_only_sequence_is_not_submitted_to_video_renderer(self):
+        sequence = self.service.create_sequence(self.project, "Audio only", 24)
+        track = self.service.add_timeline_track(
+            self.project, sequence.sequence_id, "Audio 1", "audio"
+        )
+        self.service.insert_timeline_clip(
+            self.project,
+            sequence.sequence_id,
+            track.track_id,
+            self.audio.asset_id,
+            TimelineTime(0),
+            TimelineTime(0),
+            TimelineTime(2),
+        )
+        with self.assertRaises(RenderSubmissionError):
+            self.coordinator.submit(
+                self.project,
+                sequence.sequence_id,
+                self.profile,
+                "fake-renderer",
+            )
+        self.assertEqual(self.backend.submitted, 0)
+
     def test_submit_rejects_missing_source_storage_before_backend_call(self):
         self.storage.delete(self.video.storage_key)
         with self.assertRaises(RenderSubmissionError):

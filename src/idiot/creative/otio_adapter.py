@@ -107,8 +107,11 @@ def _safe_relative_url(value):
     parsed = urlsplit(value)
     if parsed.scheme or parsed.netloc or parsed.query or parsed.fragment:
         raise ValueError("media URL must not contain a scheme, authority, query, or fragment")
-    path = PurePosixPath(value)
-    if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
+    decoded = unquote(value)
+    if "\\" in decoded:
+        raise ValueError("media URL contains an unsafe path separator")
+    path = PurePosixPath(decoded)
+    if not path.parts or path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
         raise ValueError("media URL contains an unsafe path segment")
     return value
 
@@ -290,6 +293,9 @@ class OpenTimelineIOAdapter:
         if not isinstance(timeline, otio.schema.Timeline):
             raise TypeError("timeline must be an opentimelineio.schema.Timeline")
         _ensure_supported_metadata(timeline, "OTIO timeline")
+        global_start = getattr(timeline, "global_start_time", None)
+        if global_start is not None and _time_from_otio(global_start) != 0:
+            raise OTIOInterchangeError("non-zero OTIO global start time is not supported")
         timeline_metadata = _metadata(timeline)
         numerator = timeline_metadata.get("frame_rate_numerator")
         denominator = timeline_metadata.get("frame_rate_denominator")
@@ -312,6 +318,8 @@ class OpenTimelineIOAdapter:
         for otio_track_index, otio_track in enumerate(timeline.tracks):
             if not isinstance(otio_track, otio.schema.Track):
                 raise OTIOInterchangeError("timeline stack contains an unsupported item")
+            if getattr(otio_track, "enabled", True) is False:
+                raise OTIOInterchangeError("disabled OTIO tracks are not supported")
             _ensure_supported_metadata(otio_track, "OTIO track")
             if getattr(otio_track, "effects", ()) or getattr(otio_track, "markers", ()):
                 raise OTIOInterchangeError("OTIO track effects and markers are not supported")
@@ -373,6 +381,8 @@ class OpenTimelineIOAdapter:
                         "OTIO track contains an unsupported item; transitions and effects are not imported"
                     )
 
+                if getattr(item, "enabled", True) is False:
+                    raise OTIOInterchangeError("disabled OTIO clips are not supported")
                 _ensure_supported_metadata(item, "OTIO clip")
                 if getattr(item, "effects", ()) or getattr(item, "markers", ()):
                     raise OTIOInterchangeError("OTIO clip effects and markers are not supported")

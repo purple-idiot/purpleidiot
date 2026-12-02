@@ -714,3 +714,36 @@ Project JSON exports use schema version 2 and include each scene's ordered eleme
 
 M27.2 adds structured storage and serialization. The Fountain exporter now formats typed elements in their declared order: action and dialogue preserve authored text, character cues are uppercased, parentheticals are wrapped in parentheses, and transitions use Fountain's forced-transition marker. Scenes without typed elements retain the exact legacy export behavior. This remains plain-text Fountain serialization, not pagination or PDF rendering.
 
+
+## Creative character relationships
+
+Creative projects support an explicit, project-scoped character relationship graph. A relationship connects two existing project characters and records a normalized category, a writer-authored label, optional context, and directionality.
+
+    from idiot.creative import CreativeService
+
+    creative = CreativeService()
+    project = creative.create_project("Night Signal")
+    mira = creative.add_character(project, "Mira")
+    arun = creative.add_character(project, "Arun")
+
+    creative.add_relationship(
+        project,
+        mira.character_id,
+        arun.character_id,
+        "family",
+        "older sister",
+        description="Mira is Arun's older sister.",
+    )
+    creative.add_relationship(
+        project,
+        mira.character_id,
+        arun.character_id,
+        "friendship",
+        "childhood friends",
+        directionality="mutual",
+    )
+
+Relationship categories are `family`, `romantic`, `friendship`, `professional`, `adversarial`, and `other`. Directed relationships describe the source character's relation to the target; mutual relationships describe one symmetric edge. The service does not silently create reciprocal edges. Self-links, dangling character references, duplicate relationship edges, and duplicate relationship IDs are rejected. Different categories or labels can describe distinct relationships between the same characters.
+
+Project JSON exports use schema version 3 and include the relationships array. Version-1 and version-2 project documents remain importable and load with an empty relationship collection. Continuity facts and explicit story-order tracking are introduced separately in M28.3.
+

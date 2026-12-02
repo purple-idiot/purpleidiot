@@ -15,14 +15,15 @@
 ## Active AI milestone
 
 - M22 Agent Memory Integration: complete (retrieval, explicit review-gated writes, isolation, recovery, and API documentation)
-- M23 Structured Generation and Model-Native Tool Calling:
-  - M23.1 design contract: complete
-  - M23.2 structured output contracts and validator policy: complete
-  - M23.3 OpenAI-compatible structured output: complete
-  - M23.4 native tool-call contracts: complete
-  - M23.5 OpenAI-compatible native tool calling: complete
-  - M23.6 Agent native tool mode: complete
-  - M23.7 reliability, documentation, and Python 3.9–3.13 CI review: in progress
+- M23 Structured Generation and Model-Native Tool Calling: complete (structured generation, native tool calling, Agent integration, reliability, documentation, and Python 3.9–3.13 CI)
+- M24 Model Routing and Provider Reliability:
+  - M24.1 routing and reliability design contract: in progress
+  - M24.2 route, capability, and retry-policy contracts
+  - M24.3 capability-aware AIService routing integration
+  - M24.4 typed provider failure classification
+  - M24.5 bounded retry and explicit fallback execution
+  - M24.6 circuit-breaker and host-consumable telemetry hooks
+  - M24.7 reliability, regression, documentation, and Python 3.9–3.13 CI review
 
 ## AI capabilities planned
 

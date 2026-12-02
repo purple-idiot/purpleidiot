@@ -115,8 +115,8 @@ def _digest_file(path):
     size = 0
     try:
         info = os.fstat(descriptor)
-        if not stat.S_ISREG(info.st_mode):
-            raise PackageIntegrityError("package entry must be a regular file")
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise PackageIntegrityError("package entry must be a private regular file")
         with os.fdopen(descriptor, "rb") as stream:
             while True:
                 chunk = stream.read(_CHUNK_SIZE)
@@ -367,6 +367,8 @@ def verify_production_package(package_directory):
     if not isinstance(timeline, dict):
         raise PackageIntegrityError("production package timeline record is required")
     timeline_relative = timeline.get("relative_path")
+    timeline_relative_path = _safe_relative_path(timeline_relative)
+    timeline_relative = timeline_relative_path.as_posix()
     timeline_file = _confined_file(root, timeline_relative)
     timeline_size = _valid_size(timeline.get("byte_size"), "timeline byte_size")
     timeline_digest = _valid_digest(timeline.get("checksum_sha256"), "timeline checksum")
@@ -396,6 +398,7 @@ def verify_production_package(package_directory):
         if mime_type is not None and not isinstance(mime_type, str):
             raise PackageIntegrityError("asset MIME type must be a string or None")
         relative_path = raw_asset.get("relative_path")
+        relative_path = _safe_relative_path(relative_path).as_posix()
         if relative_path in relative_paths:
             raise PackageIntegrityError("production package contains duplicate relative paths")
         relative_paths.add(relative_path)

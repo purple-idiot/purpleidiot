@@ -506,9 +506,8 @@ class ProviderCircuitBreakerAndTelemetryTests(unittest.TestCase):
         )
         service.register_provider(primary)
         service.register_provider(backup)
-        with self.assertRaises(ProviderCircuitOpenError):
-            # A single routed request only has one call per provider, so open the primary first with a single-provider route service.
-            service.generate_text("fallback")
+        result = service.generate_text("fallback")
+        self.assertEqual(result.provider, "backup")
         self.assertEqual(primary.calls, 1)
         self.assertEqual(backup.calls, 1)
 

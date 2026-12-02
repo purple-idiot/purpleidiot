@@ -1,6 +1,6 @@
 # M33 Audio Production — Design Contract
 
-Status: M33.1 design contract complete; M33.2 audio timeline controls and schema-v8 serialization complete; M33.3 deterministic audio mix planning complete; M33.4 optional FFmpeg audiovisual rendering in implementation. M32 rendering and export is complete.
+Status: M33 Audio Production complete (M33.1–M33.5). M32 rendering and export is complete.
 
 ## 1. Goal
 
@@ -17,7 +17,7 @@ The current model already supports:
 - Project-scoped storage references and explicit asset lifecycle operations.
 - Video rendering through an optional FFmpeg backend.
 
-The current M32 renderer deliberately disables audio and reports audio omission. M33 must replace that omission with explicit audio processing and export behavior without changing the semantics of existing video-only projects.
+M32 established the optional video-rendering foundation. M33 extends it with non-destructive audio editing, deterministic mixing, and synchronized audiovisual export while preserving explicit video-only rendering.
 
 M33 must preserve Python 3.9–3.13 compatibility and the dependency-light core. FFmpeg may be used as an optional executable-backed adapter; it is not a mandatory Python dependency. No implicit network fetching, cloud storage, or media SDK installation is permitted.
 
@@ -33,7 +33,7 @@ No absolute paths, credentials, signed URLs, or embedded binary content may be a
 
 Audio editing remains represented by immutable timeline records and replacement operations. Source assets are never modified by edits.
 
-M33.2 should extend the existing audio clip/track model with the minimum explicit controls required for deterministic mixing:
+M33.2 extends the existing audio clip/track model with the minimum explicit controls required for deterministic mixing:
 - Clip gain in a documented linear or decibel representation (choose one canonical stored representation).
 - Track gain and mute state.
 - Optional pan/balance only if it can be represented consistently across the initial renderer.
@@ -45,7 +45,7 @@ M33 must define whether overlapping clips on one audio track are supported. The 
 
 ## 5. Mixing and synchronization semantics
 
-M33.3 should define a deterministic audio mix plan from an immutable sequence snapshot:
+M33.3 defines a deterministic audio mix plan from an immutable sequence snapshot:
 - Resolve every referenced audio asset through the exact project asset manifest and registered storage provider.
 - Trim source ranges using rational timeline times.
 - Place clips against the same sequence time origin used by video.
@@ -58,11 +58,11 @@ The initial implementation should explicitly document unsupported codecs, channe
 
 ## 6. Audio render backend and output
 
-M33.4 should extend the M32 backend contract without breaking existing video-only RenderBackend implementations. Prefer a capability/versioned optional audio-render interface or an additive request/profile contract with safe defaults.
+M33.4 extends the M32 backend contract without breaking existing video-only RenderBackend implementations. Prefer a capability/versioned optional audio-render interface or an additive request/profile contract with safe defaults.
 
 The render request must capture an immutable audio/video sequence snapshot and exact manifest for all source assets. The backend must not receive a CreativeProject object or arbitrary filesystem paths. Temporary files must be confined, process invocation must avoid shell execution, cancellation must be cooperative, and diagnostics must redact credentials and local paths.
 
-The first deliverable is a synchronized audiovisual export through the optional FFmpeg adapter. A video-only profile remains valid and must retain its current behavior. Audio-only export may be added only if it fits the same explicit profile and output registration model.
+The delivered audiovisual export uses the optional FFmpeg adapter. A video-only profile remains valid and must retain its current behavior. Audio-only export may be added only if it fits the same explicit profile and output registration model.
 
 A successful export is registered as a new project asset through the existing M30 lifecycle. It never overwrites source media or mutates the source sequence.
 
@@ -79,13 +79,13 @@ A failed or cancelled render must not register a successful-looking output asset
 
 ## 8. Delivery plan
 
-- M33.1: audio production design contract, compatibility boundaries, model/serialization strategy, mix semantics, and renderer capability strategy — in review.
+- M33.1: audio production design contract and compatibility boundaries — complete.
 - M33.2: validated non-destructive audio clip/track controls and backward-compatible schema-v8 project serialization — complete.
-- M33.3: deterministic audio mix planning, timeline validation, and regression coverage.
-- M33.4: optional FFmpeg audiovisual rendering, cancellation/failure handling, and output asset registration.
-- M33.5: API documentation, end-to-end integration tests, Python 3.9–3.13 CI, and Creative roadmap closeout.
+- M33.3: deterministic audio mix planning, timeline validation, and regression coverage — complete.
+- M33.4: optional FFmpeg audiovisual rendering, cancellation/failure handling, and output asset registration — complete.
+- M33.5: API documentation, end-to-end integration tests, Python 3.9–3.13 CI, and Creative roadmap closeout — complete.
 
-Each implementation stage must be independently reviewed and merged. M33 is not complete until an audiovisual export is demonstrated by tests and the documented video-only path remains unchanged.
+Each implementation stage must be independently reviewed and merged. M33 is complete: the integrated project-to-render-to-output-asset path is covered by regression tests, Python 3.9–3.13 CI, and the explicit video-only path remains available.
 
 ## 9. Non-goals
 
@@ -114,3 +114,10 @@ The local FFmpeg adapter consumes the M33.3 mix plan and stages audio inputs thr
 The initial render profile defaults to AAC audio, 48 kHz, stereo. Supported sample rates are 44.1, 48, and 96 kHz. Set `audio_codec=None` for a video-only profile; an active audio mix with no audio codec is rejected. The existing video-only path continues to map no audio stream.
 
 Pan is a linear stereo balance: negative values attenuate the right channel, positive values attenuate the left channel, and hard pan mutes the opposite channel. This first renderer does not add automatic loudness normalization, limiting, compression, EQ, denoising, or mastering. Mixed peaks can exceed 0 dBFS; the caller should manage track/clip gain to avoid clipping in the chosen encoder.
+
+ 
+## 12. M33.5 integration and closeout
+
+The end-to-end regression test creates a Creative project, imports video and audio assets into the registered local storage provider, places both on a shared rational-time sequence, submits through `RenderCoordinator`, verifies FFmpeg receives both sources and an audio mix graph, completes the job, and registers the resulting audiovisual master as a new video asset. Source assets remain unchanged. A backend that does not advertise audio support, or a profile with `audio_codec=None`, produces an explicit audio-omission warning. The optional FFmpeg backend advertises audio support; FFmpeg remains a host-installed executable, never a mandatory Python dependency.
+
+The final CI matrix validates package build, wheel installation, compilation, the complete unit/integration suite, and public import smoke tests on Python 3.9–3.13.

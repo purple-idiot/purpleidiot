@@ -1029,3 +1029,8 @@ Audio clips support `gain_db` (-60 to +24 dB), `pan` (-1.0 left to +1.0 right), 
 ## FFmpeg audiovisual rendering (M33.4)
 
 The optional `FFmpegRenderBackend` now renders active audio tracks with video. `RenderProfile` adds `audio_codec` (default `"aac"`), `audio_sample_rate` (default 48000; 44100 and 96000 are also supported), and stereo-only `audio_channels`. Set `audio_codec=None` to explicitly disable audio; a sequence with active audio clips then fails validation rather than silently omitting audio. Video-only requests retain the existing `-an` path. Audio is trimmed/padded to the video duration, with all clip positions remaining anchored to rational sequence time.
+
+ 
+## Audio production lifecycle (M33.5)
+
+The Creative render coordinator captures every referenced video and audio asset in an exact immutable manifest. It uses the registered storage provider to stage inputs for the selected backend, tracks the render lifecycle, and registers a successful audiovisual master as a new project video asset. The source assets and edit sequence are not modified. Backends can advertise `supports_audio = True`; when audio is unavailable or `RenderProfile.audio_codec` is `None`, the request carries an explicit warning that audio tracks are omitted. The local FFmpeg backend advertises audio support and retains the video-only path for explicit video-only profiles.

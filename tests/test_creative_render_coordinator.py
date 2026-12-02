@@ -17,6 +17,7 @@ from idiot.creative import (
 
 class FakeRenderBackend:
     backend_id = "fake-renderer"
+    supports_audio = True
 
     def __init__(self, statuses=()):
         self.statuses = list(statuses)
@@ -124,7 +125,7 @@ class RenderCoordinatorTests(unittest.TestCase):
             "fake-renderer",
         )
 
-    def test_submit_captures_exact_assets_and_reports_video_only_audio_omission(self):
+    def test_submit_captures_exact_assets_for_audiovisual_render(self):
         job = self.submit()
         request = self.coordinator.get_request(job.job_id)
         self.assertEqual(job.status.state, RenderJobState.QUEUED)
@@ -132,14 +133,29 @@ class RenderCoordinatorTests(unittest.TestCase):
             {asset.asset_id for asset in request.assets},
             {self.video.asset_id, self.audio.asset_id},
         )
+        self.assertEqual(request.warnings, ())
+        self.assertEqual(request.profile.audio_codec, "aac")
+        with self.backend.asset_reader.open(
+            self.audio.asset_id,
+            self.audio.storage_provider,
+            self.audio.storage_key,
+        ) as stream:
+            self.assertEqual(stream.read(), self.audio_bytes)
+
+    def test_explicit_video_only_profile_reports_audio_omission(self):
+        self.profile = RenderProfile("mp4", "h264", 1920, 1080, audio_codec=None)
+        job = self.submit()
+        request = self.coordinator.get_request(job.job_id)
         self.assertEqual(len(request.warnings), 1)
         self.assertIn(self.audio_track.track_id, request.warnings[0])
-        with self.backend.asset_reader.open(
-            self.video.asset_id,
-            self.video.storage_provider,
-            self.video.storage_key,
-        ) as stream:
-            self.assertEqual(stream.read(), self.video_bytes)
+
+
+    def test_backend_without_audio_capability_reports_audio_omission(self):
+        self.backend.supports_audio = False
+        job = self.submit()
+        request = self.coordinator.get_request(job.job_id)
+        self.assertEqual(len(request.warnings), 1)
+        self.assertIn(self.audio_track.track_id, request.warnings[0])
 
     def test_asset_reader_rejects_references_outside_request_manifest(self):
         self.submit()

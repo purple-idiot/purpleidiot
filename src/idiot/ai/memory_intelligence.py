@@ -54,7 +54,7 @@ def _candidate_fingerprint(candidate):
     payload = {
         "candidate_id": candidate.candidate_id, "content": candidate.content,
         "proposed_kind": candidate.proposed_kind, "source_ref": candidate.source_ref,
-        "confidence": candidate.confidence, "rationale": candidate.rationale,
+        "confidence": candidate.confidence, "rationale": candidate.rationale, "evidence": candidate.evidence,
         "fact_key": candidate.fact_key, "sensitivity": candidate.sensitivity,
         "metadata": thaw(candidate.metadata),
     }
@@ -75,11 +75,14 @@ class MemoryCandidate:
     fact_key: Optional[str] = None
     sensitivity: str = "ordinary"
     metadata: Mapping[str, Any] = field(default_factory=dict)
+    evidence: Optional[str] = None
 
     def __post_init__(self):
         object.__setattr__(self, "content", _required_text(self.content, "content"))
         object.__setattr__(self, "source_ref", _required_text(self.source_ref, "source_ref"))
         object.__setattr__(self, "rationale", _required_text(self.rationale, "rationale"))
+        if self.evidence is not None:
+            object.__setattr__(self, "evidence", _required_text(self.evidence, "evidence"))
         object.__setattr__(self, "candidate_id", _required_text(self.candidate_id, "candidate_id"))
         if not isinstance(self.proposed_kind, str) or self.proposed_kind not in MEMORY_KINDS:
             raise ValueError("proposed_kind must be episodic, semantic, or working")
@@ -257,6 +260,7 @@ class MemoryIntelligence:
             "candidate_id": candidate.candidate_id,
             "confidence": candidate.confidence,
             "rationale": candidate.rationale,
+            "evidence": candidate.evidence,
             "fact_key": candidate.fact_key,
             "sensitivity": candidate.sensitivity,
             "approved_by": decision.reviewer,

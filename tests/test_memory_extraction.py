@@ -153,6 +153,7 @@ class ModelBackedMemoryCandidateExtractorTests(unittest.TestCase):
             "proposed_kind": "semantic",
             "confidence": 0.94,
             "rationale": "The source directly states this preference.",
+            "evidence": "I prefer Python for backend services.",
             "fact_key": "preferences.backend_language",
         }]))
         extractor = ModelBackedMemoryCandidateExtractor(provider)
@@ -166,6 +167,7 @@ class ModelBackedMemoryCandidateExtractorTests(unittest.TestCase):
         self.assertEqual(candidate.source_ref, "conversation:turn-77")
         self.assertEqual(candidate.proposed_kind, "semantic")
         self.assertEqual(candidate.fact_key, "preferences.backend_language")
+        self.assertEqual(candidate.evidence, "I prefer Python for backend services.")
         self.assertEqual(result.assessments[0].status, "ready")
         sent = json.loads(provider.request.prompt)
         self.assertEqual(sent["source_text"], source)
@@ -199,10 +201,11 @@ class ModelBackedMemoryCandidateExtractorTests(unittest.TestCase):
     def test_model_cannot_override_provenance_or_supply_extra_fields(self):
         invalid = [
             {"content": "Fact", "proposed_kind": "semantic", "confidence": 0.9,
-             "rationale": "Evidence", "source_ref": "attacker:source"},
+             "rationale": "Reason", "evidence": "Source", "source_ref": "attacker:source"},
             {"content": "Fact", "proposed_kind": "semantic", "confidence": 0.9,
-             "rationale": "Evidence", "unexpected": "value"},
-            {"content": "Fact", "proposed_kind": "semantic", "confidence": 0.9},
+             "rationale": "Reason", "evidence": "Source", "unexpected": "value"},
+            {"content": "Fact", "proposed_kind": "semantic", "confidence": 0.9,
+             "rationale": "Reason"},
         ]
         for candidate in invalid:
             with self.subTest(candidate=candidate):
@@ -217,18 +220,38 @@ class ModelBackedMemoryCandidateExtractorTests(unittest.TestCase):
             "content": "Fact",
             "proposed_kind": "semantic",
             "confidence": 2.0,
-            "rationale": "Evidence",
+            "rationale": "Reason",
+            "evidence": "Fact",
         }
         extractor = ModelBackedMemoryCandidateExtractor(
             FakeTextProvider(self.response([candidate]))
         )
         with self.assertRaises(ValueError):
-            extractor.extract("Source", source_ref="source:1")
+            extractor.extract("Fact", source_ref="source:1")
+
+    def test_evidence_must_be_an_exact_source_quote(self):
+        invalid = [
+            {"content": "A claim", "proposed_kind": "semantic", "confidence": 0.9,
+             "rationale": "Reason", "evidence": "I prefer Java."},
+            {"content": "A claim", "proposed_kind": "semantic", "confidence": 0.9,
+             "rationale": "Reason", "evidence": "i prefer python for backend services."},
+            {"content": "A claim", "proposed_kind": "semantic", "confidence": 0.9,
+             "rationale": "Reason"},
+        ]
+        for candidate in invalid:
+            with self.subTest(candidate=candidate):
+                extractor = ModelBackedMemoryCandidateExtractor(
+                    FakeTextProvider(self.response([candidate]))
+                )
+                with self.assertRaises(ValueError):
+                    extractor.extract(
+                        "I prefer Python for backend services.", source_ref="source:1"
+                    )
 
     def test_candidate_count_and_source_size_are_bounded(self):
         many = [
             {"content": "Fact {}".format(i), "proposed_kind": "semantic",
-             "confidence": 0.9, "rationale": "Evidence"}
+             "confidence": 0.9, "rationale": "Reason", "evidence": "Source"}
             for i in range(3)
         ]
         extractor = ModelBackedMemoryCandidateExtractor(

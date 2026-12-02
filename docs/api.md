@@ -226,6 +226,32 @@ Projects can be saved as versioned JSON documents and loaded back with their IDs
 
 AI-assisted scene drafting uses the AI service associated with the built-in AI module. A compatible text-generation provider must be registered before drafting is requested.
 
+
+## Creative render coordination
+
+A host can coordinate a video render with an optional backend adapter and a host-provided asset reader. The coordinator validates the selected sequence, captures the referenced asset manifest, and keeps operational job state separate from the canonical project document.
+
+    from idiot.creative import RenderCoordinator, RenderProfile
+
+    coordinator = RenderCoordinator(render_backend, asset_reader)
+    job = coordinator.submit(
+        project,
+        sequence_id,
+        RenderProfile("mp4", "h264", 1920, 1080),
+    )
+
+    # Poll from a host-controlled worker or request handler.
+    job = coordinator.refresh(job.job_id)
+    if job.status.state.value == "succeeded":
+        result = coordinator.finalize(
+            job.job_id,
+            project,
+            asset_storage,
+            creative_service,
+        )
+
+The default coordinator registry is process-local. Persist jobs in a host-owned job store when restart recovery or multi-process scheduling is required. The core package does not start background workers or add a media-rendering dependency.
+
 ## Stability
 
 The current 0.2 API is an initial development interface. Public contracts will be versioned before the first stable release.

@@ -43,7 +43,7 @@ class CreativeAssetModelTests(unittest.TestCase):
         self.panel = panel
 
 
-    def test_schema_v6_round_trip_preserves_asset_metadata_and_associations(self):
+    def test_schema_v7_round_trip_preserves_asset_metadata_and_associations(self):
         asset = self.service.add_asset(
             self.project,
             "Relay reference",
@@ -86,6 +86,8 @@ class CreativeAssetModelTests(unittest.TestCase):
 
     def test_schema_v6_requires_asset_arrays(self):
         document = project_to_dict(self.project)
+        document["schema_version"] = 6
+        document["project"].pop("sequences")
         document["project"].pop("assets")
         with self.assertRaises(ValueError):
             project_from_dict(document)

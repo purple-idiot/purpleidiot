@@ -297,3 +297,30 @@ Assessment is deterministic and conservative: it detects exact normalized-conten
 The decision stage supports approve, reject, and defer. Duplicate candidates cannot be approved. Low-confidence or conflicting candidates require an explicit override and non-empty reason; applications should expose that review to an authorized human. A decision is bound to both a fingerprint of the complete candidate contents and a digest of the memory snapshot used during assessment. Commit requires a backing store with an atomic conditional-write operation. The SQLite backend acquires a write transaction, recomputes the active owner/workspace snapshot, and inserts only if it is unchanged; otherwise it rejects the stale approval and requires a fresh assessment. This also closes the check-then-write race between concurrent writers. The snapshot supplied to assessment must include the complete active scope (for example, use a sufficiently large explicit list limit); incomplete snapshots fail closed. Non-SQLite stores must implement the atomic conditional-write contract or commits are rejected. Only an approved, current decision can be committed.
 
 Sensitivity is supplied by the candidate producer; this module does not detect sensitive information. Personal and sensitive candidates are blocked by default and require explicit allow_personal=True or allow_sensitive=True at commit time. Candidates marked secret are never persisted by this API. These flags are policy controls, not a substitute for application authentication, user consent, or security review. The MemoryCandidateExtractor protocol is provider-neutral. ModelBackedMemoryCandidateExtractor supplies an explicit LLM-backed implementation, but it only proposes candidates; it does not autonomously approve or persist them.
+
+
+## Host-neutral memory review interface
+
+`MemoryReviewService` converts one `MemoryExtractionResult` into immutable `MemoryReviewItem` values. Each item binds a candidate to its matching assessment and exposes `to_dict()` as a JSON-serializable projection containing the proposed claim, source reference, evidence quote, rationale, confidence, sensitivity, deterministic assessment, and available actions.
+
+    from idiot.ai import MemoryReviewService
+
+    review = MemoryReviewService()
+    items = review.prepare(result)
+
+    # Send this projection to a host application's review screen.
+    payloads = [item.to_dict() for item in items]
+
+    # After an authenticated reviewer chooses an action:
+    item = items[0]
+    decision = review.decide(
+        item,
+        action="approve",
+        reviewer=authenticated_user.id,
+        reason="The evidence supports this claim.",
+    )
+    saved = review.commit(item, decision, memory)
+
+The projection marks duplicate candidates as not approvable. Low-confidence and conflicting candidates can be approved only through the existing explicit override-and-reason path. Reject and defer never write memory. Commit still checks the candidate fingerprint, sensitivity policy, and atomic memory snapshot; a stale snapshot must be reassessed.
+
+The service is stateless and does not persist a queue, decision history, or reviewer identity. The host application must persist review items if they need to survive restarts, authenticate and authorize reviewers, derive reviewer IDs from trusted session context (never from an untrusted form field), obtain any required consent, and retain an audit history. The projection contains candidate text and evidence and should be handled with the same access controls as the underlying source. No browser or web framework is required by the library.

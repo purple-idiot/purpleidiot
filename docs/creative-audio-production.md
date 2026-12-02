@@ -1,6 +1,6 @@
 # M33 Audio Production — Design Contract
 
-Status: M33.1 design contract complete; M33.2 audio timeline controls and schema-v8 serialization in implementation. M32 rendering and export is complete.
+Status: M33.1 design contract complete; M33.2 audio timeline controls and schema-v8 serialization complete; M33.3 deterministic audio mix planning in implementation. M32 rendering and export is complete.
 
 ## 1. Goal
 
@@ -80,7 +80,7 @@ A failed or cancelled render must not register a successful-looking output asset
 ## 8. Delivery plan
 
 - M33.1: audio production design contract, compatibility boundaries, model/serialization strategy, mix semantics, and renderer capability strategy — in review.
-- M33.2: validated non-destructive audio clip/track controls and backward-compatible project serialization — in implementation.
+- M33.2: validated non-destructive audio clip/track controls and backward-compatible schema-v8 project serialization — complete.
 - M33.3: deterministic audio mix planning, timeline validation, and regression coverage.
 - M33.4: optional FFmpeg audiovisual rendering, cancellation/failure handling, and output asset registration.
 - M33.5: API documentation, end-to-end integration tests, Python 3.9–3.13 CI, and Creative roadmap closeout.
@@ -96,3 +96,12 @@ Each implementation stage must be independently reviewed and merged. M33 is not 
 - Automatic loudness normalization, mastering chains, equalization, compression, denoising, or restoration.
 - Surround/spatial audio, Dolby Atmos, advanced automation, external timecode synchronization, or broadcast delivery compliance.
 - Production platform integrations (M34).
+
+ 
+## 10. M33.3 deterministic mix plan
+
+The provider-neutral `build_audio_mix_plan` function consumes an immutable `EditSequence` and the exact `RenderAssetReference` manifest. It never opens media bytes or mutates project/timeline records. Every referenced asset must be present exactly once and have a category compatible with its track.
+
+The initial mix target is stereo planar floating-point (`fltp`) at 48 kHz by default; 44.1 kHz and 96 kHz are also accepted. Surround layouts and integer output sample formats are outside this stage. Muted audio tracks are omitted from the plan. Effective clip gain is track gain plus clip gain in dB. Effective pan is the sum of track and clip pan, clamped to [-1, 1]. Fades remain exact rational durations. Overlapping clips are retained as separate deterministic instructions ordered by timeline start, track ID, and clip ID.
+
+The plan's duration is the exact end time of its final active audio clip, or zero when there are no active audio clips. It is not the final video export duration. M33.4 will align the mix to the render's video duration by applying its explicit end-padding/trimming policy without shifting timeline placements.

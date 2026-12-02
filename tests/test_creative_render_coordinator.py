@@ -149,6 +149,14 @@ class RenderCoordinatorTests(unittest.TestCase):
         self.assertEqual(len(request.warnings), 1)
         self.assertIn(self.audio_track.track_id, request.warnings[0])
 
+
+    def test_backend_without_audio_capability_reports_audio_omission(self):
+        self.backend.supports_audio = False
+        job = self.submit()
+        request = self.coordinator.get_request(job.job_id)
+        self.assertEqual(len(request.warnings), 1)
+        self.assertIn(self.audio_track.track_id, request.warnings[0])
+
     def test_asset_reader_rejects_references_outside_request_manifest(self):
         self.submit()
         with self.assertRaises(RenderLifecycleError):

@@ -197,6 +197,8 @@ class MemoryService:
             raise ValueError("kind must be episodic, semantic, or working")
         if not isinstance(content, str) or not content.strip():
             raise ValueError("content must be a non-empty string")
+        if idempotent and memory_id is None:
+            raise ValueError("idempotent retries require a caller-supplied stable memory_id")
         if memory_id is None:
             memory_id = uuid.uuid4().hex
         if metadata is None:

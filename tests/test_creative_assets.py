@@ -10,6 +10,8 @@ from idiot.creative import (
     Shot,
     ShotType,
     StoryboardPanel,
+    project_from_dict,
+    project_to_dict,
 )
 
 
@@ -39,6 +41,54 @@ class CreativeAssetModelTests(unittest.TestCase):
         self.beat = beat
         self.shot = shot
         self.panel = panel
+
+
+    def test_schema_v6_round_trip_preserves_asset_metadata_and_associations(self):
+        asset = self.service.add_asset(
+            self.project,
+            "Relay reference",
+            "image",
+            description="Approved reference frame",
+            tags=("relay", "reference"),
+            mime_type="image/png",
+            byte_size=512,
+            checksum_sha256="b" * 64,
+            storage_provider="local",
+            storage_key="opaque-asset-key",
+        )
+        association = self.service.associate_asset(
+            self.project,
+            asset.asset_id,
+            AssetTargetType.STORYBOARD_PANEL,
+            self.panel.panel_id,
+            purpose="visual reference",
+        )
+        document = project_to_dict(self.project)
+        self.assertEqual(document["schema_version"], 6)
+        self.assertNotIn("binary", document["project"]["assets"][0])
+        restored = project_from_dict(document)
+        self.assertEqual(project_to_dict(restored), document)
+        self.assertEqual(restored.assets[0].asset_id, asset.asset_id)
+        self.assertEqual(
+            restored.asset_associations[0].association_id,
+            association.association_id,
+        )
+
+    def test_schema_v5_import_defaults_asset_collections_to_empty(self):
+        document = project_to_dict(self.project)
+        document["schema_version"] = 5
+        document["project"].pop("assets")
+        document["project"].pop("asset_associations")
+        restored = project_from_dict(document)
+        self.assertEqual(restored.assets, [])
+        self.assertEqual(restored.asset_associations, [])
+        self.assertEqual(project_to_dict(restored)["schema_version"], 6)
+
+    def test_schema_v6_requires_asset_arrays(self):
+        document = project_to_dict(self.project)
+        document["project"].pop("assets")
+        with self.assertRaises(ValueError):
+            project_from_dict(document)
 
     def test_asset_metadata_normalizes_category_and_checksum(self):
         asset = MediaAsset(

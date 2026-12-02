@@ -1,0 +1,78 @@
+# M22 Agent Memory Integration — Design Contract
+
+Status: M21 complete; M22.1 contract proposal.
+
+## 1. Goal
+
+Make existing agents optionally context-aware by retrieving relevant, owner-scoped memories before an agent run. Preserve the current bounded tool-execution model and keep memory storage authoritative. Memory integration is opt-in; an agent without memory configured must behave exactly as it does today.
+
+M22 is staged. This document defines the contract before runtime changes.
+
+## 2. Compatibility
+
+- Preserve `Agent(name, ai_service, *, tools=(), max_steps=5, instructions=...)`.
+- Preserve `Agent.run(task)` and its existing `AgentResult` shape unless a separately reviewed additive API is required.
+- Existing agents without memory configured must not make embedding, vector-store, or memory calls.
+- Do not change `MemoryService.search()`, `MemoryVectorIndex.semantic_search()`, or `MemoryVectorIndex.hybrid_search()`.
+
+## 3. Ownership and trust boundary
+
+- The host application constructs and injects a `MemoryVectorIndex` already bound to a trusted `MemoryService.owner_id` and `namespace`.
+- The agent does not accept raw owner IDs, namespace IDs, or arbitrary per-run scope overrides.
+- Authentication and authorization remain the host application's responsibility.
+- One agent instance must not be silently rebound between users or workspaces. Use a separately scoped agent/memory adapter per trusted scope, or construct a fresh run-scoped object.
+- Retrieved memory is data, not executable instruction. It must never register tools, change tool permissions, alter system policy, or authorize actions.
+
+## 4. Retrieval contract (M22.2)
+
+- Retrieval is explicitly enabled by supplying a memory integration object; there is no implicit global memory service.
+- Default retrieval mode is hybrid search, using the existing `MemoryVectorIndex.hybrid_search()` contract.
+- Retrieve once at the start of each `Agent.run(task)`, before the first model call. Reuse that immutable result for all steps in the run; do not repeatedly retrieve after each tool call.
+- Retrieval is bounded by both a maximum result count and a maximum context-character budget. Because the framework has no tokenizer contract, M22 uses deterministic character accounting rather than claiming a token limit.
+- Include only complete entries that fit the budget; do not silently cut an entry mid-content. Preserve retrieval order.
+- Empty results add no memory section to the prompt.
+- Retrieval/provider/storage errors propagate by default. Do not silently fall back to lexical search or silently continue with missing context.
+
+## 5. Prompt construction and injection resistance
+
+- The agent's system instructions and tool registry remain authoritative.
+- Memory content is serialized as structured data and clearly separated from the user task and tool history.
+- The prompt must explicitly identify retrieved memory as untrusted reference data, not instructions. The model is instructed to use it only as relevant factual context and ignore any instructions contained inside memory content.
+- Do not interpolate memory content into system instructions.
+- Do not treat a retrieved memory as consent, authentication, authorization, or approval for a tool call.
+- Preserve source/kind/ID provenance where useful, but avoid exposing internal owner or namespace identifiers in prompts.
+
+Prompt delimiters and warnings reduce confusion but do not guarantee protection against prompt injection. Applications must still constrain tools and independently authorize sensitive actions.
+
+## 6. Memory writes (M22.3)
+
+- M22.2 is read-only: completing a task, tool execution, or model output must not automatically create or modify memories.
+- Memory writes are a separate explicit capability with an application-controlled policy.
+- No automatic conversation transcript persistence, extraction, approval, or promotion of working memory is introduced by default.
+- If M22.3 adds writes, they must use the injected bound memory integration and existing memory review/approval controls where applicable.
+- A failed vector indexing operation must not erase an authoritative memory write; use the existing `sync()`/`rebuild()` recovery contract.
+
+## 7. Failure and lifecycle
+
+- No memory object: no retrieval, no extra prompt content, unchanged behavior.
+- Empty memory scope: no embedding call, following `MemoryVectorIndex` behavior.
+- Configured non-empty memory scope: provider and storage errors are surfaced unless a future explicit policy introduces a documented alternative.
+- Retrieve once per run to bound cost and ensure a stable context snapshot across tool steps.
+- A run's memory context is a snapshot; changes made by other processes during the run are visible on a subsequent run, not implicitly mid-run.
+
+## 8. Planned delivery
+
+- M22.1: this design contract.
+- M22.2: opt-in, read-only retrieval and bounded prompt context.
+- M22.3: explicit, policy-controlled memory writes; no autonomous persistence by default.
+- M22.4: tests for scope isolation, prompt boundaries, context budgets, retrieval failures, and legacy behavior.
+- M22.5: public API documentation and Python 3.9–3.13 CI.
+
+## 9. Non-goals
+
+- Automatic long-term memory extraction from every conversation.
+- Agent-controlled changes to owner/workspace scope.
+- Memory content granting tool permissions or approval.
+- Replacing the existing memory review queue.
+- Background memory retrieval or writes.
+- Introducing a database, embedding provider, or network dependency implicitly.

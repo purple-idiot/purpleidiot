@@ -121,6 +121,15 @@ class NativeToolContractTests(unittest.TestCase):
                 tools=(definition,),
             )
 
+    def test_response_usage_is_recursively_immutable(self):
+        response = ToolCallingResponse(
+            provider="fake",
+            content="done",
+            usage={"tokens": {"total": 12}},
+        )
+        with self.assertRaises(TypeError):
+            response.usage["tokens"]["total"] = 13
+
     def test_response_rejects_duplicate_call_ids_and_empty_payload(self):
         call = ToolCall("call_1", "search_docs", {"query": "x"})
         with self.assertRaises(ValueError):

@@ -559,3 +559,6 @@ The built-in `OpenAICompatibleProvider` also implements native tool calling thro
 Set `native_tool_calling=True` on `Agent` to opt into provider-native tool calls. Each registered `Tool` must declare an explicit object JSON Schema using its `parameters` field; argument types are never inferred from Python handlers. The default remains the existing prompt-based JSON protocol.
 
 In native mode, the Agent executes returned calls only through its registered `ToolRegistry`, preserves provider call IDs when appending tool-result messages, supports multiple calls per response in order, and enforces `max_steps` as a total tool-call budget. Memory is retrieved once and passed as untrusted context. See [Native tool-calling contracts](native-tool-calling.md) for the execution lifecycle and trust boundaries.
+
+
+Native-mode Agent tool results are bounded by `tool_result_chars` (default 4,000 characters; minimum 32). Oversized results are represented as a JSON object with `truncated: true` and a bounded preview. The provider adapter rejects ambiguous multiple-choice responses and the native tool-call contracts keep usage metadata recursively immutable.

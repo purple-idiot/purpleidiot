@@ -148,6 +148,7 @@ class Agent:
         memory_context_chars=4000,
         memory_kind=None,
         native_tool_calling=False,
+        tool_result_chars=4000,
     ):
         if not isinstance(name, str) or not name.strip():
             raise ValueError("agent name must not be empty")
@@ -155,6 +156,12 @@ class Agent:
             raise ValueError("max_steps must be a positive integer")
         if not isinstance(instructions, str) or not instructions.strip():
             raise ValueError("agent instructions must not be empty")
+        if (
+            isinstance(tool_result_chars, bool)
+            or not isinstance(tool_result_chars, int)
+            or tool_result_chars < 32
+        ):
+            raise ValueError("tool_result_chars must be an integer of at least 32")
         if not callable(getattr(ai_service, "generate_text", None)):
             raise TypeError("ai_service must implement generate_text()")
         if not isinstance(native_tool_calling, bool):
@@ -188,6 +195,7 @@ class Agent:
         self.memory_context_chars = memory_context_chars
         self.memory_kind = memory_kind
         self.native_tool_calling = native_tool_calling
+        self.tool_result_chars = tool_result_chars
         self.tools = ToolRegistry()
         for tool in tools:
             self.register_tool(tool)
@@ -414,7 +422,7 @@ class Agent:
                     ToolCallingMessage(
                         role="tool",
                         tool_call_id=call.id,
-                        content=self._serialize_tool_result(result),
+                        content=self._serialize_tool_result(result, self.tool_result_chars),
                     )
                 )
             turn_number += 1
@@ -437,13 +445,32 @@ class Agent:
         return prompt
 
     @staticmethod
-    def _serialize_tool_result(result):
+    def _serialize_tool_result(result, max_chars=4000):
         try:
-            return json.dumps(
+            serialized = json.dumps(
                 result,
                 ensure_ascii=False,
                 separators=(",", ":"),
                 default=str,
             )
         except (TypeError, ValueError):
-            return str(result)
+            serialized = str(result)
+        if len(serialized) <= max_chars:
+            return serialized
+
+        low = 0
+        high = len(serialized)
+        best = '{"truncated":true}'
+        while low <= high:
+            midpoint = (low + high) // 2
+            candidate = json.dumps(
+                {"truncated": True, "preview": serialized[:midpoint]},
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+            if len(candidate) <= max_chars:
+                best = candidate
+                low = midpoint + 1
+            else:
+                high = midpoint - 1
+        return best

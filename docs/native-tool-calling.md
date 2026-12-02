@@ -78,3 +78,12 @@ Each `Tool` supplied to a native-mode Agent must include an explicit object-type
 The Agent sends normalized messages through `AIService.generate_with_tools()`, executes returned calls only through its own `ToolRegistry`, and appends an assistant message plus a matching tool-result message for each call ID. Multiple calls are executed in provider order. The Agent's `max_steps` is a total tool-call budget in native mode; an over-budget batch is rejected before any call in that batch is executed. After using the full budget, the Agent may still request one final model response, but any additional tool call is rejected.
 
 Retrieved memory is fetched once per run and included as untrusted reference context. Tool results are serialized as data and labeled untrusted in the system instructions. Prompt-based JSON tool calling is unchanged when `native_tool_calling=False`.
+
+
+## M23.7 reliability notes
+
+- The OpenAI-compatible adapter accepts exactly one completion choice for structured output and native tool calling; multiple choices are ambiguous and fail closed.
+- Tool-call arguments are parsed as one JSON object with duplicate keys and non-standard constants rejected.
+- Tool-call usage metadata is recursively immutable.
+- Native Agent tool results are bounded by `tool_result_chars` (default 4,000 characters; minimum configurable limit 32). Oversized results are replaced with a valid JSON object containing a bounded preview and `truncated: true`.
+- The Agent checks the complete batch against its remaining `max_steps` budget before executing any call in that batch.

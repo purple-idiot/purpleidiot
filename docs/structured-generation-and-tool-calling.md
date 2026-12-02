@@ -1,6 +1,6 @@
 # M23 Structured Generation and Model-Native Tool Calling
 
-Status: M23.1–M23.5 complete; M23.6 Agent native tool mode in progress.
+Status: M23.1–M23.6 complete; M23.7 reliability and final documentation review in progress.
 
 ## 1. Goal
 

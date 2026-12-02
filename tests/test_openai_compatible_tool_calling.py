@@ -229,6 +229,20 @@ class OpenAICompatibleNativeToolCallingTests(unittest.TestCase):
                     with self.assertRaises(ProviderRequestError):
                         self.provider.generate_with_tools(request)
 
+    def test_multiple_completion_choices_are_rejected(self):
+        request = ToolCallingRequest(
+            messages=(ToolCallingMessage(role="user", content="Search"),),
+            tools=(self.definition,),
+        )
+        payload = tool_completion([raw_call("call_1")])
+        payload["choices"].append(payload["choices"][0])
+        with patch(
+            "idiot.ai.providers.openai_compatible.urlopen",
+            return_value=FakeResponse(payload),
+        ):
+            with self.assertRaisesRegex(ProviderRequestError, "exactly one completion choice"):
+                self.provider.generate_with_tools(request)
+
     def test_http_errors_are_normalized(self):
         request = ToolCallingRequest(
             messages=(ToolCallingMessage(role="user", content="Search"),),

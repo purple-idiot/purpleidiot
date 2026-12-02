@@ -1,10 +1,14 @@
+import json
 import unittest
+from unittest.mock import patch
 
 from idiot.ai import (
+    AIService,
     Agent,
     AgentStepLimitError,
     MemoryEntry,
     MemoryRetrievalResult,
+    OpenAICompatibleProvider,
     TextGenerationResponse,
     Tool,
     ToolCall,
@@ -37,6 +41,21 @@ class ScriptedNativeAI:
             "metadata": dict(metadata or {}),
         })
         return self.responses.pop(0)
+
+
+
+class FakeHTTPResponse:
+    def __init__(self, payload):
+        self.payload = json.dumps(payload).encode("utf-8")
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        return False
+
+    def read(self):
+        return self.payload
 
 
 class AgentNativeToolCallingTests(unittest.TestCase):
@@ -107,6 +126,68 @@ class AgentNativeToolCallingTests(unittest.TestCase):
         self.assertEqual(calls, ["first", "second"])
         self.assertEqual([step.result for step in result.steps], ["first", "second"])
         self.assertEqual(result.output, "Both complete.")
+
+    def test_end_to_end_agent_ai_service_and_openai_tool_calling(self):
+        calls = []
+        service = AIService()
+        service.register_provider(OpenAICompatibleProvider("model"), default=True)
+        first = {
+            "model": "model",
+            "choices": [{
+                "finish_reason": "tool_calls",
+                "message": {
+                    "content": None,
+                    "tool_calls": [{
+                        "id": "call_e2e",
+                        "type": "function",
+                        "function": {
+                            "name": "echo",
+                            "arguments": '{"value":"integrated"}',
+                        },
+                    }],
+                },
+            }],
+        }
+        second = {
+            "model": "model",
+            "choices": [{
+                "finish_reason": "stop",
+                "message": {"content": "Integration complete.", "tool_calls": []},
+            }],
+        }
+        agent = Agent(
+            "end-to-end",
+            service,
+            tools=[Tool(
+                "echo",
+                "Echo a value",
+                lambda value: calls.append(value) or value,
+                ("value",),
+                ("value",),
+                SCHEMA,
+            )],
+            native_tool_calling=True,
+        )
+        with patch(
+            "idiot.ai.providers.openai_compatible.urlopen",
+            side_effect=[FakeHTTPResponse(first), FakeHTTPResponse(second)],
+        ) as open_url:
+            result = agent.run("Echo integrated.")
+
+        self.assertEqual(result.output, "Integration complete.")
+        self.assertEqual(calls, ["integrated"])
+        self.assertEqual(len(open_url.call_args_list), 2)
+        second_payload = json.loads(
+            open_url.call_args_list[1].args[0].data.decode("utf-8")
+        )
+        self.assertEqual(
+            [message["role"] for message in second_payload["messages"]],
+            ["system", "user", "assistant", "tool"],
+        )
+        self.assertEqual(
+            second_payload["messages"][-1]["tool_call_id"],
+            "call_e2e",
+        )
 
     def test_native_mode_requires_explicit_tool_schemas(self):
         with self.assertRaises(ValueError):
@@ -189,6 +270,40 @@ class AgentNativeToolCallingTests(unittest.TestCase):
         with self.assertRaises(AgentProtocolError):
             agent.run("Echo a value.")
         self.assertEqual(calls, [])
+
+    def test_native_mode_bounds_tool_result_content(self):
+        ai = ScriptedNativeAI([
+            ToolCallingResponse(
+                provider="native",
+                tool_calls=(ToolCall("call_1", "echo", {"value": "x"}),),
+            ),
+            ToolCallingResponse(provider="native", content="Done."),
+        ])
+        tool = Tool(
+            "echo",
+            "Return a long value",
+            lambda value: "x" * 500,
+            ("value",),
+            ("value",),
+            SCHEMA,
+        )
+        agent = Agent(
+            "bounded-result",
+            ai,
+            tools=[tool],
+            native_tool_calling=True,
+            tool_result_chars=96,
+        )
+        agent.run("Echo.")
+        tool_content = ai.requests[1]["messages"][-1].content
+        self.assertLessEqual(len(tool_content), 96)
+        self.assertTrue(json.loads(tool_content)["truncated"])
+
+    def test_tool_result_limit_is_validated(self):
+        for value in (0, 31, 1.5, True):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    Agent("bad-result-limit", ScriptedNativeAI([]), tool_result_chars=value)
 
     def test_native_mode_reuses_memory_as_untrusted_context(self):
         class MemoryIndex:

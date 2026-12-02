@@ -1081,12 +1081,3 @@ class CreativeProject:
                 return self.sequences.pop(index)
         raise ValueError("sequence was not found")
 
-    
-    def add_sequence(self, sequence: EditSequence):
-        if not isinstance(sequence, EditSequence):
-            raise TypeError("sequence must be an EditSequence instance")
-        if any(item.sequence_id == sequence.sequence_id for item in self.sequences):
-            raise ValueError("sequence is already part of this project")
-        self._validate_sequence(sequence)
-        self.sequences.append(sequence)
-        return sequence

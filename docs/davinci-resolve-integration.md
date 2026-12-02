@@ -1,6 +1,6 @@
 # M34.4.1 DaVinci Resolve Application Adapter — Design Contract
 
-Status: M34.4.1 design complete; M34.4.2 adapter implementation in review.
+Status: M34.4.1 design, M34.4.2 adapter implementation, and M34.4.3 safety/regression review complete.
 
 ## 1. Target and intent
 
@@ -80,8 +80,8 @@ Capability detection must be side-effect-free. A probe must not launch the appli
 ## 7. Implementation sequence
 
 - M34.4.1: this target-specific design contract — selected.
-- M34.4.2: optional Resolve adapter contracts, capability report, verified package handoff, and OTIO import proposal — implemented; tests and review in progress.
-- M34.4.3: tests for package validation, handoff paths, missing dependencies, foreign-media resolver requirements, and no-side-effect behavior.
+- M34.4.2: optional Resolve adapter contracts, capability report, verified package handoff, and OTIO import proposal — complete.
+- M34.4.3: package-boundary, symlink, capability-validation, and no-side-effect regression review — complete.
 - M34.4.4: evaluate direct scripting only if it can be tested safely without weakening the manual OTIO workflow.
 - M34.5: end-to-end documentation, Python 3.9–3.13 CI, and integration closeout.
 
@@ -105,3 +105,10 @@ The optional `DaVinciResolveAdapter` is exposed from `idiot.creative` and provid
 - `propose_import(timeline_path, ...)`: accepts a regular `.otio` file, delegates parsing and media resolution to `OpenTimelineIOAdapter`, and returns a `ResolveImportProposal`. The host must review and explicitly apply the proposed sequence.
 
 Public result types are `ResolveCapabilities`, `ResolveHandoff`, and `ResolveImportProposal`; `ResolveIntegrationError` reports invalid handoff/import paths. The adapter imports no Resolve SDK and introduces no new runtime dependency.
+
+
+## 10. M34.4.3 safety and regression review
+
+The regression suite explicitly covers invalid capability values, symlink rejection before OTIO parsing, inaccessible/missing timeline paths, and rejection of a verified-package handoff whose timeline resolves outside the package root. Existing checks continue to verify that core Creative import does not load the Resolve SDK or OpenTimelineIO, Resolve detection is host-supplied, and handoff/import proposals do not launch or mutate an external application or Creative project.
+
+The baseline remains manual OTIO handoff only. Direct Resolve scripting is not enabled by this milestone.

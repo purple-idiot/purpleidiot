@@ -172,7 +172,7 @@ class CreativeAssetModelTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.service.remove_asset_record(self.project, asset.asset_id)
         self.service.remove_asset_association(self.project, association.association_id)
-        self.assertIs(self.service.remove_asset(self.project, asset.asset_id), asset)
+        self.assertIs(self.service.remove_asset_record(self.project, asset.asset_id), asset)
 
     def test_validator_reports_duplicate_and_dangling_records_deterministically(self):
         asset = self.service.add_asset(self.project, "Image", "image")

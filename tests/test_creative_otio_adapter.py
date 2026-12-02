@@ -88,7 +88,7 @@ class OpenTimelineIOAdapterTests(unittest.TestCase):
         ]
         self.assertEqual(len(audio_tracks), 2)
         self.assertTrue(
-            audio_tracks[0][1].media_reference.target_url.startswith(
+            audio_tracks[0][0].media_reference.target_url.startswith(
                 "purple-idot://asset/"
             )
         )

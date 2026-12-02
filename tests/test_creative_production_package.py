@@ -104,7 +104,7 @@ class CreativeProductionPackageTests(unittest.TestCase):
             manifest_text = stream.read()
         self.assertNotIn(self.video.storage_key, manifest_text)
         self.assertNotIn(self.audio.storage_key, manifest_text)
-        self.assertNotIn(self.storage.root, manifest_text)
+        self.assertNotIn(str(self.storage.root), manifest_text)
 
     def test_verification_detects_modified_asset_bytes(self):
         package = create_production_package(

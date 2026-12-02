@@ -1,6 +1,6 @@
 # M26 Anthropic Native Provider — Design Contract
 
-Status: M26.1 design contract.
+Status: M26.5 reliability and compatibility closeout.
 
 ## 1. Goal
 
@@ -93,11 +93,11 @@ The provider name defaults to `anthropic`. The host remains responsible for regi
 
 ## 7. Delivery plan
 
-- M26.1: this design contract and compatibility boundary.
-- M26.2: Anthropic text-generation adapter, exports, unit tests, and API documentation.
-- M26.3: Anthropic structured-generation mapping, schema/error behavior, and tests.
-- M26.4: Anthropic native tool-calling mapping and Agent integration tests.
-- M26.5: reliability hardening, full regression suite, documentation, and Python 3.9–3.13 CI review.
+- M26.1: this design contract and compatibility boundary — complete.
+- M26.2: Anthropic text-generation adapter, exports, unit tests, and API documentation — complete.
+- M26.3: Anthropic structured-generation mapping, schema/error behavior, and tests — complete.
+- M26.4: Anthropic native tool-calling mapping and Agent integration tests — complete.
+- M26.5: reliability hardening, full regression suite, documentation, and Python 3.9–3.13 CI review — in review.
 
 Each implementation stage is delivered through a feature branch and reviewed pull request. No stage is considered complete until its tests and CI pass and its documentation/roadmap status is reconciled.
 

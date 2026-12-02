@@ -45,6 +45,8 @@ class OrchestrationPlan:
 
     def __post_init__(self):
         tasks = tuple(self.tasks)
+        if any(not isinstance(task, OrchestrationTask) for task in tasks):
+            raise TypeError("plan tasks must be OrchestrationTask instances")
         object.__setattr__(self, "tasks", tasks)
         for field_name in ("max_tasks", "max_instruction_chars", "max_dependency_chars"):
             value = getattr(self, field_name)
@@ -54,8 +56,6 @@ class OrchestrationPlan:
             raise OrchestrationPlanError("an orchestration plan must contain at least one task")
         if len(tasks) > self.max_tasks:
             raise OrchestrationPlanError("orchestration plan exceeds max_tasks")
-        if any(not isinstance(task, OrchestrationTask) for task in tasks):
-            raise TypeError("plan tasks must be OrchestrationTask instances")
         for task in tasks:
             if len(task.instruction) > self.max_instruction_chars:
                 raise OrchestrationPlanError(
@@ -170,11 +170,9 @@ def validate_plan(plan, agent_registry=None):
         ]
         if not ready:
             raise OrchestrationPlanError("orchestration plan contains a dependency cycle")
-        ready.sort(key=lambda task_id: declaration_index[task_id])
-        for task_id in ready:
-            ordered.append(by_id[task_id])
-            del pending[task_id]
-        completed = set(ready)
+        task_id = min(ready, key=lambda item: declaration_index[item])
+        ordered.append(by_id[task_id])
+        del pending[task_id]
         for dependencies in pending.values():
-            dependencies.difference_update(completed)
+            dependencies.discard(task_id)
     return tuple(ordered)

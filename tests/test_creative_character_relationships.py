@@ -144,7 +144,7 @@ class CharacterRelationshipTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "already part"):
             self.project.add_relationship(second)
 
-    def test_schema_v3_round_trip_preserves_relationships(self):
+    def test_current_schema_round_trip_preserves_relationships(self):
         relationship = self.service.add_relationship(
             self.project,
             self.mira.character_id,
@@ -156,7 +156,7 @@ class CharacterRelationshipTests(unittest.TestCase):
         )
         document = self.service.save_project(self.project)
         data = json.loads(document)
-        self.assertEqual(data["schema_version"], 3)
+        self.assertEqual(data["schema_version"], 4)
         self.assertEqual(len(data["project"]["relationships"]), 1)
 
         restored = self.service.load_project(document)
@@ -195,7 +195,7 @@ class CharacterRelationshipTests(unittest.TestCase):
             with self.subTest(version=data["schema_version"]):
                 restored = project_from_dict(data)
                 self.assertEqual(restored.relationships, [])
-                self.assertEqual(project_to_dict(restored)["schema_version"], 3)
+                self.assertEqual(project_to_dict(restored)["schema_version"], 4)
 
     def test_version_3_requires_relationships_array_and_rejects_dangling_edges(self):
         missing = {

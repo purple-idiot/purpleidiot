@@ -146,6 +146,34 @@ class CharacterRelationship:
         object.__setattr__(self, "directionality", directionality)
 
 
+
+@dataclass(frozen=True)
+class CharacterContinuityFact:
+    character_id: str
+    scene_id: str
+    key: str
+    value: str
+    story_order: int
+    fact_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self):
+        for name, value in (
+            ("character_id", self.character_id),
+            ("scene_id", self.scene_id),
+            ("key", self.key),
+            ("value", self.value),
+            ("fact_id", self.fact_id),
+        ):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError("{} must be a non-empty string".format(name))
+        if (
+            isinstance(self.story_order, bool)
+            or not isinstance(self.story_order, int)
+            or self.story_order < 0
+        ):
+            raise ValueError("story_order must be a non-negative integer")
+
+
 @dataclass
 class CreativeProject:
     title: str
@@ -155,12 +183,21 @@ class CreativeProject:
     locations: List[Location] = field(default_factory=list)
     project_id: str = field(default_factory=lambda: str(uuid4()))
     relationships: List[CharacterRelationship] = field(default_factory=list)
+    continuity_facts: List[CharacterContinuityFact] = field(default_factory=list)
 
     def __post_init__(self):
         if not self.title or not self.title.strip():
             raise ValueError("project title must not be empty")
         if not self.format or not self.format.strip():
             raise ValueError("project format must not be empty")
+        relationships = tuple(self.relationships)
+        continuity_facts = tuple(self.continuity_facts)
+        self.relationships = []
+        self.continuity_facts = []
+        for relationship in relationships:
+            self.add_relationship(relationship)
+        for fact in continuity_facts:
+            self.add_continuity_fact(fact)
 
     def add_character(self, character: Character):
         if not isinstance(character, Character):
@@ -218,6 +255,21 @@ class CreativeProject:
             raise ValueError("location is already part of this project")
         self.locations.append(location)
         return location
+
+
+    def add_continuity_fact(self, fact: CharacterContinuityFact):
+        if not isinstance(fact, CharacterContinuityFact):
+            raise TypeError("fact must be a CharacterContinuityFact instance")
+        character_ids = {item.character_id for item in self.characters}
+        scene_ids = {item.scene_id for item in self.scenes}
+        if fact.character_id not in character_ids:
+            raise ValueError("continuity fact character must belong to this project")
+        if fact.scene_id not in scene_ids:
+            raise ValueError("continuity fact scene must belong to this project")
+        if any(item.fact_id == fact.fact_id for item in self.continuity_facts):
+            raise ValueError("continuity fact is already part of this project")
+        self.continuity_facts.append(fact)
+        return fact
 
     def add_scene(self, scene: Scene):
         if not isinstance(scene, Scene):

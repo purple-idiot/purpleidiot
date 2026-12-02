@@ -1,5 +1,6 @@
 from .models import (
     Character,
+    CharacterContinuityFact,
     CharacterRelationship,
     CreativeProject,
     Location,
@@ -21,6 +22,7 @@ from .service import CreativeService
 
 __all__ = [
     "Character",
+    "CharacterContinuityFact",
     "CharacterRelationship",
     "CreativeModule",
     "CreativeProject",

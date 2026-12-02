@@ -1,4 +1,11 @@
-from .models import Character, CharacterRelationship, CreativeProject, Location, Scene
+from .models import (
+    Character,
+    CharacterContinuityFact,
+    CharacterRelationship,
+    CreativeProject,
+    Location,
+    Scene,
+)
 from .serialization import export_fountain, project_from_json, project_to_json
 
 
@@ -33,6 +40,25 @@ class CreativeService:
             directionality=directionality,
         )
         return project.add_relationship(relationship)
+
+
+    def add_continuity_fact(
+        self,
+        project: CreativeProject,
+        character_id: str,
+        scene_id: str,
+        key: str,
+        value: str,
+        story_order: int,
+    ):
+        fact = CharacterContinuityFact(
+            character_id=character_id,
+            scene_id=scene_id,
+            key=key,
+            value=value,
+            story_order=story_order,
+        )
+        return project.add_continuity_fact(fact)
 
     def add_location(self, project: CreativeProject, name: str, description=""):
         return project.add_location(Location(name=name, description=description))

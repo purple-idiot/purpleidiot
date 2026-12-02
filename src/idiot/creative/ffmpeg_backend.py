@@ -62,7 +62,7 @@ class FFmpegRenderBackend:
     def _seconds(value):
         decimal_value = (
             Decimal(value.numerator) / Decimal(value.denominator)
-        ).quantize(Decimal("0.000000001"), rounding=ROUND_HALF_UP)
+        ).quantize(Decimal("0.000000000001"), rounding=ROUND_HALF_UP)
         return format(decimal_value, "f")
 
     @staticmethod
@@ -187,7 +187,7 @@ class FFmpegRenderBackend:
                 clip_index += 1
 
         output_path = os.path.join(
-            temp_directory.name, "rendered-output.{}".format(profile.container)
+            temp_directory.name, "rendered-output.bin"
         )
         command.extend([
             "-filter_complex",

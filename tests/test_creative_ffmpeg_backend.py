@@ -79,6 +79,104 @@ sys.exit({exit_code})
         os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
         return path
 
+
+    def make_audiovisual_request(self, audio_codec="aac"):
+        video_clip = TimelineClip(
+            asset_id="video-1",
+            timeline_start=TimelineTime(0),
+            source_in=TimelineTime(1, 2),
+            source_out=TimelineTime(5, 2),
+        )
+        audio_clip = TimelineClip(
+            asset_id="audio-1",
+            timeline_start=TimelineTime(1, 2),
+            source_in=TimelineTime(1, 4),
+            source_out=TimelineTime(2),
+            gain_db=-6,
+            pan=-0.5,
+            fade_in=TimelineTime(1, 4),
+            fade_out=TimelineTime(1, 2),
+        )
+        sequence = EditSequence(
+            name="Audiovisual sequence",
+            frame_rate_numerator=24,
+            tracks=(
+                TimelineTrack(name="V1", track_type="video", clips=(video_clip,)),
+                TimelineTrack(
+                    name="A1",
+                    track_type="audio",
+                    clips=(audio_clip,),
+                    gain_db=-3,
+                    pan=0.25,
+                ),
+            ),
+        )
+        assets = (
+            RenderAssetReference(
+                asset_id="video-1",
+                storage_provider="test-storage",
+                storage_key="video-key",
+                category=MediaAssetCategory.VIDEO,
+            ),
+            RenderAssetReference(
+                asset_id="audio-1",
+                storage_provider="test-storage",
+                storage_key="audio-key",
+                category=MediaAssetCategory.AUDIO,
+            ),
+        )
+        profile = RenderProfile(
+            "mp4", "libx264", 1280, 720, audio_codec=audio_codec
+        )
+        return RenderRequest(
+            project_id="project-1",
+            sequence=sequence,
+            profile=profile,
+            assets=assets,
+        )
+
+    def test_audio_tracks_are_mixed_and_mapped_to_audiovisual_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executable = self.make_executable(directory)
+            backend = FFmpegRenderBackend(executable)
+            try:
+                handle = backend.submit(
+                    self.make_audiovisual_request(), FakeAssetReader()
+                )
+                self.assertEqual(
+                    backend.wait(handle, timeout=5).state,
+                    RenderJobState.SUCCEEDED,
+                )
+                record = backend._jobs[handle]
+                with open(record.output_path + ".args", encoding="utf-8") as stream:
+                    args = stream.read()
+                self.assertIn("audio_source_0000.bin", args)
+                self.assertIn("amix=inputs=2:duration=longest", args)
+                self.assertIn("volume=-9dB", args)
+                self.assertIn("pan=stereo|c0=1*c0|c1=0.75*c1", args)
+                self.assertIn("afade=t=in:st=0:d=0.25", args)
+                self.assertIn("afade=t=out:st=1.25:d=0.5", args)
+                self.assertIn("-map\n[audio_mix]", args)
+                self.assertIn("-c:a\naac", args)
+                self.assertIn("-ar\n48000\n-ac\n2", args)
+                self.assertNotIn("-an", args)
+                self.assertIn("atrim=duration=2", args)
+            finally:
+                backend.close()
+
+    def test_audio_tracks_require_an_audio_codec(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executable = self.make_executable(directory)
+            backend = FFmpegRenderBackend(executable)
+            try:
+                with self.assertRaises(ValueError):
+                    backend.submit(
+                        self.make_audiovisual_request(audio_codec=None),
+                        FakeAssetReader(),
+                    )
+            finally:
+                backend.close()
+
     def test_optional_backend_detects_executable_and_renders_video_only(self):
         with tempfile.TemporaryDirectory() as directory:
             executable = self.make_executable(directory)

@@ -1,6 +1,6 @@
 # M30 Media Asset Management — Design Contract
 
-Status: M30.1 design contract complete; M30.2 model implementation in review.
+Status: M30.1 design contract and M30.2 asset models/schema-v6 integration complete.
 
 ## 1. Goal
 
@@ -103,7 +103,7 @@ Exporting a project does not package or copy media bytes. Importing a project wi
 ## 9. Delivery plan
 
 - M30.1: asset identity, metadata, association, storage, lifecycle, compatibility, and security design contract — complete.
-- M30.2: immutable project-scoped asset metadata and association models, project integration, schema-v6 serialization, and validation — in review.
+- M30.2: immutable project-scoped asset metadata and association models, project integration, schema-v6 serialization, and validation — complete.
 - M30.3: provider-neutral storage adapter contract and confined local filesystem backend.
 - M30.4: explicit import, retrieval, replacement, association removal, and asset deletion lifecycle.
 - M30.5: API documentation, full regression review, and Python 3.9–3.13 CI closeout.

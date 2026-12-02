@@ -15,6 +15,9 @@ class RenderProfile:
     height: int
     frame_rate_numerator: Optional[int] = None
     frame_rate_denominator: Optional[int] = None
+    audio_codec: Optional[str] = "aac"
+    audio_sample_rate: int = 48000
+    audio_channels: int = 2
 
     def __post_init__(self):
         if not isinstance(self.container, str) or not self.container.strip():
@@ -28,6 +31,18 @@ class RenderProfile:
         denominator = self.frame_rate_denominator
         if (numerator is None) != (denominator is None):
             raise ValueError("frame rate numerator and denominator must be supplied together")
+        if self.audio_codec is not None and (
+            not isinstance(self.audio_codec, str) or not self.audio_codec.strip()
+        ):
+            raise ValueError("audio codec must be a non-empty string or None")
+        if (
+            isinstance(self.audio_sample_rate, bool)
+            or not isinstance(self.audio_sample_rate, int)
+            or self.audio_sample_rate not in (44100, 48000, 96000)
+        ):
+            raise ValueError("audio sample rate must be 44100, 48000, or 96000 Hz")
+        if isinstance(self.audio_channels, bool) or self.audio_channels != 2:
+            raise ValueError("initial audio rendering supports stereo output only")
         if numerator is not None:
             if (
                 isinstance(numerator, bool)

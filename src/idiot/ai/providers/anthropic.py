@@ -15,6 +15,9 @@ from ..contracts import (
     StructuredGenerationResponse,
     TextGenerationRequest,
     TextGenerationResponse,
+    ToolCall,
+    ToolCallingRequest,
+    ToolCallingResponse,
     thaw_json_value,
 )
 
@@ -328,6 +331,199 @@ class AnthropicProvider:
             model=response_model,
             usage=usage,
         )
+
+
+    def generate_with_tools(self, request):
+        if not isinstance(request, ToolCallingRequest):
+            raise TypeError("request must be a ToolCallingRequest")
+
+        system_parts = []
+        messages = []
+        for item in request.messages:
+            if item.role == "system":
+                system_parts.append(item.content)
+            elif item.role == "user":
+                messages.append({"role": "user", "content": item.content})
+            elif item.role == "assistant":
+                blocks = []
+                if item.content and item.content.strip():
+                    blocks.append({"type": "text", "text": item.content})
+                for call in item.tool_calls:
+                    blocks.append({
+                        "type": "tool_use",
+                        "id": call.id,
+                        "name": call.name,
+                        "input": thaw_json_value(call.arguments),
+                    })
+                messages.append({"role": "assistant", "content": blocks})
+            elif item.role == "tool":
+                tool_result = {
+                    "type": "tool_result",
+                    "tool_use_id": item.tool_call_id,
+                    "content": item.content,
+                }
+                if (
+                    messages
+                    and messages[-1]["role"] == "user"
+                    and isinstance(messages[-1]["content"], list)
+                    and all(
+                        block.get("type") == "tool_result"
+                        for block in messages[-1]["content"]
+                    )
+                ):
+                    messages[-1]["content"].append(tool_result)
+                else:
+                    messages.append({
+                        "role": "user",
+                        "content": [tool_result],
+                    })
+
+        payload = {
+            "model": self.model,
+            "max_tokens": (
+                request.max_tokens
+                if request.max_tokens is not None
+                else self.default_max_tokens
+            ),
+            "messages": messages,
+            "tools": [
+                {
+                    "name": tool.name,
+                    "description": tool.description,
+                    "input_schema": thaw_json_value(tool.parameters),
+                }
+                for tool in request.tools
+            ],
+            "tool_choice": {"type": "auto"},
+        }
+        if system_parts:
+            payload["system"] = "\n\n".join(system_parts)
+
+        # The shared contract retains temperature for provider portability.
+        # API version 2026-10-21 does not accept sampling parameters.
+        headers = {
+            "Content-Type": "application/json",
+            "anthropic-version": self.api_version,
+        }
+        if self.api_key:
+            headers["x-api-key"] = self.api_key
+
+        http_request = Request(
+            self.base_url + "/v1/messages",
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+
+        try:
+            with urlopen(http_request, timeout=self.timeout) as response:
+                raw_response = response.read()
+            result = json.loads(
+                raw_response.decode("utf-8"),
+                parse_constant=self._reject_json_constant,
+                object_pairs_hook=self._reject_duplicate_json_keys,
+            )
+        except HTTPError as exc:
+            raise provider_http_error(exc.code, "Anthropic") from exc
+        except (URLError, TimeoutError, OSError) as exc:
+            raise provider_connection_error(exc, "Anthropic") from exc
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise ProviderMalformedResponseError(
+                "Anthropic returned invalid JSON or text encoding"
+            ) from exc
+
+        if not isinstance(result, dict):
+            raise ProviderMalformedResponseError(
+                "Anthropic response must be a JSON object"
+            )
+        if result.get("type") != "message" or result.get("role") != "assistant":
+            raise ProviderMalformedResponseError(
+                "Anthropic response did not contain an assistant message"
+            )
+
+        stop_reason = result.get("stop_reason")
+        if stop_reason in (
+            "max_tokens",
+            "refusal",
+            "pause_turn",
+            "model_context_window_exceeded",
+        ):
+            raise ProviderMalformedResponseError(
+                "Anthropic did not complete the tool-calling response"
+            )
+        if stop_reason not in ("end_turn", "stop_sequence", "tool_use"):
+            raise ProviderMalformedResponseError(
+                "Anthropic returned an unsupported or missing stop reason"
+            )
+
+        content_blocks = result.get("content")
+        if not isinstance(content_blocks, list):
+            raise ProviderMalformedResponseError(
+                "Anthropic returned an invalid content collection"
+            )
+        text_parts = []
+        calls = []
+        for item in content_blocks:
+            if not isinstance(item, dict):
+                raise ProviderMalformedResponseError(
+                    "Anthropic returned an invalid content block"
+                )
+            block_type = item.get("type")
+            if block_type == "text":
+                part_text = item.get("text")
+                if not isinstance(part_text, str):
+                    raise ProviderMalformedResponseError(
+                        "Anthropic returned an invalid text content block"
+                    )
+                text_parts.append(part_text)
+            elif block_type == "tool_use":
+                call_id = item.get("id")
+                name = item.get("name")
+                arguments = item.get("input")
+                if not isinstance(arguments, dict):
+                    raise ProviderMalformedResponseError(
+                        "Anthropic returned non-object tool input"
+                    )
+                try:
+                    calls.append(ToolCall(call_id, name, arguments))
+                except (TypeError, ValueError) as exc:
+                    raise ProviderMalformedResponseError(
+                        "Anthropic returned an invalid tool-use block"
+                    ) from exc
+
+        if stop_reason == "tool_use" and not calls:
+            raise ProviderMalformedResponseError(
+                "Anthropic indicated tool use without a tool-use block"
+            )
+        if calls and stop_reason != "tool_use":
+            raise ProviderMalformedResponseError(
+                "Anthropic returned tool-use blocks with an inconsistent stop reason"
+            )
+
+        content = "".join(text_parts) if text_parts else None
+        response_model = result.get("model")
+        usage = result.get("usage", {})
+        if not isinstance(response_model, str) or not response_model.strip():
+            raise ProviderMalformedResponseError(
+                "Anthropic returned an invalid model identifier"
+            )
+        if not isinstance(usage, dict):
+            raise ProviderMalformedResponseError(
+                "Anthropic returned invalid usage metadata"
+            )
+        try:
+            return ToolCallingResponse(
+                provider=self.name,
+                content=content,
+                tool_calls=tuple(calls),
+                finish_reason=stop_reason,
+                model=response_model,
+                usage=usage,
+            )
+        except (TypeError, ValueError) as exc:
+            raise ProviderMalformedResponseError(
+                "Anthropic returned an invalid tool-calling response"
+            ) from exc
 
     @staticmethod
     def _reject_json_constant(value):

@@ -3,6 +3,7 @@ import os
 import stat
 import sys
 import tempfile
+import time
 import unittest
 
 from idiot.creative import (
@@ -56,10 +57,11 @@ class FFmpegBackendTests(unittest.TestCase):
             assets=(asset,),
         )
 
-    def make_executable(self, directory, exit_code=0):
+    def make_executable(self, directory, exit_code=0, sleep_seconds=0):
         path = os.path.join(directory, "fake-ffmpeg")
         script = """#!{python}
 import sys
+import time
 output = sys.argv[-1]
 with open(output, "wb") as stream:
     stream.write(b"fake-rendered-video")
@@ -69,8 +71,9 @@ print("out_time_ms=500000", flush=True)
 print("progress=continue", flush=True)
 print("out_time_ms=1000000", flush=True)
 print("progress=end", flush=True)
+time.sleep({sleep_seconds})
 sys.exit({exit_code})
-""".format(python=sys.executable, exit_code=exit_code)
+""".format(python=sys.executable, exit_code=exit_code, sleep_seconds=sleep_seconds)
         with open(path, "w", encoding="utf-8") as stream:
             stream.write(script)
         os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
@@ -130,6 +133,26 @@ sys.exit({exit_code})
                 self.assertEqual(status.state, RenderJobState.FAILED)
                 self.assertIn("code 7", status.diagnostic)
                 self.assertNotIn(directory, status.diagnostic)
+            finally:
+                backend.close()
+
+
+    def test_cancel_terminates_active_ffmpeg_process(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executable = self.make_executable(directory, sleep_seconds=10)
+            backend = FFmpegRenderBackend(executable)
+            try:
+                handle = backend.submit(self.make_request(), FakeAssetReader())
+                record = backend._jobs[handle]
+                deadline = time.monotonic() + 5
+                while record.process is None and time.monotonic() < deadline:
+                    time.sleep(0.01)
+                self.assertIsNotNone(record.process)
+                self.assertTrue(backend.cancel(handle))
+                self.assertEqual(
+                    backend.wait(handle, timeout=5).state,
+                    RenderJobState.CANCELLED,
+                )
             finally:
                 backend.close()
 

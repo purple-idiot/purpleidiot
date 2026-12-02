@@ -71,6 +71,8 @@ class OrchestrationContractTests(unittest.TestCase):
             OrchestrationTask("", "worker", "Do work")
         with self.assertRaises(ValueError):
             OrchestrationTask("a", "worker", "Do work", ("b", "b"))
+        with self.assertRaises(TypeError):
+            OrchestrationTask("a", "worker", "Do work", "dependency")
         with self.assertRaises(OrchestrationPlanError):
             OrchestrationTask("a", "worker", "Do work", ("a",))
 

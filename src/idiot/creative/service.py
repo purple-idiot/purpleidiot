@@ -13,6 +13,8 @@ from .models import (
 )
 from .serialization import export_fountain, project_from_json, project_to_json
 from .assets import validate_assets as _validate_assets
+from .storage import StoredAsset
+from ..exceptions import AssetStorageError, AssetStorageNotFoundError
 
 
 class CreativeService:
@@ -50,6 +52,142 @@ class CreativeService:
 
 
 
+
+
+    @staticmethod
+    def _require_asset_storage(storage):
+        if not isinstance(getattr(storage, "provider_id", None), str) or not storage.provider_id.strip():
+            raise TypeError("storage must expose a non-empty provider_id")
+        for name in ("put", "open", "exists", "delete"):
+            if not callable(getattr(storage, name, None)):
+                raise TypeError("storage must implement {}".format(name))
+        return storage.provider_id
+
+    @staticmethod
+    def _find_asset(project: CreativeProject, asset_id: str):
+        for asset in project.assets:
+            if asset.asset_id == asset_id:
+                return asset
+        raise ValueError("asset was not found")
+
+    @staticmethod
+    def _cleanup_failed_asset_write(storage, stored_asset):
+        try:
+            if not storage.delete(stored_asset.storage_key):
+                raise AssetStorageError("stored object cleanup could not be confirmed")
+        except Exception as cleanup_error:
+            raise AssetStorageError(
+                "asset metadata operation failed and stored object cleanup failed"
+            ) from cleanup_error
+
+    def import_asset(
+        self,
+        project: CreativeProject,
+        storage,
+        source,
+        display_name: str,
+        category,
+        *,
+        description="",
+        tags=(),
+        mime_type=None,
+    ):
+        provider_id = self._require_asset_storage(storage)
+        stored = storage.put(source)
+        if not isinstance(stored, StoredAsset):
+            raise TypeError("storage.put must return a StoredAsset")
+        try:
+            asset = MediaAsset(
+                display_name=display_name,
+                category=category,
+                description=description,
+                tags=tuple(tags),
+                mime_type=mime_type,
+                byte_size=stored.byte_size,
+                checksum_sha256=stored.checksum_sha256,
+                storage_provider=provider_id,
+                storage_key=stored.storage_key,
+            )
+            return project.add_asset(asset)
+        except Exception:
+            self._cleanup_failed_asset_write(storage, stored)
+            raise
+
+    def open_asset(self, project: CreativeProject, storage, asset_id: str):
+        provider_id = self._require_asset_storage(storage)
+        asset = self._find_asset(project, asset_id)
+        if asset.storage_provider is None or asset.storage_key is None:
+            raise AssetStorageNotFoundError("asset has no stored binary object")
+        if asset.storage_provider != provider_id:
+            raise AssetStorageError("asset belongs to a different storage provider")
+        return storage.open(asset.storage_key)
+
+    def replace_asset_content(
+        self,
+        project: CreativeProject,
+        storage,
+        asset_id: str,
+        source,
+    ):
+        provider_id = self._require_asset_storage(storage)
+        previous = self._find_asset(project, asset_id)
+        stored = storage.put(source)
+        if not isinstance(stored, StoredAsset):
+            raise TypeError("storage.put must return a StoredAsset")
+        try:
+            updated = MediaAsset(
+                asset_id=previous.asset_id,
+                display_name=previous.display_name,
+                category=previous.category,
+                description=previous.description,
+                tags=previous.tags,
+                mime_type=previous.mime_type,
+                byte_size=stored.byte_size,
+                checksum_sha256=stored.checksum_sha256,
+                storage_provider=provider_id,
+                storage_key=stored.storage_key,
+            )
+            project.replace_asset_record(updated)
+        except Exception:
+            self._cleanup_failed_asset_write(storage, stored)
+            raise
+        return updated, previous
+
+    def delete_asset(self, project: CreativeProject, storage, asset_id: str):
+        provider_id = self._require_asset_storage(storage)
+        asset = self._find_asset(project, asset_id)
+        if any(item.asset_id == asset_id for item in project.asset_associations):
+            raise ValueError("asset must be unassociated before deletion")
+        if asset.storage_provider is None or asset.storage_key is None:
+            project.remove_asset_record(asset_id)
+            return False
+        if asset.storage_provider != provider_id:
+            raise AssetStorageError("asset belongs to a different storage provider")
+        if any(
+            other.asset_id != asset_id
+            and other.storage_provider == asset.storage_provider
+            and other.storage_key == asset.storage_key
+            for other in project.assets
+        ):
+            raise ValueError("stored object is shared by another project asset")
+        if not storage.delete(asset.storage_key):
+            raise AssetStorageNotFoundError("asset binary object was not found")
+        project.remove_asset_record(asset_id)
+        return True
+
+    def delete_unreferenced_storage_object(
+        self,
+        project: CreativeProject,
+        storage,
+        storage_key: str,
+    ):
+        provider_id = self._require_asset_storage(storage)
+        if any(
+            asset.storage_provider == provider_id and asset.storage_key == storage_key
+            for asset in project.assets
+        ):
+            raise ValueError("stored object is still referenced by a project asset")
+        return storage.delete(storage_key)
 
     def add_asset(
         self,

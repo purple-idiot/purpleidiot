@@ -209,6 +209,14 @@ class SQLiteMemoryStoreTests(unittest.TestCase):
         self.assertEqual(retried, saved)
         self.assertEqual(len(self.memory.list()), 1)
 
+    def test_idempotent_snapshot_retry_requires_stable_memory_id(self):
+        with self.assertRaisesRegex(ValueError, "caller-supplied stable memory_id"):
+            self.memory.remember_if_snapshot(
+                "Stable content",
+                expected_snapshot=memory_snapshot_digest(()),
+                idempotent=True,
+            )
+
     def test_snapshot_retry_requires_explicit_idempotency(self):
         self.memory.remember_if_snapshot(
             "Stable content",

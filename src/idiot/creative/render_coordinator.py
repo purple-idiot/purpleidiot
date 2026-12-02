@@ -253,12 +253,24 @@ class RenderCoordinator:
             raise RenderSubmissionError("render backend rejected the request") from exc
         if not isinstance(backend_handle, str) or not backend_handle.strip():
             raise RenderSubmissionError("render backend returned an invalid handle")
+        try:
+            initial_status = backend.get_status(backend_handle)
+            if not isinstance(initial_status, RenderJobStatus):
+                raise TypeError("backend returned an invalid initial render status")
+        except Exception as exc:
+            try:
+                backend.cancel(backend_handle)
+            except Exception:
+                pass
+            raise RenderSubmissionError(
+                "unable to initialize render job status"
+            ) from exc
 
         job = RenderJob(
             request_id=request.request_id,
             backend_id=backend_id,
             backend_handle=backend_handle,
-            status=RenderJobStatus(RenderJobState.QUEUED),
+            status=initial_status,
         )
         with self._lock:
             self._jobs[job.job_id] = job

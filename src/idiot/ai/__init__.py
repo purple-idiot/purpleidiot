@@ -6,7 +6,7 @@ from ..exceptions import (
 )
 from .agents import Agent, AgentResult, AgentStep, Tool, ToolRegistry
 from .orchestration import (
-    AgentOrchestrator, AgentRegistry, OrchestrationPlan, OrchestrationPlanError,
+    AgentOrchestrator, AgentRegistry, OrchestrationExecutionError, OrchestrationPlan, OrchestrationPlanError,
     OrchestrationResult, OrchestrationTask, OrchestrationTaskResult, validate_plan,
 )
 from .agent_memory import AgentMemory
@@ -67,7 +67,7 @@ from .sqlite_vector_store import SQLiteVectorStore
 from .namespaced_vector_store import NamespacedVectorStore
 
 __all__ = [
-    "AIModule", "AgentOrchestrator", "AgentRegistry", "OrchestrationPlan", "OrchestrationPlanError",
+    "AIModule", "AgentOrchestrator", "AgentRegistry", "OrchestrationExecutionError", "OrchestrationPlan", "OrchestrationPlanError",
     "OrchestrationResult", "OrchestrationTask", "OrchestrationTaskResult", "validate_plan",
     "MEMORY_KINDS", "MemoryEntry", "MemoryService", "MemoryVectorIndex",
     "MemoryRetrievalResult", "MemorySnapshotChangedError", "MemoryStore", "SQLiteMemoryStore",

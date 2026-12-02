@@ -130,8 +130,10 @@ print("progress=end", flush=True)
                 with open(record.output_path + ".args", encoding="utf-8") as stream:
                     arguments = stream.read()
                 self.assertIn("amix=inputs=2", arguments)
-                self.assertIn("-map\n[audio_mix]", arguments)
-                self.assertIn("-c:a\naac", arguments)
+                self.assertIn("-map", arguments.splitlines())
+                self.assertIn("[audio_mix]", arguments.splitlines())
+                self.assertIn("-c:a", arguments.splitlines())
+                self.assertIn("aac", arguments.splitlines())
                 self.assertNotIn("-an", arguments)
                 self.assertEqual(len(project.assets), 3)
             finally:

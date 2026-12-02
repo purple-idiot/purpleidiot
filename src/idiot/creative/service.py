@@ -162,6 +162,13 @@ class CreativeService:
         asset = self._find_asset(project, asset_id)
         if any(item.asset_id == asset_id for item in project.asset_associations):
             raise ValueError("asset must be unassociated before deletion")
+        if any(
+            clip.asset_id == asset_id
+            for sequence in project.sequences
+            for track in sequence.tracks
+            for clip in track.clips
+        ):
+            raise ValueError("asset must be detached from timeline clips before deletion")
         if asset.storage_provider is None or asset.storage_key is None:
             project.remove_asset_record(asset_id)
             return False

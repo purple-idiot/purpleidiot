@@ -1,4 +1,5 @@
 from .continuity import ContinuityIssue, validate_continuity
+from .scene_breakdown import SceneBreakdownIssue, validate_scene_breakdown
 from .models import (
     Character,
     CharacterContinuityFact,
@@ -38,6 +39,7 @@ __all__ = [
     "RelationshipType",
     "Scene",
     "SceneBeat",
+    "SceneBreakdownIssue",
     "Shot",
     "ShotType",
     "StoryboardPanel",
@@ -49,4 +51,5 @@ __all__ = [
     "project_to_dict",
     "project_to_json",
     "validate_continuity",
+    "validate_scene_breakdown",
 ]

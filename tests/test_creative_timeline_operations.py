@@ -176,6 +176,31 @@ class CreativeTimelineEditingTests(unittest.TestCase):
             ))
         self.assertEqual(len(self.project.sequences), 1)
 
+        first = TimelineClip(
+            asset_id=self.video.asset_id,
+            timeline_start=TimelineTime(0),
+            source_in=TimelineTime(0),
+            source_out=TimelineTime(2),
+        )
+        overlapping = TimelineClip(
+            asset_id=self.video.asset_id,
+            timeline_start=TimelineTime(1),
+            source_in=TimelineTime(0),
+            source_out=TimelineTime(2),
+        )
+        overlapping_track = TimelineTrack(
+            name="Overlapping",
+            track_type="video",
+            clips=(first, overlapping),
+        )
+        with self.assertRaises(ValueError):
+            self.project.add_sequence(EditSequence(
+                name="Overlapping sequence",
+                frame_rate_numerator=24,
+                tracks=(overlapping_track,),
+            ))
+        self.assertEqual(len(self.project.sequences), 1)
+
     def test_asset_cannot_be_removed_or_deleted_while_a_clip_references_it(self):
         with tempfile.TemporaryDirectory() as directory:
             storage = LocalFileSystemAssetStore(os.path.join(directory, "assets"))

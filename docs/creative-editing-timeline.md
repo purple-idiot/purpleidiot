@@ -66,7 +66,6 @@ Timeline serialization stores rational times as integer numerator/denominator pa
 - M31.1: editing timeline model, rational timebase, operations, validation, compatibility, and non-goals design contract — complete.
 - M31.2: immutable sequence/track/clip models, project integration, and schema-v7 serialization — complete.
 - M31.3: deterministic non-destructive insert, move, trim, and remove operations — complete.
-- M31.3: deterministic non-destructive insert, move, trim, and remove operations.
 - M31.4: timeline integrity validation and asset-reference regression coverage — complete.
 - M31.5: API documentation, full Creative regression review, and Python 3.9–3.13 CI closeout — in review.
 

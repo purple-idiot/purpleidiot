@@ -41,7 +41,11 @@ class RenderProfile:
             or self.audio_sample_rate not in (44100, 48000, 96000)
         ):
             raise ValueError("audio sample rate must be 44100, 48000, or 96000 Hz")
-        if isinstance(self.audio_channels, bool) or self.audio_channels != 2:
+        if (
+            isinstance(self.audio_channels, bool)
+            or not isinstance(self.audio_channels, int)
+            or self.audio_channels != 2
+        ):
             raise ValueError("initial audio rendering supports stereo output only")
         if numerator is not None:
             if (

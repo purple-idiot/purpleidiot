@@ -19,6 +19,7 @@ from idiot.creative import (
     TimelineTime,
     TimelineTrack,
     TimelineTrackType,
+    project_from_dict,
     project_to_dict,
 )
 
@@ -55,8 +56,6 @@ class CreativeTimelineEditingTests(unittest.TestCase):
 
 
     def test_full_creative_timeline_round_trip_preserves_all_existing_domains(self):
-        from idiot.creative import project_from_dict
-
         with tempfile.TemporaryDirectory() as directory:
             project = self.service.create_project("Night Signal")
             mira = self.service.add_character(project, "Mira")

@@ -610,7 +610,7 @@ Use `classify_provider_failure(error)` from `idiot.ai` to normalize known errors
 
 ### Host-authored multi-agent orchestration contracts (M25.2)
 
-M25.2 adds immutable workflow contracts and validation. M25.3 adds deterministic sequential execution; bounded dependency handoff and typed partial-failure reporting are delivered in M25.4.
+M25.2 adds immutable workflow contracts and validation. M25.3 adds deterministic sequential execution. M25.4 adds bounded dependency handoff, fail-fast execution errors, and immutable partial results.
 
     from idiot.ai import AgentRegistry, OrchestrationPlan, OrchestrationTask, validate_plan
 
@@ -629,7 +629,7 @@ M25.2 adds immutable workflow contracts and validation. M25.3 adds deterministic
 
 The registry accepts only already-constructed `Agent` instances and rejects duplicate aliases. Task IDs and dependencies are explicit; plans reject duplicate IDs, unknown dependencies, self-dependencies, cycles, unknown registered agents (when a registry is supplied), empty plans, and task-count or instruction-size budget violations. `validate_plan` returns a deterministic topological order using task declaration order as the tie-breaker. Validation never invokes an agent.
 
-`OrchestrationTask`, `OrchestrationPlan`, `OrchestrationTaskResult`, and `OrchestrationResult` are immutable value contracts. `AgentOrchestrator` executes validated plans sequentially; dependency-output handoff and typed partial-failure results are added in M25.4.
+`OrchestrationTask`, `OrchestrationPlan`, `OrchestrationTaskResult`, and `OrchestrationResult` are immutable value contracts. `AgentOrchestrator` executes validated plans sequentially and hands off only declared dependency outputs. `OrchestrationExecutionError` exposes the failed task, failure kind, and immutable partial results.
 
 
 ### Sequential multi-agent execution (M25.3)
@@ -652,4 +652,4 @@ AgentOrchestrator.run(plan) passes each task its own instruction and the success
 
 OrchestrationPlan.max_dependency_chars bounds the complete rendered dependency-context section, including its explanatory framing. If all declared outputs cannot fit, the dependent agent is not called; the orchestrator does not drop or truncate output. Tasks without dependencies receive their original instruction unchanged.
 
-If dependency serialization or an agent invocation fails, OrchestrationExecutionError identifies failed_task_id, agent_name, and failure_kind, and exposes an immutable partial_result containing only tasks that completed successfully before the failure. For an agent exception, the original exception is available through exception chaining (__cause__). The orchestrator stops immediately and never retries or replays completed tasks. It does not roll back tool side effects; the host remains responsible for compensation and recovery.
+If dependency serialization or an agent invocation fails, OrchestrationExecutionError identifies failed_task_id, agent_name, and failure_kind (agent_execution_failed, dependency_context_too_large, or invalid_dependency_output), and exposes an immutable partial_result containing only tasks that completed successfully before the failure. For an agent exception, the original exception is available through exception chaining (__cause__). The orchestrator stops immediately and never retries or replays completed tasks. It does not roll back tool side effects; the host remains responsible for compensation and recovery.

@@ -1,4 +1,5 @@
 from .assets import AssetIssue, validate_assets
+from .audio_mix import AudioMixClip, AudioMixPlan, build_audio_mix_plan
 from .storage import AssetStorage, LocalFileSystemAssetStore, StoredAsset
 from .timeline_validation import TimelineIssue, validate_timeline
 from .rendering import (
@@ -52,6 +53,9 @@ from .render_coordinator import RenderCoordinator
 from .ffmpeg_backend import FFmpegRenderBackend
 
 __all__ = [
+    "AudioMixClip",
+    "AudioMixPlan",
+    "build_audio_mix_plan",
     "AssetAssociation",
     "AssetStorage",
     "LocalFileSystemAssetStore",

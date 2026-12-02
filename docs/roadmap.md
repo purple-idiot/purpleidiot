@@ -95,8 +95,8 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
 
 - M33 Audio Production:
   - M33.1 audio production design contract, compatibility boundaries, model/serialization strategy, mix semantics, and renderer capability strategy: complete
-  - M33.2 validated non-destructive audio clip/track controls and backward-compatible schema-v8 project serialization: in implementation
-  - M33.3 deterministic audio mix planning, timeline validation, and regression coverage: planned
+  - M33.2 validated non-destructive audio clip/track controls and backward-compatible schema-v8 project serialization: complete
+  - M33.3 deterministic audio mix planning, timeline validation, and regression coverage: in implementation
   - M33.4 optional FFmpeg audiovisual rendering, cancellation/failure handling, and output asset registration: planned
   - M33.5 API documentation, end-to-end integration tests, and Python 3.9–3.13 CI closeout: planned
 

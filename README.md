@@ -9,7 +9,7 @@ The framework is Python-first and multi-language by design. Its core provides ru
 ## Built-in modules
 
 - **AI** provides provider-neutral text-generation and embedding contracts, OpenAI-compatible chat and embeddings connectivity, bounded agentic tool orchestration, vector storage contracts with in-memory and persistent SQLite backends, a composable RAG ingestion/retrieval service with persistent document lifecycle tracking when used with SQLite, and owner/workspace-scoped episodic, semantic, and working memory with SQLite persistence.
-- **Creative** provides screenplay structure, character relationships and continuity, scene breakdowns, shot/storyboard planning, a project-scoped media asset catalogue, explicit provider-neutral media storage workflows, and a non-destructive editing timeline with audio gain, pan, fades, mute, and layered clips. Its optional local FFmpeg backend supports synchronized audiovisual export with dialogue, music, ambience, and sound effects. AI-assisted scene drafting remains optional.
+- **FRS** provides a provider-neutral face-recognition pipeline configuration, RTSP camera contracts, normalized face detection/match records, and a backend lifecycle boundary. Concrete capture and inference backends are installed separately; no camera, model-runtime, or biometric-storage dependency is imported by the core package.\n- **Creative** provides screenplay structure, character relationships and continuity, scene breakdowns, shot/storyboard planning, a project-scoped media asset catalogue, explicit provider-neutral media storage workflows, and a non-destructive editing timeline with audio gain, pan, fades, mute, and layered clips. Its optional local FFmpeg backend supports synchronized audiovisual export with dialogue, music, ambience, and sound effects. AI-assisted scene drafting remains optional.
 
 The AI module supports hosted and local OpenAI-compatible inference endpoints. Agent tools must be explicitly registered by the application. No external model SDK or vector database is required by the core package. SQLite persistence uses Python's standard library; its exact-search backend is designed for local workloads.
 
@@ -30,3 +30,8 @@ The core runtime, AI foundations, and Creative production workflow are implement
 ## License
 
 MIT
+
+
+## Face Recognition System (FRS)
+
+The built-in FRS module is available from the runtime registry as `runtime.modules.get("frs").service`. Configure one or more RTSP cameras with `CameraConfig` and `FRSConfig`, then attach an implementation of the `FRSBackend` protocol. The module defines the integration boundary; a production capture/inference backend is a separate implementation and is not bundled in this release.

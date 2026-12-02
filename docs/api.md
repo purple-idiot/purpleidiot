@@ -324,3 +324,29 @@ Sensitivity is supplied by the candidate producer; this module does not detect s
 The projection marks duplicate candidates as not approvable. Low-confidence and conflicting candidates can be approved only through the existing explicit override-and-reason path. Reject and defer never write memory. Commit still checks the candidate fingerprint, sensitivity policy, and atomic memory snapshot; a stale snapshot must be reassessed.
 
 The service is stateless and does not persist a queue, decision history, or reviewer identity. The host application must persist review items if they need to survive restarts, authenticate and authorize reviewers, derive reviewer IDs from trusted session context (never from an untrusted form field), obtain any required consent, and retain an audit history. The projection contains candidate text and evidence and should be handled with the same access controls as the underlying source. No browser or web framework is required by the library.
+
+
+## Durable memory review queue
+
+`SQLiteMemoryReviewStore` persists review proposals and their explicit decisions independently from the memory database. It is bound to one owner and workspace scope, stores the exact candidate and assessment (including evidence and snapshot digest), and records enqueue and decision events in an append-only audit table.
+
+    from idiot.ai import SQLiteMemoryReviewStore
+
+    with SQLiteMemoryReviewStore(
+        "reviews.sqlite3",
+        owner_id=authenticated_user.id,
+        namespace=authorized_workspace.id,
+    ) as queue:
+        record = queue.enqueue(items[0])
+        # Present record.item to the authorized reviewer.
+        decision = review.decide(
+            record.item,
+            action="approve",
+            reviewer=authenticated_user.id,
+            reason="Verified against the source.",
+        )
+        record = queue.decide(record.review_id, decision)
+
+The queue supports pending, approved, rejected, and deferred states. A review item accepts only one terminal decision; replayed decisions, mismatched candidate fingerprints, and mismatched memory snapshots are rejected transactionally. Queue records and event history survive process restarts. Re-enqueuing a candidate creates a distinct review record, allowing a fresh assessment after a previous deferral.
+
+This store does not authenticate the reviewer, commit approved candidates into the memory database, or atomically coordinate a review decision with a memory write. The host must derive owner, namespace, and reviewer identity from trusted server-side authentication/authorization context. The host should call the existing `MemoryReviewService.commit()` only after loading an approved record and applying its own authorization policy; stale memory snapshots will still fail closed. Keep the review database protected because it contains source-derived candidate text and evidence.

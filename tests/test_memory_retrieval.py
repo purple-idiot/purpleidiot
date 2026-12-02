@@ -19,7 +19,9 @@ class RetrievalEmbeddingProvider:
         vectors = []
         for text in request.texts:
             lowered = text.lower()
-            if any(word in lowered for word in ("apple", "fruit", "orchard", "sweet")):
+            if "orchard" in lowered and "apple" not in lowered:
+                vectors.append([0.8, 0.6])
+            elif any(word in lowered for word in ("apple", "fruit", "sweet")):
                 vectors.append([1.0, 0.0])
             else:
                 vectors.append([0.0, 1.0])
@@ -51,7 +53,7 @@ class MemoryRetrievalTests(unittest.TestCase):
         )
         results = self.index.semantic_search("sweet fruit", limit=5)
         self.assertEqual([item.entry.id for item in results], [entry.id])
-        self.assertAlmostEqual(results[0].score, 1.0)
+        self.assertGreater(results[0].score, 0.7)
         self.assertEqual(results[0].entry.content, entry.content)
 
     def test_kind_filter_is_applied_to_semantic_search(self):

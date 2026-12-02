@@ -100,8 +100,8 @@ def _confined_file(root, relative_path):
         info = os.lstat(candidate)
     except OSError as exc:
         raise PackageIntegrityError("package file is missing or inaccessible") from exc
-    if not stat.S_ISREG(info.st_mode):
-        raise PackageIntegrityError("package entry must be a regular file")
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise PackageIntegrityError("package entry must be a private regular file")
     return candidate
 
 
@@ -335,7 +335,11 @@ def verify_production_package(package_directory):
         descriptor = os.open(manifest_path, flags)
         with os.fdopen(descriptor, "rb") as stream:
             info = os.fstat(stream.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_size > _MAX_MANIFEST_BYTES:
+            if (
+                not stat.S_ISREG(info.st_mode)
+                or info.st_nlink != 1
+                or info.st_size > _MAX_MANIFEST_BYTES
+            ):
                 raise PackageIntegrityError("production package manifest is not a valid regular file")
             raw_manifest = stream.read(_MAX_MANIFEST_BYTES + 1)
         if len(raw_manifest) > _MAX_MANIFEST_BYTES:

@@ -151,12 +151,14 @@ class SQLiteMemoryStore:
                 )
         return entry
 
-    def put_if_snapshot(self, entry, *, expected_snapshot):
+    def put_if_snapshot(self, entry, *, expected_snapshot, idempotent=False):
         """Compare the complete active scope and insert in one write transaction."""
         if not isinstance(entry, MemoryEntry):
             raise TypeError("entry must be a MemoryEntry")
         if not isinstance(expected_snapshot, str) or len(expected_snapshot) != 64:
             raise ValueError("expected_snapshot must be a SHA-256 hex digest")
+        if not isinstance(idempotent, bool):
+            raise TypeError("idempotent must be a boolean")
         try:
             metadata_json = json.dumps(
                 _thaw_metadata(entry.metadata), allow_nan=False,
@@ -179,6 +181,8 @@ class SQLiteMemoryStore:
                     (entry.namespace, entry.owner_id, entry.id),
                 ).fetchone()
                 if existing_row is not None:
+                    if not idempotent:
+                        raise ValueError("memory_id already exists; use an explicit idempotent retry")
                     existing_entry = self._entry_from_row(existing_row)
                     same_intent = (
                         existing_entry.kind == entry.kind

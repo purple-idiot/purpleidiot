@@ -46,8 +46,8 @@
 ## Active Creative milestone
 
 - M27 Creative Screenplay Structure and Formatting:
-  - M27.1 screenplay structure and formatting design contract: in review
-  - M27.2 typed screenplay element model and backward-compatible scene integration: planned
+  - M27.1 screenplay structure and formatting design contract: complete
+  - M27.2 typed screenplay element model, backward-compatible scene integration, and versioned serialization: in review
   - M27.3 Fountain formatting and version-2 serialization: planned
   - M27.4 validation, documentation, regression, and Python 3.9–3.13 CI review: planned
 

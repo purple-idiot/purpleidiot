@@ -204,6 +204,7 @@ class SQLiteMemoryStoreTests(unittest.TestCase):
             memory_id="review:stable-id",
             source="conversation:stable",
             metadata={"candidate_id": "candidate-stable"},
+            idempotent=True,
         )
         self.assertEqual(retried, saved)
         self.assertEqual(len(self.memory.list()), 1)
@@ -216,6 +217,7 @@ class SQLiteMemoryStoreTests(unittest.TestCase):
                 expected_snapshot=memory_snapshot_digest(()),
                 kind="semantic",
                 memory_id="review:collision",
+                idempotent=True,
             )
         self.assertEqual(len(self.memory.list()), 1)
 

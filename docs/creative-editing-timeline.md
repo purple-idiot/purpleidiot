@@ -1,6 +1,6 @@
 # M31 Creative Editing Timeline — Design Contract
 
-Status: M30 Media Asset Management and M31.1–M31.3 editing timeline stages complete.
+Status: M30 Media Asset Management and M31.1–M31.3 editing timeline stages complete; M31.4 timeline validation in review.
 
 ## 1. Goal
 
@@ -67,7 +67,7 @@ Timeline serialization stores rational times as integer numerator/denominator pa
 - M31.2: immutable sequence/track/clip models, project integration, and schema-v7 serialization — complete.
 - M31.3: deterministic non-destructive insert, move, trim, and remove operations — complete.
 - M31.3: deterministic non-destructive insert, move, trim, and remove operations.
-- M31.4: timeline integrity validation and asset-reference regression coverage.
+- M31.4: timeline integrity validation and asset-reference regression coverage — in review.
 - M31.5: API documentation, full Creative regression review, and Python 3.9–3.13 CI closeout.
 
 Each stage uses a feature branch and reviewed pull request. No stage is complete until tests, CI, API documentation, and roadmap status are reconciled.

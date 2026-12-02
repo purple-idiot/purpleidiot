@@ -18,6 +18,7 @@ from .models import (
 from .serialization import export_fountain, project_from_json, project_to_json
 from .assets import validate_assets as _validate_assets
 from .storage import StoredAsset
+from .timeline_validation import validate_timeline as _validate_timeline
 from ..exceptions import AssetStorageError, AssetStorageNotFoundError
 
 
@@ -200,6 +201,9 @@ class CreativeService:
             raise ValueError("stored object is still referenced by a project asset")
         return storage.delete(storage_key)
 
+
+    def validate_timeline(self, project: CreativeProject):
+        return _validate_timeline(project)
 
     def create_sequence(
         self,

@@ -148,6 +148,13 @@ class LocalFileSystemAssetStore:
 
     def open(self, storage_key: str) -> BinaryIO:
         path = self._path_for_key(storage_key)
+        try:
+            expected = path.lstat()
+        except FileNotFoundError as exc:
+            raise AssetStorageNotFoundError("asset object was not found") from exc
+        if not stat.S_ISREG(expected.st_mode):
+            raise AssetStorageKeyError("asset storage key does not identify a regular file")
+
         flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
         flags |= getattr(os, "O_NOFOLLOW", 0)
         try:
@@ -158,8 +165,12 @@ class LocalFileSystemAssetStore:
             raise AssetStorageError("unable to open asset object") from exc
 
         try:
-            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
-                raise AssetStorageKeyError("asset storage key does not identify a regular file")
+            actual = os.fstat(descriptor)
+            if (
+                not stat.S_ISREG(actual.st_mode)
+                or (actual.st_dev, actual.st_ino) != (expected.st_dev, expected.st_ino)
+            ):
+                raise AssetStorageKeyError("asset storage object changed during open")
             return os.fdopen(descriptor, "rb")
         except Exception:
             os.close(descriptor)

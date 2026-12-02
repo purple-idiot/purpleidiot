@@ -164,6 +164,14 @@ sys.exit({exit_code})
             finally:
                 backend.close()
 
+    def test_render_profile_validates_audio_output_settings(self):
+        with self.assertRaises(ValueError):
+            RenderProfile("mp4", "libx264", 1280, 720, audio_sample_rate=32000)
+        with self.assertRaises(ValueError):
+            RenderProfile("mp4", "libx264", 1280, 720, audio_channels=1)
+        with self.assertRaises(ValueError):
+            RenderProfile("mp4", "libx264", 1280, 720, audio_codec=" ")
+
     def test_audio_tracks_require_an_audio_codec(self):
         with tempfile.TemporaryDirectory() as directory:
             executable = self.make_executable(directory)

@@ -275,11 +275,13 @@ class OpenTimelineIOAdapter:
             "frame_rate_numerator": sequence.frame_rate_numerator,
             "frame_rate_denominator": sequence.frame_rate_denominator,
         }
-        return otio.schema.Timeline(
+        timeline = otio.schema.Timeline(
             name=sequence.name,
-            tracks=otio.schema.Stack(name="tracks", children=otio_tracks),
             metadata={_METADATA_KEY: timeline_metadata},
         )
+        for otio_track in otio_tracks:
+            timeline.tracks.append(otio_track)
+        return timeline
 
     def import_sequence(
         self,

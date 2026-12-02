@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from enum import Enum
 from fractions import Fraction
-from math import gcd
+from math import gcd, isfinite
 from types import MappingProxyType
 from typing import Any, Dict, List, Optional, Tuple
 from uuid import uuid4
@@ -478,6 +478,10 @@ class TimelineClip:
     source_in: TimelineTime
     source_out: TimelineTime
     clip_id: str = field(default_factory=lambda: str(uuid4()))
+    gain_db: float = 0.0
+    pan: float = 0.0
+    fade_in: Optional[TimelineTime] = None
+    fade_out: Optional[TimelineTime] = None
 
     def __post_init__(self):
         for name, value in (("asset_id", self.asset_id), ("clip_id", self.clip_id)):
@@ -490,8 +494,20 @@ class TimelineClip:
         ):
             if not isinstance(value, TimelineTime):
                 raise TypeError("{} must be a TimelineTime".format(name))
-        if not self.source_in < self.source_out:
-            raise ValueError("clip source_out must be greater than source_in")
+        if isinstance(self.gain_db, bool) or not isinstance(self.gain_db, (int, float)) or not isfinite(self.gain_db) or not -60.0 <= self.gain_db <= 24.0:
+            raise ValueError("clip gain_db must be finite and between -60 and 24 dB")
+        if isinstance(self.pan, bool) or not isinstance(self.pan, (int, float)) or not isfinite(self.pan) or not -1.0 <= self.pan <= 1.0:
+            raise ValueError("clip pan must be finite and between -1 and 1")
+        for name, value in (("fade_in", self.fade_in), ("fade_out", self.fade_out)):
+            if value is not None and not isinstance(value, TimelineTime):
+                raise TypeError("{} must be a TimelineTime or None".format(name))
+            if value is not None and value.numerator * self.duration.denominator > self.duration.numerator * value.denominator:
+                raise ValueError("{} must not exceed clip duration".format(name))
+        object.__setattr__(self, "gain_db", float(self.gain_db))
+        object.__setattr__(self, "pan", float(self.pan))
+        if self.fade_in is not None and self.fade_out is not None:
+            if (self.fade_in.numerator * self.fade_out.denominator + self.fade_out.numerator * self.fade_in.denominator) * self.duration.denominator > self.duration.numerator * self.fade_in.denominator * self.fade_out.denominator:
+                raise ValueError("combined clip fades must not exceed clip duration")
 
     @property
     def duration(self):
@@ -504,6 +520,9 @@ class TimelineTrack:
     track_type: TimelineTrackType
     clips: Tuple[TimelineClip, ...] = ()
     track_id: str = field(default_factory=lambda: str(uuid4()))
+    gain_db: float = 0.0
+    pan: float = 0.0
+    muted: bool = False
 
     def __post_init__(self):
         if not isinstance(self.name, str) or not self.name.strip():
@@ -521,8 +540,16 @@ class TimelineTrack:
         clips = tuple(self.clips)
         if any(not isinstance(clip, TimelineClip) for clip in clips):
             raise TypeError("timeline track clips must be TimelineClip instances")
+        if isinstance(self.gain_db, bool) or not isinstance(self.gain_db, (int, float)) or not isfinite(self.gain_db) or not -60.0 <= self.gain_db <= 24.0:
+            raise ValueError("track gain_db must be finite and between -60 and 24 dB")
+        if isinstance(self.pan, bool) or not isinstance(self.pan, (int, float)) or not isfinite(self.pan) or not -1.0 <= self.pan <= 1.0:
+            raise ValueError("track pan must be finite and between -1 and 1")
+        if not isinstance(self.muted, bool):
+            raise TypeError("track muted must be a boolean")
         object.__setattr__(self, "track_type", track_type)
         object.__setattr__(self, "clips", clips)
+        object.__setattr__(self, "gain_db", float(self.gain_db))
+        object.__setattr__(self, "pan", float(self.pan))
 
 
 @dataclass(frozen=True)

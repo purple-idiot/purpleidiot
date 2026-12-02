@@ -770,6 +770,13 @@ class CreativeProject:
     def remove_asset_record(self, asset_id: str):
         if any(item.asset_id == asset_id for item in self.asset_associations):
             raise ValueError("asset is still associated with project entities")
+        if any(
+            clip.asset_id == asset_id
+            for sequence in self.sequences
+            for track in sequence.tracks
+            for clip in track.clips
+        ):
+            raise ValueError("asset is still referenced by timeline clips")
         for index, asset in enumerate(self.assets):
             if asset.asset_id == asset_id:
                 return self.assets.pop(index)
@@ -877,9 +884,9 @@ class CreativeProject:
         sequence = self._find_sequence(sequence_id)
         if track.track_id in self._existing_track_ids():
             raise ValueError("timeline track IDs must be unique within the project")
-        if any(
-            clip.clip_id in self._existing_clip_ids()
-            for clip in track.clips
+        clip_ids = [clip.clip_id for clip in track.clips]
+        if len(set(clip_ids)) != len(clip_ids) or any(
+            clip_id in self._existing_clip_ids() for clip_id in clip_ids
         ):
             raise ValueError("timeline clip IDs must be unique within the project")
         for clip in track.clips:
@@ -951,6 +958,7 @@ class CreativeProject:
             source_in=existing.source_in,
             source_out=existing.source_out,
         )
+        self._validate_clip_asset(track, moved)
         clips = tuple(sorted(
             tuple(item for item in track.clips if item.clip_id != clip_id) + (moved,),
             key=lambda item: Fraction(
@@ -998,6 +1006,7 @@ class CreativeProject:
             source_in=source_in,
             source_out=source_out,
         )
+        self._validate_clip_asset(track, trimmed)
         clips = tuple(sorted(
             tuple(item for item in track.clips if item.clip_id != clip_id) + (trimmed,),
             key=lambda item: Fraction(

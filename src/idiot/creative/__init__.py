@@ -1,4 +1,11 @@
-from .models import Character, CreativeProject, Location, Scene
+from .models import (
+    Character,
+    CreativeProject,
+    Location,
+    Scene,
+    ScreenplayElement,
+    ScreenplayElementType,
+)
 from .module import CreativeModule
 from .serialization import (
     export_fountain,
@@ -16,6 +23,8 @@ __all__ = [
     "CreativeService",
     "Location",
     "Scene",
+    "ScreenplayElement",
+    "ScreenplayElementType",
     "export_fountain",
     "project_from_dict",
     "project_from_json",

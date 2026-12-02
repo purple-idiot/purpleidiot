@@ -206,6 +206,71 @@ class SQLiteMemoryReviewStoreTests(unittest.TestCase):
                         namespace="workspace-a", pending_ttl_seconds=ttl,
                     )
 
+    def test_approved_review_commit_is_idempotent_and_audited(self):
+        record = self.store.enqueue(self.item)
+        review = MemoryReviewService()
+        decision = review.decide(
+            record.item, action="approve", reviewer="trusted-session-user",
+            reason="Verified against the source.",
+        )
+        approved = self.store.decide(record.review_id, decision)
+
+        saved = self.store.commit(record.review_id, review, self.memory)
+        self.assertEqual(saved.id, "review:" + record.review_id)
+        self.assertEqual(self.store.get(record.review_id).status, "committed")
+        self.assertEqual(self.store.get(record.review_id).memory_id, saved.id)
+        self.assertEqual(len(self.memory.list()), 1)
+
+        retried = self.store.commit(record.review_id, review, self.memory)
+        self.assertEqual(retried.id, saved.id)
+        self.assertEqual(len(self.memory.list()), 1)
+        events = self.store.get(record.review_id).events
+        self.assertEqual([event.event_type for event in events], [
+            "enqueued", "decision_recorded", "memory_committed"
+        ])
+
+    def test_commit_recovers_after_memory_write_before_queue_ack(self):
+        record = self.store.enqueue(self.item)
+        review = MemoryReviewService()
+        decision = review.decide(
+            record.item, action="approve", reviewer="trusted-session-user"
+        )
+        self.store.decide(record.review_id, decision)
+
+        # Simulate a process stopping after the memory transaction committed.
+        saved = review.commit(
+            record.item, decision, self.memory,
+            memory_id="review:" + record.review_id,
+        )
+        self.assertEqual(self.store.get(record.review_id).status, "approved")
+
+        recovered = self.store.commit(record.review_id, review, self.memory)
+        self.assertEqual(recovered.id, saved.id)
+        self.assertEqual(self.store.get(record.review_id).status, "committed")
+        self.assertEqual(len(self.memory.list()), 1)
+
+    def test_stale_approved_review_is_marked_stale_for_reassessment(self):
+        record = self.store.enqueue(self.item)
+        review = MemoryReviewService()
+        decision = review.decide(
+            record.item, action="approve", reviewer="trusted-session-user"
+        )
+        self.store.decide(record.review_id, decision)
+        self.memory.remember("An unrelated memory changed after assessment.")
+
+        with self.assertRaisesRegex(ValueError, "memory changed after assessment"):
+            self.store.commit(record.review_id, review, self.memory)
+        stale = self.store.get(record.review_id)
+        self.assertEqual(stale.status, "stale")
+        self.assertEqual(stale.events[-1].event_type, "assessment_stale")
+        self.assertEqual(len(self.memory.list()), 1)
+
+    def test_only_approved_reviews_can_be_committed(self):
+        record = self.store.enqueue(self.item)
+        with self.assertRaisesRegex(ValueError, "only approved"):
+            self.store.commit(record.review_id, MemoryReviewService(), self.memory)
+        self.assertEqual(self.memory.list(), ())
+
     def test_queue_does_not_write_memory(self):
         self.store.enqueue(self.item)
         self.assertEqual(self.memory.list(), ())

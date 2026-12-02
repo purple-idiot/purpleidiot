@@ -1,6 +1,6 @@
 # M32 Rendering and Export Workflows — Design Contract
 
-Status: M30 Media Asset Management, M31 Creative Editing Timeline, and M32.1–M32.3 rendering stages complete; M32.4 optional FFmpeg adapter in review.
+Status: M30 Media Asset Management, M31 Creative Editing Timeline, and all M32 rendering stages (M32.1–M32.5) complete. The optional FFmpeg backend is available without adding a mandatory runtime dependency.
 
 ## 1. Goal
 
@@ -16,7 +16,7 @@ The completed foundation includes:
 - Non-destructive rational-time sequences, video/audio tracks, and clips (M31).
 - Deterministic timeline validation and schema-v7 persistence (M31).
 
-The repository currently has no render backend, FFmpeg integration, media decoding library, or runtime media-processing dependency. The base package has no runtime dependencies and supports Python 3.9–3.13. M32 must preserve that property: rendering engines are optional adapters, never mandatory core dependencies.
+The repository now includes an optional FFmpeg render backend. The base package has no runtime dependencies and supports Python 3.9–3.13. FFmpeg remains a separately installed host prerequisite; importing the core package does not require or launch it. Rendering engines remain optional adapters, never mandatory core dependencies.
 
 ## 3. Render request and snapshot
 
@@ -66,11 +66,11 @@ M32 video-only output must report that audio tracks were not rendered. It must n
 
 ## 7. Delivery plan
 
-- M32.1: render pipeline, immutable snapshot, backend/asset-reader contracts, job lifecycle, output handling, and non-goals design contract — in review.
+- M32.1: render pipeline, immutable snapshot, backend/asset-reader contracts, job lifecycle, output handling, and non-goals design contract — complete.
 - M32.2: immutable render profile/request/job/status/result records and backend protocols — complete.
 - M32.3: timeline validation, snapshot creation, backend coordination, bounded job lifecycle, cancellation, and output registration — complete.
-- M32.4: optional isolated local rendering adapter, only if a supported executable/runtime can be detected and safely configured; no base dependency — in review.
-- M32.5: API documentation, integration/regression review, and Python 3.9–3.13 CI closeout.
+- M32.4: optional isolated local FFmpeg rendering adapter, including confined temporary output, process cancellation, and timing/state regression coverage — complete.
+- M32.5: API documentation, integration/regression review, roadmap closeout, and Python 3.9–3.13 CI verification — complete.
 
 ## 8. Non-goals
 

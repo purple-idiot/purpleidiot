@@ -17,6 +17,7 @@ from idiot.creative import (
 
 class FakeRenderBackend:
     backend_id = "fake-renderer"
+    supports_audio = True
 
     def __init__(self, statuses=()):
         self.statuses = list(statuses)

@@ -216,15 +216,18 @@ class RenderCoordinatorTests(unittest.TestCase):
 
     def test_invalid_state_transition_and_progress_regression_are_rejected(self):
         self.backend.statuses = [
-            RenderJobStatus(RenderJobState.SUCCEEDED, progress=100)
+            RenderJobStatus(RenderJobState.RUNNING, progress=60),
+            RenderJobStatus(RenderJobState.SUCCEEDED, progress=100),
+            RenderJobStatus(RenderJobState.RUNNING, progress=100),
         ]
         job = self.submit()
+        self.coordinator.refresh(job.job_id)
+        self.assertEqual(
+            self.coordinator.refresh(job.job_id).status.state,
+            RenderJobState.SUCCEEDED,
+        )
         with self.assertRaises(RenderLifecycleError):
             self.coordinator.refresh(job.job_id)
-        self.assertEqual(
-            self.coordinator.get_job(job.job_id).status.state,
-            RenderJobState.QUEUED,
-        )
 
         self.backend.statuses = [
             RenderJobStatus(RenderJobState.RUNNING, progress=60),

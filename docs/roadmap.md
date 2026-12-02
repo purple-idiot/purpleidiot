@@ -78,7 +78,7 @@
   - M31.2 sequence, track, clip models, and schema-v7 serialization: complete
   - M31.3 deterministic non-destructive editing operations: complete
   - M31.4 timeline validation and asset-reference regression: complete
-  - M31.5 API documentation, full regression review, and Python 3.9–3.13 CI closeout: planned
+  - M31.5 API documentation, full regression review, and Python 3.9–3.13 CI closeout: in review
 
 ## Creative capabilities planned
 

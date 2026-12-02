@@ -84,7 +84,12 @@ class LocalFileSystemAssetStore:
         ):
             raise ValueError("chunk_size must be a positive integer")
         configured_root = Path(root).expanduser()
-        configured_root.mkdir(parents=True, exist_ok=True)
+        try:
+            configured_root.mkdir(parents=True, exist_ok=True)
+        except FileExistsError as exc:
+            if not configured_root.is_dir():
+                raise ValueError("asset storage root must be a directory") from exc
+            raise
         self.root = configured_root.resolve()
         if not self.root.is_dir():
             raise ValueError("asset storage root must be a directory")
@@ -133,6 +138,12 @@ class LocalFileSystemAssetStore:
                     byte_size += len(data)
                 destination.flush()
                 os.fsync(destination.fileno())
+        except OSError as exc:
+            try:
+                path.unlink()
+            except OSError:
+                pass
+            raise AssetStorageError("unable to write asset object") from exc
         except Exception:
             try:
                 path.unlink()
@@ -182,6 +193,8 @@ class LocalFileSystemAssetStore:
             mode = path.lstat().st_mode
         except FileNotFoundError:
             return False
+        except OSError as exc:
+            raise AssetStorageError("unable to inspect asset object") from exc
         if not stat.S_ISREG(mode):
             raise AssetStorageKeyError("asset storage key does not identify a regular file")
         return True

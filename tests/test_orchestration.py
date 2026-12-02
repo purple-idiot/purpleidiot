@@ -3,7 +3,8 @@ import unittest
 from dataclasses import FrozenInstanceError
 
 from idiot.ai import (
-    Agent, AgentOrchestrator, AgentRegistry, AgentResult, OrchestrationExecutionError, OrchestrationPlan,
+    Agent, AgentOrchestrator, AgentRegistry, AgentResult, OrchestrationExecutionError,
+    OrchestrationPlan,
     OrchestrationPlanError, OrchestrationTask, OrchestrationTaskResult,
     OrchestrationResult, TextGenerationResponse, validate_plan,
 )
@@ -278,6 +279,33 @@ class OrchestrationContractTests(unittest.TestCase):
         with self.assertRaises(FrozenInstanceError):
             error.partial_result.task_results[0].task_id = "changed"
         self.assertEqual(events, ["source", "failing"])
+
+    def test_invalid_dependency_output_fails_with_partial_results(self):
+        events = []
+        class InvalidOutputAgent(Agent):
+            def run(self, task):
+                events.append("invalid")
+                return AgentResult(object(), (), "test")
+
+        registry = AgentRegistry()
+        registry.register("source", InvalidOutputAgent("source", RecordingAI("source", events)))
+        downstream_ai = RecordingAI("downstream", events)
+        registry.register("downstream", Agent("downstream", downstream_ai))
+        plan = OrchestrationPlan((
+            OrchestrationTask("source", "source", "Produce output."),
+            OrchestrationTask("next", "downstream", "Consume output.", ("source",)),
+        ))
+
+        with self.assertRaises(OrchestrationExecutionError) as caught:
+            AgentOrchestrator(registry).run(plan)
+
+        self.assertEqual(caught.exception.failure_kind, "invalid_dependency_output")
+        self.assertEqual(
+            [item.task_id for item in caught.exception.partial_result.task_results],
+            ["source"],
+        )
+        self.assertEqual(events, ["invalid"])
+        self.assertEqual(downstream_ai.prompts, [])
 
     def test_result_contracts_are_immutable_and_validate_values(self):
         result = AgentResult("done", (), "test", "model")

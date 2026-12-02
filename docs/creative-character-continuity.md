@@ -1,6 +1,6 @@
 # M28 Character Relationships and Continuity — Design Contract
 
-Status: M28.1 design contract.
+Status: M28.2 relationship graph implementation in review.
 
 ## 1. Goal
 
@@ -95,8 +95,8 @@ The host remains responsible for presenting issues and allowing the writer to re
 
 ## 8. Delivery plan
 
-- M28.1: relationship graph and continuity timeline design contract — in review.
-- M28.2: immutable relationship model, project/service integration, validation, and version-3 relationship serialization — planned.
+- M28.1: relationship graph and continuity timeline design contract — complete.
+- M28.2: immutable relationship model, project/service integration, validation, and version-3 relationship serialization — in review.
 - M28.3: scene-anchored continuity facts with explicit story order and version-4 serialization migration — planned.
 - M28.4: deterministic continuity issue reporting, regression tests, and API documentation — planned.
 - M28.5: reliability, full regression suite, and Python 3.9–3.13 CI review — planned.

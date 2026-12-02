@@ -49,6 +49,7 @@ from .serialization import (
 )
 from .service import CreativeService
 from .render_coordinator import RenderCoordinator
+from .ffmpeg_backend import FFmpegRenderBackend
 
 __all__ = [
     "AssetAssociation",
@@ -83,6 +84,7 @@ __all__ = [
     "TimelineIssue",
     "RenderResult",
     "RenderCoordinator",
+    "FFmpegRenderBackend",
     "RenderRequest",
     "RenderProfile",
     "RenderJobStatus",

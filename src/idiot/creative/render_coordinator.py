@@ -25,26 +25,23 @@ from .timeline_validation import validate_timeline
 
 def _safe_render_diagnostic(value):
     """Bound diagnostics and redact secrets, URLs, and machine-local paths."""
-    if value is None:
-        return None
-    if not isinstance(value, str):
+    if value is None or not isinstance(value, str):
         return None
     message = " ".join(value.split())
-    message = re.sub(r"(?i)https?://\\S+", "[url]", message)
+    message = re.sub(r"(?i)https?://\S+", "[url]", message)
     message = re.sub(
-        r"(?i)(authorization\\s*[:=]\\s*bearer|bearer)\\s+[^\\s,;]+",
-        r"\\1 [redacted]",
+        r"(?i)(authorization\s*[:=]\s*bearer|bearer)\s+[^\s,;]+",
+        r"\1 [redacted]",
         message,
     )
     message = re.sub(
-        r"(?i)(api[_-]?key|token|password|secret)(\\s*[=:]\\s*)[^\\s,;]+",
-        r"\\1\\2[redacted]",
+        r"(?i)(api[_-]?key|token|password|secret)(\s*[=:]\s*)[^\s,;]+",
+        r"\1\2[redacted]",
         message,
     )
-    message = re.sub(r"(?<!\\w)[A-Za-z]:\\\\[^\\s]+", "[path]", message)
-    message = re.sub(r"(?<!\\w)/(?:[^/\\s]+/)*[^/\\s]+", "[path]", message)
+    message = re.sub(r"(?<!\w)[A-Za-z]:\\[^\s]+", "[path]", message)
+    message = re.sub(r"(?<!\w)/(?:[^/\s]+/)*[^/\s]+", "[path]", message)
     return message[:2048] or None
-
 
 class StorageAssetReader:
     """Resolve captured asset references through registered storage providers."""

@@ -559,6 +559,9 @@ The built-in `OpenAICompatibleProvider` also implements structured output. Its d
 
 The adapter rejects malformed JSON, trailing commentary, markdown fences, duplicate object keys, non-standard numeric constants, refusals, and incomplete responses. Local compatible endpoints may support only one mode or neither; unsupported request formats are surfaced as `ProviderRequestError`.
 
+The built-in `AnthropicProvider` also supports structured generation through Anthropic's native JSON outputs feature. It sends the caller's schema unchanged in `output_config.format` with `type="json_schema"`, then parses the returned text block as exactly one JSON value. `AIService.generate_structured()` continues to validate the result against the original schema locally; provider-side constrained generation does not replace that check. Anthropic supports a defined JSON Schema subset: for example, object schemas must use `additionalProperties: false`, and recursive schemas, `oneOf`, `not`, numeric constraints, and string-length constraints are not supported by the API. Unsupported schemas are surfaced as typed invalid-request failures; the adapter does not silently weaken or rewrite caller schemas. Refusals, token-limited/incomplete responses, malformed JSON, duplicate keys, and malformed response metadata fail closed. See [Anthropic structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) for the current provider schema limits.
+
+
 
 ## Native tool calling
 

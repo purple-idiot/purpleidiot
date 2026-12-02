@@ -1,6 +1,6 @@
 # M30 Media Asset Management — Design Contract
 
-Status: M30.1 design contract, M30.2 asset models/schema-v6 integration, M30.3 storage adapter, and M30.4 lifecycle integration complete; M30.5 documentation and regression closeout in review.
+Status: M30 Media Asset Management complete (M30.1–M30.5).
 
 ## 1. Goal
 
@@ -117,7 +117,7 @@ Exporting a project does not package or copy media bytes. Importing a project wi
 - M30.2: immutable project-scoped asset metadata and association models, project integration, schema-v6 serialization, and validation — complete.
 - M30.3: provider-neutral storage adapter contract and confined local filesystem backend — complete.
 - M30.4: explicit import, retrieval, replacement, association removal, and asset deletion lifecycle — complete.
-- M30.5: API documentation, full regression review, and Python 3.9–3.13 CI closeout — in review.
+- M30.5: API documentation, full regression review, and Python 3.9–3.13 CI closeout — complete.
 
 Each stage uses a feature branch and reviewed pull request. No stage is complete until tests, CI, API documentation, and roadmap status are reconciled.
 

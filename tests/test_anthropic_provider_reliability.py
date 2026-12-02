@@ -180,6 +180,80 @@ class AnthropicProviderReliabilityTests(unittest.TestCase):
             self.assertFalse(hasattr(event, "response"))
             self.assertFalse(hasattr(event, "content"))
 
+    def test_default_token_budget_and_version_header_apply_to_all_operations(self):
+        fallback = FallbackProvider()
+        provider = AnthropicProvider(
+            "claude-test-model",
+            api_key="",
+            api_version="2026-10-21",
+            default_max_tokens=2048,
+        )
+        text_request = "hello"
+        structured_request = ("extract", SCHEMA)
+        tool_request = (
+            (ToolCallingMessage(role="user", content="use lookup"),),
+            (TOOL,),
+        )
+        payloads = (
+            {
+                "type": "message",
+                "role": "assistant",
+                "content": [{"type": "text", "text": "text"}],
+                "model": "claude-test-model",
+                "stop_reason": "end_turn",
+                "usage": {},
+            },
+            {
+                "type": "message",
+                "role": "assistant",
+                "content": [{"type": "text", "text": '{"answer": 42}'}],
+                "model": "claude-test-model",
+                "stop_reason": "end_turn",
+                "usage": {},
+            },
+            {
+                "type": "message",
+                "role": "assistant",
+                "content": [{"type": "text", "text": "tool response"}],
+                "model": "claude-test-model",
+                "stop_reason": "end_turn",
+                "usage": {},
+            },
+        )
+        from idiot.ai import StructuredGenerationRequest, ToolCallingRequest
+
+        requests = (
+            lambda: provider.generate_text(
+                __import__("idiot.ai", fromlist=["TextGenerationRequest"]).TextGenerationRequest(
+                    prompt=text_request
+                )
+            ),
+            lambda: provider.generate_structured(
+                StructuredGenerationRequest(
+                    prompt=structured_request[0],
+                    schema=structured_request[1],
+                )
+            ),
+            lambda: provider.generate_with_tools(
+                ToolCallingRequest(
+                    messages=tool_request[0],
+                    tools=tool_request[1],
+                )
+            ),
+        )
+        for call, payload in zip(requests, payloads):
+            with self.subTest(payload=payload):
+                with patch(
+                    "idiot.ai.providers.anthropic.urlopen",
+                    return_value=FakeResponse(payload),
+                ) as open_url:
+                    call()
+                sent = open_url.call_args.args[0]
+                sent_payload = json.loads(sent.data.decode("utf-8"))
+                self.assertEqual(sent_payload["max_tokens"], 2048)
+                self.assertEqual(sent.get_header("Anthropic-version"), "2026-10-21")
+                self.assertNotIn("temperature", sent_payload)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -27,6 +27,13 @@ classifiers = [
     "Topic :: Software Development :: Libraries",
 ]
 
+[project.urls]
+Homepage = "https://github.com/purple-idiot/purpleidiot"
+Repository = "https://github.com/purple-idiot/purpleidiot"
+Documentation = "https://github.com/purple-idiot/purpleidiot/tree/main/docs"
+Issues = "https://github.com/purple-idiot/purpleidiot/issues"
+Changelog = "https://github.com/purple-idiot/purpleidiot/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
 otio = ["OpenTimelineIO>=0.18.1,<0.19"]
 

@@ -313,6 +313,110 @@ class CharacterContinuityFact:
             raise ValueError("story_order must be a non-negative integer")
 
 
+@dataclass(frozen=True)
+class MediaAsset:
+    display_name: str
+    category: MediaAssetCategory
+    description: str = ""
+    tags: Tuple[str, ...] = ()
+    mime_type: Optional[str] = None
+    byte_size: Optional[int] = None
+    checksum_sha256: Optional[str] = None
+    storage_provider: Optional[str] = None
+    storage_key: Optional[str] = None
+    asset_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self):
+        if not isinstance(self.asset_id, str) or not self.asset_id.strip():
+            raise ValueError("asset_id must be a non-empty string")
+        if not isinstance(self.display_name, str) or not self.display_name.strip():
+            raise ValueError("asset display_name must not be empty")
+        try:
+            category = (
+                self.category
+                if isinstance(self.category, MediaAssetCategory)
+                else MediaAssetCategory(self.category)
+            )
+        except (TypeError, ValueError) as exc:
+            raise ValueError("unsupported media asset category") from exc
+        if not isinstance(self.description, str):
+            raise TypeError("asset description must be a string")
+        tags = tuple(self.tags)
+        if any(not isinstance(tag, str) or not tag.strip() for tag in tags):
+            raise ValueError("asset tags must be non-empty strings")
+        if len(set(tags)) != len(tags):
+            raise ValueError("asset tags must be unique")
+        if self.mime_type is not None:
+            if not isinstance(self.mime_type, str):
+                raise TypeError("mime_type must be a string or None")
+            parts = self.mime_type.split("/")
+            if (
+                len(parts) != 2
+                or not all(parts)
+                or any(
+                    not all(char.isalnum() or char in ".+-" for char in part)
+                    for part in parts
+                )
+            ):
+                raise ValueError("mime_type must be a valid type/subtype value")
+        if self.byte_size is not None and (
+            isinstance(self.byte_size, bool)
+            or not isinstance(self.byte_size, int)
+            or self.byte_size < 0
+        ):
+            raise ValueError("byte_size must be a non-negative integer or None")
+        if self.checksum_sha256 is not None:
+            checksum = self.checksum_sha256
+            if (
+                not isinstance(checksum, str)
+                or len(checksum) != 64
+                or any(char not in "0123456789abcdefABCDEF" for char in checksum)
+            ):
+                raise ValueError("checksum_sha256 must contain 64 hexadecimal characters")
+            object.__setattr__(self, "checksum_sha256", checksum.lower())
+        if (self.storage_provider is None) != (self.storage_key is None):
+            raise ValueError("storage_provider and storage_key must be supplied together")
+        for name, value in (
+            ("storage_provider", self.storage_provider),
+            ("storage_key", self.storage_key),
+        ):
+            if value is not None and (
+                not isinstance(value, str) or not value.strip()
+            ):
+                raise ValueError("{} must be a non-empty string or None".format(name))
+        object.__setattr__(self, "category", category)
+        object.__setattr__(self, "tags", tags)
+
+
+@dataclass(frozen=True)
+class AssetAssociation:
+    asset_id: str
+    target_type: AssetTargetType
+    target_id: str
+    purpose: str = ""
+    association_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self):
+        for name, value in (
+            ("asset_id", self.asset_id),
+            ("target_id", self.target_id),
+            ("association_id", self.association_id),
+        ):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError("{} must be a non-empty string".format(name))
+        try:
+            target_type = (
+                self.target_type
+                if isinstance(self.target_type, AssetTargetType)
+                else AssetTargetType(self.target_type)
+            )
+        except (TypeError, ValueError) as exc:
+            raise ValueError("unsupported asset association target type") from exc
+        if not isinstance(self.purpose, str):
+            raise TypeError("asset association purpose must be a string")
+        object.__setattr__(self, "target_type", target_type)
+
+
 @dataclass
 class CreativeProject:
     title: str

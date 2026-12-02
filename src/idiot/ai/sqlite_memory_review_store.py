@@ -7,7 +7,7 @@ import sqlite3
 import threading
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from .memory import _validate_scope_value
 from .memory_intelligence import (
@@ -18,7 +18,7 @@ from .memory_intelligence import (
 from .memory_review import MemoryReviewItem
 
 
-_REVIEW_STATES = frozenset(("pending", "approved", "rejected", "deferred"))
+_REVIEW_STATES = frozenset(("pending", "approved", "rejected", "deferred", "expired"))
 
 
 def _now():
@@ -102,6 +102,7 @@ class MemoryReviewRecord:
     created_at: str
     updated_at: str
     events: tuple
+    expires_at: str = None
 
 
 class SQLiteMemoryReviewStore:
@@ -111,7 +112,7 @@ class SQLiteMemoryReviewStore:
     reviewers or write approved candidates into the memory store.
     """
 
-    def __init__(self, path, *, owner_id, namespace, timeout=5.0):
+    def __init__(self, path, *, owner_id, namespace, pending_ttl_seconds=2592000, timeout=5.0):
         if not isinstance(path, (str, os.PathLike)) or not os.fspath(path).strip():
             raise ValueError("path must be a non-empty filesystem path")
         _validate_scope_value(owner_id, "owner_id")
@@ -120,6 +121,23 @@ class SQLiteMemoryReviewStore:
             raise ValueError("timeout must be a non-negative finite number")
         if not math.isfinite(float(timeout)) or timeout < 0:
             raise ValueError("timeout must be a non-negative finite number")
+        if pending_ttl_seconds is not None:
+            if isinstance(pending_ttl_seconds, bool) or not isinstance(
+                pending_ttl_seconds, (int, float)
+            ):
+                raise ValueError(
+                    "pending_ttl_seconds must be None or a non-negative finite number"
+                )
+            try:
+                pending_ttl_seconds = float(pending_ttl_seconds)
+                if not math.isfinite(pending_ttl_seconds) or pending_ttl_seconds < 0:
+                    raise ValueError
+                timedelta(seconds=pending_ttl_seconds)
+            except (OverflowError, TypeError, ValueError):
+                raise ValueError(
+                    "pending_ttl_seconds must be None or a non-negative finite number"
+                )
+        self.pending_ttl_seconds = pending_ttl_seconds
         self.path = os.fspath(path)
         self.owner_id = owner_id
         self.namespace = namespace
@@ -142,9 +160,22 @@ class SQLiteMemoryReviewStore:
                 PRIMARY KEY (namespace, owner_id, review_id)
             )
         """)
+        columns = {
+            row[1] for row in self._connection.execute(
+                "PRAGMA table_info(idiot_memory_reviews)"
+            ).fetchall()
+        }
+        if "expires_at" not in columns:
+            self._connection.execute(
+                "ALTER TABLE idiot_memory_reviews ADD COLUMN expires_at TEXT"
+            )
         self._connection.execute("""
             CREATE INDEX IF NOT EXISTS idiot_memory_reviews_queue
             ON idiot_memory_reviews (namespace, owner_id, status, created_at)
+        """)
+        self._connection.execute("""
+            CREATE INDEX IF NOT EXISTS idiot_memory_reviews_expiry
+            ON idiot_memory_reviews (namespace, owner_id, status, expires_at)
         """)
         self._connection.execute("""
             CREATE TABLE IF NOT EXISTS idiot_memory_review_events (
@@ -168,7 +199,8 @@ class SQLiteMemoryReviewStore:
 
     def _record(self, review_id):
         row = self._connection.execute("""
-            SELECT review_id, item_json, status, decision_json, created_at, updated_at
+            SELECT review_id, item_json, status, decision_json, created_at, updated_at,
+                   expires_at
             FROM idiot_memory_reviews
             WHERE namespace = ? AND owner_id = ? AND review_id = ?
         """, (self.namespace, self.owner_id, review_id)).fetchone()
@@ -187,6 +219,7 @@ class SQLiteMemoryReviewStore:
             decision=_decision_from_payload(row[3]),
             created_at=row[4],
             updated_at=row[5],
+            expires_at=row[6],
             events=tuple(MemoryReviewEvent(*event) for event in events),
         )
 
@@ -196,6 +229,12 @@ class SQLiteMemoryReviewStore:
             raise TypeError("item must be a MemoryReviewItem")
         review_id = uuid.uuid4().hex
         timestamp = _now()
+        expires_at = None
+        if self.pending_ttl_seconds is not None:
+            expires_at = (
+                datetime.fromisoformat(timestamp)
+                + timedelta(seconds=self.pending_ttl_seconds)
+            ).isoformat()
         payload = _item_payload(item)
         with self._lock:
             self._ensure_open()
@@ -204,11 +243,11 @@ class SQLiteMemoryReviewStore:
                 self._connection.execute("""
                     INSERT INTO idiot_memory_reviews (
                         namespace, owner_id, review_id, candidate_id, item_json,
-                        status, decision_json, created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, 'pending', NULL, ?, ?)
+                        status, decision_json, created_at, updated_at, expires_at
+                    ) VALUES (?, ?, ?, ?, ?, 'pending', NULL, ?, ?, ?)
                 """, (
                     self.namespace, self.owner_id, review_id,
-                    item.candidate_id, payload, timestamp, timestamp,
+                    item.candidate_id, payload, timestamp, timestamp, expires_at,
                 ))
                 self._connection.execute("""
                     INSERT INTO idiot_memory_review_events (
@@ -221,10 +260,63 @@ class SQLiteMemoryReviewStore:
                 raise
             return self._record(review_id)
 
+    def _expire_pending_locked(self, timestamp):
+        rows = self._connection.execute("""
+            SELECT review_id FROM idiot_memory_reviews
+            WHERE namespace = ? AND owner_id = ? AND status = 'pending'
+              AND expires_at IS NOT NULL AND expires_at <= ?
+            ORDER BY expires_at, review_id
+        """, (self.namespace, self.owner_id, timestamp)).fetchall()
+        if not rows:
+            return 0
+        self._connection.execute("BEGIN IMMEDIATE")
+        expired = 0
+        try:
+            for (review_id,) in rows:
+                cursor = self._connection.execute("""
+                    UPDATE idiot_memory_reviews
+                    SET status = 'expired', updated_at = ?
+                    WHERE namespace = ? AND owner_id = ? AND review_id = ?
+                      AND status = 'pending' AND expires_at <= ?
+                """, (timestamp, self.namespace, self.owner_id, review_id, timestamp))
+                if cursor.rowcount != 1:
+                    continue
+                sequence = self._connection.execute("""
+                    SELECT COALESCE(MAX(sequence), 0) + 1
+                    FROM idiot_memory_review_events
+                    WHERE namespace = ? AND owner_id = ? AND review_id = ?
+                """, (self.namespace, self.owner_id, review_id)).fetchone()[0]
+                self._connection.execute("""
+                    INSERT INTO idiot_memory_review_events (
+                        namespace, owner_id, review_id, sequence, event_type, occurred_at
+                    ) VALUES (?, ?, ?, ?, 'expired', ?)
+                """, (self.namespace, self.owner_id, review_id, sequence, timestamp))
+                expired += 1
+            self._connection.commit()
+        except Exception:
+            self._connection.rollback()
+            raise
+        return expired
+
+    def expire_pending(self, *, now=None):
+        """Expire overdue pending items without deleting their audit history."""
+        if now is None:
+            timestamp = _now()
+        elif isinstance(now, datetime):
+            if now.tzinfo is None or now.utcoffset() is None:
+                raise ValueError("now must be timezone-aware")
+            timestamp = now.astimezone(timezone.utc).isoformat()
+        else:
+            raise TypeError("now must be a timezone-aware datetime or None")
+        with self._lock:
+            self._ensure_open()
+            return self._expire_pending_locked(timestamp)
+
     def get(self, review_id):
         _validate_scope_value(review_id, "review_id")
         with self._lock:
             self._ensure_open()
+            self._expire_pending_locked(_now())
             return self._record(review_id)
 
     def list(self, *, status=None, limit=100):
@@ -246,6 +338,7 @@ class SQLiteMemoryReviewStore:
         params.append(limit)
         with self._lock:
             self._ensure_open()
+            self._expire_pending_locked(_now())
             ids = [row[0] for row in self._connection.execute(sql, params).fetchall()]
             return tuple(self._record(review_id) for review_id in ids)
 
@@ -260,13 +353,33 @@ class SQLiteMemoryReviewStore:
             self._connection.execute("BEGIN IMMEDIATE")
             try:
                 row = self._connection.execute("""
-                    SELECT candidate_id, item_json, status
+                    SELECT candidate_id, item_json, status, expires_at
                     FROM idiot_memory_reviews
                     WHERE namespace = ? AND owner_id = ? AND review_id = ?
                 """, (self.namespace, self.owner_id, review_id)).fetchone()
                 if row is None:
                     raise KeyError("review item was not found in this scope")
                 item = _item_from_payload(row[1])
+                if row[2] == "pending" and row[3] is not None and row[3] <= timestamp:
+                    self._connection.execute("""
+                        UPDATE idiot_memory_reviews SET status = 'expired', updated_at = ?
+                        WHERE namespace = ? AND owner_id = ? AND review_id = ?
+                          AND status = 'pending'
+                    """, (timestamp, self.namespace, self.owner_id, review_id))
+                    sequence = self._connection.execute("""
+                        SELECT COALESCE(MAX(sequence), 0) + 1
+                        FROM idiot_memory_review_events
+                        WHERE namespace = ? AND owner_id = ? AND review_id = ?
+                    """, (self.namespace, self.owner_id, review_id)).fetchone()[0]
+                    self._connection.execute("""
+                        INSERT INTO idiot_memory_review_events (
+                            namespace, owner_id, review_id, sequence, event_type, occurred_at
+                        ) VALUES (?, ?, ?, ?, 'expired', ?)
+                    """, (self.namespace, self.owner_id, review_id, sequence, timestamp))
+                    self._connection.commit()
+                    raise ValueError("review item has expired and must be reassessed")
+                if row[2] == "expired":
+                    raise ValueError("review item has expired and must be reassessed")
                 if row[2] != "pending":
                     raise ValueError("review item already has a terminal decision")
                 if decision.candidate_id != item.candidate_id:

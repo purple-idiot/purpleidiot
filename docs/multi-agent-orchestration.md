@@ -1,8 +1,8 @@
 # Multi-Agent Orchestration Design Contract
 
-**Status:** M25.1 design contract  
+**Status:** M25.1 design contract; implementation delivered through M25.4  
 **Compatibility target:** Python 3.9–3.13  
-**Implementation status:** Design only; no orchestration runtime is introduced by this milestone.
+**Implementation status:** M25.2 contracts, M25.3 sequential scheduler, and M25.4 bounded dependency handoff are implemented; M25.5 reliability and compatibility review is in progress.
 
 ## 1. Purpose
 
@@ -104,17 +104,17 @@ The implementation is expected to introduce provider-neutral orchestration contr
 - an `AgentOrchestrator` that validates and executes a plan;
 - a typed orchestration error carrying the failed task identity and immutable partial results.
 
-Exact constructor signatures, field names, validation details, and error hierarchy belong to M25.2 and must be tested before being treated as public API. The design does not require changes to provider adapters or model-specific APIs.
+The implemented public API is provider-neutral: AgentRegistry registers existing Agent instances; OrchestrationTask and OrchestrationPlan define the immutable DAG; AgentOrchestrator(registry).run(plan) validates and executes it; OrchestrationResult and OrchestrationTaskResult retain completed results; OrchestrationExecutionError carries failed_task_id, agent_name, failure_kind, and partial_result. The design does not require changes to provider adapters or model-specific APIs.
 
 ## 8. Delivery sequence
 
 | Milestone | Scope |
 | --- | --- |
 | M25.1 | Design contract and security/failure boundaries |
-| M25.2 | Immutable orchestration contracts, registry rules, and DAG validation |
-| M25.3 | Deterministic sequential scheduler and dependency ordering |
-| M25.4 | Bounded dependency-output handoff, partial results, and fail-fast semantics |
-| M25.5 | Reliability tests, API documentation, and Python 3.9–3.13 CI review |
+| M25.2 | Immutable orchestration contracts, registry rules, and DAG validation | complete |
+| M25.3 | Deterministic sequential scheduler and dependency ordering | complete |
+| M25.4 | Bounded dependency-output handoff, partial results, and fail-fast semantics | complete |
+| M25.5 | Reliability tests, API documentation, and Python 3.9–3.13 CI review | in progress |
 
 Parallel execution, autonomous manager-driven delegation, dynamic agent creation, persistent workflow state, cancellation/deadlines, and distributed scheduling are not part of the first delivery. They require separate designs and explicit opt-in contracts.
 
@@ -128,3 +128,12 @@ Parallel execution, autonomous manager-driven delegation, dynamic agent creation
 - Failure preserves completed results without replaying completed work.
 - Host authorization remains the boundary for tools and side effects.
 - Deferred capabilities are clearly identified rather than implied.
+
+
+## 10. M25.5 reliability and compatibility review
+
+- Verify that dependency outputs are serialized losslessly as JSON, remain labeled untrusted, and are transferred only to explicitly dependent tasks.
+- Verify the complete rendered handoff respects max_dependency_chars and fails before dependent-agent invocation when it does not fit.
+- Verify sequential reuse of one Agent instance, stable task ordering, no retries or replay, and immutable partial results for first-task and later-task failures.
+- Verify public imports, package build, compilation, and unit tests across Python 3.9–3.13.
+- Keep parallel scheduling, dynamic agent creation, rollback, persistence, and cancellation out of the v1 contract.

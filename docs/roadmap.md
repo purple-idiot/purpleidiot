@@ -36,8 +36,8 @@
 - M26 Anthropic Native Provider:
   - M26.1 adapter design contract and compatibility boundaries: complete
   - M26.2 text-generation adapter: complete
-  - M26.3 structured-generation adapter: in review
-  - M26.4 native tool-calling adapter: planned
+  - M26.3 structured-generation adapter: complete
+  - M26.4 native tool-calling adapter: in review
   - M26.5 reliability, documentation, and Python 3.9–3.13 CI review: planned
 
 ## AI capabilities planned

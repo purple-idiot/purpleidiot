@@ -12,7 +12,7 @@
 - Automated builds and compatibility tests across Python 3.9–3.13
 - Semantic and hybrid memory retrieval, explicit review-gated writes, isolation, and recovery
 
-## Active AI milestone
+## Completed AI milestones
 
 - M22 Agent Memory Integration: complete (retrieval, explicit review-gated writes, isolation, recovery, and API documentation)
 - M23 Structured Generation and Model-Native Tool Calling: complete (structured generation, native tool calling, Agent integration, reliability, documentation, and Python 3.9–3.13 CI)

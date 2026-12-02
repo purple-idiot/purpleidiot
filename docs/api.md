@@ -712,5 +712,5 @@ A character cue may reference a project Character by ID and omit its display tex
 
 Project JSON exports use schema version 2 and include each scene's ordered element list. Version-1 project documents remain importable; their existing free-form scene content is preserved and their elements tuple is empty. Unknown schema versions and unknown screenplay element kinds fail closed. The model does not parse old free-form scene text automatically.
 
-M27.2 adds structured storage and serialization. The existing Fountain exporter continues its legacy output behavior for now; formatting typed screenplay elements into Fountain is M27.3.
+M27.2 adds structured storage and serialization. The Fountain exporter now formats typed elements in their declared order: action and dialogue preserve authored text, character cues are uppercased, parentheticals are wrapped in parentheses, and transitions use Fountain's forced-transition marker. Scenes without typed elements retain the exact legacy export behavior. This remains plain-text Fountain serialization, not pagination or PDF rendering.
 

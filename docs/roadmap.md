@@ -30,7 +30,6 @@
   - M25.3 deterministic sequential scheduler and dependency ordering: complete
   - M25.4 bounded dependency handoff, partial results, and fail-fast semantics: complete
   - M25.5 reliability, API documentation, and Python 3.9–3.13 CI review: complete
-
 - M26 Anthropic Native Provider:
   - M26.1 adapter design contract and compatibility boundaries: complete
   - M26.2 text-generation adapter: complete
@@ -50,27 +49,30 @@
   - M27.2 typed screenplay element model, backward-compatible scene integration, and versioned serialization: complete
   - M27.3 Fountain formatting for typed screenplay elements: complete
   - M27.4 validation, documentation, regression, and Python 3.9–3.13 CI review: complete
-
 - M28 Character Relationships and Continuity:
   - M28.1 relationship graph and continuity timeline design contract: complete
   - M28.2 immutable relationship model and project integration: complete
   - M28.3 scene-anchored continuity facts and explicit story order: complete
   - M28.4 deterministic continuity validation and API documentation: complete
   - M28.5 reliability, regression, and Python 3.9–3.13 CI review: complete
-
-## Active Creative milestone
-
 - M29 Scene Breakdown, Shot Design, and Storyboards:
   - M29.1 scene breakdown, shot design, and storyboard design contract: complete
   - M29.2 immutable beat, shot, and storyboard models with version-5 serialization: complete
   - M29.3 project/service validation and shot-to-beat integrity: complete
   - M29.4 API documentation, architecture updates, and regression review: complete
-  - M29.5 reliability and Python 3.9–3.13 CI closeout: in review
+  - M29.5 reliability and Python 3.9–3.13 CI closeout: complete
+
+## Active Creative milestone
+
+- M30 Media Asset Management:
+  - M30.1 asset identity, metadata, association, storage, and lifecycle design contract: in review
+  - M30.2 project-scoped asset metadata and association models: planned
+  - M30.3 storage adapter contract and confined local filesystem backend: planned
+  - M30.4 asset import, retrieval, replacement, and deletion lifecycle: planned
+  - M30.5 serialization, migration, validation, documentation, and Python 3.9–3.13 CI closeout: planned
 
 ## Creative capabilities planned
 
-- Scene breakdowns, shot design, and storyboards
-- Media asset management
 - Editing, rendering, audio, and production integrations
 
 ## Ecosystem capabilities planned

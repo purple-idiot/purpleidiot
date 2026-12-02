@@ -27,9 +27,7 @@ class BuiltinJSONSchemaValidator:
                 )
             )
         schema_type = schema.get("type")
-        if schema_type is not None and (
-            not isinstance(schema_type, str) or schema_type not in self._TYPES
-        ):
+        if "type" in schema and (not isinstance(schema_type, str) or schema_type not in self._TYPES):
             raise StructuredOutputValidationError(
                 "{} has unsupported schema type {!r}".format(path, schema_type)
             )

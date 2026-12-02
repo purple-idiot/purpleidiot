@@ -22,9 +22,7 @@ class AIService:
         self._providers = provider_registry or ProviderRegistry()
         self._default_provider = None
         self.embeddings = EmbeddingService()
-        self.structured_output_validator = (
-            structured_output_validator or BuiltinJSONSchemaValidator()
-        )
+        self.structured_output_validator = (\n            structured_output_validator\n            if structured_output_validator is not None\n            else BuiltinJSONSchemaValidator()\n        )
 
     @property
     def provider_names(self):

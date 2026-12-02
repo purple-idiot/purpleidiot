@@ -50,7 +50,7 @@ Contract requirements:
 - Unsupported schema features and invalid schemas fail with actionable typed errors.
 - Structured output is not a guarantee of factual correctness or authorization.
 
-Implementation decision for M23: keep the validator pluggable and dependency-free by default. Evaluate a small documented built-in schema subset versus an optional `jsonschema` extra before implementing; do not introduce an unconditional runtime dependency.
+Implementation decision for M23.2: keep the validator pluggable and dependency-free by default. The built-in validator supports only the documented subset in `docs/structured-output.md` and rejects unknown keywords; applications needing a broader JSON Schema dialect can inject an adapter around an explicitly installed validator. Core does not install an unconditional runtime dependency.
 
 ## 5. Native tool-calling contract
 

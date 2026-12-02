@@ -115,6 +115,21 @@ class StructuredOutputTests(unittest.TestCase):
         with self.assertRaises(StructuredOutputValidationError):
             service.generate_structured("test", schema=SCHEMA)
 
+    def test_schema_types_and_enum_values_preserve_json_type_semantics(self):
+        validator = BuiltinJSONSchemaValidator()
+        for schema in ({"type": None}, {"type": ["string", "null"]}):
+            with self.subTest(schema=schema):
+                with self.assertRaises(StructuredOutputValidationError):
+                    validator.validate_schema(schema)
+        with self.assertRaises(StructuredOutputValidationError):
+            validator.validate(True, {"enum": [1]})
+
+    def test_required_can_name_a_property_without_a_property_schema(self):
+        BuiltinJSONSchemaValidator().validate(
+            {"present": "any JSON value"},
+            {"type": "object", "required": ["present"]},
+        )
+
     def test_missing_provider_is_reported(self):
         with self.assertRaises(ProviderNotConfiguredError):
             AIService().generate_structured("test", schema={"type": "object"})

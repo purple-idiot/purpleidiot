@@ -1,6 +1,6 @@
 # M33 Audio Production — Design Contract
 
-Status: M33.1 design contract in review. M32 rendering and export is complete.
+Status: M33.1 design contract complete; M33.2 audio timeline controls and schema-v8 serialization in implementation. M32 rendering and export is complete.
 
 ## 1. Goal
 
@@ -80,7 +80,7 @@ A failed or cancelled render must not register a successful-looking output asset
 ## 8. Delivery plan
 
 - M33.1: audio production design contract, compatibility boundaries, model/serialization strategy, mix semantics, and renderer capability strategy — in review.
-- M33.2: validated non-destructive audio clip/track controls and backward-compatible project serialization.
+- M33.2: validated non-destructive audio clip/track controls and backward-compatible project serialization — in implementation.
 - M33.3: deterministic audio mix planning, timeline validation, and regression coverage.
 - M33.4: optional FFmpeg audiovisual rendering, cancellation/failure handling, and output asset registration.
 - M33.5: API documentation, end-to-end integration tests, Python 3.9–3.13 CI, and Creative roadmap closeout.

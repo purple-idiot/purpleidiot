@@ -238,7 +238,7 @@ class RenderCoordinator:
         warnings = tuple(
             "Audio track {} is preserved in the timeline but omitted from this video-only render.".format(track_id)
             for track_id in audio_track_ids
-        ) if profile.audio_codec is None else ()
+        ) if profile.audio_codec is None or not getattr(backend, "supports_audio", False) else ()
         request = RenderRequest(
             project_id=project.project_id,
             sequence=sequence,

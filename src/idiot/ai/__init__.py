@@ -1,7 +1,15 @@
 from ..exceptions import AgentProtocolError, AgentStepLimitError, AgentToolError
 from .agents import Agent, AgentResult, AgentStep, Tool, ToolRegistry
 from .agent_memory import AgentMemory
-from .contracts import TextGenerationProvider, TextGenerationRequest, TextGenerationResponse
+from .contracts import (
+    StructuredGenerationRequest,
+    StructuredGenerationResponse,
+    StructuredOutputProvider,
+    StructuredOutputValidator,
+    TextGenerationProvider,
+    TextGenerationRequest,
+    TextGenerationResponse,
+)
 from .document_catalog import DocumentCatalog, DocumentCatalogEntry
 from .embeddings import EmbeddingProvider, EmbeddingRequest, EmbeddingResponse, EmbeddingService
 from .module import AIModule
@@ -36,67 +44,27 @@ from .sqlite_memory_review_store import (
 from .sqlite_memory_store import SQLiteMemoryStore
 from .providers import OpenAICompatibleEmbeddingProvider, OpenAICompatibleProvider
 from .rag import Document, DocumentChunk, GroundedAnswer, IngestionResult, RAGService, TextChunker
+from .schema_validation import BuiltinJSONSchemaValidator
 from .service import AIService
 from .vector_store import InMemoryVectorStore, VectorRecord, VectorSearchResult, VectorStore
 from .sqlite_vector_store import SQLiteVectorStore
 from .namespaced_vector_store import NamespacedVectorStore
 
 __all__ = [
-    "AIModule",
-    "MEMORY_KINDS",
-    "MemoryEntry",
-    "MemoryService",
-    "MemoryVectorIndex",
-    "MemoryRetrievalResult",
-    "MemorySnapshotChangedError",
-    "MemoryStore",
-    "SQLiteMemoryStore",
-    "DECISION_ACTIONS",
-    "MEMORY_SENSITIVITIES",
-    "MemoryAssessment",
-    "MemoryCandidate",
-    "MemoryCandidateExtractor",
-    "MemoryDecision",
-    "MemoryIntelligence",
-    "MemoryExtractionResult",
-    "MemoryExtractionService",
-    "ModelBackedMemoryCandidateExtractor",
-    "MemoryReviewItem",
-    "MemoryReviewService",
-    "MemoryReviewEvent",
-    "MemoryReviewRecord",
-    "SQLiteMemoryReviewStore",
-    "AIService",
-    "Agent",
-    "AgentMemory",
-    "AgentProtocolError",
-    "AgentResult",
-    "AgentStep",
-    "AgentStepLimitError",
-    "AgentToolError",
-    "OpenAICompatibleProvider",
-    "OpenAICompatibleEmbeddingProvider",
-    "EmbeddingProvider",
-    "EmbeddingRequest",
-    "EmbeddingResponse",
-    "EmbeddingService",
-    "InMemoryVectorStore",
-    "SQLiteVectorStore",
-    "NamespacedVectorStore",
-    "VectorRecord",
-    "VectorSearchResult",
-    "VectorStore",
-    "DocumentCatalog",
-    "DocumentCatalogEntry",
-    "Document",
-    "DocumentChunk",
-    "TextChunker",
-    "IngestionResult",
-    "GroundedAnswer",
-    "RAGService",
-    "TextGenerationProvider",
-    "TextGenerationRequest",
-    "TextGenerationResponse",
-    "Tool",
-    "ToolRegistry",
+    "AIModule", "MEMORY_KINDS", "MemoryEntry", "MemoryService", "MemoryVectorIndex",
+    "MemoryRetrievalResult", "MemorySnapshotChangedError", "MemoryStore", "SQLiteMemoryStore",
+    "DECISION_ACTIONS", "MEMORY_SENSITIVITIES", "MemoryAssessment", "MemoryCandidate",
+    "MemoryCandidateExtractor", "MemoryDecision", "MemoryIntelligence", "MemoryExtractionResult",
+    "MemoryExtractionService", "ModelBackedMemoryCandidateExtractor", "MemoryReviewItem",
+    "MemoryReviewService", "MemoryReviewEvent", "MemoryReviewRecord", "SQLiteMemoryReviewStore",
+    "AIService", "Agent", "AgentMemory", "AgentProtocolError", "AgentResult", "AgentStep",
+    "AgentStepLimitError", "AgentToolError", "OpenAICompatibleProvider",
+    "OpenAICompatibleEmbeddingProvider", "EmbeddingProvider", "EmbeddingRequest",
+    "EmbeddingResponse", "EmbeddingService", "InMemoryVectorStore", "SQLiteVectorStore",
+    "NamespacedVectorStore", "VectorRecord", "VectorSearchResult", "VectorStore",
+    "DocumentCatalog", "DocumentCatalogEntry", "Document", "DocumentChunk", "TextChunker",
+    "IngestionResult", "GroundedAnswer", "RAGService", "TextGenerationProvider",
+    "TextGenerationRequest", "TextGenerationResponse", "StructuredGenerationRequest",
+    "StructuredGenerationResponse", "StructuredOutputProvider", "StructuredOutputValidator",
+    "BuiltinJSONSchemaValidator", "Tool", "ToolRegistry",
 ]

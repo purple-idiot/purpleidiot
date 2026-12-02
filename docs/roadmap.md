@@ -1,40 +1,29 @@
-# Product Roadmap
+# Purple Idiot Roadmap
 
-## Foundation delivered in 0.2
+## Completed
+- Core runtime, module and provider registries.
+- AI text generation and OpenAI-compatible provider.
+- Embeddings, vector storage, semantic memory retrieval, and agent memory review.
+- Creative module foundations.
 
-- Core runtime and lifecycle management
-- Module contracts, registration, entry-point discovery, and dependency ordering
-- Shared provider registry, event bus, and runtime configuration
-- Provider-neutral AI text-generation service
-- OpenAI-compatible hosted and local model adapter
-- Bounded agent orchestration with explicit tool registration
-- Creative projects, characters, locations, scenes, and AI-assisted scene drafting
-- Automated builds and compatibility tests across Python 3.9–3.13
+## Active
+- **M23 — Structured Generation and Model-Native Tool Calling**
+  - M23.1 design contract merged.
+  - M23.2 structured output contracts and validator policy in progress.
+  - M23.3 OpenAI-compatible structured output.
+  - M23.4 native tool-call contracts.
+  - M23.5 OpenAI-compatible native tool calling.
+  - M23.6 Agent native tool mode.
+  - M23.7 reliability, documentation, and Python 3.9–3.13 CI review.
 
-## Active AI milestone
-
-- M22 Agent Memory Integration: complete (retrieval, explicit review-gated writes, isolation, recovery, and API documentation)
-- M23 Structured Generation and Model-Native Tool Calling: design contract in progress
-
-## AI capabilities planned
-
-- Additional native provider adapters
-- Structured generation and model-native tool calling
-- Image, audio, and video generation interfaces
-- Model routing, retries, telemetry, and policy controls
-- Multi-agent orchestration
-
-## Creative capabilities planned
-
-- Screenplay structure and formatting
-- Character relationships and continuity management
-- Scene breakdowns, shot design, and storyboards
-- Media asset management
-- Editing, rendering, audio, and production integrations
-
-## Ecosystem capabilities planned
-
-- Secure module distribution and dependency resolution
-- Module compatibility and version policies
-- JavaScript, Dart, C/C++, and Rust integration paths
-- Developer tooling and project scaffolding
+## Planned
+- M24 — Model Routing and Reliability.
+- M25 — Multi-Agent Orchestration.
+- M26 — Screenplay Intelligence.
+- M27 — Visual Pre-production.
+- M28 — Media Production Pipeline.
+- M29 — Secure Module Distribution.
+- M30 — Dependency Resolution and Compatibility Policies.
+- M31 — Developer Tools and Project Scaffolding.
+- M32 — JavaScript and Dart Integration.
+- M33 — C/C++ and Rust Integration.

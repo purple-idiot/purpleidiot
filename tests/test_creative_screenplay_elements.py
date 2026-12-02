@@ -93,7 +93,7 @@ class StructuredScreenplayElementTests(unittest.TestCase):
                 elements=(cue,),
             )
 
-    def test_schema_v2_round_trip_preserves_screenplay_elements(self):
+    def test_current_schema_round_trip_preserves_screenplay_elements(self):
         service = CreativeService()
         project = service.create_project("Structured Scene")
         character = service.add_character(project, "Mira")
@@ -113,7 +113,7 @@ class StructuredScreenplayElementTests(unittest.TestCase):
         )
         document = service.save_project(project)
         data = json.loads(document)
-        self.assertEqual(data["schema_version"], 2)
+        self.assertEqual(data["schema_version"], 3)
         self.assertEqual(len(data["project"]["scenes"][0]["elements"]), 5)
 
         restored = service.load_project(document)
@@ -144,7 +144,7 @@ class StructuredScreenplayElementTests(unittest.TestCase):
         project = project_from_dict(version_1)
         self.assertEqual(project.scenes[0].content, "An old free-form scene.")
         self.assertEqual(project.scenes[0].elements, ())
-        self.assertEqual(project_to_dict(project)["schema_version"], 2)
+        self.assertEqual(project_to_dict(project)["schema_version"], 3)
 
     def test_version_2_requires_elements_array(self):
         version_2 = {

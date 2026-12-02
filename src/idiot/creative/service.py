@@ -1,4 +1,4 @@
-from .models import Character, CreativeProject, Location, Scene
+from .models import Character, CharacterRelationship, CreativeProject, Location, Scene
 from .serialization import export_fountain, project_from_json, project_to_json
 
 
@@ -11,6 +11,28 @@ class CreativeService:
 
     def add_character(self, project: CreativeProject, name: str, description=""):
         return project.add_character(Character(name=name, description=description))
+
+
+    def add_relationship(
+        self,
+        project: CreativeProject,
+        source_character_id: str,
+        target_character_id: str,
+        relationship_type,
+        label: str,
+        *,
+        description="",
+        directionality="directed",
+    ):
+        relationship = CharacterRelationship(
+            source_character_id=source_character_id,
+            target_character_id=target_character_id,
+            relationship_type=relationship_type,
+            label=label,
+            description=description,
+            directionality=directionality,
+        )
+        return project.add_relationship(relationship)
 
     def add_location(self, project: CreativeProject, name: str, description=""):
         return project.add_location(Location(name=name, description=description))

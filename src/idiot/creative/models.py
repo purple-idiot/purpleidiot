@@ -87,6 +87,65 @@ class Scene:
         object.__setattr__(self, "elements", elements)
 
 
+
+class RelationshipType(str, Enum):
+    FAMILY = "family"
+    ROMANTIC = "romantic"
+    FRIENDSHIP = "friendship"
+    PROFESSIONAL = "professional"
+    ADVERSARIAL = "adversarial"
+    OTHER = "other"
+
+
+class RelationshipDirectionality(str, Enum):
+    DIRECTED = "directed"
+    MUTUAL = "mutual"
+
+
+@dataclass(frozen=True)
+class CharacterRelationship:
+    source_character_id: str
+    target_character_id: str
+    relationship_type: RelationshipType
+    label: str
+    description: str = ""
+    directionality: RelationshipDirectionality = RelationshipDirectionality.DIRECTED
+    relationship_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self):
+        for name, value in (
+            ("source_character_id", self.source_character_id),
+            ("target_character_id", self.target_character_id),
+            ("relationship_id", self.relationship_id),
+        ):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError("{} must be a non-empty string".format(name))
+        if self.source_character_id == self.target_character_id:
+            raise ValueError("a character cannot have a relationship with itself")
+        try:
+            relationship_type = (
+                self.relationship_type
+                if isinstance(self.relationship_type, RelationshipType)
+                else RelationshipType(self.relationship_type)
+            )
+        except (TypeError, ValueError) as exc:
+            raise ValueError("unsupported character relationship type") from exc
+        try:
+            directionality = (
+                self.directionality
+                if isinstance(self.directionality, RelationshipDirectionality)
+                else RelationshipDirectionality(self.directionality)
+            )
+        except (TypeError, ValueError) as exc:
+            raise ValueError("relationship directionality must be directed or mutual") from exc
+        if not isinstance(self.label, str) or not self.label.strip():
+            raise ValueError("relationship label must not be empty")
+        if not isinstance(self.description, str):
+            raise TypeError("relationship description must be a string")
+        object.__setattr__(self, "relationship_type", relationship_type)
+        object.__setattr__(self, "directionality", directionality)
+
+
 @dataclass
 class CreativeProject:
     title: str
@@ -95,6 +154,7 @@ class CreativeProject:
     characters: List[Character] = field(default_factory=list)
     locations: List[Location] = field(default_factory=list)
     project_id: str = field(default_factory=lambda: str(uuid4()))
+    relationships: List[CharacterRelationship] = field(default_factory=list)
 
     def __post_init__(self):
         if not self.title or not self.title.strip():
@@ -109,6 +169,47 @@ class CreativeProject:
             raise ValueError("character is already part of this project")
         self.characters.append(character)
         return character
+
+
+    def add_relationship(self, relationship: CharacterRelationship):
+        if not isinstance(relationship, CharacterRelationship):
+            raise TypeError("relationship must be a CharacterRelationship instance")
+        character_ids = {item.character_id for item in self.characters}
+        if (
+            relationship.source_character_id not in character_ids
+            or relationship.target_character_id not in character_ids
+        ):
+            raise ValueError("relationship characters must belong to this project")
+        if any(
+            item.relationship_id == relationship.relationship_id
+            for item in self.relationships
+        ):
+            raise ValueError("relationship is already part of this project")
+
+        for existing in self.relationships:
+            if (
+                existing.relationship_type is not relationship.relationship_type
+                or existing.label != relationship.label
+                or existing.directionality is not relationship.directionality
+            ):
+                continue
+            if relationship.directionality is RelationshipDirectionality.MUTUAL:
+                same_pair = {
+                    existing.source_character_id,
+                    existing.target_character_id,
+                } == {
+                    relationship.source_character_id,
+                    relationship.target_character_id,
+                }
+            else:
+                same_pair = (
+                    existing.source_character_id == relationship.source_character_id
+                    and existing.target_character_id == relationship.target_character_id
+                )
+            if same_pair:
+                raise ValueError("duplicate character relationship")
+        self.relationships.append(relationship)
+        return relationship
 
     def add_location(self, location: Location):
         if not isinstance(location, Location):

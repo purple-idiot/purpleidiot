@@ -1,6 +1,6 @@
 from ..exceptions import (
     AgentProtocolError, AgentStepLimitError, AgentToolError, ToolCallingProtocolError,
-    ProviderRouteError, ProviderFailureError, ProviderAuthenticationError,
+    ProviderRouteError, ProviderFailureError, ProviderCircuitOpenError, ProviderAuthenticationError,
     ProviderInvalidRequestError, ProviderRateLimitError, ProviderTimeoutError,
     ProviderTransportError, ProviderUnavailableError, ProviderMalformedResponseError,
 )
@@ -56,7 +56,7 @@ from .sqlite_memory_store import SQLiteMemoryStore
 from .providers import OpenAICompatibleEmbeddingProvider, OpenAICompatibleProvider
 from .rag import Document, DocumentChunk, GroundedAnswer, IngestionResult, RAGService, TextChunker
 from .schema_validation import BuiltinJSONSchemaValidator
-from .routing import ProviderFailureKind, ProviderOperation, ProviderRoute, ProviderRouter, RetryPolicy, classify_provider_failure
+from .routing import CircuitBreakerPolicy, ProviderFailureKind, ProviderLifecycleEvent, ProviderOperation, ProviderRoute, ProviderRouter, RetryPolicy, classify_provider_failure
 from .service import AIService
 from .vector_store import InMemoryVectorStore, VectorRecord, VectorSearchResult, VectorStore
 from .sqlite_vector_store import SQLiteVectorStore
@@ -79,7 +79,7 @@ __all__ = [
     "TextGenerationRequest", "TextGenerationResponse", "StructuredGenerationRequest",
     "StructuredGenerationResponse", "StructuredOutputProvider", "StructuredOutputValidator",
     "BuiltinJSONSchemaValidator", "Tool", "ToolRegistry", "ToolCallingProtocolError",
-    "ProviderRouteError", "ProviderOperation", "ProviderFailureKind", "ProviderRoute", "ProviderRouter", "RetryPolicy",
+    "ProviderRouteError", "ProviderCircuitOpenError", "ProviderOperation", "ProviderFailureKind", "ProviderRoute", "ProviderRouter", "RetryPolicy", "CircuitBreakerPolicy", "ProviderLifecycleEvent",
     "ProviderFailureError", "ProviderAuthenticationError", "ProviderInvalidRequestError",
     "ProviderRateLimitError", "ProviderTimeoutError", "ProviderTransportError",
     "ProviderUnavailableError", "ProviderMalformedResponseError", "classify_provider_failure",

@@ -32,7 +32,7 @@ M28 must preserve:
 - Optional AI integration; project management and continuity records must work without an AI provider.
 - Existing AI providers, runtime, memory, orchestration, and module contracts unchanged.
 
-The project JSON format will advance to version 3 when relationship and continuity records are introduced. Version-1 and version-2 files remain importable; older files load with empty relationship and continuity collections.
+The project JSON format advances to version 3 for relationship records and version 4 for continuity facts. Version-1, version-2, and version-3 files remain importable; older files load with empty collections for fields they predate.
 
 ## 4. Character relationship graph
 
@@ -86,9 +86,9 @@ The host remains responsible for presenting issues and allowing the writer to re
 
 - Add explicit CreativeService methods to create relationships, add continuity facts, and run continuity validation.
 - Keep relationship/fact records project-scoped and validate ownership before insertion.
-- Advance JSON serialization to schema version 3.
-- Version-3 exports include relationship and continuity arrays.
-- Version-1 and version-2 imports remain supported and default those arrays to empty.
+- M28.2 advances JSON serialization to schema version 3 and adds the relationships array.
+- M28.3 advances JSON serialization to schema version 4 and adds the continuity-facts array.
+- Version-1 through version-3 imports remain supported and default fields absent from older versions to empty collections.
 - Preserve all existing IDs and scene/character references through round trips.
 - Unknown schema versions and malformed records fail clearly; no silent dropping or best-effort rewriting.
 - No database, external dependency, or new persistence backend is introduced.
@@ -96,8 +96,8 @@ The host remains responsible for presenting issues and allowing the writer to re
 ## 8. Delivery plan
 
 - M28.1: relationship graph and continuity timeline design contract — in review.
-- M28.2: immutable relationship model, project/service integration, validation, and version-3 serialization — planned.
-- M28.3: scene-anchored continuity facts with explicit story order and version-3 migration — planned.
+- M28.2: immutable relationship model, project/service integration, validation, and version-3 relationship serialization — planned.
+- M28.3: scene-anchored continuity facts with explicit story order and version-4 serialization migration — planned.
 - M28.4: deterministic continuity issue reporting, regression tests, and API documentation — planned.
 - M28.5: reliability, full regression suite, and Python 3.9–3.13 CI review — planned.
 

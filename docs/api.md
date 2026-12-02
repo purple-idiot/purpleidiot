@@ -569,3 +569,25 @@ Native-mode Agent tool results are bounded by `tool_result_chars` (default 4,000
 M24 introduces optional, host-configured routing across registered provider instances. When no router is configured, `AIService` continues using its existing default provider. Routes are deterministic, operation-specific (`text`, `structured`, or `tool_calling`), and capability-aware. Missing routes or capabilities fail explicitly; no prompt-derived routing or hidden default fallback is permitted.
 
 Retries and provider fallback are opt-in and bounded. Only typed transient failures are retryable by default; authentication, invalid requests, schema validation, malformed responses, and tool protocol errors fail without retry. Provider retries never execute or replay Agent tool handlers. See [Model routing and provider reliability](model-routing-and-reliability.md) for the M24 contract.
+
+
+## Provider routing contracts
+
+M24.2 adds configuration contracts in `idiot.ai.routing`. `ProviderRouter` maps each operation (`text`, `structured`, or `tool_calling`) to one immutable `ProviderRoute`. Routes name registered provider instances in deterministic order. Multiple candidates require explicit `fallback_enabled=True` and a bounded `RetryPolicy`.
+
+    from idiot.ai import ProviderRoute, ProviderRouter, RetryPolicy
+
+    router = ProviderRouter((
+        ProviderRoute(
+            operation="text",
+            provider_names=("primary", "backup"),
+            fallback_enabled=True,
+            retry_policy=RetryPolicy(max_attempts=2),
+        ),
+        ProviderRoute(
+            operation="structured",
+            provider_names=("structured-primary",),
+        ),
+    ))
+
+The default retry policy permits one attempt and classifies only timeout, transport, rate-limit, and temporary-unavailability failures as retryable. `RetryPolicy` validates limits and delay settings but does not sleep or retry requests. These are configuration contracts only; `AIService` routing integration is M24.3. Existing default-provider behavior is unchanged.

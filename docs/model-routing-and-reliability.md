@@ -89,3 +89,16 @@ Prompts, system instructions, memory contents, tool arguments, tool results, cre
 - M24.5 bounded retry and explicit fallback execution
 - M24.6 circuit-breaker and host-consumable telemetry hooks
 - M24.7 reliability, regression, documentation, and Python 3.9–3.13 CI review
+
+
+## M24.2 route and retry contracts
+
+The provider-neutral contracts are available in `idiot.ai.routing`:
+
+- `ProviderOperation` enumerates `text`, `structured`, and `tool_calling`.
+- `ProviderFailureKind` provides stable failure categories for configuration, authentication, invalid requests, rate limiting, timeout, transport, unavailability, malformed responses, capability, validation, tool protocol, and unknown failures.
+- `RetryPolicy` is immutable and bounded to 1–10 total attempts. Its default is one attempt, with timeout, transport, rate-limit, and temporary-unavailability categories marked retryable. Backoff parameters are validated but not executed in this milestone.
+- `ProviderRoute` binds one operation to an ordered provider-name tuple. Multiple candidates require `fallback_enabled=True` and an explicit attempt budget of at least two and no more than the candidate count.
+- `ProviderRouter` stores one immutable route per operation and raises `ProviderRouteError` when a requested route is absent.
+
+Attempt semantics are explicit: without fallback, all permitted attempts target the single configured provider. With fallback enabled, each attempt advances to the next candidate in order; no candidate is attempted more than once for a route execution. `max_attempts` is the total provider-call budget, including the initial call. The router and policies are configuration contracts only in M24.2; `AIService` does not use them until M24.3.

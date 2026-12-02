@@ -1,6 +1,6 @@
 # M34 Production Integrations — Design Contract
 
-Status: M34.1 architecture, M34.2 OTIO interchange, and M34.3 portable media package and integrity verification are complete. M34.4.1 selected DaVinci Resolve and completed its design contract; M34.4.2 adapter implementation is in review. M33 Audio Production is complete.
+Status: M34.1 architecture, M34.2 OTIO interchange, and M34.3 portable media package and integrity verification are complete. M34.4.1 design, M34.4.2 adapter implementation, and M34.4.3 safety/regression review are complete. M33 Audio Production is complete.
 
 ## 1. Goal
 
@@ -15,7 +15,7 @@ M34 separates integrations into two layers:
 1. **Interchange adapters** translate a Creative project/sequence to or from a documented, vendor-neutral interchange format. These adapters must be independently testable without launching an external application.
 2. **Application adapters** add application-specific handoff, scripting, launch, or status behavior on top of a supported interchange contract. They are optional and must never be required to import the Creative module.
 
-The first interchange target is OpenTimelineIO (OTIO), because it provides a timeline-oriented bridge across editorial tools without making any one editor the framework's owner. M34.2 will validate the OTIO schema and optional Python library compatibility before committing to the exact supported version range. No application-specific editor is selected in M34.1; that choice belongs after interchange and asset handoff are proven.
+The first interchange target is OpenTimelineIO (OTIO), because it provides a timeline-oriented bridge across editorial tools without making any one editor the framework's owner. M34.2 validated the OTIO schema and optional Python library compatibility; the supported version range is constrained in the optional dependency extra. DaVinci Resolve was selected as the first application adapter in M34.4.
 
 ## 3. Adapter contract
 
@@ -47,7 +47,7 @@ Unsupported transitions, effects, automation, color grading, subtitles, nested s
 
 ## 5. Portable media package and asset handoff
 
-M34.3 will define a portable directory package containing:
+M34.3 defines a portable directory package containing:
 - An interchange timeline document.
 - A versioned Purple Idiot sidecar manifest.
 - Referenced media files, copied or linked only under an explicit host policy.
@@ -78,12 +78,12 @@ Existing project assets and sequences are not overwritten implicitly. Conflictin
 ## 8. Delivery plan
 
 - M34.1: integration architecture, adapter capabilities, interchange fidelity, package safety, and import conflict policy — complete.
-- M34.2: OTIO interchange adapter for Creative sequence import/export, optional dependency boundary, and loss reporting — in implementation.
+- M34.2: OTIO interchange adapter for Creative sequence import/export, optional dependency boundary, and loss reporting — complete.
 - M34.3: portable media package, sidecar manifest, checksum verification, and confined asset handoff — complete.
 - M34.4: DaVinci Resolve application adapter — active.
   - M34.4.1 target selection and Resolve-specific integration design contract — complete.
-  - M34.4.2 optional adapter, package handoff, and OTIO import proposal — implementation in review.
-  - M34.4.3 safety, capability, and no-side-effect regression tests — planned.
+  - M34.4.2 optional adapter, package handoff, and OTIO import proposal — complete.
+  - M34.4.3 safety, capability, package-boundary, symlink, and no-side-effect regression review — complete.
   - M34.4.4 evaluate optional direct scripting without weakening manual OTIO handoff — planned.
 - M34.5: integration documentation, end-to-end tests, Python 3.9–3.13 CI, and roadmap closeout — planned.
 
@@ -122,3 +122,8 @@ DaVinci Resolve is the first application-specific target. The baseline integrati
 ## 13. M34.4.2 Resolve adapter implementation
 
 The optional `DaVinciResolveAdapter` exposes a side-effect-free capability report, verified portable-package handoff, and OTIO import proposal. Host-provided Resolve detection values remain explicitly optional; the adapter does not inspect machine paths, connect to Resolve, launch the application, or import its SDK. The import proposal delegates to the existing `OpenTimelineIOAdapter`, including explicit foreign-media resolution, and never mutates a Creative project. See `docs/davinci-resolve-integration.md` for the public API and safety contract.
+
+
+## 14. M34.4.3 Resolve safety and regression review
+
+The Resolve adapter regression suite covers host-supplied capability values, invalid capability types, verified-package path confinement, symlink rejection before parser invocation, inaccessible input paths, and fresh-process import isolation. The baseline adapter remains non-launching and non-mutating; it returns a proposal for the host to review and apply explicitly.

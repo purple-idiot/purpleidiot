@@ -170,7 +170,7 @@ class CreativeAssetModelTests(unittest.TestCase):
             self.project, asset.asset_id, AssetTargetType.SCENE, self.scene.scene_id
         )
         with self.assertRaises(ValueError):
-            self.service.remove_asset(self.project, asset.asset_id)
+            self.service.remove_asset_record(self.project, asset.asset_id)
         self.service.remove_asset_association(self.project, association.association_id)
         self.assertIs(self.service.remove_asset(self.project, asset.asset_id), asset)
 

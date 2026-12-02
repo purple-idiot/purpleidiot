@@ -972,3 +972,12 @@ M32.2 defines immutable render contracts without introducing a concrete media en
 A RenderRequest requires its manifest to exactly match the assets referenced by its sequence. The backend receives no project object or arbitrary file path. RenderBackend.open_output returns a caller-owned stream after successful completion; the host registers it as a new video asset with CreativeService.import_asset.
 
 M32.2 defines contracts only. Render coordination, validation/snapshot creation, state transitions, cancellation handling, and output registration are implemented in M32.3. The initial pipeline is video-only; audio tracks must be reported as omitted until M33.
+
+
+### Render coordination
+
+M32.3 adds RenderCoordinator. It validates the selected sequence, captures an immutable sequence/asset manifest, resolves inputs only through registered storage providers, submits the request to the selected backend, and tracks normalized job state in memory. The asset reader refuses any asset ID/provider/key tuple outside the captured request manifest.
+
+The caller polls refresh(job_id) for state and progress. cancel(job_id) requests cooperative cancellation; callers poll again for the terminal status. Output streams are available only after a succeeded status. register_output(project, job_id, storage, display_name, mime_type) registers the backend stream as a new video asset and is idempotent per job.
+
+The coordinator is intentionally in-memory and creates no worker threads. Hosts own durable job persistence and scheduling. It reports audio-track omission warnings for the M32 video-only pipeline.

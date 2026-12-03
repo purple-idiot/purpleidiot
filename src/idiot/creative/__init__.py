@@ -68,6 +68,7 @@ from .serialization import (
     project_to_json,
 )
 from .service import CreativeService
+from .workspace import CreativeWorkspace, DEFAULT_DEPARTMENTS, FILM_DEPARTMENTS
 from .render_coordinator import RenderCoordinator
 from .ffmpeg_backend import FFmpegRenderBackend
 
@@ -101,6 +102,9 @@ __all__ = [
     "CreativeModule",
     "CreativeProject",
     "CreativeService",
+    "CreativeWorkspace",
+    "DEFAULT_DEPARTMENTS",
+    "FILM_DEPARTMENTS",
     "EditSequence",
     "Location",
     "MediaAsset",

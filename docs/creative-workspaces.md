@@ -71,3 +71,42 @@ reload() replaces the workspace's in-memory project with the saved project docum
 - Project and manifest files are written using temporary files and atomic replacement individually. A process interruption between the two replacements can leave a mismatched pair; reopening detects the mismatch rather than silently accepting it.
 
 This workspace API is the persistence foundation. Higher-level authoring factories and visual workspaces build on it without changing from idiot import creative.
+
+
+## Root film catalogue
+
+A developer can maintain one root-level `film.json` for all films in a Creative root. The catalogue contains only the designer-facing film names and their relative project folders:
+
+    {
+      "films": {
+        "Gaalam": "Gaalam",
+        "LTX Test": "LTX_Test"
+      }
+    }
+
+Create the project folder first, then register it:
+
+    from pathlib import Path
+    from idiot import creative
+
+    root = Path("CreativeProjects")
+    project = creative.CreativeProject(title="Gaalam", format="film")
+    creative.CreativeWorkspace.create(
+        project,
+        root / "Gaalam",
+        departments=creative.FILM_DEPARTMENTS,
+    )
+
+    catalogue = creative.FilmCatalog(root)
+    catalogue.register("Gaalam", "Gaalam")
+
+The designer-facing lookup is read-only:
+
+    film_folder = catalogue.resolve("Gaalam")
+    workspace = creative.CreativeWorkspace.open(film_folder)
+
+If the name is not present, `resolve()` raises `FilmNotFoundError`. A registered folder that has gone missing raises `FileNotFoundError`. The catalogue never creates a film or its folder during lookup or registration.
+
+The web application must call a Python backend endpoint to perform this lookup; browser code must not read the server filesystem directly. The backend can translate `FilmNotFoundError` into an HTTP 404 response and, when found, initialize the workspace and report progress to the browser.
+
+The catalogue writes `film.json` using a temporary file and atomic replacement. Film folder paths must be relative and resolve inside the catalogue root. Unregistering removes only the catalogue entry; it does not delete project data.

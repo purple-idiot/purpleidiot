@@ -82,10 +82,10 @@ def _write_workspace_documents(workspace):
         "project_file": _PROJECT_FILENAME,
         "departments": list(workspace.departments),
     }
-    _atomic_write(workspace.project_file, project_to_json(workspace.project) + "\\n")
+    _atomic_write(workspace.project_file, project_to_json(workspace.project) + "\n")
     _atomic_write(
         workspace.manifest_file,
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
     )
 
 

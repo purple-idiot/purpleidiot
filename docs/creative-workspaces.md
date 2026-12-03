@@ -143,3 +143,43 @@ character = project.add_character(creative.Character(
 ```
 
 The same fields are available through `CreativeService.add_character()`.
+
+
+## Character Studio proposals and versions
+
+Use `CharacterProfileStudio` to propose profile edits without changing the
+canonical character. Preview a proposal, then explicitly accept or reject it.
+Accepted profiles are versioned; restoring an earlier version creates a new
+version rather than deleting history.
+
+```python
+from idiot import creative
+
+project = creative.CreativeProject(title="Gaalam", format="film")
+character = project.add_character(creative.Character(
+    name="Mira",
+    appearance="Short dark hair, practical clothing",
+))
+
+studio = creative.CharacterProfileStudio(
+    project,
+    state_path="Gaalam/characters/character-studio.json",
+)
+proposal = studio.propose(
+    character.character_id,
+    appearance="Short dark hair, weathered field jacket",
+    personality="More guarded after the midpoint",
+)
+preview = studio.preview(proposal.proposal_id)
+# Inspect preview before making it canonical.
+studio.accept(proposal.proposal_id)
+# Or call studio.reject(proposal.proposal_id) instead.
+studio.restore(character.character_id, version=1)
+```
+
+Only profile text fields can be proposed. Identity fields such as character name
+and ID are not changed by this workflow. Pending proposals are protected against
+stale revisions and out-of-band profile edits. If `state_path` is omitted,
+proposal and version history exists only for the lifetime of the studio instance.
+When supplied, the JSON sidecar persists history and proposals independently of
+the main project document.

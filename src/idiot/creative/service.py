@@ -29,8 +29,27 @@ class CreativeService:
     def create_project(self, title: str, *, format="screenplay"):
         return CreativeProject(title=title, format=format)
 
-    def add_character(self, project: CreativeProject, name: str, description=""):
-        return project.add_character(Character(name=name, description=description))
+    def add_character(
+        self,
+        project: CreativeProject,
+        name: str,
+        description="",
+        *,
+        appearance="",
+        personality="",
+        background="",
+        role="",
+        behaviour="",
+    ):
+        return project.add_character(Character(
+            name=name,
+            description=description,
+            appearance=appearance,
+            personality=personality,
+            background=background,
+            role=role,
+            behaviour=behaviour,
+        ))
 
 
     def add_relationship(

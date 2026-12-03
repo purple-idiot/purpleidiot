@@ -110,3 +110,36 @@ If the name is not present, `resolve()` raises `FilmNotFoundError`. A registered
 The web application must call a Python backend endpoint to perform this lookup; browser code must not read the server filesystem directly. The backend can translate `FilmNotFoundError` into an HTTP 404 response and, when found, initialize the workspace and report progress to the browser.
 
 The catalogue writes `film.json` using a temporary file and atomic replacement. Film folder paths must be relative and resolve inside the catalogue root. Unregistering removes only the catalogue entry; it does not delete project data.
+
+
+## Character profiles
+
+Creative characters retain their stable identity and existing screenplay description,
+and can now carry structured canonical profile fields for the Character Studio:
+
+- `appearance`: physical and visual description used as the character's visual brief
+- `personality`: temperament and defining traits
+- `background`: history and context
+- `role`: narrative function in the production
+- `behaviour`: mannerisms and observable behaviour
+
+These fields are plain text domain data. They do not require an image-generation
+provider or a user interface, and they are saved with the project. The project
+document schema is now version 9; older supported project documents remain readable.
+
+```python
+from idiot import creative
+
+project = creative.CreativeProject(title="Gaalam", format="film")
+character = project.add_character(creative.Character(
+    name="Mira",
+    description="Lead engineer",
+    appearance="Short dark hair, practical clothing",
+    personality="Observant and decisive",
+    background="Former railway systems engineer",
+    role="Protagonist",
+    behaviour="Studies a room before speaking",
+))
+```
+
+The same fields are available through `CreativeService.add_character()`.

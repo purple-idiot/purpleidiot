@@ -175,6 +175,11 @@ class CharacterProfileStudio:
         if proposal.base_revision != self._revisions.get(proposal.character_id, 1):
             raise CharacterProposalError("proposal is stale; create a new proposal against the latest profile")
         current = self._character(proposal.character_id)
+        history = self._versions.get(proposal.character_id, ())
+        if history and self._profile(current) != history[-1].profile:
+            raise CharacterProposalError(
+                "canonical character profile changed outside Character Studio; reload and create a new proposal"
+            )
         updated = replace(current, **proposal.changes)
         index = self.project.characters.index(current)
         self.project.characters[index] = updated

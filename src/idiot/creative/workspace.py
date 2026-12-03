@@ -52,6 +52,7 @@ def _normalize_departments(departments):
         raise TypeError("departments must be an iterable of relative directory names") from exc
 
     normalized = []
+    reserved_roots = (_MANIFEST_FILENAME, _PROJECT_FILENAME)
     for value in values:
         if not isinstance(value, str) or not value.strip():
             raise ValueError("department names must be non-empty strings")
@@ -68,7 +69,10 @@ def _normalize_departments(departments):
         ):
             raise ValueError("department names must be safe relative paths")
         name = posix_path.as_posix()
-        if name in (_MANIFEST_FILENAME, _PROJECT_FILENAME):
+        # Reject both exact metadata filenames and descendants such as
+        # "project.json/cache", which would make the metadata file path a
+        # directory and cause persistence to fail after creating folders.
+        if posix_path.parts[0] in reserved_roots:
             raise ValueError("department name is reserved")
         if name not in normalized:
             normalized.append(name)

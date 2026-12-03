@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from idiot.creative import (
+    Character,
     CreativeProject,
     CreativeWorkspace,
     FILM_DEPARTMENTS,
@@ -36,10 +37,7 @@ class CreativeWorkspaceTests(unittest.TestCase):
             root = Path(temporary) / "Round Trip"
             project = CreativeProject(title="Round Trip", format="film")
             character = project.add_character(
-                __import__("idiot.creative", fromlist=["Character"]).Character(
-                    name="Mira",
-                    description="Engineer",
-                )
+                Character(name="Mira", description="Engineer")
             )
             workspace = CreativeWorkspace.create(
                 project,
@@ -49,7 +47,10 @@ class CreativeWorkspaceTests(unittest.TestCase):
 
             opened = CreativeWorkspace.open(root)
             self.assertEqual(opened.project.project_id, project.project_id)
-            self.assertEqual(opened.project.characters[0].character_id, character.character_id)
+            self.assertEqual(
+                opened.project.characters[0].character_id,
+                character.character_id,
+            )
 
             opened.project.title = "Round Trip Updated"
             opened.save()

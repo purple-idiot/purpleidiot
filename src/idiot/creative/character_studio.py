@@ -129,19 +129,90 @@ class CharacterProfileStudio:
         ):
             raise CharacterProposalError("character studio state does not match this project")
         try:
-            self._revisions = {str(k): int(v) for k, v in payload["revisions"].items()}
-            self._versions = {
-                key: [CharacterProfileVersion(**item) for item in items]
-                for key, items in payload["versions"].items()
+            revisions = payload["revisions"]
+            versions = payload["versions"]
+            proposals = payload["proposals"]
+            if not all(isinstance(value, dict) for value in (revisions, versions, proposals)):
+                raise TypeError("state collections must be objects")
+
+            project_characters = {
+                character.character_id: character for character in self.project.characters
             }
-            self._proposals = {
-                key: CharacterProfileProposal(**item)
-                for key, item in payload["proposals"].items()
-            }
-        except (KeyError, TypeError, ValueError) as exc:
+            if len(project_characters) != len(self.project.characters):
+                raise ValueError("project contains duplicate character IDs")
+            if set(revisions) != set(versions):
+                raise ValueError("revision and version character sets differ")
+            if not set(revisions).issubset(project_characters):
+                raise ValueError("state refers to an unknown character")
+
+            loaded_revisions = {}
+            loaded_versions = {}
+            for character_id, revision in revisions.items():
+                if not isinstance(character_id, str) or not character_id:
+                    raise ValueError("invalid character ID")
+                if isinstance(revision, bool) or not isinstance(revision, int) or revision < 1:
+                    raise ValueError("invalid character revision")
+                snapshots = versions[character_id]
+                if not isinstance(snapshots, list) or not snapshots:
+                    raise ValueError("character history must be a non-empty list")
+                parsed = []
+                for expected_version, item in enumerate(snapshots, start=1):
+                    if not isinstance(item, dict):
+                        raise TypeError("version entry must be an object")
+                    version = CharacterProfileVersion(**item)
+                    if (
+                        isinstance(version.version, bool)
+                        or version.version != expected_version
+                        or version.character_id != character_id
+                        or version.source not in ("baseline", "accepted", "restore")
+                        or not isinstance(version.profile, dict)
+                        or set(version.profile) != set(PROFILE_FIELDS)
+                        or any(not isinstance(value, str) for value in version.profile.values())
+                    ):
+                        raise ValueError("invalid character version")
+                    parsed.append(version)
+                if revision != parsed[-1].version:
+                    raise ValueError("revision does not match latest version")
+                if self._profile(project_characters[character_id]) != parsed[-1].profile:
+                    raise ValueError("latest version does not match canonical character")
+                loaded_revisions[character_id] = revision
+                loaded_versions[character_id] = parsed
+
+            loaded_proposals = {}
+            for proposal_id, item in proposals.items():
+                if not isinstance(item, dict):
+                    raise TypeError("proposal entry must be an object")
+                proposal = CharacterProfileProposal(**item)
+                if (
+                    proposal.proposal_id != proposal_id
+                    or proposal.character_id not in project_characters
+                    or isinstance(proposal.base_revision, bool)
+                    or not isinstance(proposal.base_revision, int)
+                    or proposal.base_revision < 1
+                    or proposal.base_revision > loaded_revisions.get(proposal.character_id, 1)
+                    or proposal.status not in ("pending", "accepted", "rejected")
+                    or not isinstance(proposal.changes, dict)
+                    or not proposal.changes
+                    or set(proposal.changes) - set(PROFILE_FIELDS)
+                    or any(not isinstance(value, str) for value in proposal.changes.values())
+                ):
+                    raise ValueError("invalid character proposal")
+                loaded_proposals[proposal_id] = proposal
+
+            # Characters added since the sidecar was written receive a fresh
+            # baseline without discarding the history already on disk.
+            for character_id, character in project_characters.items():
+                if character_id not in loaded_revisions:
+                    loaded_revisions[character_id] = 1
+                    loaded_versions[character_id] = [
+                        CharacterProfileVersion(1, character_id, self._profile(character), "baseline")
+                    ]
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
             raise CharacterProposalError("character studio state has an invalid structure") from exc
-        for character_id in self._revisions:
-            self._character(character_id)
+
+        self._revisions = loaded_revisions
+        self._versions = loaded_versions
+        self._proposals = loaded_proposals
 
     def propose(self, character_id, **changes):
         self._character(character_id)

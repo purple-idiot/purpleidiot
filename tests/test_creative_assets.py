@@ -64,7 +64,7 @@ class CreativeAssetModelTests(unittest.TestCase):
             purpose="visual reference",
         )
         document = project_to_dict(self.project)
-        self.assertEqual(document["schema_version"], 8)
+        self.assertEqual(document["schema_version"], 9)
         self.assertNotIn("binary", document["project"]["assets"][0])
         restored = project_from_dict(document)
         self.assertEqual(project_to_dict(restored), document)
@@ -82,7 +82,7 @@ class CreativeAssetModelTests(unittest.TestCase):
         restored = project_from_dict(document)
         self.assertEqual(restored.assets, [])
         self.assertEqual(restored.asset_associations, [])
-        self.assertEqual(project_to_dict(restored)["schema_version"], 8)
+        self.assertEqual(project_to_dict(restored)["schema_version"], 9)
 
     def test_schema_v6_requires_asset_arrays(self):
         document = project_to_dict(self.project)

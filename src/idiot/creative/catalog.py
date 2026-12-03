@@ -12,7 +12,6 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 
 
 _CATALOG_FILENAME = "film.json"
-_CATALOG_SCHEMA = {"films": {}}
 
 
 class FilmNotFoundError(LookupError):
@@ -62,8 +61,8 @@ class FilmCatalog:
             posix.is_absolute()
             or windows.is_absolute()
             or windows.drive
-            or "\\\\" in raw
-            or any(part in ("", ".", "..") for part in posix.parts)
+            or "\\" in raw
+            or any(part in ("", ".", "..") for part in raw.split("/"))
         ):
             raise ValueError("film folder must be a safe relative path")
         return posix.as_posix()
@@ -94,7 +93,7 @@ class FilmCatalog:
         handle = tempfile.NamedTemporaryFile(
             mode="w",
             encoding="utf-8",
-            newline="\\n",
+            newline="",
             dir=str(self.root_path),
             prefix=".film.",
             suffix=".tmp",
@@ -104,7 +103,7 @@ class FilmCatalog:
         try:
             with handle:
                 json.dump(data, handle, ensure_ascii=False, indent=2, sort_keys=True)
-                handle.write("\\n")
+                handle.write("\n")
                 handle.flush()
                 os.fsync(handle.fileno())
             os.replace(str(temporary), str(self.catalog_file))

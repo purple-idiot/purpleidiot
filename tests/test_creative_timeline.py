@@ -109,7 +109,7 @@ class CreativeTimelineModelTests(unittest.TestCase):
         )
         self.project.add_sequence(sequence)
         document = project_to_dict(self.project)
-        self.assertEqual(document["schema_version"], 8)
+        self.assertEqual(document["schema_version"], 9)
         restored = project_from_dict(document)
         self.assertEqual(project_to_dict(restored), document)
         self.assertEqual(
@@ -211,7 +211,7 @@ class CreativeTimelineModelTests(unittest.TestCase):
         document["project"].pop("sequences")
         restored = project_from_dict(document)
         self.assertEqual(restored.sequences, [])
-        self.assertEqual(project_to_dict(restored)["schema_version"], 8)
+        self.assertEqual(project_to_dict(restored)["schema_version"], 9)
 
     def test_schema_v8_requires_sequences_array(self):
         document = project_to_dict(self.project)

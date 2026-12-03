@@ -24,8 +24,8 @@ from .models import (
     ScreenplayElementType,
 )
 
-_SCHEMA_VERSION = 8
-_SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3, 4, 5, 6, 7, 8)
+_SCHEMA_VERSION = 9
+_SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3, 4, 5, 6, 7, 8, 9)
 
 
 def project_to_dict(project):
@@ -38,7 +38,7 @@ def project_to_dict(project):
             "title": project.title,
             "format": project.format,
             "characters": [
-                {"character_id": item.character_id, "name": item.name, "description": item.description}
+                {"character_id": item.character_id, "name": item.name, "description": item.description, "appearance": item.appearance, "personality": item.personality, "background": item.background, "role": item.role, "behaviour": item.behaviour}
                 for item in project.characters
             ],
             "relationships": [
@@ -226,6 +226,11 @@ def project_from_dict(data):
             character_id=item["character_id"],
             name=item["name"],
             description=item.get("description", ""),
+            appearance=item.get("appearance", ""),
+            personality=item.get("personality", ""),
+            background=item.get("background", ""),
+            role=item.get("role", ""),
+            behaviour=item.get("behaviour", ""),
         ))
 
     if schema_version >= 3:

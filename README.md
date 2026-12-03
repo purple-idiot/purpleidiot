@@ -26,6 +26,7 @@ The core runtime, AI foundations, and Creative production workflow are implement
 - [Architecture](docs/architecture.md)
 - [Public API](docs/api.md)
 - [Roadmap](docs/roadmap.md)
+- [Creative Workspaces](docs/creative-workspaces.md)
 
 ## License
 

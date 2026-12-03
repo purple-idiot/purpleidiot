@@ -67,10 +67,20 @@ class Character:
     name: str
     description: str = ""
     character_id: str = field(default_factory=lambda: str(uuid4()))
+    appearance: str = ""
+    personality: str = ""
+    background: str = ""
+    role: str = ""
+    behaviour: str = ""
 
     def __post_init__(self):
-        if not self.name or not self.name.strip():
+        if not isinstance(self.name, str) or not self.name.strip():
             raise ValueError("character name must not be empty")
+        if not isinstance(self.character_id, str) or not self.character_id.strip():
+            raise ValueError("character_id must be a non-empty string")
+        for field_name in ("description", "appearance", "personality", "background", "role", "behaviour"):
+            if not isinstance(getattr(self, field_name), str):
+                raise TypeError("character {} must be a string".format(field_name))
 
 
 @dataclass(frozen=True)

@@ -9,6 +9,9 @@ from dataclasses import dataclass
 from typing import Mapping, Optional, Protocol, Tuple
 from types import MappingProxyType
 
+from .character_studio import CharacterProfileStudio
+from .models import CreativeProject
+
 
 class CharacterRuntimeError(Exception):
     """Base error raised by a character runtime implementation."""
@@ -144,17 +147,14 @@ class CharacterRuntime:
     """
 
     def __init__(self, project, *, studio=None, host=None, capabilities=()):
-        from .character_studio import CharacterProfileStudio
-
-        if not isinstance(project, __import__("idiot.creative.models", fromlist=["CreativeProject"]).CreativeProject):
+        if not isinstance(project, CreativeProject):
             raise TypeError("project must be a CreativeProject instance")
         if studio is None:
             studio = CharacterProfileStudio(project)
         if not isinstance(studio, CharacterProfileStudio) or studio.project is not project:
             raise TypeError("studio must be a CharacterProfileStudio for this project")
-        if host is not None and not isinstance(host, CharacterHostAdapter):
-            # Runtime-checkable Protocols are intentionally not required:
-            # duck-typed adapters keep host integrations lightweight.
+        if host is not None:
+            # Duck-typed adapters keep host integrations lightweight.
             for method in (
                 "on_character_session_opened",
                 "on_character_session_updated",
@@ -213,8 +213,8 @@ class CharacterRuntime:
             project_id=self.project.project_id,
             character_id=character.character_id,
             character_name=character.name,
-            profile=self.studio._profile(character),
-            revision=self.studio._revisions.get(character_id, 1),
+            profile=self.studio.profile_snapshot(character_id),
+            revision=self.studio.revision(character_id),
             versions=tuple(item.version for item in versions),
             proposals=proposals,
             capabilities=self.capabilities,
@@ -241,7 +241,7 @@ class CharacterRuntime:
 
     def preview(self, proposal_id):
         self._require_session()
-        proposal = self.studio._proposal(proposal_id)
+        proposal = self.studio.get_proposal(proposal_id)
         self._require_session(proposal.character_id)
         return self.studio.preview(proposal_id)
 

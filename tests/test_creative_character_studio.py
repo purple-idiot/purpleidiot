@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from idiot.creative import (
@@ -105,6 +106,35 @@ class CharacterProfileStudioTests(unittest.TestCase):
             ))
             with self.assertRaisesRegex(CharacterProposalError, "does not match"):
                 CharacterProfileStudio(other, state_path=state)
+
+
+    def test_accept_rolls_back_all_in_memory_changes_when_persistence_fails(self):
+        studio = CharacterProfileStudio(self.project)
+        proposal = studio.propose(self.character.character_id, appearance="Not committed")
+        before_versions = studio.list_versions(self.character.character_id)
+
+        with mock.patch.object(studio, "_persist", side_effect=OSError("disk full")):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                studio.accept(proposal.proposal_id)
+
+        self.assertEqual(self.project.characters[0].appearance, "Original look")
+        self.assertEqual(studio.list_versions(self.character.character_id), before_versions)
+        self.assertEqual(studio._proposal(proposal.proposal_id).status, "pending")
+        self.assertEqual(studio._revisions[self.character.character_id], 1)
+
+    def test_restore_rolls_back_all_in_memory_changes_when_persistence_fails(self):
+        studio = CharacterProfileStudio(self.project)
+        proposal = studio.propose(self.character.character_id, appearance="Accepted look")
+        studio.accept(proposal.proposal_id)
+        before_versions = studio.list_versions(self.character.character_id)
+
+        with mock.patch.object(studio, "_persist", side_effect=OSError("disk full")):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                studio.restore(self.character.character_id, 1)
+
+        self.assertEqual(self.project.characters[0].appearance, "Accepted look")
+        self.assertEqual(studio.list_versions(self.character.character_id), before_versions)
+        self.assertEqual(studio._revisions[self.character.character_id], 2)
 
 
 if __name__ == "__main__":

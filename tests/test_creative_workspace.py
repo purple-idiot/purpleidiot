@@ -72,7 +72,7 @@ class CreativeWorkspaceTests(unittest.TestCase):
     def test_department_paths_must_not_escape_workspace(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "Unsafe"
-            for invalid in ("../outside", ".", "/absolute", "project.json"):
+            for invalid in ("../outside", ".", "/absolute", "project.json", "project.json/cache", "workspace.json/cache"):
                 with self.subTest(invalid=invalid):
                     with self.assertRaises(ValueError):
                         CreativeWorkspace.create(

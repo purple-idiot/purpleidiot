@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from unittest import mock
@@ -135,6 +136,43 @@ class CharacterProfileStudioTests(unittest.TestCase):
         self.assertEqual(self.project.characters[0].appearance, "Accepted look")
         self.assertEqual(studio.list_versions(self.character.character_id), before_versions)
         self.assertEqual(studio._revisions[self.character.character_id], 2)
+
+
+    def test_state_rejects_boolean_revision_values(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            state = Path(temporary) / "character-studio.json"
+            CharacterProfileStudio(self.project, state_path=state)
+            payload = json.loads(state.read_text(encoding="utf-8"))
+            payload["revisions"][self.character.character_id] = True
+            state.write_text(json.dumps(payload), encoding="utf-8")
+
+            with self.assertRaisesRegex(CharacterProposalError, "invalid structure"):
+                CharacterProfileStudio(self.project, state_path=state)
+
+    def test_state_rejects_history_that_disagrees_with_canonical_profile(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            state = Path(temporary) / "character-studio.json"
+            CharacterProfileStudio(self.project, state_path=state)
+            self.project.characters[0] = Character(
+                name="Mira",
+                character_id=self.character.character_id,
+                appearance="Changed outside studio",
+                personality="Reserved",
+            )
+
+            with self.assertRaisesRegex(CharacterProposalError, "invalid structure"):
+                CharacterProfileStudio(self.project, state_path=state)
+
+    def test_new_project_characters_receive_a_baseline_when_state_reopens(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            state = Path(temporary) / "character-studio.json"
+            CharacterProfileStudio(self.project, state_path=state)
+            added = self.project.add_character(Character(name="Ravi"))
+
+            reopened = CharacterProfileStudio(self.project, state_path=state)
+            versions = reopened.list_versions(added.character_id)
+            self.assertEqual([version.version for version in versions], [1])
+            self.assertEqual(versions[0].source, "baseline")
 
 
 if __name__ == "__main__":

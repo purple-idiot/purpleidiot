@@ -7,7 +7,7 @@ a small manifest that describes the project directory layout.
 import json
 import os
 import tempfile
-from pathlib import Path, PurePath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from .models import CreativeProject
 from .serialization import project_from_json, project_to_json
@@ -55,12 +55,21 @@ def _normalize_departments(departments):
     for value in values:
         if not isinstance(value, str) or not value.strip():
             raise ValueError("department names must be non-empty strings")
-        path = PurePath(value)
-        if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
+        raw = value.strip()
+        posix_path = PurePosixPath(raw)
+        windows_path = PureWindowsPath(raw)
+        if (
+            raw in (".", "..")
+            or posix_path.is_absolute()
+            or windows_path.is_absolute()
+            or windows_path.drive
+            or "\\" in raw
+            or any(part in ("", ".", "..") for part in posix_path.parts)
+        ):
             raise ValueError("department names must be safe relative paths")
-        if path.as_posix() in (_MANIFEST_FILENAME, _PROJECT_FILENAME):
+        name = posix_path.as_posix()
+        if name in (_MANIFEST_FILENAME, _PROJECT_FILENAME):
             raise ValueError("department name is reserved")
-        name = path.as_posix()
         if name not in normalized:
             normalized.append(name)
     return tuple(normalized)
@@ -72,7 +81,7 @@ def _atomic_write(path, content):
     handle = tempfile.NamedTemporaryFile(
         mode="w",
         encoding="utf-8",
-        newline="\n",
+        newline="\\n",
         dir=str(path.parent),
         prefix="." + path.name + ".",
         suffix=".tmp",
@@ -123,8 +132,11 @@ class CreativeWorkspace:
     def create(cls, project, root_path, *, departments=DEFAULT_DEPARTMENTS):
         workspace = cls(project, root_path, departments)
         root = workspace.root_path
-        if root.exists() and any(root.iterdir()):
-            raise FileExistsError("workspace directory must be empty before creation")
+        if root.exists():
+            if not root.is_dir():
+                raise NotADirectoryError(str(root))
+            if any(root.iterdir()):
+                raise FileExistsError("workspace directory must be empty before creation")
         root.mkdir(parents=True, exist_ok=True)
 
         for department in workspace.departments:
@@ -150,8 +162,12 @@ class CreativeWorkspace:
 
         if not isinstance(manifest, dict):
             raise ValueError("invalid Creative workspace manifest")
+        if type(manifest.get("workspace_schema_version")) is not int:
+            raise ValueError("invalid Creative workspace schema version")
         if manifest.get("workspace_schema_version") != _WORKSPACE_SCHEMA_VERSION:
             raise ValueError("unsupported Creative workspace schema version")
+        if manifest.get("project_file") != _PROJECT_FILENAME:
+            raise ValueError("workspace manifest project_file is unsupported")
         departments = manifest.get("departments")
         if not isinstance(departments, list):
             raise ValueError("workspace manifest departments must be an array")
@@ -170,6 +186,22 @@ class CreativeWorkspace:
         if self.root_path.exists() and not self.root_path.is_dir():
             raise NotADirectoryError(str(self.root_path))
         self.root_path.mkdir(parents=True, exist_ok=True)
+
+        if self.project_file.exists() or self.manifest_file.exists():
+            if not self.project_file.is_file() or not self.manifest_file.is_file():
+                raise FileExistsError("workspace contains an incomplete project record")
+            try:
+                existing_manifest = json.loads(
+                    self.manifest_file.read_text(encoding="utf-8")
+                )
+            except (OSError, ValueError) as exc:
+                raise ValueError("existing workspace manifest is invalid") from exc
+            if (
+                not isinstance(existing_manifest, dict)
+                or existing_manifest.get("project_id") != self.project.project_id
+            ):
+                raise ValueError("refusing to overwrite a different Creative project")
+
         for department in self.departments:
             (self.root_path / Path(department)).mkdir(parents=True, exist_ok=True)
 
@@ -179,10 +211,10 @@ class CreativeWorkspace:
             "project_file": _PROJECT_FILENAME,
             "departments": list(self.departments),
         }
-        _atomic_write(self.project_file, project_to_json(self.project) + "\n")
+        _atomic_write(self.project_file, project_to_json(self.project) + "\\n")
         _atomic_write(
             self.manifest_file,
-            json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+            json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n",
         )
         return self
 

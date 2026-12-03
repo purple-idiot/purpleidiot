@@ -1,0 +1,194 @@
+"""Filesystem-backed Creative project workspaces.
+
+A workspace keeps the existing CreativeProject JSON format intact while adding
+a small manifest that describes the project directory layout.
+"""
+
+import json
+import os
+import tempfile
+from pathlib import Path, PurePath
+
+from .models import CreativeProject
+from .serialization import project_from_json, project_to_json
+
+
+_WORKSPACE_SCHEMA_VERSION = 1
+_MANIFEST_FILENAME = "workspace.json"
+_PROJECT_FILENAME = "project.json"
+
+DEFAULT_DEPARTMENTS = (
+    "assets",
+    "boards",
+    "exports",
+)
+
+FILM_DEPARTMENTS = (
+    "assets",
+    "audio",
+    "backgrounds",
+    "characters",
+    "certification",
+    "exports",
+    "logo",
+    "lyrics",
+    "music",
+    "postproduction",
+    "prerelease",
+    "release",
+    "scenes",
+    "screenplay",
+    "titles",
+    "video",
+)
+
+
+def _normalize_departments(departments):
+    if isinstance(departments, (str, bytes)):
+        raise TypeError("departments must be an iterable of relative directory names")
+    try:
+        values = tuple(departments)
+    except TypeError as exc:
+        raise TypeError("departments must be an iterable of relative directory names") from exc
+
+    normalized = []
+    for value in values:
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("department names must be non-empty strings")
+        path = PurePath(value)
+        if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
+            raise ValueError("department names must be safe relative paths")
+        if path.as_posix() in (_MANIFEST_FILENAME, _PROJECT_FILENAME):
+            raise ValueError("department name is reserved")
+        name = path.as_posix()
+        if name not in normalized:
+            normalized.append(name)
+    return tuple(normalized)
+
+
+def _atomic_write(path, content):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = tempfile.NamedTemporaryFile(
+        mode="w",
+        encoding="utf-8",
+        newline="\n",
+        dir=str(path.parent),
+        prefix="." + path.name + ".",
+        suffix=".tmp",
+        delete=False,
+    )
+    temporary_path = Path(handle.name)
+    try:
+        with handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(str(temporary_path), str(path))
+    except Exception:
+        try:
+            temporary_path.unlink()
+        except OSError:
+            pass
+        raise
+
+
+class CreativeWorkspace:
+    """A persistent directory around an existing CreativeProject.
+
+    The domain project's serialized document remains in project.json.
+    workspace.json records the workspace schema and department folders.
+    Media binaries are stored as files and referenced by the project's asset
+    records; they are never embedded in either JSON document.
+    """
+
+    def __init__(self, project, root_path, departments=DEFAULT_DEPARTMENTS):
+        if not isinstance(project, CreativeProject):
+            raise TypeError("project must be a CreativeProject instance")
+        if not isinstance(root_path, (str, os.PathLike)):
+            raise TypeError("root_path must be a filesystem path")
+        self.project = project
+        self.root_path = Path(root_path).expanduser().resolve()
+        self.departments = _normalize_departments(departments)
+
+    @property
+    def project_file(self):
+        return self.root_path / _PROJECT_FILENAME
+
+    @property
+    def manifest_file(self):
+        return self.root_path / _MANIFEST_FILENAME
+
+    @classmethod
+    def create(cls, project, root_path, *, departments=DEFAULT_DEPARTMENTS):
+        workspace = cls(project, root_path, departments)
+        root = workspace.root_path
+        if root.exists() and any(root.iterdir()):
+            raise FileExistsError("workspace directory must be empty before creation")
+        root.mkdir(parents=True, exist_ok=True)
+
+        for department in workspace.departments:
+            (root / Path(department)).mkdir(parents=True, exist_ok=True)
+
+        workspace.save()
+        return workspace
+
+    @classmethod
+    def open(cls, root_path):
+        if not isinstance(root_path, (str, os.PathLike)):
+            raise TypeError("root_path must be a filesystem path")
+        root = Path(root_path).expanduser().resolve()
+        project_file = root / _PROJECT_FILENAME
+        manifest_file = root / _MANIFEST_FILENAME
+        if not project_file.is_file() or not manifest_file.is_file():
+            raise FileNotFoundError("directory is not a Creative workspace")
+
+        try:
+            manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ValueError("invalid Creative workspace manifest") from exc
+
+        if not isinstance(manifest, dict):
+            raise ValueError("invalid Creative workspace manifest")
+        if manifest.get("workspace_schema_version") != _WORKSPACE_SCHEMA_VERSION:
+            raise ValueError("unsupported Creative workspace schema version")
+        departments = manifest.get("departments")
+        if not isinstance(departments, list):
+            raise ValueError("workspace manifest departments must be an array")
+        project = project_from_json(project_file.read_text(encoding="utf-8"))
+        if manifest.get("project_id") != project.project_id:
+            raise ValueError("workspace manifest project_id does not match project.json")
+
+        workspace = cls(project, root, departments)
+        for department in workspace.departments:
+            if not (root / Path(department)).is_dir():
+                raise ValueError("workspace department directory is missing: " + department)
+        return workspace
+
+    def save(self):
+        """Atomically persist the project document and workspace manifest."""
+        if self.root_path.exists() and not self.root_path.is_dir():
+            raise NotADirectoryError(str(self.root_path))
+        self.root_path.mkdir(parents=True, exist_ok=True)
+        for department in self.departments:
+            (self.root_path / Path(department)).mkdir(parents=True, exist_ok=True)
+
+        manifest = {
+            "workspace_schema_version": _WORKSPACE_SCHEMA_VERSION,
+            "project_id": self.project.project_id,
+            "project_file": _PROJECT_FILENAME,
+            "departments": list(self.departments),
+        }
+        _atomic_write(self.project_file, project_to_json(self.project) + "\n")
+        _atomic_write(
+            self.manifest_file,
+            json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+        )
+        return self
+
+    def reload(self):
+        """Reload project data from disk into this workspace instance."""
+        restored = self.open(self.root_path)
+        self.project = restored.project
+        self.departments = restored.departments
+        return self

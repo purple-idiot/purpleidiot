@@ -78,6 +78,7 @@ from .character_studio import (
 )
 from .render_coordinator import RenderCoordinator
 from .ffmpeg_backend import FFmpegRenderBackend
+from .host import CharacterWorkspaceController
 from .runtime import (
     CharacterCapabilityUnavailableError,
     CharacterHostAdapter,
@@ -97,6 +98,7 @@ __all__ = [
     "CharacterNotFoundError",
     "CharacterProposalSummary",
     "CharacterRuntime",
+    "CharacterWorkspaceController",
     "CharacterRuntimeError",
     "CharacterRuntimeService",
     "CharacterSessionError",

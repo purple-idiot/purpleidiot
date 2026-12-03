@@ -78,8 +78,28 @@ from .character_studio import (
 )
 from .render_coordinator import RenderCoordinator
 from .ffmpeg_backend import FFmpegRenderBackend
+from .runtime import (
+    CharacterCapabilityUnavailableError,
+    CharacterHostAdapter,
+    CharacterNotFoundError,
+    CharacterProposalSummary,
+    CharacterRuntimeError,
+    CharacterRuntimeService,
+    CharacterSessionError,
+    CharacterSessionSnapshot,
+    RuntimeCapability,
+)
 
 __all__ = [
+    "CharacterCapabilityUnavailableError",
+    "CharacterHostAdapter",
+    "CharacterNotFoundError",
+    "CharacterProposalSummary",
+    "CharacterRuntimeError",
+    "CharacterRuntimeService",
+    "CharacterSessionError",
+    "CharacterSessionSnapshot",
+    "RuntimeCapability",
     "ProductionPackage",
     "ProductionPackageAsset",
     "PackageIntegrityError",

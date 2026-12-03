@@ -90,6 +90,23 @@ def _department_path(root, department):
         raise ValueError("workspace department path escapes workspace root") from exc
     return candidate
 
+def _validate_manifest(manifest, project_id):
+    """Validate the existing workspace contract before allowing a save."""
+    if not isinstance(manifest, dict):
+        raise ValueError("existing workspace manifest is invalid")
+    if type(manifest.get("workspace_schema_version")) is not int:
+        raise ValueError("invalid Creative workspace schema version")
+    if manifest.get("workspace_schema_version") != _WORKSPACE_SCHEMA_VERSION:
+        raise ValueError("unsupported Creative workspace schema version")
+    if manifest.get("project_file") != _PROJECT_FILENAME:
+        raise ValueError("workspace manifest project_file is unsupported")
+    if manifest.get("project_id") != project_id:
+        raise ValueError("refusing to overwrite a different Creative project")
+    departments = manifest.get("departments")
+    if not isinstance(departments, list):
+        raise ValueError("workspace manifest departments must be an array")
+    return _normalize_departments(departments)
+
 
 def _write_workspace_documents(workspace):
     manifest = {
@@ -193,20 +210,8 @@ class CreativeWorkspace:
         except (OSError, ValueError) as exc:
             raise ValueError("invalid Creative workspace manifest") from exc
 
-        if not isinstance(manifest, dict):
-            raise ValueError("invalid Creative workspace manifest")
-        if type(manifest.get("workspace_schema_version")) is not int:
-            raise ValueError("invalid Creative workspace schema version")
-        if manifest.get("workspace_schema_version") != _WORKSPACE_SCHEMA_VERSION:
-            raise ValueError("unsupported Creative workspace schema version")
-        if manifest.get("project_file") != _PROJECT_FILENAME:
-            raise ValueError("workspace manifest project_file is unsupported")
-        departments = manifest.get("departments")
-        if not isinstance(departments, list):
-            raise ValueError("workspace manifest departments must be an array")
         project = project_from_json(project_file.read_text(encoding="utf-8"))
-        if manifest.get("project_id") != project.project_id:
-            raise ValueError("workspace manifest project_id does not match project.json")
+        departments = _validate_manifest(manifest, project.project_id)
 
         workspace = cls(project, root, departments)
         for department in workspace.departments:
@@ -229,11 +234,7 @@ class CreativeWorkspace:
                 )
             except (OSError, ValueError) as exc:
                 raise ValueError("existing workspace manifest is invalid") from exc
-            if (
-                not isinstance(existing_manifest, dict)
-                or existing_manifest.get("project_id") != self.project.project_id
-            ):
-                raise ValueError("refusing to overwrite a different Creative project")
+            _validate_manifest(existing_manifest, self.project.project_id)
         elif any(self.root_path.iterdir()):
             raise FileExistsError("workspace directory must be empty before first save")
 

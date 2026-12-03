@@ -3,7 +3,7 @@
 import json
 import os
 import tempfile
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from uuid import uuid4
 
@@ -63,8 +63,13 @@ class CharacterProfileStudio:
             self._versions[character.character_id] = [
                 CharacterProfileVersion(1, character.character_id, self._profile(character), "baseline")
             ]
-        if self.state_path is not None and self.state_path.is_file():
-            self._load()
+        if self.state_path is not None:
+            if self.state_path.is_file():
+                self._load()
+            else:
+                # Persist the baseline immediately so a newly-created studio
+                # is bound to its project even before the first proposal.
+                self._persist()
 
     @staticmethod
     def _profile(character):
@@ -139,7 +144,7 @@ class CharacterProfileStudio:
             self._character(character_id)
 
     def propose(self, character_id, **changes):
-        character = self._character(character_id)
+        self._character(character_id)
         if not changes:
             raise CharacterProposalError("proposal must contain at least one profile change")
         unknown = set(changes) - set(PROFILE_FIELDS)

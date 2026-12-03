@@ -299,6 +299,16 @@ class CharacterProfileStudio:
         self._character(character_id)
         return tuple(self._versions.get(character_id, ()))
 
+    def list_proposals(self, character_id=None):
+        """Return immutable proposal records, optionally scoped to a character."""
+        if character_id is not None:
+            self._character(character_id)
+        return tuple(
+            proposal
+            for proposal in self._proposals.values()
+            if character_id is None or proposal.character_id == character_id
+        )
+
     def restore(self, character_id, version):
         current = self._character(character_id)
         snapshots = self._versions.get(character_id, ())

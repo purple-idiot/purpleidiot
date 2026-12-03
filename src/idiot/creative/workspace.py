@@ -201,6 +201,8 @@ class CreativeWorkspace:
                 or existing_manifest.get("project_id") != self.project.project_id
             ):
                 raise ValueError("refusing to overwrite a different Creative project")
+        elif any(self.root_path.iterdir()):
+            raise FileExistsError("workspace directory must be empty before first save")
 
         for department in self.departments:
             (self.root_path / Path(department)).mkdir(parents=True, exist_ok=True)

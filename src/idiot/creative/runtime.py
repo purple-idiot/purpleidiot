@@ -9,6 +9,9 @@ from dataclasses import dataclass
 from typing import Mapping, Optional, Protocol, Tuple
 from types import MappingProxyType
 
+from .character_studio import CharacterProfileStudio
+from .models import CreativeProject
+
 
 class CharacterRuntimeError(Exception):
     """Base error raised by a character runtime implementation."""
@@ -132,3 +135,153 @@ class CharacterRuntimeService(Protocol):
 
     def open_session(self, character_id: str) -> CharacterSessionSnapshot:
         """Open a read-only snapshot for a character in the active project."""
+
+    def refresh_session(self) -> CharacterSessionSnapshot:
+        """Return the latest snapshot for the active character session."""
+
+    def propose(self, **changes):
+        """Create a pending profile proposal for the active character."""
+
+    def preview(self, proposal_id: str):
+        """Return a non-canonical Character preview for a pending proposal."""
+
+    def accept(self, proposal_id: str) -> CharacterSessionSnapshot:
+        """Accept a proposal and return the updated session snapshot."""
+
+    def reject(self, proposal_id: str) -> CharacterSessionSnapshot:
+        """Reject a proposal and return the unchanged canonical snapshot."""
+
+    def restore(self, version: int) -> CharacterSessionSnapshot:
+        """Restore an accepted profile version as a new canonical revision."""
+
+
+
+class CharacterRuntime:
+    """Coordinate a character authoring session using Creative domain services.
+
+    The runtime is provider-neutral. It delegates canonical profile mutations
+    and version history to CharacterProfileStudio and never writes workspace
+    files itself. The application remains responsible for saving its workspace.
+    """
+
+    def __init__(self, project, *, studio=None, host=None, capabilities=()):
+        if not isinstance(project, CreativeProject):
+            raise TypeError("project must be a CreativeProject instance")
+        if studio is None:
+            studio = CharacterProfileStudio(project)
+        if not isinstance(studio, CharacterProfileStudio) or studio.project is not project:
+            raise TypeError("studio must be a CharacterProfileStudio for this project")
+        if host is not None:
+            # Duck-typed adapters keep host integrations lightweight.
+            for method in (
+                "on_character_session_opened",
+                "on_character_session_updated",
+                "on_character_runtime_error",
+            ):
+                if not callable(getattr(host, method, None)):
+                    raise TypeError("host must implement CharacterHostAdapter callbacks")
+        capability_values = tuple(capabilities)
+        if any(not isinstance(item, RuntimeCapability) for item in capability_values):
+            raise TypeError("capabilities must contain RuntimeCapability values")
+        names = [item.name for item in capability_values]
+        if len(names) != len(set(names)):
+            raise ValueError("capability names must be unique")
+        if "profile_proposals" not in names:
+            capability_values += (RuntimeCapability("profile_proposals", True),)
+        if "image_generation" not in names:
+            capability_values += (
+                RuntimeCapability("image_generation", False, "No image generation provider is configured"),
+            )
+        self.project = project
+        self.studio = studio
+        self.host = host
+        self.capabilities = capability_values
+        self._active_character_id = None
+
+    def _find_character(self, character_id):
+        if not isinstance(character_id, str) or not character_id.strip():
+            raise ValueError("character_id must be a non-empty string")
+        for character in self.project.characters:
+            if character.character_id == character_id:
+                return character
+        raise CharacterNotFoundError("character was not found in the active Creative project")
+
+    def _require_session(self, character_id=None):
+        active = self._active_character_id
+        if active is None:
+            raise CharacterSessionError("open a character session before using runtime operations")
+        if character_id is not None and character_id != active:
+            raise CharacterSessionError("operation character does not match the active session")
+        return self._find_character(active)
+
+    def _snapshot(self, character_id):
+        character = self._find_character(character_id)
+        versions = self.studio.list_versions(character_id)
+        proposals = tuple(
+            CharacterProposalSummary(
+                proposal_id=item.proposal_id,
+                character_id=item.character_id,
+                base_revision=item.base_revision,
+                status=item.status,
+                changed_fields=tuple(sorted(item.changes)),
+            )
+            for item in self.studio.list_proposals(character_id)
+        )
+        return CharacterSessionSnapshot(
+            project_id=self.project.project_id,
+            character_id=character.character_id,
+            character_name=character.name,
+            profile=self.studio.profile_snapshot(character_id),
+            revision=self.studio.revision(character_id),
+            versions=tuple(item.version for item in versions),
+            proposals=proposals,
+            capabilities=self.capabilities,
+        )
+
+    def _notify(self, callback_name, value):
+        if self.host is not None:
+            getattr(self.host, callback_name)(value)
+
+    def open_session(self, character_id):
+        self._find_character(character_id)
+        self._active_character_id = character_id
+        snapshot = self._snapshot(character_id)
+        self._notify("on_character_session_opened", snapshot)
+        return snapshot
+
+    def refresh_session(self):
+        character = self._require_session()
+        return self._snapshot(character.character_id)
+
+    def propose(self, **changes):
+        character = self._require_session()
+        return self.studio.propose(character.character_id, **changes)
+
+    def preview(self, proposal_id):
+        self._require_session()
+        proposal = self.studio.get_proposal(proposal_id)
+        self._require_session(proposal.character_id)
+        return self.studio.preview(proposal_id)
+
+    def accept(self, proposal_id):
+        self._require_session()
+        proposal = self.studio.get_proposal(proposal_id)
+        self._require_session(proposal.character_id)
+        self.studio.accept(proposal_id)
+        snapshot = self._snapshot(proposal.character_id)
+        self._notify("on_character_session_updated", snapshot)
+        return snapshot
+
+    def reject(self, proposal_id):
+        self._require_session()
+        proposal = self.studio._proposal(proposal_id)
+        self._require_session(proposal.character_id)
+        self.studio.reject(proposal_id)
+        return self._snapshot(proposal.character_id)
+
+    def restore(self, version):
+        character = self._require_session()
+        self.studio.restore(character.character_id, version)
+        snapshot = self._snapshot(character.character_id)
+        self._notify("on_character_session_updated", snapshot)
+        return snapshot

@@ -299,6 +299,29 @@ class CharacterProfileStudio:
         self._character(character_id)
         return tuple(self._versions.get(character_id, ()))
 
+    def list_proposals(self, character_id=None):
+        """Return immutable proposal records, optionally scoped to a character."""
+        if character_id is not None:
+            self._character(character_id)
+        return tuple(
+            proposal
+            for proposal in self._proposals.values()
+            if character_id is None or proposal.character_id == character_id
+        )
+
+    def get_proposal(self, proposal_id):
+        """Return one proposal by ID or raise CharacterProposalError."""
+        return self._proposal(proposal_id)
+
+    def revision(self, character_id):
+        """Return the current accepted profile revision for a project character."""
+        self._character(character_id)
+        return self._revisions.get(character_id, 1)
+
+    def profile_snapshot(self, character_id):
+        """Return a detached canonical profile mapping for a project character."""
+        return dict(self._profile(self._character(character_id)))
+
     def restore(self, character_id, version):
         current = self._character(character_id)
         snapshots = self._versions.get(character_id, ())

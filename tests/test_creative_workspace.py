@@ -97,6 +97,32 @@ class CreativeWorkspaceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "escapes workspace root"):
                 CreativeWorkspace.open(root)
 
+    def test_save_rejects_incompatible_existing_manifest_without_overwriting_project(self):
+        invalid_manifests = (
+            ("workspace_schema_version", 999),
+            ("project_file", "other.json"),
+        )
+        for field, value in invalid_manifests:
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary) / "Workspace"
+                workspace = CreativeWorkspace.create(
+                    CreativeProject(title="Original"),
+                    root,
+                )
+                original_project = workspace.project_file.read_text(encoding="utf-8")
+                manifest = json.loads(workspace.manifest_file.read_text(encoding="utf-8"))
+                manifest[field] = value
+                workspace.manifest_file.write_text(json.dumps(manifest), encoding="utf-8")
+                workspace.project.title = "Must Not Be Written"
+
+                with self.assertRaises(ValueError):
+                    workspace.save()
+
+                self.assertEqual(
+                    workspace.project_file.read_text(encoding="utf-8"),
+                    original_project,
+                )
+
     def test_open_rejects_manifest_for_a_different_project(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "Mismatch"

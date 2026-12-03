@@ -159,7 +159,11 @@ class CharacterProfileStudio:
             changes=dict(changes),
         )
         self._proposals[proposal.proposal_id] = proposal
-        self._persist()
+        try:
+            self._persist()
+        except Exception:
+            self._proposals.pop(proposal.proposal_id, None)
+            raise
         return proposal
 
     def preview(self, proposal_id):
@@ -187,6 +191,9 @@ class CharacterProfileStudio:
             )
         updated = replace(current, **proposal.changes)
         index = self.project.characters.index(current)
+        old_revisions = self._revisions.copy()
+        old_versions = {key: list(value) for key, value in self._versions.items()}
+        old_proposals = self._proposals.copy()
         self.project.characters[index] = updated
         revision = self._revisions.get(proposal.character_id, 1) + 1
         self._revisions[proposal.character_id] = revision
@@ -194,7 +201,14 @@ class CharacterProfileStudio:
             CharacterProfileVersion(revision, proposal.character_id, self._profile(updated))
         )
         self._proposals[proposal_id] = replace(proposal, status="accepted")
-        self._persist()
+        try:
+            self._persist()
+        except Exception:
+            self.project.characters[index] = current
+            self._revisions = old_revisions
+            self._versions = old_versions
+            self._proposals = old_proposals
+            raise
         return updated
 
     def reject(self, proposal_id):
@@ -203,7 +217,11 @@ class CharacterProfileStudio:
             raise CharacterProposalError("only pending proposals can be rejected")
         rejected = replace(proposal, status="rejected")
         self._proposals[proposal_id] = rejected
-        self._persist()
+        try:
+            self._persist()
+        except Exception:
+            self._proposals[proposal_id] = proposal
+            raise
         return rejected
 
     def list_versions(self, character_id):
@@ -217,11 +235,20 @@ class CharacterProfileStudio:
         if target is None:
             raise CharacterProposalError("character profile version was not found")
         restored = replace(current, **target.profile)
-        self.project.characters[self.project.characters.index(current)] = restored
+        index = self.project.characters.index(current)
+        old_revisions = self._revisions.copy()
+        old_versions = {key: list(value) for key, value in self._versions.items()}
+        self.project.characters[index] = restored
         revision = self._revisions.get(character_id, 1) + 1
         self._revisions[character_id] = revision
         self._versions.setdefault(character_id, []).append(
             CharacterProfileVersion(revision, character_id, self._profile(restored), "restore")
         )
-        self._persist()
+        try:
+            self._persist()
+        except Exception:
+            self.project.characters[index] = current
+            self._revisions = old_revisions
+            self._versions = old_versions
+            raise
         return restored

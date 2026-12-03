@@ -75,6 +75,20 @@ def _normalize_departments(departments):
     return tuple(normalized)
 
 
+def _write_workspace_documents(workspace):
+    manifest = {
+        "workspace_schema_version": _WORKSPACE_SCHEMA_VERSION,
+        "project_id": workspace.project.project_id,
+        "project_file": _PROJECT_FILENAME,
+        "departments": list(workspace.departments),
+    }
+    _atomic_write(workspace.project_file, project_to_json(workspace.project) + "\\n")
+    _atomic_write(
+        workspace.manifest_file,
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n",
+    )
+
+
 def _atomic_write(path, content):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -142,7 +156,10 @@ class CreativeWorkspace:
         for department in workspace.departments:
             (root / Path(department)).mkdir(parents=True, exist_ok=True)
 
-        workspace.save()
+        # Creation has already verified an empty destination and created the
+        # declared department directories. Persist directly rather than calling
+        # save(), whose first-save guard correctly rejects unrelated contents.
+        _write_workspace_documents(workspace)
         return workspace
 
     @classmethod

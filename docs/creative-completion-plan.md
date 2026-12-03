@@ -108,3 +108,49 @@ Acceptance: an independent Python developer can complete the example from the do
 - Do not add mandatory heavyweight media, image, audio, or UI dependencies to the base install.
 - Do not claim visual generation, live display, TTS, or playback exists until a working integration test and developer example prove it.
 - Preserve existing screenplay, media, timeline, rendering, and production-package behavior.
+
+
+## Creator workspace interaction model
+
+The Creative creator experience is a workspace with a task-appropriate live surface, not a fixed form-only UI.
+
+### Character creation flow
+
+1. The developer or creator defines a character through the `Creative.character` domain API: identity, appearance, personality, background, role, and behaviour.
+2. A character-model/creation service turns that structured definition into a character representation. It may use configured AI or visual-generation providers, but provider use is explicit and optional.
+3. The creator workspace opens a live character canvas automatically.
+4. The canvas displays the current character representation and refreshes as approved profile or visual-reference changes are applied.
+5. A prompt/text input is docked at the bottom by default. It accepts creator instructions such as changing hairstyle, clothing, expression, pose, or visual direction. A split-screen layout may show structured character properties beside the canvas.
+6. Changes are proposals until accepted where they alter canonical character data. The creator can compare, accept, reject, or restore versions.
+
+### Surface selection
+
+The workspace selects the presentation surface according to the task:
+
+- Character design and visual iteration: live canvas.
+- Dialogue and voice preview: audio player with transcript and playback controls.
+- Video or rendered production review: media player.
+- Timeline editing: timeline/editor surface with preview.
+- Writing and screenplay work: screenplay editor with contextual character/scene panels.
+
+These are composable workspace surfaces backed by stable Creative APIs. The Python domain layer must not depend on a specific frontend framework or embed a browser canvas implementation.
+
+### Architecture boundaries
+
+- `Creative.character` owns the canonical character definition and stable identity.
+- Character model/creation services transform structured definitions into visual or behavioural representations using explicitly configured providers.
+- The creator workspace owns layout, text input, live preview, selection, and user approval.
+- Canvas, audio player, and media player are host capabilities/adapters; they are not fields on the Character data model.
+- Generated or uploaded media is registered through the existing project asset lifecycle and associated with the relevant character, scene, or production object.
+- UI edits are typed commands/proposals against domain services. They must not mutate canonical state through hidden side effects.
+- Provider failure or absence leaves the structured character editable and inspectable; the UI must explain which capability is unavailable.
+
+### Layout behaviour
+
+The default character workspace is a large canvas with a bottom prompt bar. On wider displays, creators may switch to a split layout with character properties on one side and the live canvas on the other. On narrow displays, the properties panel collapses into a drawer or tab. The layout is responsive and does not change the underlying project model.
+
+### Acceptance scenario
+
+A creator opens a new character, enters a structured definition, and sees the character workspace. They type a visual change into the bottom prompt bar. The configured character/visual service returns a proposed update; the canvas previews it. The creator accepts it, and the new visual reference is stored as a project asset and linked to the character. The creator can reload the project and see the same approved reference and profile.
+
+This interaction model is the target for C1 and the creator-workspace foundations in C5. The same task-appropriate surface pattern is reused for audio and video work.

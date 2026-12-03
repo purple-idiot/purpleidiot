@@ -75,6 +75,19 @@ class CharacterProfileStudioTests(unittest.TestCase):
             self.assertEqual([v.version for v in versions], [1, 2])
             self.assertEqual(versions[-1].profile["appearance"], "Saved proposal")
 
+    def test_out_of_band_canonical_edit_is_not_silently_overwritten(self):
+        studio = CharacterProfileStudio(self.project)
+        proposal = studio.propose(self.character.character_id, appearance="Proposal")
+        self.project.characters[0] = Character(
+            name="Mira",
+            character_id=self.character.character_id,
+            appearance="External edit",
+            personality="Reserved",
+        )
+        with self.assertRaisesRegex(CharacterProposalError, "changed outside"):
+            studio.accept(proposal.proposal_id)
+        self.assertEqual(self.project.characters[0].appearance, "External edit")
+
     def test_unknown_fields_and_non_string_values_are_rejected(self):
         studio = CharacterProfileStudio(self.project)
         with self.assertRaises(CharacterProposalError):

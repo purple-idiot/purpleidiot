@@ -70,6 +70,12 @@ from .serialization import (
 from .service import CreativeService
 from .workspace import CreativeWorkspace, DEFAULT_DEPARTMENTS, FILM_DEPARTMENTS
 from .catalog import FilmCatalog, FilmNotFoundError
+from .character_studio import (
+    CharacterProfileProposal,
+    CharacterProfileStudio,
+    CharacterProfileVersion,
+    CharacterProposalError,
+)
 from .render_coordinator import RenderCoordinator
 from .ffmpeg_backend import FFmpegRenderBackend
 
@@ -106,6 +112,10 @@ __all__ = [
     "CreativeWorkspace",
     "FilmCatalog",
     "FilmNotFoundError",
+    "CharacterProfileProposal",
+    "CharacterProfileStudio",
+    "CharacterProfileVersion",
+    "CharacterProposalError",
     "DEFAULT_DEPARTMENTS",
     "FILM_DEPARTMENTS",
     "EditSequence",

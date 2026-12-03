@@ -101,7 +101,7 @@ def _validate_manifest(manifest, project_id):
     if manifest.get("project_file") != _PROJECT_FILENAME:
         raise ValueError("workspace manifest project_file is unsupported")
     if manifest.get("project_id") != project_id:
-        raise ValueError("refusing to overwrite a different Creative project")
+        raise ValueError("workspace manifest project_id does not match the current Creative project")
     departments = manifest.get("departments")
     if not isinstance(departments, list):
         raise ValueError("workspace manifest departments must be an array")

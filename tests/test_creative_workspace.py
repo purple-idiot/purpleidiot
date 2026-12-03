@@ -81,6 +81,22 @@ class CreativeWorkspaceTests(unittest.TestCase):
                             departments=(invalid,),
                         )
 
+    def test_open_rejects_department_symlink_that_escapes_workspace(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            root = base / "Workspace"
+            outside = base / "Outside"
+            outside.mkdir()
+            CreativeWorkspace.create(CreativeProject(title="Symlink"), root)
+            (root / "assets").rmdir()
+            try:
+                (root / "assets").symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("directory symlinks are unavailable on this platform")
+
+            with self.assertRaisesRegex(ValueError, "escapes workspace root"):
+                CreativeWorkspace.open(root)
+
     def test_open_rejects_manifest_for_a_different_project(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "Mismatch"

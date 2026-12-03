@@ -101,9 +101,10 @@ for:
 - explicit result/error types for missing characters, unavailable capabilities,
   invalid proposals, and stale session state.
 
-The initial implementation should not include a concrete graphical canvas, web
-server, image-generation implementation, or vendor SDK. Those belong in later
-host/provider integrations built against these contracts.
+The Python package does not include a concrete graphical canvas or web server.
+The host application implements those surfaces against the controller and
+CharacterHostAdapter callbacks. Image-generation implementations and vendor SDKs
+remain optional provider integrations.
 
 ## Consistency and safety
 
@@ -125,12 +126,13 @@ host/provider integrations built against these contracts.
   session, capability, result, and host-adapter contracts with focused tests.
 - **C2.2 — Character runtime service:** integrate project lookup and
   CharacterProfileStudio proposal lifecycle without bypassing canonical validation.
-- **C2.3 — Host integration seam:** define lifecycle events and host callbacks needed
-  for automatic character-surface activation and live snapshot refresh.
+- **C2.3 — Host integration seam:** provide an application-facing controller for
+  automatic character-session activation after creation and delegated authoring actions.
 - **C2.4 — Provider adapter seam:** define optional generation request/result
   contracts and capability reporting without selecting a vendor.
 - **C2.5 — Reliability and compatibility:** persistence, stale-session, unavailable
   provider, and Python 3.9–3.13 regression coverage.
 
-The first implementation is deliberately limited to C2.1. A concrete visual canvas
-and generation providers follow only after the contracts are stable.
+The Python host-integration seam is implemented by CharacterWorkspaceController.
+A concrete visual canvas remains an application-level deliverable; no graphical
+frontend is included in this Python package.

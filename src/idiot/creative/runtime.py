@@ -136,6 +136,24 @@ class CharacterRuntimeService(Protocol):
     def open_session(self, character_id: str) -> CharacterSessionSnapshot:
         """Open a read-only snapshot for a character in the active project."""
 
+    def refresh_session(self) -> CharacterSessionSnapshot:
+        """Return the latest snapshot for the active character session."""
+
+    def propose(self, **changes):
+        """Create a pending profile proposal for the active character."""
+
+    def preview(self, proposal_id: str):
+        """Return a non-canonical Character preview for a pending proposal."""
+
+    def accept(self, proposal_id: str) -> CharacterSessionSnapshot:
+        """Accept a proposal and return the updated session snapshot."""
+
+    def reject(self, proposal_id: str) -> CharacterSessionSnapshot:
+        """Reject a proposal and return the unchanged canonical snapshot."""
+
+    def restore(self, version: int) -> CharacterSessionSnapshot:
+        """Restore an accepted profile version as a new canonical revision."""
+
 
 
 class CharacterRuntime:
@@ -247,7 +265,7 @@ class CharacterRuntime:
 
     def accept(self, proposal_id):
         self._require_session()
-        proposal = self.studio._proposal(proposal_id)
+        proposal = self.studio.get_proposal(proposal_id)
         self._require_session(proposal.character_id)
         self.studio.accept(proposal_id)
         snapshot = self._snapshot(proposal.character_id)

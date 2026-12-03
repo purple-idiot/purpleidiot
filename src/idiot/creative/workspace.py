@@ -81,7 +81,7 @@ def _atomic_write(path, content):
     handle = tempfile.NamedTemporaryFile(
         mode="w",
         encoding="utf-8",
-        newline="\\n",
+        newline="\n",
         dir=str(path.parent),
         prefix="." + path.name + ".",
         suffix=".tmp",
@@ -211,10 +211,10 @@ class CreativeWorkspace:
             "project_file": _PROJECT_FILENAME,
             "departments": list(self.departments),
         }
-        _atomic_write(self.project_file, project_to_json(self.project) + "\\n")
+        _atomic_write(self.project_file, project_to_json(self.project) + "\n")
         _atomic_write(
             self.manifest_file,
-            json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n",
+            json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         )
         return self
 

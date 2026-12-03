@@ -79,6 +79,18 @@ def _normalize_departments(departments):
     return tuple(normalized)
 
 
+def _department_path(root, department):
+    """Return a department path only when symlinks keep it inside the workspace."""
+    root = Path(root).resolve()
+    candidate = root / Path(department)
+    resolved = candidate.resolve()
+    try:
+        resolved.relative_to(root)
+    except ValueError as exc:
+        raise ValueError("workspace department path escapes workspace root") from exc
+    return candidate
+
+
 def _write_workspace_documents(workspace):
     manifest = {
         "workspace_schema_version": _WORKSPACE_SCHEMA_VERSION,
@@ -158,7 +170,7 @@ class CreativeWorkspace:
         root.mkdir(parents=True, exist_ok=True)
 
         for department in workspace.departments:
-            (root / Path(department)).mkdir(parents=True, exist_ok=True)
+            _department_path(root, department).mkdir(parents=True, exist_ok=True)
 
         # Creation has already verified an empty destination and created the
         # declared department directories. Persist directly rather than calling
@@ -198,7 +210,7 @@ class CreativeWorkspace:
 
         workspace = cls(project, root, departments)
         for department in workspace.departments:
-            if not (root / Path(department)).is_dir():
+            if not _department_path(root, department).is_dir():
                 raise ValueError("workspace department directory is missing: " + department)
         return workspace
 
@@ -226,7 +238,7 @@ class CreativeWorkspace:
             raise FileExistsError("workspace directory must be empty before first save")
 
         for department in self.departments:
-            (self.root_path / Path(department)).mkdir(parents=True, exist_ok=True)
+            _department_path(self.root_path, department).mkdir(parents=True, exist_ok=True)
 
         manifest = {
             "workspace_schema_version": _WORKSPACE_SCHEMA_VERSION,

@@ -156,7 +156,7 @@ class CharacterRelationshipTests(unittest.TestCase):
         )
         document = self.service.save_project(self.project)
         data = json.loads(document)
-        self.assertEqual(data["schema_version"], 8)
+        self.assertEqual(data["schema_version"], 9)
         self.assertEqual(len(data["project"]["relationships"]), 1)
 
         restored = self.service.load_project(document)
@@ -195,7 +195,7 @@ class CharacterRelationshipTests(unittest.TestCase):
             with self.subTest(version=data["schema_version"]):
                 restored = project_from_dict(data)
                 self.assertEqual(restored.relationships, [])
-                self.assertEqual(project_to_dict(restored)["schema_version"], 8)
+                self.assertEqual(project_to_dict(restored)["schema_version"], 9)
 
     def test_version_3_requires_relationships_array_and_rejects_dangling_edges(self):
         missing = {

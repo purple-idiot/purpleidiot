@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import logging
 import socket
 import threading
 import webbrowser
 from pathlib import Path
 
 try:
-    from fastapi import FastAPI, HTTPException
-    from fastapi.responses import FileResponse
+    from fastapi import FastAPI
+    from fastapi.responses import FileResponse, JSONResponse
     from fastapi.staticfiles import StaticFiles
 except ImportError as exc:  # pragma: no cover
     raise ImportError(
@@ -18,9 +19,20 @@ except ImportError as exc:  # pragma: no cover
     ) from exc
 
 from .workspace import StudioWorkspace
-from ..creative import CharacterRuntimeError
+from ..creative import CharacterNotFoundError, CharacterRuntimeError
 
+logger = logging.getLogger("idiot.studio")
 _STATIC_DIR = Path(__file__).with_name("static")
+
+
+def _error_payload(exc: Exception) -> dict:
+    """Keep the concrete exception identity and its original message."""
+    return {
+        "detail": {
+            "error": type(exc).__name__,
+            "message": str(exc),
+        }
+    }
 
 
 def create_app(data_dir=None) -> FastAPI:
@@ -31,10 +43,36 @@ def create_app(data_dir=None) -> FastAPI:
     try:
         workspace = StudioWorkspace(root)
     except (OSError, ValueError) as exc:
-        raise RuntimeError("Could not open the local Purple Idiot Studio workspace: {}".format(exc)) from exc
+        raise RuntimeError(
+            "Could not open the local Purple Idiot Studio workspace: {}".format(exc)
+        ) from exc
 
     app = FastAPI(title="Purple Idiot Studio", version="0.2.0", docs_url=None, redoc_url=None)
     app.state.studio_workspace = workspace
+
+    # HTTP status is transport metadata. The response always preserves the
+    # concrete Python exception type and message for the Studio developer UI.
+    @app.exception_handler(CharacterNotFoundError)
+    async def character_not_found_handler(request, exc):
+        logger.warning("%s: %s", type(exc).__name__, exc)
+        return JSONResponse(status_code=404, content=_error_payload(exc))
+
+    @app.exception_handler(CharacterRuntimeError)
+    async def character_runtime_handler(request, exc):
+        logger.warning("%s: %s", type(exc).__name__, exc)
+        return JSONResponse(status_code=409, content=_error_payload(exc))
+
+    async def input_error_handler(request, exc):
+        logger.warning("%s: %s", type(exc).__name__, exc)
+        return JSONResponse(status_code=400, content=_error_payload(exc))
+
+    app.add_exception_handler(TypeError, input_error_handler)
+    app.add_exception_handler(ValueError, input_error_handler)
+
+    @app.exception_handler(Exception)
+    async def unexpected_error_handler(request, exc):
+        logger.exception("Unhandled Studio exception", exc_info=(type(exc), exc, exc.__traceback__))
+        return JSONResponse(status_code=500, content=_error_payload(exc))
 
     @app.get("/health")
     async def health():
@@ -46,52 +84,31 @@ def create_app(data_dir=None) -> FastAPI:
 
     @app.post("/api/characters")
     async def create_character(payload: dict):
-        try:
-            return workspace.create_character(payload)
-        except (TypeError, ValueError, CharacterRuntimeError) as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return workspace.create_character(payload)
 
     @app.post("/api/characters/{character_id}/open")
     async def open_character(character_id: str):
-        try:
-            return workspace.open_character(character_id)
-        except (TypeError, ValueError) as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return workspace.open_character(character_id)
 
     @app.post("/api/characters/{character_id}/proposals")
     async def create_proposal(character_id: str, payload: dict):
-        try:
-            return workspace.propose(character_id, payload)
-        except (TypeError, ValueError) as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return workspace.propose(character_id, payload)
 
     @app.get("/api/proposals/{proposal_id}/preview")
     async def preview_proposal(proposal_id: str):
-        try:
-            return workspace.preview(proposal_id)
-        except (TypeError, ValueError) as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return workspace.preview(proposal_id)
 
     @app.post("/api/proposals/{proposal_id}/accept")
     async def accept_proposal(proposal_id: str):
-        try:
-            return workspace.accept(proposal_id)
-        except (TypeError, ValueError) as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return workspace.accept(proposal_id)
 
     @app.post("/api/proposals/{proposal_id}/reject")
     async def reject_proposal(proposal_id: str):
-        try:
-            return workspace.reject(proposal_id)
-        except (TypeError, ValueError) as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return workspace.reject(proposal_id)
 
     @app.post("/api/characters/{character_id}/restore")
     async def restore_version(character_id: str, payload: dict):
-        try:
-            return workspace.restore(character_id, payload.get("version"))
-        except (TypeError, ValueError) as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return workspace.restore(character_id, payload.get("version"))
 
     @app.get("/", include_in_schema=False)
     async def index():

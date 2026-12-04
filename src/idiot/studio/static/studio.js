@@ -50,7 +50,13 @@
   async function request(url, options) {
     const response = await fetch(url, Object.assign({ headers: { "Content-Type": "application/json" } }, options || {}));
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.detail || "Studio request failed");
+    if (!response.ok) {
+      const detail = body.detail;
+      if (detail && typeof detail === "object") {
+        throw new Error((detail.error || "StudioError") + ": " + (detail.message || "No error message supplied"));
+      }
+      throw new Error(typeof detail === "string" ? detail : "Studio request failed");
+    }
     return body;
   }
   function formPayload() {

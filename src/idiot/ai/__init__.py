@@ -37,6 +37,10 @@ from .embeddings import EmbeddingProvider, EmbeddingRequest, EmbeddingResponse, 
 from .image_runtime import (AcceleratorInfo, HardwareCapabilities, ImageModelProfile,
     ProfileAssessment, ModelProfileSelection, detect_hardware, assess_model_profile, select_model_profile,
 )
+from .comfyui_provider import (
+    ComfyUIProviderError, ComfyUIProviderTimeout, ComfyUIWorkflowProfile,
+    ComfyUIImageProvider, WorkflowInputBinding,
+)
 from .image_generation import (
     GeneratedImage, ImageGenerationReference, ImageGenerationProvider, ImageGenerationRequest,
     ImageGenerationResponse, ImageGenerationService,
@@ -92,7 +96,8 @@ __all__ = [
     "MemoryReviewService", "MemoryReviewEvent", "MemoryReviewRecord", "SQLiteMemoryReviewStore",
     "AIService", "AcceleratorInfo", "HardwareCapabilities", "ImageModelProfile",
     "ProfileAssessment", "ModelProfileSelection", "detect_hardware", "assess_model_profile",
-    "select_model_profile", "GeneratedImage", "ImageGenerationReference", "ImageGenerationProvider", "ImageGenerationRequest",
+    "select_model_profile", "ComfyUIProviderError", "ComfyUIProviderTimeout",
+    "ComfyUIWorkflowProfile", "ComfyUIImageProvider", "WorkflowInputBinding", "GeneratedImage", "ImageGenerationReference", "ImageGenerationProvider", "ImageGenerationRequest",
     "ImageGenerationResponse", "ImageGenerationService", "Agent", "AgentMemory", "AgentProtocolError", "AgentResult", "AgentStep",
     "AgentStepLimitError", "AgentToolError", "AnthropicProvider", "OpenAICompatibleProvider",
     "OpenAICompatibleEmbeddingProvider", "EmbeddingProvider", "EmbeddingRequest",

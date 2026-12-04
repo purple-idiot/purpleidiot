@@ -1,7 +1,5 @@
-import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from types import MappingProxyType
 from typing import Any, Optional, Protocol
 
 from ..core.registry import ProviderRegistry
@@ -10,8 +8,8 @@ from .contracts import freeze_json_value
 
 
 _ALLOWED_MIME_TYPES = {
-    "image/png": (b"\\x89PNG\\r\\n\\x1a\\n",),
-    "image/jpeg": (b"\\xff\\xd8\\xff",),
+    "image/png": (b"\x89PNG\r\n\x1a\n",),
+    "image/jpeg": (b"\xff\xd8\xff",),
     "image/webp": (b"RIFF",),
 }
 _MAX_PROMPT_LENGTH = 16000
@@ -154,7 +152,7 @@ class ImageGenerationService:
                  width=None, height=None, metadata=None):
         request = ImageGenerationRequest(
             prompt=prompt, negative_prompt=negative_prompt, model=model, count=count,
-            width=width, height=height, metadata=metadata or {},
+            width=width, height=height, metadata={} if metadata is None else metadata,
         )
         if self._default_provider is None:
             raise ProviderNotConfiguredError("no image-generation provider has been configured")

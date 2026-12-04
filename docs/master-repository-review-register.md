@@ -37,13 +37,13 @@ The work will follow three distinct stages:
 
 | ID | Document | Finding | Priority | Status |
 | --- | --- | --- | --- | --- |
-| DOC-001 | Release Readiness Report | Reviewed commit is outdated relative to current main | High | Open |
-| DOC-002 | Roadmap | M35.3 implementation status requires reconciliation | High | Open |
-| DOC-003 | Image Generation | Design document contains outdated implementation context | High | Open |
-| DOC-004 | Roadmap | FRS foundation needs a corresponding roadmap entry | High | Open |
-| DOC-005 | Changelog | M35 and FRS foundations need to be reflected accurately | High | Open |
-| DOC-006 | Architecture | Image-generation service and architecture boundaries need updating | Medium | Open |
-| DOC-007 | README | Current project status needs to reflect the M35 foundation | Medium | Open |
+| DOC-001 | Release Readiness Report | Reviewed commit is outdated relative to current main | High | Closed |
+| DOC-002 | Roadmap | M35.3 implementation status requires reconciliation | High | Closed |
+| DOC-003 | Image Generation | Design document contains outdated implementation context | High | Closed |
+| DOC-004 | Roadmap | FRS foundation needs a corresponding roadmap entry | High | Closed |
+| DOC-005 | Changelog | M35 and FRS foundations need to be reflected accurately | High | Closed |
+| DOC-006 | Architecture | Image-generation service and architecture boundaries need updating | Medium | Closed |
+| DOC-007 | README | Current project status needs to reflect the M35 foundation | Medium | Closed |
 
 ### DOC-001 — Release readiness report
 
@@ -203,15 +203,15 @@ Further development begins only after the following conditions are met:
 | Closed-unmerged PR reconciliation | Completed |
 | Branch/PR SHA reconciliation | Completed |
 | Main CI verification | Previously verified |
-| Documentation reconciliation | In progress |
+| Initial documentation settlement group | Completed and CI-verified; DOC-001 through DOC-007 and AUD-007 through AUD-009 closed |
 | Full implementation review | Pending |
-| Finding settlement | Pending |
+| Finding settlement | In progress; AUD-001 through AUD-006 remain open |
 | Final repository validation | Pending |
 | Further development | Not started under this plan |
 
 ### Initial findings
 
-Seven documentation findings recorded: DOC-001 through DOC-007. All remain open pending settlement and verification.
+Seven documentation findings were initially recorded as open. DOC-001 through DOC-007 were settled by PR #148 and verified by its full Python 3.9–3.13 CI matrix.
 
 ### Repository changes made during this review
 
@@ -584,7 +584,7 @@ This is a low-priority test-maintenance and coverage-clarity issue. It does not 
 
 | ID | Area | Finding | Priority | Status |
 | --- | --- | --- | --- | --- |
-| AUD-007 | Changelog scope accuracy | Creative release summary calls the current capabilities an “end-to-end production workflow,” which conflicts with the release-readiness report's explicit limitation that a complete end-to-end creator workflow is not implied | Medium | Open |
+| AUD-007 | Changelog scope accuracy | Creative release summary called the current capabilities an “end-to-end production workflow,” overstating the implemented Creative scope | Medium | Closed |
 
 #### AUD-007 — Changelog overstates end-to-end Creative workflow completeness
 
@@ -637,7 +637,7 @@ This is a medium-priority public-claim and release-documentation consistency iss
 
 | ID | Area | Finding | Priority | Status |
 | --- | --- | --- | --- | --- |
-| AUD-008 | Architecture/API audit freshness | The architecture/API audit document understates current public namespace and optional-extra/CI coverage by omitting FRS and the images extra/check | Low | Open |
+| AUD-008 | Architecture/API audit freshness | The architecture/API audit document understated the current public namespace and optional-extra/CI coverage | Low | Closed |
 
 #### AUD-008 — Architecture/API audit document understates current package surface
 
@@ -692,7 +692,7 @@ Low-priority documentation freshness issue. No implementation, workflow, release
 
 | ID | Area | Finding | Priority | Status |
 | --- | --- | --- | --- | --- |
-| AUD-009 | Studio optional dependency compatibility | Unbounded Studio dependency resolution permits an OpenTelemetry API version incompatible with the FastAPI telemetry call used by the Studio test host | Medium | Open |
+| AUD-009 | Studio optional dependency compatibility | Unbounded Studio dependency resolution permitted an OpenTelemetry API version incompatible with the FastAPI telemetry call used by the Studio test host | Medium | Closed |
 
 #### AUD-009 — Studio optional dependency set is not version-compatible
 
@@ -722,3 +722,48 @@ Medium-priority dependency compatibility issue discovered by the settlement PR's
 - The Studio extra was updated on the settlement branch with `opentelemetry-api>=1.44,<1.46`.
 - No main-branch, release, version, tag, or PyPI changes were made.
 - Branch preservation remains in force; no branch deletions are authorized before Round 1 full design deployment is complete.
+
+
+---
+
+## 16. Settlement group 1 — public documentation and Studio dependency compatibility
+
+**Pull request:** [PR #148](https://github.com/purple-idiot/purpleidiot/pull/148)  
+**Merged commit:** `7af70ac984d8b5cebfc264adcdcc41865a0bc0da`  
+**PR head validated:** `a2e757a41290ed30e4c42a7b3c5c64046dc114db`  
+**CI run:** [run #47392763939](https://github.com/purple-idiot/purpleidiot/actions/runs/47392763939) — completed successfully across Python 3.9, 3.10, 3.11, 3.12, and 3.13.
+
+### Settled findings
+
+| Finding | Settlement | Evidence |
+| --- | --- | --- |
+| DOC-001 | Release-readiness report now identifies the exact implementation review baseline and its successful CI run; release decision remains conditional | Report records baseline `3d386999e9197a08cf4c8c4e577e3161002800bc` and successful run #493 |
+| DOC-002 | M35.3 marked complete; M35.4 remains planned and M35.5 is in progress | Updated `docs/roadmap.md` |
+| DOC-003 | Image-generation guide distinguishes implemented contracts/service and asset handoff from the incomplete Character Studio workflow | Updated `docs/image-generation.md` and `docs/api.md` |
+| DOC-004 | FRS foundation and explicit remaining backend work recorded in roadmap | Updated `docs/roadmap.md` |
+| DOC-005 | Changelog now describes shipped M35/FRS foundations and limitations without claiming an end-to-end creator product | Updated `CHANGELOG.md` |
+| DOC-006 | Architecture documents `AIService.images`, provider registration, Creative asset handoff and remaining UI limitations | Updated `docs/architecture.md` |
+| DOC-007 | README project status now reflects M35 and the FRS implementation boundary | Updated `README.md` |
+| AUD-007 | Unsupported end-to-end Creative workflow claim removed from changelog | Updated `CHANGELOG.md` |
+| AUD-008 | Architecture/API audit now lists `idiot.frs`, the `images` extra and current CI checks while retaining AUD-001 coverage gaps | Updated `docs/architecture-api-audit.md` |
+| AUD-009 | Studio extra now constrains OpenTelemetry API to `>=1.44,<1.46` on Python 3.10+; Python 3.9 retains its compatible dependency resolution | Updated `pyproject.toml`; full CI matrix passed |
+
+### AUD-009 validation detail
+
+The initial PR run exposed four Studio HTTP test failures on Python 3.10–3.13 when the resolver selected OpenTelemetry API 1.46.0. The compatibility bound was refined with a Python-version marker because OpenTelemetry API 1.44+ does not support Python 3.9. The final run resolved OpenTelemetry API 1.45.3 on Python 3.10+ and ran all 651 unit tests successfully on every supported Python version. Python 3.9 resolved FastAPI 0.128.8 without the OpenTelemetry API dependency and also passed all 651 tests.
+
+### Current open findings
+
+- AUD-001 — Packaging validation coverage for FRS/Studio package files and Studio static assets.
+- AUD-002 — Memory vector-index cleanup enumeration ceiling.
+- AUD-003 — Recursive immutability of nested RAG/vector metadata.
+- AUD-004 — FRS numeric contract validation.
+- AUD-005 — Exact release-tag CI assurance before PyPI publication.
+- AUD-006 — Duplicate FFmpeg test definitions.
+
+### Scope and preservation
+
+- PR #148 changed documentation and the Studio optional dependency constraint; it did not change application runtime code, CI workflow, version, tag, release, or PyPI publication.
+- PR #148 was merged only after its full supported Python matrix passed.
+- No branch was deleted, no history was rewritten, and no force push was performed.
+- Round 1 full design deployment branch-preservation rule remains in force.

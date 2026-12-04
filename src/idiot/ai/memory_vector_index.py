@@ -197,8 +197,6 @@ class MemoryVectorIndex:
             if not entries:
                 break
             yield tuple(entries)
-            if len(entries) < _MEMORY_PAGE_SIZE:
-                break
             offset += len(entries)
 
     def clear(self):

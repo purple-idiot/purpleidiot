@@ -177,7 +177,7 @@ import idiot
 runtime = idiot.create(include_builtins=False)
 ```
 
-Register your own modules before startup using the runtime's module registry. Installed-module discovery is explicit; it loads code already installed in the environment. Do not treat discovery as a sandbox for untrusted packages.
+Register your own modules before startup using the runtime's module registry. Installed-module discovery is explicit; it loads code already installed in the environment. Registry changes from a discovery call are atomic: if any entry point fails to load or validate, none of that call's modules are registered. Loading code can still have external side effects, so discovery is not a sandbox for untrusted packages.
 
 ## 4. Working with modules and services
 

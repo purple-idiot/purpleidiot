@@ -443,6 +443,19 @@ class CharacterVisualProposalStudio:
     def list(self, character_id=None):
         if character_id is not None:
             self._character_exists(character_id)
+        changed = False
+        for proposal in self._proposals.values():
+            if (
+                proposal.status not in _TERMINAL_PROPOSAL_STATES
+                and not self._profile_matches_revision(
+                    proposal.character_id, proposal.base_revision
+                )
+            ):
+                proposal.status = "stale"
+                proposal.updated_at = _now()
+                changed = True
+        if changed:
+            self._persist()
         return tuple(
             item for item in self._proposals.values()
             if character_id is None or item.character_id == character_id

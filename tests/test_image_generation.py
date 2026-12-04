@@ -7,7 +7,7 @@ from idiot.ai import (
     ImageGenerationResponse,
     ImageGenerationService,
 )
-from idiot.exceptions import ProviderNotConfiguredError
+from idiot.exceptions import ProviderCapabilityError, ProviderNotConfiguredError
 
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"test-image"
@@ -117,7 +117,7 @@ class ImageGenerationContractTests(unittest.TestCase):
         service = ImageGenerationService()
         service.register_provider(NoReferenceProvider())
         from idiot.ai import ImageGenerationReference
-        with self.assertRaisesRegex(Exception, "does not support reference-image conditioning"):
+        with self.assertRaisesRegex(ProviderCapabilityError, "does not support reference-image conditioning"):
             service.generate(
                 "variation",
                 reference_images=[ImageGenerationReference(PNG, "image/png")],

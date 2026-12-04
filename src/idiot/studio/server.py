@@ -17,7 +17,7 @@ except ImportError as exc:  # pragma: no cover
         "Install them with: pip install purple-idiot[studio]"
     ) from exc
 
-from .workspace import StudioWorkspace
+from .workspace import StudioWorkspace\nfrom ..creative import CharacterRuntimeError
 
 _STATIC_DIR = Path(__file__).with_name("static")
 
@@ -47,7 +47,7 @@ def create_app(data_dir=None) -> FastAPI:
     async def create_character(payload: dict):
         try:
             return workspace.create_character(payload)
-        except (TypeError, ValueError) as exc:
+        except (TypeError, ValueError, CharacterRuntimeError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/api/characters/{character_id}/open")

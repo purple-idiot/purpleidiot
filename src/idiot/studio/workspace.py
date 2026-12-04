@@ -63,6 +63,8 @@ class StudioWorkspace:
             "correlation_id": proposal.correlation_id,
             "provider": proposal.provider,
             "model": proposal.model,
+            "brief": proposal.brief,
+            "settings": dict(proposal.settings),
             "status": proposal.status,
             "source_candidate_id": proposal.source_candidate_id,
             "created_at": proposal.created_at,

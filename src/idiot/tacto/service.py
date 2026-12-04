@@ -1,5 +1,5 @@
 """Application-facing TACTO product-definition service."""
-from .models import Product, ProductRequirement, ProductSpecification
+from .models import ArchitectureComponent, Product, ProductRequirement, ProductSpecification, ProductSubsystem
 from .workspace import TactoWorkspace
 
 
@@ -41,6 +41,14 @@ class TactoService:
     @staticmethod
     def create_specification(key, value, *, unit="", category="general", notes=""):
         return ProductSpecification(key=key, value=value, unit=unit, category=category, notes=notes)
+
+    @staticmethod
+    def create_subsystem(name, category, *, description="", requirement_ids=()):
+        return ProductSubsystem(name=name, category=category, description=description, requirement_ids=tuple(requirement_ids))
+
+    @staticmethod
+    def create_architecture_component(name, discipline, component_type, subsystem_id, *, description="", manufacturer="", part_number="", version="", interfaces=(), requirement_ids=(), attributes=None):
+        return ArchitectureComponent(name=name, discipline=discipline, component_type=component_type, subsystem_id=subsystem_id, description=description, manufacturer=manufacturer, part_number=part_number, version=version, interfaces=tuple(interfaces), requirement_ids=tuple(requirement_ids), attributes={} if attributes is None else attributes)
 
     @staticmethod
     def create_workspace(root_path):

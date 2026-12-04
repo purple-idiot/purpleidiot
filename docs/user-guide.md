@@ -637,3 +637,29 @@ finally:
 The workspace stores a versioned workspace manifest and one JSON document per product under products/. Product records have stable opaque IDs, typed requirement categories/priorities/statuses, scalar specifications with units, and revision history entries for supported mutations. Product JSON uses schema version 1. Workspace creation refuses a non-empty destination. The local workspace has no database or mandatory third-party dependency.
 
 **Current boundary:** Phase 2 covers product identity, requirements, specifications, local persistence, and revision history. Hardware/software subsystem configurations, CAD/EDA links, BOM, verification plans/runs/evidence, lifecycle gates, manufacturing records, and quality/change control are later phases. TACTO records metadata and references; it does not edit CAD/EDA files, run physical tests, certify products, or control factories.
+
+
+### TACTO hardware and software architecture (Phase 3)
+
+A product can now contain named subsystems and architecture components. Components are classified as hardware or software and belong to a known subsystem. Both subsystem and component records can reference existing product requirement IDs, allowing architecture-to-requirement traceability.
+
+```python
+display = tacto.create_subsystem("Display", "display", requirement_ids=(requirement.requirement_id,))
+product.add_subsystem(display)
+product.add_architecture_component(tacto.create_architecture_component(
+    "Flexible AMOLED panel", "hardware", "display_panel", display.subsystem_id,
+    manufacturer="Panel supplier", part_number="supplier-part-number",
+    interfaces=("MIPI-DSI",), requirement_ids=(requirement.requirement_id,),
+    attributes={"size_inch": 8.0, "refresh_rate_hz": 60},
+))
+product.add_architecture_component(tacto.create_architecture_component(
+    "Display driver", "software", "kernel_driver", display.subsystem_id,
+    version="0.1.0", interfaces=("DRM/KMS",),
+    requirement_ids=(requirement.requirement_id,),
+))
+tacto.save_product(workspace, product)
+```
+
+Subsystem categories include compute, display, power, battery, RF, camera, audio, sensors, mechanical, thermal, connectivity, security, software, firmware and user interface. Architecture components retain manufacturer/part-number/version metadata, interfaces, requirement references and JSON-scalar attributes. Each addition creates a product revision. References to unknown requirements or subsystems are rejected.
+
+**Current boundary:** These are architecture records, not CAD/EDA designs or electrical schematics. TACTO does not verify pin compatibility, signal integrity, RF performance, thermal behavior, driver compatibility or physical feasibility. Those require later validation models and external engineering tools.

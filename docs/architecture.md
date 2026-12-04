@@ -133,3 +133,8 @@ If the reviewed memory snapshot has changed, commit fails closed and the queue r
 ### TACTO product definition and workspace
 
 The Phase 2 TACTO domain layer introduces provider-neutral product, requirement, specification, and revision records. Product documents are schema-versioned JSON and persist in a local TactoWorkspace; writes use same-directory temporary files and atomic replacement. Product and child records use opaque IDs, and each supported product mutation appends a revision record with a summary and changed-field list. The workspace refuses non-empty initial targets and validates its manifest before writes. This layer has no database or mandatory third-party dependency. Subsystem design, BOM, verification evidence, lifecycle gates, manufacturing, and quality/change control remain separate milestones.
+
+
+### TACTO hardware and software architecture records
+
+Phase 3 adds ProductSubsystem and ArchitectureComponent records to the product aggregate. A subsystem categorizes a product area; architecture components are classified as hardware or software and belong to one known subsystem. Both can reference existing product requirement IDs. The aggregate validates unique IDs, parent subsystem references, and requirement references before accepting records. Component metadata includes manufacturer, part number, version, interfaces and JSON-scalar attributes. Additions append product revision records. These records are descriptive architecture metadata: they do not represent editable CAD/EDA artifacts, netlists, validated electrical interfaces, software dependency graphs, or verified compatibility.

@@ -74,6 +74,7 @@ jobs:
               "idiot/tacto/service.py",
               "idiot/tacto/models.py",
               "idiot/tacto/workspace.py",
+              "idiot/tacto/models.py",
               "idiot/studio/__init__.py",
               "idiot/studio/server.py",
               "idiot/studio/workspace.py",

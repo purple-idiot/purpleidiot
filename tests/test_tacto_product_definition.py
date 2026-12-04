@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from idiot.tacto.models import Product, ProductRequirement, ProductSpecification
+from idiot.tacto.models import (ArchitectureComponent, Product, ProductRequirement, ProductSpecification, ProductSubsystem)
 from idiot.tacto.workspace import TactoWorkspace
 
 
@@ -69,6 +69,62 @@ class TactoProductDefinitionTests(unittest.TestCase):
             reopened = TactoWorkspace.open(root)
             self.assertEqual(reopened.load_product(product.product_id).to_dict(), product.to_dict())
             self.assertEqual(len(reopened.list_products()), 1)
+
+    def test_hardware_and_software_architecture_trace_to_requirements(self):
+        product = Product("IRA Miles", "smartphone")
+        requirement = ProductRequirement("Display brightness", "The display shall reach 1000 nits.")
+        product.add_requirement(requirement)
+        display = ProductSubsystem("Display", "display", requirement_ids=(requirement.requirement_id,))
+        product.add_subsystem(display)
+        panel = ArchitectureComponent(
+            "Flexible AMOLED", "hardware", "display_panel", display.subsystem_id,
+            manufacturer="CSOT", part_number="PF801FM2480C",
+            interfaces=("MIPI-DSI",), requirement_ids=(requirement.requirement_id,),
+            attributes={"size_inch": 8.01, "refresh_rate_hz": 60},
+        )
+        product.add_architecture_component(panel)
+        firmware = ArchitectureComponent(
+            "Display driver", "software", "kernel_driver", display.subsystem_id,
+            version="0.1.0", interfaces=("DRM/KMS",),
+            requirement_ids=(requirement.requirement_id,),
+        )
+        product.add_architecture_component(firmware)
+        self.assertEqual(product.current_revision, 4)
+        self.assertEqual(len(product.architecture_components), 2)
+        self.assertEqual(product.architecture_components[0].discipline, "hardware")
+        self.assertEqual(product.architecture_components[1].discipline, "software")
+
+    def test_architecture_rejects_unknown_requirement_and_subsystem(self):
+        product = Product("Device", "other")
+        with self.assertRaises(ValueError):
+            product.add_subsystem(ProductSubsystem("Power", "power", requirement_ids=("f" * 32,)))
+        subsystem = product.add_subsystem(ProductSubsystem("Power", "power"))
+        with self.assertRaises(ValueError):
+            product.add_architecture_component(ArchitectureComponent(
+                "Battery controller", "hardware", "pmic", subsystem.subsystem_id,
+                requirement_ids=("e" * 32,),
+            ))
+        with self.assertRaises(ValueError):
+            product.add_architecture_component(ArchitectureComponent(
+                "Unknown parent", "software", "service", "a" * 32,
+            ))
+
+    def test_architecture_validates_discipline_and_attributes(self):
+        with self.assertRaises(ValueError):
+            ArchitectureComponent("X", "mechanical", "part", "a" * 32)
+        with self.assertRaises(TypeError):
+            ArchitectureComponent("X", "hardware", "part", "a" * 32, attributes={"bad": []})
+
+    def test_architecture_serialization_round_trip(self):
+        product = Product("Tablet", "tablet")
+        req = product.add_requirement(ProductRequirement("Connectivity", "The device shall support Wi-Fi."))
+        subsystem = product.add_subsystem(ProductSubsystem("Connectivity", "connectivity"))
+        product.add_architecture_component(ArchitectureComponent(
+            "Wi-Fi stack", "software", "network_stack", subsystem.subsystem_id,
+            version="1.0", requirement_ids=(req.requirement_id,),
+        ))
+        restored = Product.from_dict(json.loads(json.dumps(product.to_dict())))
+        self.assertEqual(restored.to_dict(), product.to_dict())
 
     def test_nonempty_workspace_target_is_preserved(self):
         with tempfile.TemporaryDirectory() as temporary:

@@ -5,6 +5,7 @@ Discovery is advisory, local-only, and never installs or downloads models.
 import csv
 import ctypes
 import io
+import json
 import os
 import platform
 import shutil
@@ -224,6 +225,184 @@ def _detect_nvidia_accelerators():
     return tuple(accelerators), ()
 
 
+
+def _walk_mappings(value):
+    """Yield nested JSON mappings without assuming a vendor CLI schema."""
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            for item in _walk_mappings(child):
+                yield item
+    elif isinstance(value, list):
+        for child in value:
+            for item in _walk_mappings(child):
+                yield item
+
+
+def _normalized_key(value):
+    return "".join(character.lower() for character in str(value) if character.isalnum())
+
+
+def _first_value(mapping, keys):
+    wanted = {_normalized_key(item) for item in keys}
+    for key, value in mapping.items():
+        if _normalized_key(key) in wanted and value not in (None, ""):
+            return value
+    return None
+
+
+def _parse_rocm_smi_json(payload):
+    """Parse only explicit byte-valued ROCm VRAM fields; unknown schemas stay unknown."""
+    try:
+        decoded = json.loads(payload)
+    except (TypeError, ValueError):
+        return ()
+    found = []
+    for item in _walk_mappings(decoded):
+        name = _first_value(item, ("Card series", "Product Name", "GPU Name", "Name"))
+        if not isinstance(name, str) or not name.strip():
+            continue
+        total_raw = _first_value(item, (
+            "VRAM Total Memory (B)", "vram_total_bytes", "total_vram_bytes",
+        ))
+        used_raw = _first_value(item, (
+            "VRAM Total Used Memory (B)", "vram_used_bytes", "used_vram_bytes",
+        ))
+        try:
+            total = int(str(total_raw).replace(",", "")) if total_raw is not None else None
+            used = int(str(used_raw).replace(",", "")) if used_raw is not None else None
+        except (TypeError, ValueError):
+            total, used = None, None
+        free = total - used if total is not None and used is not None and 0 <= used <= total else None
+        if total is not None and total <= 0:
+            total, free = None, None
+        found.append(AcceleratorInfo(
+            name=name.strip()[:160], vendor="AMD", backend="rocm",
+            total_memory_bytes=total, free_memory_bytes=free,
+        ))
+    return tuple(found)
+
+
+def _parse_intel_xpu_json(payload):
+    """Parse Intel XPU-SMI discovery names without guessing memory units."""
+    try:
+        decoded = json.loads(payload)
+    except (TypeError, ValueError):
+        return ()
+    found = []
+    seen = set()
+    for item in _walk_mappings(decoded):
+        name = _first_value(item, ("device_name", "device name", "product_name", "product name"))
+        if not isinstance(name, str) or not name.strip():
+            continue
+        key = name.strip().lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        found.append(AcceleratorInfo(
+            name=name.strip()[:160], vendor="Intel", backend="xpu",
+        ))
+    return tuple(found)
+
+
+def _parse_macos_displays_json(payload):
+    """Identify display GPUs on macOS; do not mistake unified memory for VRAM."""
+    try:
+        decoded = json.loads(payload)
+    except (TypeError, ValueError):
+        return ()
+    found = []
+    seen = set()
+    for item in _walk_mappings(decoded):
+        name = _first_value(item, ("sppci_model", "spdisplays_device-id", "chipset_model"))
+        if not isinstance(name, str) or not name.strip():
+            continue
+        key = name.strip().lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        vendor_text = str(_first_value(item, ("sppci_vendor", "spdisplays_vendor")) or "").lower()
+        if "nvidia" in vendor_text or "nvidia" in key:
+            vendor = "NVIDIA"
+        elif "amd" in vendor_text or "radeon" in key:
+            vendor = "AMD"
+        elif "intel" in vendor_text or "intel" in key:
+            vendor = "Intel"
+        elif "apple" in vendor_text or "apple" in key or "m" in key[:2]:
+            vendor = "Apple"
+        else:
+            vendor = "Unknown"
+        found.append(AcceleratorInfo(
+            name=name.strip()[:160], vendor=vendor, backend="metal",
+        ))
+    return tuple(found)
+
+
+def _run_json_probe(command, args, timeout=3):
+    """Run a fixed local hardware probe with no shell and bounded wait time."""
+    executable = shutil.which(command)
+    if not executable:
+        return None, "{} was not found".format(command)
+    try:
+        result = subprocess.run(
+            [executable] + list(args), stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, universal_newlines=True,
+            timeout=timeout, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None, "{} query failed or timed out".format(command)
+    if result.returncode != 0:
+        return None, "{} query returned an error".format(command)
+    if not isinstance(result.stdout, str) or len(result.stdout) > 1024 * 1024:
+        return None, "{} query returned invalid or oversized output".format(command)
+    return result.stdout, None
+
+
+def _detect_vendor_accelerators():
+    """Best-effort AMD, Intel and Apple GPU inventory; memory is never inferred."""
+    accelerators = []
+    warnings = []
+
+    payload, error = _run_json_probe(
+        "rocm-smi", ("--showproductname", "--showmeminfo", "vram", "--json")
+    )
+    if payload is not None:
+        detected = _parse_rocm_smi_json(payload)
+        accelerators.extend(detected)
+        if not detected:
+            warnings.append("ROCm GPU details were returned in an unrecognized format")
+    elif error and "was not found" not in error:
+        warnings.append(error)
+
+    payload, error = _run_json_probe("xpu-smi", ("discovery", "-j"))
+    if payload is not None:
+        detected = _parse_intel_xpu_json(payload)
+        accelerators.extend(detected)
+        if not detected:
+            warnings.append("Intel XPU-SMI returned an unrecognized discovery format")
+    elif error and "was not found" not in error:
+        warnings.append(error)
+
+    if sys.platform == "darwin":
+        payload, error = _run_json_probe("system_profiler", ("SPDisplaysDataType", "-json"), timeout=5)
+        if payload is not None:
+            detected = _parse_macos_displays_json(payload)
+            accelerators.extend(detected)
+            if not detected:
+                warnings.append("macOS display inventory did not identify a GPU model")
+        elif error:
+            warnings.append(error)
+
+    unique = []
+    seen = set()
+    for item in accelerators:
+        key = (item.vendor, item.backend, item.name.lower())
+        if key not in seen:
+            seen.add(key)
+            unique.append(item)
+    return tuple(unique), tuple(warnings)
+
+
 def detect_hardware(data_path=None):
     """Inspect this PC locally; data_path controls which disk is measured."""
     warnings = []
@@ -236,8 +415,17 @@ def detect_hardware(data_path=None):
         disk_free = int(shutil.disk_usage(os.path.abspath(data_path or os.getcwd())).free)
     except (OSError, ValueError):
         warnings.append("Free disk space could not be determined for the selected data path")
-    accelerators, accelerator_warnings = _detect_nvidia_accelerators()
+    nvidia_accelerators, accelerator_warnings = _detect_nvidia_accelerators()
+    vendor_accelerators, vendor_warnings = _detect_vendor_accelerators()
+    accelerators = tuple(nvidia_accelerators) + tuple(
+        item for item in vendor_accelerators
+        if (item.vendor, item.backend, item.name.lower()) not in {
+            (existing.vendor, existing.backend, existing.name.lower())
+            for existing in nvidia_accelerators
+        }
+    )
     warnings.extend(accelerator_warnings)
+    warnings.extend(vendor_warnings)
     return HardwareCapabilities(
         operating_system=platform.system() or "unknown",
         os_release=platform.release() or "unknown",
@@ -335,5 +523,6 @@ def select_model_profile(capabilities, profiles):
 __all__ = [
     "AcceleratorInfo", "HardwareCapabilities", "ImageModelProfile",
     "ProfileAssessment", "ModelProfileSelection", "detect_hardware",
-    "assess_model_profile", "select_model_profile",
+    "assess_model_profile", "select_model_profile", "_parse_rocm_smi_json",
+    "_parse_intel_xpu_json", "_parse_macos_displays_json",
 ]

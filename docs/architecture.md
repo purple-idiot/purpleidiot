@@ -59,7 +59,9 @@ Purple Idiot Studio is an optional local application, installed with the `studio
 
 ## Lifecycle
 
-A runtime is created in the created state. Modules are registered or explicitly discovered before startup. Startup resolves dependencies and initializes modules in dependency order. Shutdown runs in reverse initialization order. A failed initialization marks the runtime as failed and rolls back modules that initialized successfully.
+A runtime moves through `CREATED`, `STARTING`, `RUNNING`, `STOPPING`, and `STOPPED`, with `FAILED` representing an unsuccessful initialization. Module registration and explicit entry-point discovery are accepted only while the runtime is `CREATED`. Startup resolves dependencies before entering `STARTING`, initializes modules in dependency order, and publishes `runtime.started` after entering `RUNNING`. Shutdown enters `STOPPING`, invokes module shutdown hooks in reverse initialization order, then enters `STOPPED` and publishes `runtime.stopped`. A failed initialization marks the runtime as `FAILED` and attempts rollback shutdown in reverse order for every module whose initialization was attempted, including the module whose initialization raised. Rollback shutdown exceptions are suppressed so the original initialization exception remains the cause of `RuntimeStartError`.
+
+Lifecycle transitions are serialized by a re-entrant lock and an explicit transition guard. Concurrent lifecycle callers wait for the active transition to finish; a second `start()` after successful startup is idempotent, while a concurrent `stop()` proceeds after startup completes. Recursive `start()` or `stop()` calls from module hooks or lifecycle observers are rejected with `RuntimeStateError`. Calls to `register_module()` and `discover_modules()` are also rejected once startup has begun. A dependency-resolution error occurs before the transition to `STARTING`, leaving the runtime in `CREATED` so registration can be corrected and startup retried.
 
 ## Compatibility strategy
 

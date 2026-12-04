@@ -114,6 +114,10 @@ def create_app(data_dir=None) -> FastAPI:
     async def index():
         return FileResponse(_STATIC_DIR / "index.html")
 
+    @app.get("/canvas", include_in_schema=False)
+    async def canvas():
+        return FileResponse(_STATIC_DIR / "canvas.html")
+
     app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
     return app
 

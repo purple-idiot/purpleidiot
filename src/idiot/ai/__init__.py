@@ -34,7 +34,11 @@ from .contracts import (
 )
 from .document_catalog import DocumentCatalog, DocumentCatalogEntry
 from .embeddings import EmbeddingProvider, EmbeddingRequest, EmbeddingResponse, EmbeddingService
-from .image_generation import (\n    GeneratedImage, ImageGenerationProvider, ImageGenerationRequest,\n    ImageGenerationResponse, ImageGenerationService,\n)\nfrom .module import AIModule
+from .image_generation import (
+    GeneratedImage, ImageGenerationProvider, ImageGenerationRequest,
+    ImageGenerationResponse, ImageGenerationService,
+)
+from .module import AIModule
 from .memory_vector_index import MemoryRetrievalResult, MemoryVectorIndex
 from .memory import (
     MEMORY_KINDS,
@@ -83,7 +87,8 @@ __all__ = [
     "MemoryCandidateExtractor", "MemoryDecision", "MemoryIntelligence", "MemoryExtractionResult",
     "MemoryExtractionService", "ModelBackedMemoryCandidateExtractor", "MemoryReviewItem",
     "MemoryReviewService", "MemoryReviewEvent", "MemoryReviewRecord", "SQLiteMemoryReviewStore",
-    "AIService", "GeneratedImage", "ImageGenerationProvider", "ImageGenerationRequest",\n    "ImageGenerationResponse", "ImageGenerationService", "Agent", "AgentMemory", "AgentProtocolError", "AgentResult", "AgentStep",
+    "AIService", "GeneratedImage", "ImageGenerationProvider", "ImageGenerationRequest",
+    "ImageGenerationResponse", "ImageGenerationService", "Agent", "AgentMemory", "AgentProtocolError", "AgentResult", "AgentStep",
     "AgentStepLimitError", "AgentToolError", "AnthropicProvider", "OpenAICompatibleProvider",
     "OpenAICompatibleEmbeddingProvider", "EmbeddingProvider", "EmbeddingRequest",
     "EmbeddingResponse", "EmbeddingService", "InMemoryVectorStore", "SQLiteVectorStore",

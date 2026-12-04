@@ -165,3 +165,60 @@ All commands use fixed arguments, no shell, finite timeouts and bounded output. 
 - Windows: fixed PowerShell/WMI query for display-adapter names and vendor; WMI `AdapterRAM` is ignored, and the inventory-only backend is `windows-gpu`.
 
 - Windows display-adapter discovery is inventory-only. The `windows-gpu` backend is explicitly rejected by model-profile assessment until a real inference backend is detected and benchmarked.
+
+
+## Self-hosted ComfyUI provider adapter
+
+The optional-by-configuration adapter is implemented in `idiot.ai.comfyui_provider` and has no additional Python package dependency. The host installs and runs ComfyUI separately.
+
+### Workflow profile
+
+Export a ComfyUI workflow using **File → Export (API)**. Supply the resulting API-format JSON to a `ComfyUIWorkflowProfile`. Bind only the node inputs that the host wants Purple Idiot to control: positive prompt, optional negative prompt, width, height, batch count, reference-image LoadImage inputs, and the output node.
+
+The workflow profile pins its own model identity and execution backend. It is immutable after construction. The host must provide one workflow profile for each benchmarked model profile; the registration helper requires matching profile ID, model ID, backend, and reference-image capability.
+
+```python
+from idiot.ai import (
+    AIService, ComfyUIWorkflowProfile, WorkflowInputBinding,
+    register_selected_comfyui_provider, detect_hardware,
+)
+from idiot.ai.image_runtime import ImageModelProfile
+
+# workflow_api_json is loaded by the trusted host from its pinned API workflow.
+workflow = ComfyUIWorkflowProfile(
+    profile_id="lightweight-v1",
+    model_id="pinned-model-revision",
+    backend="cuda",
+    workflow=workflow_api_json,
+    positive_prompt=WorkflowInputBinding("6", "text"),
+    negative_prompt=WorkflowInputBinding("7", "text"),
+    width=WorkflowInputBinding("5", "width"),
+    height=WorkflowInputBinding("5", "height"),
+    count=WorkflowInputBinding("5", "batch_size"),
+    output_node_id="9",
+)
+
+ai = AIService()
+hardware = detect_hardware(data_path="existing-model-storage-directory")
+provider = register_selected_comfyui_provider(
+    ai, hardware, benchmarked_model_profiles, [workflow],
+    base_url="http://127.0.0.1:8188",
+)
+```
+
+The example node IDs are illustrative and must be replaced with IDs from the actual exported workflow. The model profile must be marked benchmark-validated and explicitly enabled for automatic selection. If no profile qualifies or its workflow metadata does not match, registration fails closed.
+
+### Runtime behavior and security boundary
+
+- The adapter uses ComfyUI's local `POST /prompt`, `GET /history/{prompt_id}`, `GET /view`, `POST /upload/image`, and targeted `POST /interrupt` routes.
+- It uses history polling rather than requiring a WebSocket client. Each generation has a finite overall deadline, bounded concurrent submissions, and no automatic retry.
+- The endpoint is loopback-only in this first implementation. Remote ComfyUI hosts are rejected; TLS, authentication and remote-host allowlisting require a separately reviewed extension.
+- HTTP redirects are not followed. Output retrieval uses only the configured output node's returned filename/subfolder/type descriptor; arbitrary URLs and filesystem paths are rejected.
+- JSON and image responses have byte limits. MIME type is derived from the returned image signature, not the HTTP header or filename.
+- Reference images are uploaded to ComfyUI's `input` area and bound only to configured LoadImage inputs. ComfyUI retains uploaded inputs; the host/operator must manage their retention and cleanup. The adapter does not silently delete files from ComfyUI.
+- A workflow advertises reference-image support only when its profile declares explicit image-input bindings. This declaration is not proof of model quality; the actual variation workflow still needs a real acceptance run.
+- ComfyUI-generated output files remain under ComfyUI's own output lifecycle. Purple Idiot retrieves bytes and then hands them to the existing Creative/Studio validation path.
+
+### Current acceptance boundary
+
+The adapter and deterministic fake-transport tests are implemented, but no live ComfyUI server/model has been run in this environment. This does not yet prove that a particular Qwen-Image or FLUX workflow loads, fits the end-user GPU, produces the requested count, or preserves identity in a reference-conditioned variation. Those claims remain blocked on a representative PC benchmark and opt-in real-runtime acceptance.

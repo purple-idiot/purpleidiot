@@ -273,12 +273,16 @@
       const grid = makeTextNode("div", "visual-candidate-grid");
       (proposal.candidates || []).forEach((candidate) => {
         const card = makeTextNode("article", "visual-candidate");
-        const image = document.createElement("img");
-        image.src = "/api/visual-candidates/" + encodeURIComponent(candidate.candidate_id) + "/preview";
-        image.alt = "Character visual candidate " + (candidate.ordinal + 1);
-        image.loading = "lazy";
-        image.addEventListener("error", () => { image.classList.add("preview-unavailable"); });
-        card.appendChild(image);
+        if (candidate.status === "staged" || candidate.status === "approved") {
+          const image = document.createElement("img");
+          image.src = "/api/visual-candidates/" + encodeURIComponent(candidate.candidate_id) + "/preview";
+          image.alt = "Character visual candidate " + (candidate.ordinal + 1);
+          image.loading = "lazy";
+          image.addEventListener("error", () => { image.classList.add("preview-unavailable"); });
+          card.appendChild(image);
+        } else {
+          card.appendChild(makeTextNode("div", "visual-candidate-unavailable", "Preview " + candidate.status));
+        }
         card.appendChild(makeTextNode("strong", "candidate-state", candidate.status.toUpperCase()));
         card.appendChild(makeTextNode("small", "candidate-meta", candidate.width + " × " + candidate.height + " · " + candidate.mime_type + " · " + candidate.byte_size + " bytes"));
         if (candidate.status === "staged") {

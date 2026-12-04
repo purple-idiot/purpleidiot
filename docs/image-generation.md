@@ -77,3 +77,74 @@ The local Studio backend persists visual proposals separately from canonical pro
 - Keep the absence of a bundled provider explicit until a separately maintained adapter is available and tested.
 
 The provider-neutral M35 workflow implementation and regression suite are complete. Provider interoperability and host scheduler integration remain explicit deployment tasks, not capabilities claimed by the core library.
+
+
+# Local Image Runtime and Hardware-Aware Model Profiles
+
+## Status
+
+M35.6.2 hardware discovery and model-profile assessment primitives are implemented. The detector is local-only and uses the Python standard library. The current built-in accelerator probe is NVIDIA `nvidia-smi`; other accelerator vendors are reported as undetected until a tested probe is added. No model is downloaded or loaded by this module.
+
+## Responsibilities
+
+- Detect OS, OS release, CPU architecture/count, physical system RAM, free disk at the selected data path, and NVIDIA GPU name/total VRAM/free VRAM when `nvidia-smi` is available.
+- Return a JSON-friendly, privacy-preserving report. It does not collect serial numbers, UUIDs, usernames, machine IDs, or network addresses.
+- Assess configured image model/workflow profiles against measured RAM, disk, accelerator backend, total VRAM, and currently free VRAM.
+- Select the highest-priority compatible profile only when its benchmark status is `validated` and automatic selection has been explicitly enabled.
+- Return no selection when facts are missing, no profile is compatible, or profiles have not passed benchmark acceptance.
+
+## Public API
+
+```python
+from idiot.ai import detect_hardware, ImageModelProfile, select_model_profile
+
+hardware = detect_hardware(data_path="path/to/local/model-storage")
+profile = ImageModelProfile(
+    profile_id="lightweight",
+    display_name="Lightweight",
+    model_id="model/revision",
+    backend="cuda",
+    minimum_system_memory_bytes=8 * 1024 ** 3,
+    minimum_free_disk_bytes=30 * 1024 ** 3,
+    minimum_total_vram_bytes=6 * 1024 ** 3,
+    minimum_free_vram_bytes=4 * 1024 ** 3,
+    benchmark_status="validated",
+    auto_select_enabled=True,
+)
+selection = select_model_profile(hardware, [profile])
+```
+
+The values above are an API example, **not recommended minimums for FLUX or Qwen**. Profile requirements must come from measured model/workflow benchmarks. Never enable automatic selection by guessing a GPU threshold.
+
+## Two planned model tiers
+
+| Tier | Candidate | Intended role | Current status |
+|---|---|---|---|
+| Lightweight | FLUX.1 Schnell | Lower-resource generation candidate | Candidate only; exact workflow and requirements not benchmarked |
+| Quality | Qwen-Image | Higher-quality generation/editing candidate | Candidate only; exact workflow and requirements not benchmarked |
+
+ComfyUI is the local workflow runtime; it is not a model. Both candidates require compatible, pinned ComfyUI workflows. Reference-image support is a workflow-level capability and must be validated separately for each tier.
+
+## Safety and operational behavior
+
+- Hardware discovery runs locally; it does not upload telemetry.
+- NVIDIA probing uses a fixed argument list, no shell, a short timeout, and bounded output parsing.
+- The module does not install ComfyUI, download model weights, execute user-provided commands, or start a background service.
+- Unknown RAM/disk/accelerator facts fail closed for the affected profile.
+- Model profiles marked pending or failed cannot be automatically selected.
+- The initial accelerator probe covers NVIDIA CUDA only. AMD ROCm, Apple Metal, Intel and CPU performance profiles require their own tested detection and benchmark paths; do not infer support from device names.
+- Actual workflow compatibility also depends on ComfyUI version, custom nodes, model quantization, attention implementation, image dimensions, batch size, and concurrent workload. Those are part of the benchmark record, not inferred by the detector.
+
+## Acceptance procedure
+
+For each supported tier and representative PC:
+1. Record hardware report and exact OS/runtime versions.
+2. Pin model revision, ComfyUI version, workflow JSON and custom-node versions.
+3. Run cold-start and warm generation at the intended output dimensions.
+4. Record peak VRAM and system RAM, free-disk footprint, startup time, generation latency, failures and output validity.
+5. Run a reference-conditioned variation test if the workflow claims that capability.
+6. Repeat under a realistic concurrent desktop workload.
+7. Set profile minimums with a documented safety margin based on repeated results.
+8. Mark the profile validated and enable automatic selection only after review.
+
+A successful text-to-image run does not validate reference conditioning. A profile is not declared compatible solely from a GPU marketing name.

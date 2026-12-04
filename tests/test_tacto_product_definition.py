@@ -94,6 +94,13 @@ class TactoProductDefinitionTests(unittest.TestCase):
         self.assertEqual(product.architecture_components[0].discipline, "hardware")
         self.assertEqual(product.architecture_components[1].discipline, "software")
 
+    def test_invalid_product_update_is_transactional(self):
+        product = Product("Device", "other")
+        with self.assertRaises(ValueError):
+            product.update_details(name="Changed", status="invalid", change_summary="Bad update")
+        self.assertEqual(product.name, "Device")
+        self.assertEqual(product.current_revision, 0)
+
     def test_empty_change_summary_does_not_mutate_product(self):
         product = Product("Device", "other")
         requirement = ProductRequirement("Power", "The device shall power on.")

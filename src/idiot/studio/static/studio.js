@@ -46,6 +46,71 @@
     }
   });
 
+  const consoleEntries = [];
+  const consolePanel = $("developer-console");
+  function renderConsole() {
+    const target = $("console-entries");
+    target.replaceChildren();
+    if (!consoleEntries.length) {
+      const empty = document.createElement("p");
+      empty.className = "console-empty";
+      empty.textContent = "No runtime errors. Studio events will appear here.";
+      target.appendChild(empty);
+    }
+    consoleEntries.slice().reverse().forEach((entry) => {
+      const row = document.createElement("article");
+      row.className = "console-entry";
+      const heading = document.createElement("div");
+      heading.className = "console-entry-heading";
+      const identity = document.createElement("strong");
+      identity.textContent = entry.name;
+      const time = document.createElement("time");
+      time.textContent = entry.time;
+      heading.append(identity, time);
+      const message = document.createElement("p");
+      message.textContent = entry.message;
+      const meta = document.createElement("small");
+      meta.textContent = [entry.method && entry.path ? entry.method + " " + entry.path : entry.source, entry.status ? "HTTP " + entry.status : ""].filter(Boolean).join(" · ");
+      row.append(heading, message, meta);
+      target.appendChild(row);
+    });
+    $("console-count").textContent = String(consoleEntries.length);
+    $("console-summary").textContent = consoleEntries.length + (consoleEntries.length === 1 ? " event" : " events");
+  }
+  function addConsoleError(error, context) {
+    consoleEntries.push({
+      name: error.name || "Error",
+      message: error.message || String(error),
+      time: new Date().toLocaleTimeString(),
+      source: context || "Studio runtime",
+      method: error.method || "",
+      path: error.path || "",
+      status: error.status || ""
+    });
+    if (consoleEntries.length > 100) consoleEntries.shift();
+    renderConsole();
+    consolePanel.classList.remove("hidden");
+    consolePanel.setAttribute("aria-hidden", "false");
+    $("developer-console-toggle").setAttribute("aria-expanded", "true");
+  }
+  $("developer-console-toggle").addEventListener("click", () => {
+    const opening = consolePanel.classList.contains("hidden");
+    consolePanel.classList.toggle("hidden", !opening);
+    consolePanel.setAttribute("aria-hidden", String(!opening));
+    $("developer-console-toggle").setAttribute("aria-expanded", String(opening));
+  });
+  $("console-close").addEventListener("click", () => {
+    consolePanel.classList.add("hidden");
+    consolePanel.setAttribute("aria-hidden", "true");
+    $("developer-console-toggle").setAttribute("aria-expanded", "false");
+  });
+  $("console-clear").addEventListener("click", () => {
+    consoleEntries.length = 0;
+    renderConsole();
+  });
+  window.addEventListener("error", (event) => addConsoleError(event.error || new Error(event.message), "Browser runtime"));
+  window.addEventListener("unhandledrejection", (event) => addConsoleError(event.reason instanceof Error ? event.reason : new Error(String(event.reason)), "Unhandled promise"));
+
   function navigate(page) {
     Object.values(pages).forEach((node) => node.classList.add("hidden"));
     if (page === "home" || page === "creative") pages[page].classList.remove("hidden");
@@ -78,19 +143,33 @@
     );
   });
 
-  function status(message, isError) {
+  function status(message, isError, error) {
     $("api-status").textContent = message;
     $("api-status").classList.toggle("error-text", Boolean(isError));
+    if (error) addConsoleError(error, "Studio operation");
   }
   async function request(url, options) {
-    const response = await fetch(url, Object.assign({ headers: { "Content-Type": "application/json" } }, options || {}));
+    const config = Object.assign({ headers: { "Content-Type": "application/json" } }, options || {});
+    const method = (config.method || "GET").toUpperCase();
+    let response;
+    try {
+      response = await fetch(url, config);
+    } catch (cause) {
+      const error = new Error(cause.message || "Unable to reach the local Studio service");
+      error.name = cause.name || "NetworkError";
+      error.method = method;
+      error.path = url;
+      throw error;
+    }
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
       const detail = body.detail;
-      if (detail && typeof detail === "object") {
-        throw new Error((detail.error || "StudioError") + ": " + (detail.message || "No error message supplied"));
-      }
-      throw new Error(typeof detail === "string" ? detail : "Studio request failed");
+      const error = new Error(detail && typeof detail === "object" ? (detail.message || "No error message supplied") : (typeof detail === "string" ? detail : "Studio request failed"));
+      error.name = detail && typeof detail === "object" ? (detail.error || "StudioError") : "StudioError";
+      error.method = method;
+      error.path = url;
+      error.status = response.status;
+      throw error;
     }
     return body;
   }
@@ -112,6 +191,7 @@
     $("preview-name").textContent = snapshot.character_name;
     $("preview-description").textContent = snapshot.profile.description || snapshot.profile.appearance || "Character profile saved locally.";
     $("revision-label").textContent = "v" + snapshot.revision;
+    canvasView = { name: snapshot.character_name, description: snapshot.profile.description || snapshot.profile.appearance || "Character profile saved locally.", revision: "v" + snapshot.revision };\n    publishCanvasState();
     $("save-state").textContent = "SAVED LOCALLY";
     const selector = $("character-select");
     selector.value = snapshot.character_id;
@@ -157,7 +237,7 @@
       await loadProject();
       renderSnapshot(snapshot);
       status("Character created, activated and saved to your local project.");
-    } catch (error) { status(error.message, true); }
+    } catch (error) { status(error.name + ": " + error.message, true, error); }
   });
   $("character-select").addEventListener("change", async (event) => {
     if (!event.target.value) return;
@@ -165,7 +245,7 @@
       const snapshot = await request("/api/characters/" + encodeURIComponent(event.target.value) + "/open", { method: "POST" });
       renderSnapshot(snapshot);
       status("Character profile loaded.");
-    } catch (error) { status(error.message, true); }
+    } catch (error) { status(error.message, true, error); }
   });
   $("propose-button").addEventListener("click", async () => {
     if (!activeCharacterId) { status("Create or select a character first.", true); return; }
@@ -180,10 +260,10 @@
       $("proposal-summary").textContent = "Preview ready for " + preview.name + " · " + result.changed_fields.join(", ");
       $("preview-name").textContent = preview.name + " · PROPOSAL PREVIEW";
       $("preview-description").textContent = preview.profile.description || preview.profile.appearance || "Proposed profile changes";
-      $("revision-label").textContent = "PREVIEW";
+      $("revision-label").textContent = "PREVIEW";\n      canvasView = { name: preview.name + " · PROPOSAL PREVIEW", description: preview.profile.description || preview.profile.appearance || "Proposed profile changes", revision: "PREVIEW" };\n      publishCanvasState();
       $("proposal-review").classList.remove("hidden");
       status("Proposal created. Canonical profile is unchanged until accepted.");
-    } catch (error) { status(error.message, true); }
+    } catch (error) { status(error.message, true, error); }
   });
   $("accept-proposal").addEventListener("click", async () => {
     if (!pendingProposalId) return;
@@ -191,7 +271,7 @@
       const snapshot = await request("/api/proposals/" + encodeURIComponent(pendingProposalId) + "/accept", { method: "POST" });
       renderSnapshot(snapshot);
       status("Proposal accepted. New profile version saved.");
-    } catch (error) { status(error.message, true); }
+    } catch (error) { status(error.message, true, error); }
   });
   $("reject-proposal").addEventListener("click", async () => {
     if (!pendingProposalId) return;
@@ -199,7 +279,7 @@
       const snapshot = await request("/api/proposals/" + encodeURIComponent(pendingProposalId) + "/reject", { method: "POST" });
       renderSnapshot(snapshot);
       status("Proposal rejected. Canonical profile remains unchanged.");
-    } catch (error) { status(error.message, true); }
+    } catch (error) { status(error.message, true, error); }
   });
   $("restore-button").addEventListener("click", async () => {
     const version = Number($("version-select").value);
@@ -210,7 +290,7 @@
       });
       renderSnapshot(snapshot);
       status("Version restored as a new saved revision.");
-    } catch (error) { status(error.message, true); }
+    } catch (error) { status(error.message, true, error); }
   });
 
   fetch("/health").then((response) => {
@@ -220,5 +300,5 @@
     document.querySelector(".local-status").innerHTML = "<b></b> LOCAL WORKSPACE · ONLINE";
     return loadProject();
   }).then(() => status("Local Creative project ready. Characters and profile history are saved on this computer."))
-    .catch((error) => status(error.message, true));
+    .catch((error) => status(error.name + ": " + error.message, true, error));
 })();

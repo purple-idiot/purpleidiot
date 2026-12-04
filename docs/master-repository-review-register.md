@@ -1002,3 +1002,14 @@ Phase 2 does not claim subsystem configuration, CAD/EDA integration, BOM, verifi
 | TACTO Phase 3 | Product subsystems; hardware/software architecture components; component interfaces and metadata; requirement references; revision tracking; transactional validation of product updates | Commit `43e0ebd030b94e9fc89a3aecd0672088d30a3124`; Python 3.9–3.13 CI passed (run #47447541928) |
 
 Phase 3 validation procedure covers supported subsystem categories; hardware/software discipline validation; component-to-subsystem parent integrity; requirement reference integrity; duplicate-ID rejection; scalar attribute validation; JSON round-trip; revision history updates; and transactional rejection of invalid product updates without partial mutation. GitHub Actions run [#47447541928](https://github.com/purple-idiot/purpleidiot/actions/runs/47447541928) completed successfully on Python 3.9, 3.10, 3.11, 3.12 and 3.13. The run also compiled the package, built and audited wheel/source distributions, installed them in clean environments, and smoke-tested public imports. The records are descriptive architecture metadata only. No CAD/EDA editing, schematic generation, netlist validation, electrical simulation, RF/thermal simulation, software build, or compatibility verification is claimed.
+
+
+---
+
+## 9. TACTO development record — Phase 4
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| TACTO Phase 4 | Structured BOM items linked to architecture components; multiple supplier sources; alternate item references; lifecycle status; quantity/unit; designators; supplier cost/currency/lead-time metadata; independent BOM revision history | Implemented on feature branch; full Python 3.9–3.13 CI validation pending |
+
+Phase 4 validation procedure covers supplier cost/currency/lifecycle validation; positive finite quantities; architecture-component reference integrity; alternate reference integrity including batch additions; duplicate IDs and reference designator rejection; sequential BOM revision history; JSON round-trip; and workspace persistence. Supplier and costing records are descriptive metadata only. No live inventory/pricing lookup, purchase-order execution, ERP/MRP integration, landed-cost calculation, or supplier qualification is claimed.

@@ -1,5 +1,5 @@
 """Application-facing TACTO product-definition service."""
-from .models import ArchitectureComponent, Product, ProductRequirement, ProductSpecification, ProductSubsystem
+from .models import ArchitectureComponent, BOMItem, BOMSupplier, Product, ProductRequirement, ProductSpecification, ProductSubsystem
 from .workspace import TactoWorkspace
 
 
@@ -49,6 +49,14 @@ class TactoService:
     @staticmethod
     def create_architecture_component(name, discipline, component_type, subsystem_id, *, description="", manufacturer="", part_number="", version="", interfaces=(), requirement_ids=(), attributes=None):
         return ArchitectureComponent(name=name, discipline=discipline, component_type=component_type, subsystem_id=subsystem_id, description=description, manufacturer=manufacturer, part_number=part_number, version=version, interfaces=tuple(interfaces), requirement_ids=tuple(requirement_ids), attributes={} if attributes is None else attributes)
+
+    @staticmethod
+    def create_bom_supplier(name, *, supplier_part_number="", lifecycle_status="active", unit_cost=None, currency="", lead_time_days=None, notes=""):
+        return BOMSupplier(name=name, supplier_part_number=supplier_part_number, lifecycle_status=lifecycle_status, unit_cost=unit_cost, currency=currency, lead_time_days=lead_time_days, notes=notes)
+
+    @staticmethod
+    def create_bom_item(component_id, *, quantity=1, unit="each", supplier_sources=(), alternate_item_ids=(), reference_designators=(), notes="", lifecycle_status="active"):
+        return BOMItem(component_id=component_id, quantity=quantity, unit=unit, supplier_sources=tuple(supplier_sources), alternate_item_ids=tuple(alternate_item_ids), reference_designators=tuple(reference_designators), notes=notes, lifecycle_status=lifecycle_status)
 
     @staticmethod
     def create_workspace(root_path):

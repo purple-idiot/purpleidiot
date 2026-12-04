@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from idiot.tacto.models import (ArchitectureComponent, Product, ProductRequirement, ProductSpecification, ProductSubsystem)
+from idiot.tacto.models import (ArchitectureComponent, BOMItem, BOMSupplier, Product, ProductRequirement, ProductSpecification, ProductSubsystem)
 from idiot.tacto.workspace import TactoWorkspace
 
 
@@ -93,6 +93,85 @@ class TactoProductDefinitionTests(unittest.TestCase):
         self.assertEqual(len(product.architecture_components), 2)
         self.assertEqual(product.architecture_components[0].discipline, "hardware")
         self.assertEqual(product.architecture_components[1].discipline, "software")
+
+
+    def test_bom_items_link_to_architecture_and_track_revisions(self):
+        product = Product("Device", "embedded")
+        subsystem = product.add_subsystem(ProductSubsystem("Power", "power"))
+        component = product.add_architecture_component(ArchitectureComponent(
+            "Power controller", "hardware", "pmic", subsystem.subsystem_id,
+            manufacturer="Example Semi", part_number="PMIC-1"))
+        supplier = BOMSupplier("Distributor A", supplier_part_number="DIST-001",
+            unit_cost=2.5, currency="USD", lead_time_days=14)
+        item = BOMItem(component.component_id, quantity=2, supplier_sources=(supplier,),
+            reference_designators=("U1",))
+        product.add_bom_item(item)
+        self.assertEqual(product.current_bom_revision, 1)
+        self.assertEqual(product.bom_revisions[0].changed_item_ids, (item.bom_item_id,))
+        self.assertEqual(product.current_revision, 3)
+
+    def test_bom_batch_supports_alternates_and_multiple_suppliers(self):
+        product = Product("Device", "iot")
+        sub = product.add_subsystem(ProductSubsystem("Compute", "compute"))
+        comp = product.add_architecture_component(ArchitectureComponent(
+            "MCU", "hardware", "microcontroller", sub.subsystem_id))
+        supplier_a = BOMSupplier("Supplier A", unit_cost=1.2, currency="EUR")
+        supplier_b = BOMSupplier("Supplier B", unit_cost=1.4, currency="EUR")
+        primary = BOMItem(comp.component_id, supplier_sources=(supplier_a, supplier_b),
+            reference_designators=("U1",))
+        alternate = BOMItem(comp.component_id, reference_designators=("U2",))
+        primary.alternate_item_ids = (alternate.bom_item_id,)
+        product.add_bom_items((primary, alternate), change_summary="Initial sourcing")
+        self.assertEqual(primary.alternate_item_ids, (alternate.bom_item_id,))
+        self.assertEqual(len(primary.supplier_sources), 2)
+
+    def test_bom_rejects_invalid_cost_currency_quantity_and_lifecycle(self):
+        with self.assertRaises(ValueError):
+            BOMSupplier("Supplier", unit_cost=-1, currency="USD")
+        with self.assertRaises(ValueError):
+            BOMSupplier("Supplier", unit_cost=1, currency="usd")
+        with self.assertRaises(ValueError):
+            BOMSupplier("Supplier", unit_cost=float("inf"), currency="USD")
+        with self.assertRaises(ValueError):
+            BOMSupplier("Supplier", lifecycle_status="unknown-state")
+        with self.assertRaises(ValueError):
+            BOMItem("a" * 32, quantity=0)
+        with self.assertRaises(TypeError):
+            BOMItem("a" * 32, quantity=True)
+
+    def test_bom_rejects_dangling_component_alternate_and_duplicate_designator(self):
+        product = Product("Device", "other")
+        with self.assertRaises(ValueError):
+            product.add_bom_item(BOMItem("a" * 32))
+        sub = product.add_subsystem(ProductSubsystem("Power", "power"))
+        comp = product.add_architecture_component(ArchitectureComponent(
+            "Regulator", "hardware", "regulator", sub.subsystem_id))
+        with self.assertRaises(ValueError):
+            product.add_bom_item(BOMItem(comp.component_id, alternate_item_ids=("f" * 32,)))
+        product.add_bom_item(BOMItem(comp.component_id, reference_designators=("U1",)))
+        with self.assertRaises(ValueError):
+            product.add_bom_item(BOMItem(comp.component_id, reference_designators=("U1",)))
+
+    def test_bom_json_round_trip_and_workspace_persistence(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = TactoWorkspace.create(Path(temporary) / "workspace")
+            product = Product("Device", "embedded")
+            sub = product.add_subsystem(ProductSubsystem("Compute", "compute"))
+            comp = product.add_architecture_component(ArchitectureComponent(
+                "MCU", "hardware", "microcontroller", sub.subsystem_id))
+            product.add_bom_item(BOMItem(comp.component_id, quantity=3,
+                supplier_sources=(BOMSupplier("Supplier", unit_cost=4, currency="INR"),)))
+            workspace.save_product(product)
+            restored = workspace.load_product(product.product_id)
+            self.assertEqual(restored.to_dict(), product.to_dict())
+            self.assertEqual(restored.current_bom_revision, 1)
+
+    def test_bom_revision_history_validation(self):
+        data = Product("Device", "other").to_dict()
+        data["bom_revisions"] = [{"revision_id": "a" * 32, "revision": 2,
+            "summary": "Bad", "changed_item_ids": ["b" * 32], "created_at": "2026-01-01T00:00:00Z"}]
+        with self.assertRaises(ValueError):
+            Product.from_dict(data)
 
     def test_invalid_product_update_is_transactional(self):
         product = Product("Device", "other")

@@ -663,3 +663,15 @@ tacto.save_product(workspace, product)
 Subsystem categories include compute, display, power, battery, RF, camera, audio, sensors, mechanical, thermal, connectivity, security, software, firmware and user interface. Architecture components retain manufacturer/part-number/version metadata, interfaces, requirement references and JSON-scalar attributes. Each addition creates a product revision. References to unknown requirements or subsystems are rejected.
 
 **Current boundary:** These are architecture records, not CAD/EDA designs or electrical schematics. TACTO does not verify pin compatibility, signal integrity, RF performance, thermal behavior, driver compatibility or physical feasibility. Those require later validation models and external engineering tools.
+
+
+
+### TACTO component and BOM management (Phase 4)
+
+The product model supports a structured bill of materials. Each BOM item references an existing hardware/software architecture component, carries a positive quantity and unit, optional reference designators, lifecycle status and notes, and can record multiple supplier sources. Supplier records may include supplier part number, lifecycle status, unit cost, three-letter uppercase currency code and lead time. Alternate BOM item references are validated against the product's BOM.
+
+Example: create a `BOMSupplier` for an approved distributor, then create a `BOMItem` using the `component_id` of an architecture component already attached to the product. Add it with `product.add_bom_item(item, change_summary="...")` and save through the existing workspace.
+
+BOM changes receive their own sequential BOM revision history and also increment the product revision. Batch addition supports alternate references between items in the same batch. Validation rejects unknown architecture components or alternate IDs, duplicate item IDs and reference designators, invalid quantities, invalid lifecycle values, and malformed or negative/non-finite supplier costs. BOM data is included in the existing version-1 product JSON and persists through the local workspace.
+
+**Current boundary:** This phase records engineering BOM and supplier source metadata. It does not query live supplier inventory or pricing, place orders, calculate landed cost, manage purchasing approvals, or synchronize with ERP/MRP systems. Currency codes are format-validated, not checked against a live currency registry.

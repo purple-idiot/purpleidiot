@@ -973,3 +973,13 @@ AUD-006 is closed. No production FFmpeg implementation was changed.
 - Documentation and roadmap status only; no provider code, SDK dependency, credentials, or network behavior added.
 - PR #155 remains open and unmerged.
 - No release, schema migration, or canonical character-profile change.
+
+
+### M35.6.2 — Self-hosted runtime decision
+
+- Project owner confirmed self-hosting as the required operating model.
+- Selected ComfyUI as the local inference runtime, accessed through its documented HTTP/WebSocket API.
+- Adapter design uses named/versioned workflow profiles; reference-image capability must be declared and tested per workflow.
+- Existing known desktop hardware is GTX 1650 4 GB VRAM and 16 GB RAM. Full Qwen-Image 20B is not selected as a realistic target for this machine; model installation is deferred until the ComfyUI host hardware and model profile are confirmed.
+- No provider SDK, model weights, credentials, custom nodes, or generated images are added to the repository at this stage.
+- Local endpoint defaults to loopback. Non-loopback exposure requires a separate security review.

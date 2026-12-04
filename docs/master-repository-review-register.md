@@ -989,8 +989,8 @@ A register-only administrative change that has no user-facing documentation impa
 **Audit branch:** `test/phase1-core-runtime-characterization`  
 **Pull request:** [PR #156 — Phase 1 core runtime characterization](https://github.com/purple-idiot/purpleidiot/pull/156)  
 **Review baseline:** `69c619129e6880218202ae5e996d09f8504fee7a`  
-**Latest characterization commit at record creation:** `714ff8ef95cff8a4b85c810edf68c2cb4d3baec4`  
-**Latest characterization CI:** [run #47450173483](https://github.com/purple-idiot/purpleidiot/actions/runs/47450173483) — successful across Python 3.9–3.13; 694 tests passed per version (3,470 matrix executions).  
+**Latest characterization commit at record update:** `e737520fc1fe0fb76104b029c62ba6e10cae775d`  
+**Latest characterization CI:** [run #47450529602](https://github.com/purple-idiot/purpleidiot/actions/runs/47450529602) — successful across Python 3.9–3.13; 695 tests passed per version (3,475 matrix executions).  
 **Status:** Audit in progress; Phase 1 not accepted. CORE-001 has a CI-verified correction on the draft audit branch; not merged to main.
 
 ### CORE-001 — Runtime lifecycle is unsafe under concurrent and re-entrant calls
@@ -1043,10 +1043,32 @@ CORE-001 is considered corrected on the audit branch, not yet merged or deployed
 ### CORE-002 — Discovery can leave partial module registration
 
 **Priority:** Medium  
-**Status:** Reproduced; resolution not implemented.
+**Status:** Implemented and regression-verified on PR #156; not yet merged to `main`.
 
-If an entry point loads or registers successfully and a later entry point fails, earlier modules remain registered. Discovery is therefore non-atomic. Decide whether partial success is the intended contract; document it or make discovery transactional and test rollback.
+**Original finding**
 
+The baseline implementation registered each discovered entry point immediately. If a later entry point failed to load or validate, earlier modules from the same discovery call remained registered.
+
+**Implemented correction**
+
+- Discovery now stages modules in an isolated `ModuleRegistry` seeded with the existing registrations.
+- All entry points must load, instantiate and pass duplicate/contract validation before the live registry is updated.
+- If any load or registration fails, the original live registry remains unchanged.
+- External side effects performed by third-party entry-point loading or constructors cannot be rolled back; the atomic guarantee applies to registry state.
+
+**Regression evidence**
+
+- `test_discovery_failure_does_not_register_partial_modules`
+- `test_discovery_duplicate_does_not_commit_staged_modules`
+- Existing modern and legacy entry-point API compatibility tests remain in the suite.
+
+**Validation**
+
+- Discovery correction commit: `7fc3e138ae673a65a459ed54bf45663fc0ed106b`.
+- Regression-test commit: `e737520fc1fe0fb76104b029c62ba6e10cae775d`.
+- CI run: [run #47450529602](https://github.com/purple-idiot/purpleidiot/actions/runs/47450529602) — all five Python 3.9–3.13 jobs passed; Python 3.9 log confirms 695 tests and `OK`.
+
+**Acceptance evidence required for final closure:** documentation-sync CI passes; PR review and merge occur only after approval; post-merge `main` CI passes across Python 3.9–3.13.
 ### CORE-003 — Lifecycle observer exceptions affect caller-visible outcomes
 
 **Priority:** Medium  

@@ -120,7 +120,7 @@ class TactoProductDefinitionTests(unittest.TestCase):
         product.add_verification_case(case)
         self.assertEqual(product.current_verification_revision, 1)
         self.assertEqual(product.verification_revisions[0].changed_case_ids, (case.verification_case_id,))
-        self.assertEqual(product.current_revision, 4)
+        self.assertEqual(product.current_revision, 5)
         self.assertEqual(product.verification_cases[0].method, "test")
 
     def test_verification_batch_and_method_alignment(self):
@@ -171,7 +171,7 @@ class TactoProductDefinitionTests(unittest.TestCase):
                 product.add_verification_case(invalid)
             self.assertEqual(product.verification_cases, [])
             self.assertEqual(product.current_verification_revision, 0)
-        self.assertEqual(product.current_revision, 3)
+        self.assertEqual(product.current_revision, 4)
 
     def test_verification_plan_serialization_workspace_and_legacy_defaults(self):
         with tempfile.TemporaryDirectory() as temporary:

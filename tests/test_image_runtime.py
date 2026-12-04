@@ -165,6 +165,15 @@ class ImageRuntimeTests(unittest.TestCase):
         self.assertTrue(all(item.backend == "windows-gpu" for item in result))
         self.assertTrue(all(item.total_memory_bytes is None for item in result))
 
+    def test_windows_inventory_backend_cannot_be_auto_selected(self):
+        gpu = AcceleratorInfo("AMD Radeon Test", "AMD", "windows-gpu")
+        profile = self.profile(backend="windows-gpu", minimum_total_vram_bytes=None,
+                               minimum_free_vram_bytes=None)
+        result = assess_model_profile(self.capabilities(accelerators=[gpu]), profile)
+        self.assertFalse(result.compatible)
+        self.assertFalse(result.eligible_for_auto_selection)
+        self.assertTrue(any("not an executable inference backend" in item for item in result.reasons))
+
     def test_windows_parser_filters_virtual_and_malformed_entries(self):
         payload = '[{"Name":"Microsoft Basic Display Adapter"},{"Name":"Remote Display Adapter"},{"Name":"NVIDIA GeForce Test","AdapterCompatibility":"NVIDIA"}]'
         result = _parse_windows_video_json(payload)

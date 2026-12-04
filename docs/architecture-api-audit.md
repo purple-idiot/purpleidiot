@@ -39,7 +39,7 @@ The current project metadata declares:
 - Current version: `0.2.0`, with the alpha development-status classifier.
 - Python requirement: `>=3.9`; CI matrix: Python 3.9, 3.10, 3.11, 3.12, and 3.13.
 - No mandatory runtime dependencies.
-- Optional extras: `otio` (OpenTimelineIO constrained to `>=0.18.1,<0.19`), `studio` (FastAPI and Uvicorn), and `images` (Pillow for generated-image decoding/validation).
+- Optional extras: `otio` (OpenTimelineIO constrained to `>=0.18.1,<0.19`), `studio` (FastAPI, Uvicorn, and `opentelemetry-api>=1.44,<1.46` for the currently supported FastAPI logging API), and `images` (Pillow for generated-image decoding/validation).
 - Studio CLI entry point: `purple-idiot-studio`.
 
 The current CI workflow builds both a wheel and source distribution, audits selected required package files and distribution metadata, installs the built wheel, installs the Studio test dependencies, Pillow, and OTIO integration, compiles the package, runs the unit test suite, and performs clean virtual-environment installation checks for the wheel, source distribution, OTIO extra, and images extra. It also uploads the built distributions as a workflow artifact. The clean wheel/sdist import smoke tests currently omit `idiot.frs`; the required-file audit does not assert the FRS or Studio package files or Studio static assets. Those omissions remain tracked as AUD-001.

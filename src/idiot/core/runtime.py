@@ -71,17 +71,19 @@ class Runtime:
                     initialized.append(module)
                     module.initialize(self)
             except Exception as exc:
+                rollback_errors = []
                 for module in reversed(initialized):
                     try:
                         module.shutdown()
-                    except Exception:
-                        # Preserve the initialization exception as the primary
-                        # failure; cleanup aggregation is a separate contract.
-                        pass
+                    except Exception as cleanup_error:
+                        rollback_errors.append(cleanup_error)
                 self._initialized = []
                 self._state = RuntimeState.FAILED
                 self._transition_active = False
-                raise RuntimeStartError("runtime initialization failed") from exc
+                raise RuntimeStartError(
+                    "runtime initialization failed",
+                    cleanup_errors=rollback_errors,
+                ) from exc
 
             self._initialized = initialized
             self._state = RuntimeState.RUNNING

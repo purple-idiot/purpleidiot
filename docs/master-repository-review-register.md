@@ -205,7 +205,7 @@ Further development begins only after the following conditions are met:
 | Main CI verification | Previously verified |
 | Initial documentation settlement group | Completed and CI-verified; DOC-001 through DOC-007 and AUD-007 through AUD-009 closed |
 | Full implementation review | Pending |
-| Finding settlement | In progress; AUD-003, AUD-004 and AUD-006 remain open |
+| Finding settlement | In progress; AUD-004 and AUD-006 remain open |
 | Final repository validation | Pending |
 | Further development | Not started under this plan |
 
@@ -396,7 +396,7 @@ AUD-002 is closed. No schema migration, dependency change, release action, or br
 
 | ID | Area | Finding | Priority | Status |
 | --- | --- | --- | --- | --- |
-| AUD-003 | RAG document metadata | Frozen document/chunk/catalogue/vector records only make the outer metadata mapping immutable; nested metadata values remain mutable and can change after construction | Low | Open |
+| AUD-003 | RAG document metadata | Frozen document/chunk/catalogue/vector records previously protected only the outer metadata mapping | Low | Closed |
 
 #### AUD-003 — Nested metadata is not recursively immutable
 
@@ -765,7 +765,6 @@ The initial PR run exposed four Studio HTTP test failures on Python 3.10–3.13 
 
 ### Current open findings
 
-- AUD-003 — Recursive immutability of nested RAG/vector metadata.
 - AUD-004 — FRS numeric contract validation.
 - AUD-006 — Duplicate FFmpeg test definitions.
 
@@ -851,5 +850,33 @@ AUD-002 is closed. No schema migration, dependency, version, release, or publica
 
 ### Scope and preservation
 
+- No branch deletions or history rewriting.
+- Round 1 full design deployment branch-preservation rule remains in force.
+
+
+---
+
+## 20. Settlement group 5 — recursive immutability for RAG and vector metadata
+
+**Pull request:** [PR #152](https://github.com/purple-idiot/purpleidiot/pull/152)  
+**Merged commit:** `4b950a26284142fa5360e70d261bf46cb885ee52`  
+**PR head validated:** `67b45d3d1ccd8b2b4d90ee4a2d87d3f3ec13af93`  
+**CI run:** [run #47396116850](https://github.com/purple-idiot/purpleidiot/actions/runs/47396116850) — completed successfully across Python 3.9–3.13, with 657 tests passing on each version.
+
+### AUD-003 settlement
+
+- Replaced shallow `MappingProxyType(dict(metadata))` wrappers with the shared recursive `freeze_json_value()` helper in `Document`, `DocumentChunk`, `DocumentCatalogEntry`, and `VectorRecord`.
+- Nested dictionaries are copied into immutable mappings; nested lists and tuples become immutable tuples. Invalid non-JSON values, non-finite numbers, non-string object keys and circular references are rejected at the record boundary.
+- Updated SQLite vector and document-catalogue serialization to use `thaw_json_value()` before JSON encoding, preserving nested metadata persistence.
+- Added tests for mutation of retained input references and nested values exposed by all four record types.
+- Added SQLite RAG/catalogue and vector-record persistence/reload checks for nested metadata.
+- An existing test was updated to assert that non-JSON metadata is rejected at record construction rather than later during SQLite upsert.
+- Full Python 3.9–3.13 CI passed; 657 tests passed on each supported version.
+
+AUD-003 is closed. No schema migration or dependency change was required.
+
+### Scope and preservation
+
+- Metadata validation, immutability and persistence only.
 - No branch deletions or history rewriting.
 - Round 1 full design deployment branch-preservation rule remains in force.

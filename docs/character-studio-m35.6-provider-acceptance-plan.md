@@ -179,3 +179,17 @@ Implemented `idiot.ai.image_runtime` with standard-library local discovery and p
 - This is device inventory, not backend support certification. Model selection remains dependent on benchmarked profile requirements and measured ComfyUI workflow compatibility.
 
 - Windows display inventory uses a fixed PowerShell/WMI query and ignores the unreliable/truncated `AdapterRAM` field. It reports names/vendors only under an inventory-only backend, not a claimed inference backend.
+
+
+## M35.6.2c — ComfyUI adapter implementation
+
+Implemented `idiot.ai.comfyui_provider`:
+- A named, immutable ComfyUI API workflow profile with explicit prompt, negative prompt, dimensions, batch-count, output-node, and reference-image bindings.
+- A synchronous adapter implementing `ImageGenerationProvider`, with dependency-free HTTP transport.
+- Loopback-only endpoint validation, redirects disabled, fixed API paths, safe output descriptor checks, image-signature validation, JSON/image byte bounds, finite request/overall timeouts, bounded concurrency, targeted timeout interruption, and no automatic retry.
+- Optional reference-image upload to ComfyUI's input area, mapped only to declared LoadImage nodes. Uploaded reference inputs persist in ComfyUI; host/operator cleanup is required.
+- A hardware-selection registration helper that selects only a benchmark-validated profile and requires exact profile/model/backend/reference-capability agreement before provider registration.
+- Deterministic fake-transport tests cover request mapping, upload/reference binding, polling, output retrieval, unsafe descriptors, timeout interruption, response bounds, no-redirect policy, and hardware-selected registration.
+- No ComfyUI installation, model weights, custom nodes, credentials, or live server were added or run. Live model and reference-conditioning acceptance remains pending.
+
+The adapter follows the current ComfyUI server routes and API-format workflow example. The first release deliberately rejects non-loopback ComfyUI endpoints.

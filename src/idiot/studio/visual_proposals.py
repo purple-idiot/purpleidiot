@@ -164,7 +164,7 @@ class CharacterVisualProposalStudio:
                     or proposal.base_revision < 1
                     or proposal.status not in (
                         "pending", "generating", "ready", "partially_decided",
-                        "accepted", "rejected", "failed", "stale",
+                        "accepted", "rejected", "failed", "stale", "expired",
                     )
                 ):
                     raise ValueError("proposal metadata is invalid")
@@ -172,6 +172,9 @@ class CharacterVisualProposalStudio:
                     if (
                         candidate.status not in _CANDIDATE_STATES
                         or Path(candidate.staging_name).name != candidate.staging_name
+                        or candidate.staging_name != candidate.candidate_id + ".image"
+                        or isinstance(candidate.ordinal, bool)
+                        or not isinstance(candidate.ordinal, int)
                         or candidate.ordinal < 0
                         or candidate.byte_size < 1
                     ):
@@ -267,6 +270,8 @@ class CharacterVisualProposalStudio:
                     (self.staging_dir / candidate.staging_name).unlink()
                 except OSError:
                     pass
+                candidate.status = "failed"
+                candidate.error = type(exc).__name__
             proposal.status = "failed"
             proposal.error = type(exc).__name__
             proposal.updated_at = _now()
@@ -436,11 +441,14 @@ class CharacterVisualProposalStudio:
                 candidate.status = "expired"
                 removed.append(candidate.candidate_id)
             if any(item.status == "expired" for item in proposal.candidates):
-                proposal.status = (
-                    "partially_decided"
-                    if any(item.status == "staged" for item in proposal.candidates)
-                    else "expired"
-                )
+                if any(item.status == "staged" for item in proposal.candidates):
+                    proposal.status = "partially_decided"
+                elif any(item.status == "approved" for item in proposal.candidates):
+                    proposal.status = "accepted"
+                elif all(item.status in ("rejected", "expired") for item in proposal.candidates):
+                    proposal.status = "rejected"
+                else:
+                    proposal.status = "expired"
                 proposal.updated_at = _now()
         if removed:
             self._persist()

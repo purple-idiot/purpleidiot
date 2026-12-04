@@ -48,8 +48,13 @@
   - M35.1 image-generation request/response and provider capability contract: complete
   - M35.2 provider-neutral image request/response contracts, explicit image-provider registry, bounded service, and fake-provider tests: complete
   - M35.3 generated-image decoding/validation, byte and dimension limits, Creative storage, and character asset association: complete
-  - M35.4 Character Studio preview, variation, and approval workflow: planned
-  - M35.5 fake-provider regression tests, documentation, and Python 3.9–3.13 CI review: in progress
+  - M35.4 Character Studio preview, variation, and approval workflow: complete
+  - M35.5 fake-provider regression tests, documentation, and Python 3.9–3.13 CI review: complete
+  - M35.6 real image-provider adapter integration and operational acceptance:
+    - M35.6.1 repository inventory, adapter boundary, security requirements, and acceptance plan: complete
+    - M35.6.2 selected provider adapter and deterministic transport tests: blocked on provider selection and host configuration
+    - M35.6.3 opt-in real-provider and reference-conditioning acceptance: pending M35.6.2
+    - M35.6.4 Character Studio end-to-end and Python 3.9–3.13 CI closeout: pending M35.6.3
 
 ## FRS foundation
 

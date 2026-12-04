@@ -226,3 +226,76 @@ class CoreRuntimeReentrancyCharacterizationTests(unittest.TestCase):
         self.assertEqual(runtime.state.value, "running")
 
 
+
+
+class CoreRuntimeRecoveryCharacterizationTests(unittest.TestCase):
+    def test_startup_rollback_continues_after_shutdown_failure(self):
+        runtime = Runtime()
+        events = []
+
+        class RollbackFailingModule(_Module):
+            def initialize(self, active_runtime):
+                events.append("initialize:broken")
+                raise RuntimeError("primary initialization error")
+
+            def shutdown(self):
+                events.append("shutdown:broken")
+                raise RuntimeError("rollback cleanup error")
+
+        runtime.register_module(_Module("first", events=events))
+        runtime.register_module(
+            RollbackFailingModule("broken", dependencies=("first",), events=events)
+        )
+
+        with self.assertRaisesRegex(Exception, "runtime initialization failed") as raised:
+            runtime.start()
+
+        self.assertIsInstance(raised.exception.__cause__, RuntimeError)
+        self.assertEqual(
+            events,
+            [
+                "initialize:first",
+                "initialize:broken",
+                "shutdown:broken",
+                "shutdown:first",
+            ],
+        )
+        self.assertEqual(runtime.state.value, "failed")
+
+    def test_dependency_failure_can_be_repaired_before_retry(self):
+        runtime = Runtime()
+        events = []
+        runtime.register_module(
+            _Module("dependent", dependencies=("missing",), events=events)
+        )
+
+        with self.assertRaises(MissingModuleDependencyError):
+            runtime.start()
+
+        self.assertEqual(runtime.state.value, "created")
+        runtime.register_module(_Module("missing", events=events))
+        runtime.start()
+
+        self.assertEqual(events, ["initialize:missing", "initialize:dependent"])
+        runtime.stop()
+
+    def test_unsubscribing_later_handler_during_publish_keeps_current_snapshot(self):
+        bus = EventBus()
+        received = []
+        unsubscribe_second = None
+
+        def first(_event):
+            received.append("first")
+            unsubscribe_second()
+
+        bus.subscribe("sample", first)
+        unsubscribe_second = bus.subscribe(
+            "sample", lambda _event: received.append("second")
+        )
+
+        bus.publish("sample")
+        bus.publish("sample")
+
+        self.assertEqual(received, ["first", "second", "first"])
+
+

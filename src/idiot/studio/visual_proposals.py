@@ -68,6 +68,7 @@ class VisualProposal:
     updated_at: str
     status: str = "pending"
     source_candidate_id: str = None
+    settings: dict = field(default_factory=dict)
     candidates: list = field(default_factory=list)
     error: str = None
 
@@ -168,6 +169,8 @@ class CharacterVisualProposalStudio:
                     )
                 ):
                     raise ValueError("proposal metadata is invalid")
+                if not isinstance(proposal.settings, dict):
+                    raise ValueError("proposal settings must be an object")
                 for candidate in proposal.candidates:
                     if (
                         candidate.status not in _CANDIDATE_STATES
@@ -239,6 +242,9 @@ class CharacterVisualProposalStudio:
         )
         self._proposals[proposal.proposal_id] = proposal
         try:
+            self._persist()
+            proposal.status = "generating"
+            proposal.updated_at = _now()
             self._persist()
             response = self.ai_images.generate(
                 brief.strip(), negative_prompt=negative_prompt, model=model,
@@ -403,21 +409,32 @@ class CharacterVisualProposalStudio:
         )
         if not targets:
             raise VisualProposalError("no reviewable candidate was found")
+        if any(candidate.status != "staged" for candidate in targets):
+            raise VisualProposalError("only staged candidates can be rejected")
+        previous_statuses = [candidate.status for candidate in targets]
+        previous_proposal_status = proposal.status
+        previous_updated_at = proposal.updated_at
         for candidate in targets:
-            if candidate.status != "staged":
-                raise VisualProposalError("only staged candidates can be rejected")
             candidate.status = "rejected"
-            try:
-                (self.staging_dir / candidate.staging_name).unlink()
-            except FileNotFoundError:
-                pass
         all_decided = all(item.status in ("approved", "rejected") for item in proposal.candidates)
         proposal.status = (
             ("accepted" if any(item.status == "approved" for item in proposal.candidates) else "rejected")
             if all_decided else "partially_decided"
         )
         proposal.updated_at = _now()
-        self._persist()
+        try:
+            self._persist()
+        except Exception:
+            for candidate, previous in zip(targets, previous_statuses):
+                candidate.status = previous
+            proposal.status = previous_proposal_status
+            proposal.updated_at = previous_updated_at
+            raise
+        for candidate in targets:
+            try:
+                (self.staging_dir / candidate.staging_name).unlink()
+            except FileNotFoundError:
+                pass
         return proposal
 
     def get(self, proposal_id):
@@ -439,16 +456,13 @@ class CharacterVisualProposalStudio:
         if cutoff.tzinfo is None:
             raise ValueError("older_than must include a timezone")
         removed = []
+        changed = []
         for proposal in self._proposals.values():
             created = datetime.fromisoformat(proposal.created_at)
             for candidate in proposal.candidates:
                 if candidate.status != "staged" or created >= cutoff:
                     continue
-                path = self.staging_dir / candidate.staging_name
-                try:
-                    path.unlink()
-                except FileNotFoundError:
-                    pass
+                changed.append((proposal, candidate, proposal.status, proposal.updated_at))
                 candidate.status = "expired"
                 removed.append(candidate.candidate_id)
             if any(item.status == "expired" for item in proposal.candidates):
@@ -462,5 +476,17 @@ class CharacterVisualProposalStudio:
                     proposal.status = "expired"
                 proposal.updated_at = _now()
         if removed:
-            self._persist()
+            try:
+                self._persist()
+            except Exception:
+                for proposal, candidate, old_status, old_updated in changed:
+                    candidate.status = "staged"
+                    proposal.status = old_status
+                    proposal.updated_at = old_updated
+                raise
+            for _, candidate, _, _ in changed:
+                try:
+                    (self.staging_dir / candidate.staging_name).unlink()
+                except FileNotFoundError:
+                    pass
         return tuple(removed)

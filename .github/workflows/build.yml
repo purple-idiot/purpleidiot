@@ -182,7 +182,7 @@ jobs:
           python -m venv .venv-studio
           .venv-studio/bin/python -m pip install "${wheel}[studio]"
           .venv-studio/bin/python - <<'PY'
-          from importlib.metadata import entry_points
+          from importlib.metadata import distribution
           from importlib.resources import files
 
           import fastapi
@@ -200,8 +200,11 @@ jobs:
           )
           missing = [name for name in expected if not static.joinpath(name).is_file()]
           assert not missing, f"Studio wheel is missing static assets: {missing}"
-          commands = {entry.name for entry in entry_points(group="console_scripts")}
-          assert "purple-idiot-studio" in commands, "Studio console entry point is missing"
+          commands = distribution("purple-idiot").entry_points
+          assert any(
+              entry.group == "console_scripts" and entry.name == "purple-idiot-studio"
+              for entry in commands
+          ), "Studio console entry point is missing"
           print(f"Validated FastAPI {fastapi.__version__}, Uvicorn {uvicorn.__version__}, and {len(expected)} Studio assets.")
           PY
 

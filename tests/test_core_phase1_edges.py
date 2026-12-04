@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from idiot.core import Event, EventBus, ModuleMetadata, Runtime, RuntimeConfig
-from idiot.exceptions import MissingModuleDependencyError, RuntimeStartError
+from idiot.exceptions import DuplicateModuleError, MissingModuleDependencyError, RuntimeStartError
 
 
 class _Module:
@@ -132,7 +132,7 @@ class CoreRuntimeCharacterizationTests(unittest.TestCase):
             "idiot.core.registry.package_metadata.entry_points",
             return_value={"purple_idiot.modules": entries},
         ):
-            with self.assertRaises(Exception):
+            with self.assertRaises(DuplicateModuleError):
                 registry.discover()
 
         self.assertEqual(registry.names(), ("existing",))

@@ -7,7 +7,7 @@
 **Baseline commit:** `92ad8937edbb88b88ecfb6b8c7871cb630681249`  
 **Initial register commit:** `0c0e07940a98feff6b9247a7977250c628a0ac62`  
 **Register location:** `docs/master-repository-review-register.md`  
-**Document status:** Settlement complete — final main-branch verification pending  
+**Document status:** Settlement complete — post-settlement main CI passed (run #47397797091)  
 **Purpose:** Consolidate repository review findings, resolve inconsistencies, establish a verified baseline, and authorize the next development stage only after review closure.
 
 ---
@@ -202,11 +202,11 @@ Further development begins only after the following conditions are met:
 | Branch preservation inventory | Completed |
 | Closed-unmerged PR reconciliation | Completed |
 | Branch/PR SHA reconciliation | Completed |
-| Main CI verification | Post-settlement main CI running as run #47397718842 |
+| Main CI verification | Post-settlement main CI passed as run #47397797091 |
 | Initial documentation settlement group | Completed and CI-verified; DOC-001 through DOC-007 and AUD-007 through AUD-009 closed |
 | Full implementation review | Completed for the audited Phase 4 scope |
 | Finding settlement | Completed; all DOC-001 through DOC-007 and AUD-001 through AUD-009 findings are closed |
-| Final repository validation | In progress; post-settlement main CI is running |
+| Final repository validation | Completed; all PR matrices and post-settlement main CI passed |
 | Further development | Not started under this plan |
 
 ### Initial findings

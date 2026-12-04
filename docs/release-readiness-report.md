@@ -8,7 +8,7 @@
 
 ## Executive decision
 
-**Engineering and packaging validation: PASS. Public release readiness: CONDITIONAL — DO NOT PUBLISH WITHOUT A SEPARATE RELEASE DECISION.**
+**Configured CI for the reviewed baseline: PASS. Packaging assurance: CONDITIONAL (AUD-001 remains open). Public release readiness: CONDITIONAL — DO NOT PUBLISH WITHOUT A SEPARATE RELEASE DECISION.**
 
 The reviewed implementation baseline includes the Core, AI, and Creative foundations through M34, the M35 provider-neutral image-generation contracts/service and validated generated-image asset handoff (M35.1–M35.3), and the provider-neutral FRS foundation. M35.4 Character Studio preview/variation/approval and the M35.5 documentation and final acceptance review remain open. The FRS foundation does not include a concrete live camera or recognition backend.
 

@@ -5,13 +5,24 @@ from idiot.ai import InMemoryVectorStore, VectorRecord, VectorSearchResult
 
 class VectorRecordTests(unittest.TestCase):
     def test_record_normalizes_vector_and_metadata(self):
-        metadata = {"kind": "note"}
+        metadata = {
+            "kind": "note",
+            "nested": {"labels": ["one"], "details": {"owner": "ai"}},
+        }
         record = VectorRecord("one", "first note", [1, 0], metadata)
         metadata["kind"] = "changed"
+        metadata["nested"]["labels"].append("changed")
+        metadata["nested"]["details"]["owner"] = "changed"
         self.assertEqual(record.vector, (1.0, 0.0))
         self.assertEqual(record.metadata["kind"], "note")
+        self.assertEqual(record.metadata["nested"]["labels"], ("one",))
+        self.assertEqual(record.metadata["nested"]["details"]["owner"], "ai")
         with self.assertRaises(TypeError):
             record.metadata["kind"] = "changed"
+        with self.assertRaises(TypeError):
+            record.metadata["nested"]["details"]["owner"] = "changed"
+        with self.assertRaises(AttributeError):
+            record.metadata["nested"]["labels"].append("changed")
 
     def test_record_rejects_invalid_fields_and_vectors(self):
         for args in (

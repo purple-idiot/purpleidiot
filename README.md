@@ -24,6 +24,7 @@ The core runtime, AI foundations, and Creative production foundations through M3
 
 ## Documentation
 
+- [Developer User Guide](docs/user-guide.md)
 - [Architecture](docs/architecture.md)
 - [Public API](docs/api.md)
 - [Roadmap](docs/roadmap.md)

@@ -95,7 +95,9 @@ For a local server, set `base_url` to its OpenAI-compatible API root and provide
 Image generation is a separate AI capability exposed as `ai.images`. Register an object that implements `generate_image(request)`; text-generation providers are not implicitly used for image requests. No concrete image provider is bundled, and generation does not retry automatically.
 
 ```python
-from idiot.ai import GeneratedImage, ImageGenerationResponse
+from idiot.ai import AIService, GeneratedImage, ImageGenerationResponse
+
+ai = AIService()
 
 class LocalImageProvider:
     name = "local-images"
@@ -128,6 +130,7 @@ To register a generated image as a Creative character asset, install the optiona
 ```python
 from idiot.creative import GeneratedImageAssetService
 
+# Reuse the application's existing CreativeService, project, and asset storage.
 asset_handoff = GeneratedImageAssetService(creative_service, asset_storage)
 asset, association = asset_handoff.register_character_image(
     project,

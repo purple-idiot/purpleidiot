@@ -63,6 +63,7 @@ jobs:
               "idiot/creative/otio_adapter.py",
               "idiot/creative/resolve_adapter.py",
               "idiot/creative/ffmpeg_backend.py",
+              "idiot/creative/generated_images.py",
           }
 
           with zipfile.ZipFile(wheels[0]) as archive:
@@ -76,6 +77,7 @@ jobs:
               assert metadata["Name"] == "purple-idiot", metadata["Name"]
               assert metadata["Version"] == "0.2.0", metadata["Version"]
               assert "otio" in metadata.get_all("Provides-Extra", []), "Wheel does not declare the otio extra"
+              assert "images" in metadata.get_all("Provides-Extra", []), "Wheel does not declare the images extra"
               requirements = metadata.get_all("Requires-Dist", [])
               assert any("OpenTimelineIO" in item and "extra == \"otio\"" in item for item in requirements), requirements
               assert not any("ffmpeg" in item.lower() for item in requirements), requirements
@@ -113,6 +115,9 @@ jobs:
           wheel="$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
           python -m pip install "${wheel}[studio]" "httpx>=0.27"
 
+      - name: Install optional image validation dependency
+        run: python -m pip install "Pillow>=10"
+
       - name: Install optional OpenTimelineIO integration
         run: python -m pip install "OpenTimelineIO>=0.18.1,<0.19"
 
@@ -148,6 +153,14 @@ jobs:
           python -m venv .venv-otio
           .venv-otio/bin/python -m pip install "${wheel}[otio]"
           .venv-otio/bin/python -c "import importlib.metadata as m, opentimelineio, idiot.creative; assert 'otio' in m.metadata('purple-idiot').get_all('Provides-Extra', [])"
+
+      - name: Validate image extra from built wheel
+        shell: bash
+        run: |
+          wheel="$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
+          python -m venv .venv-images
+          .venv-images/bin/python -m pip install "${wheel}[images]"
+          .venv-images/bin/python -c "import PIL, idiot.creative; from importlib.metadata import metadata; assert 'images' in metadata('purple-idiot').get_all('Provides-Extra', [])"
 
       - name: Upload audited distributions
         if: matrix.python-version == '3.13'

@@ -448,6 +448,8 @@ class CharacterVisualProposalStudio:
             purpose="character_reference",
         )
         old_status = candidate.status
+        old_proposal_status = proposal.status
+        old_updated_at = proposal.updated_at
         candidate.status = "approved"
         candidate.asset_id = asset.asset_id
         candidate.association_id = association.association_id
@@ -468,7 +470,8 @@ class CharacterVisualProposalStudio:
             candidate.status = old_status
             candidate.asset_id = None
             candidate.association_id = None
-            proposal.status = "ready"
+            proposal.status = old_proposal_status
+            proposal.updated_at = old_updated_at
             if self.save_project is not None:
                 self.save_project()
             raise
@@ -516,6 +519,10 @@ class CharacterVisualProposalStudio:
                 (self.staging_dir / candidate.staging_name).unlink()
             except FileNotFoundError:
                 pass
+            except OSError as exc:
+                raise VisualProposalError(
+                    "candidate was rejected, but its staged bytes could not be removed"
+                ) from exc
         return proposal
 
     @_synchronized
@@ -573,7 +580,7 @@ class CharacterVisualProposalStudio:
             created = datetime.fromisoformat(proposal.created_at)
             for candidate in proposal.candidates:
                 staged_path = self.staging_dir / candidate.staging_name
-                if candidate.status == "expired":
+                if candidate.status in ("expired", "rejected", "failed", "approved"):
                     if staged_path.exists():
                         retry_deletions.append((candidate.candidate_id, staged_path))
                     continue

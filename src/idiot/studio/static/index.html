@@ -23,7 +23,7 @@
     <main class="main-area">
       <header class="topbar">
         <div class="brand-lockup"><span class="brand-glyph">✿</span><span>PURPLE IDIOT <i>STUDIO</i></span></div>
-        <div class="topbar-right"><span class="local-status"><b></b> LOCAL WORKSPACE</span><span class="avatar">PI</span></div>
+        <div class="topbar-right"><span class="local-status"><b></b> LOCAL WORKSPACE</span><button class="console-toggle" id="developer-console-toggle" aria-expanded="false" aria-controls="developer-console">DEV CONSOLE <span id="console-count">0</span></button><span class="avatar">PI</span></div>
       </header>
 
       <section id="home-page" class="page dashboard-page">
@@ -86,6 +86,13 @@ Mysterious, calm, and intense. A lone wanderer from a world between shadows and 
       <section id="placeholder-page" class="page placeholder-page hidden"><p class="eyebrow">PURPLE IDIOT / WORKSPACE</p><h1 id="placeholder-title">Coming <em>next.</em></h1><p class="muted">This workspace will be introduced in a future milestone.</p><button class="back-button" data-page="home">← BACK TO HOME</button></section>
     </main>
   </div>
+  <section id="developer-console" class="developer-console hidden" aria-label="Developer console" aria-hidden="true">
+    <header class="developer-console-header">
+      <div><strong>Developer Console</strong><span id="console-summary">No events</span></div>
+      <div><button id="console-clear" type="button">CLEAR</button><button id="console-close" type="button" aria-label="Close developer console">CLOSE</button></div>
+    </header>
+    <div id="console-entries" class="console-entries" role="log" aria-live="polite"><p class="console-empty">No runtime errors. Studio events will appear here.</p></div>
+  </section>
   <script src="/static/studio.js"></script>
 </body>
 </html>

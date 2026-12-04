@@ -990,15 +990,15 @@ TACTO is being developed on feature branch feature/tacto-module-foundation and d
 | Milestone | Delivered scope | Evidence / status |
 | --- | --- | --- |
 | TACTO Phase 1 | Opt-in module lifecycle, top-level export, package checks and documentation boundary | Commit d0fe27cc6c5ed2b701f0f9f71a332787c6ba79eb; Python 3.9–3.13 CI passed |
-| TACTO Phase 2 | Product identity, requirements, scalar specifications, revision history and local JSON workspace | Implemented in current feature branch; full CI validation pending |
+| TACTO Phase 2 | Product identity, requirements, scalar specifications, revision history and local JSON workspace | Commit `f0b92c177ccf97118891240c79bcf80344a263f7`; Python 3.9–3.13 CI passed (run #47446618227) |
 
-Phase 2 does not claim subsystem configuration, CAD/EDA integration, BOM, verification execution, lifecycle gates, manufacturing, certification, or quality/change-control functionality. The Phase 2 test procedure covers model validation, revision increments, JSON round-trip, workspace create/open/save/list, non-empty target protection, manifest validation and path traversal rejection. Record final CI evidence against the resulting commit before marking this milestone validated.
+Phase 2 does not claim subsystem configuration, CAD/EDA integration, BOM, verification execution, lifecycle gates, manufacturing, certification, or quality/change-control functionality. The Phase 2 test procedure covers model validation, revision increments, JSON round-trip, workspace create/open/save/list, non-empty target protection, manifest validation and path traversal rejection. The full supported Python matrix passed.
 
 
 ## 8. TACTO development record — Phase 3
 
 | Milestone | Delivered scope | Evidence / status |
 | --- | --- | --- |
-| TACTO Phase 3 | Product subsystems; hardware/software architecture components; component interfaces and metadata; requirement references; revision tracking | Implemented on feature branch; full Python 3.9–3.13 CI validation pending |
+| TACTO Phase 3 | Product subsystems; hardware/software architecture components; component interfaces and metadata; requirement references; revision tracking; transactional validation of product updates | Commit `43e0ebd030b94e9fc89a3aecd0672088d30a3124`; Python 3.9–3.13 CI passed (run #47447541928) |
 
-Phase 3 validation procedure covers supported subsystem categories; hardware/software discipline validation; component-to-subsystem parent integrity; requirement reference integrity; duplicate-ID rejection; scalar attribute validation; JSON round-trip; and revision history updates. The records are descriptive architecture metadata only. No CAD/EDA editing, schematic generation, netlist validation, electrical simulation, RF/thermal simulation, software build, or compatibility verification is claimed.
+Phase 3 validation procedure covers supported subsystem categories; hardware/software discipline validation; component-to-subsystem parent integrity; requirement reference integrity; duplicate-ID rejection; scalar attribute validation; JSON round-trip; revision history updates; and transactional rejection of invalid product updates without partial mutation. GitHub Actions run [#47447541928](https://github.com/purple-idiot/purpleidiot/actions/runs/47447541928) completed successfully on Python 3.9, 3.10, 3.11, 3.12 and 3.13. The run also compiled the package, built and audited wheel/source distributions, installed them in clean environments, and smoke-tested public imports. The records are descriptive architecture metadata only. No CAD/EDA editing, schematic generation, netlist validation, electrical simulation, RF/thermal simulation, software build, or compatibility verification is claimed.

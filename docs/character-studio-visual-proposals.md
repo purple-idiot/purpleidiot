@@ -90,11 +90,11 @@ Rejecting a candidate must not delete an already approved asset. Rejecting a pro
 
 ## 7. Variations
 
-A variation request creates a new proposal (or a clearly linked child proposal) with a new proposal ID and correlation ID. It records the source candidate ID as provenance, but does not modify or overwrite the source candidate. Variation count remains bounded by the existing AI image-generation service limits and any stricter Studio policy.
+A variation request creates a new proposal (or a clearly linked child proposal) with a new proposal ID and correlation ID. It records the source candidate ID as provenance, loads and integrity-checks the source bytes from private staging or approved Creative asset storage, and passes them as provider-neutral reference-image input. The selected provider must explicitly advertise reference-image conditioning; unsupported providers fail before invocation rather than silently producing an unconditioned image. The source candidate is never modified or overwritten. Variation count remains bounded by the existing AI image-generation service limits and any stricter Studio policy.
 
 ## 8. Retention and cleanup
 
-- Staged, undecided candidate bytes have a configurable bounded retention period and a documented default.
+- Staged, undecided candidate bytes have a configurable bounded retention period (default seven days). The host invokes the idempotent cleanup operation directly or schedules the local cleanup endpoint; the library does not create a hidden background thread.
 - Approved candidates are retained through Creative asset storage and are no longer governed by temporary-candidate cleanup.
 - Rejected and expired staged bytes are eligible for cleanup after the retention window.
 - Cleanup is idempotent, scoped to the proposal/candidate staging namespace, and must never delete a Creative asset that has been approved or associated elsewhere.

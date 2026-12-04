@@ -66,6 +66,7 @@ class TactoWorkspace:
         except (OSError, ValueError) as exc:
             raise ValueError("invalid TACTO workspace manifest") from exc
         if (not isinstance(manifest, dict)
+            or type(manifest.get("workspace_schema_version")) is not int
             or manifest.get("workspace_schema_version") != _SCHEMA_VERSION
             or manifest.get("workspace_type") != "tacto"
             or manifest.get("products_directory") != "products"):

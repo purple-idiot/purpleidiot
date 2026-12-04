@@ -146,6 +146,8 @@ class Product:
             ids = [getattr(x, attr) for x in records]
             if len(ids) != len(set(ids)):
                 raise ValueError("duplicate record ID")
+        if [item.revision for item in self.revisions] != list(range(1, len(self.revisions) + 1)):
+            raise ValueError("product revision history must be sequential starting at 1")
 
     def _revise(self, summary, fields):
         number = self.revisions[-1].revision + 1 if self.revisions else 1
@@ -201,6 +203,7 @@ class Product:
     @classmethod
     def from_dict(cls, data):
         values = dict(data)
-        if values.pop("schema_version", 1) != 1:
+        version = values.pop("schema_version", 1)
+        if type(version) is not int or version != 1:
             raise ValueError("unsupported TACTO product schema version")
         return cls(**values)

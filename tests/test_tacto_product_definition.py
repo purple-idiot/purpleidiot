@@ -34,6 +34,20 @@ class TactoProductDefinitionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ProductSpecification("voltage", float("inf"))
 
+    def test_revision_history_must_be_sequential(self):
+        product = Product("Device", "other")
+        product.add_requirement(ProductRequirement("A", "Statement"))
+        data = product.to_dict()
+        data["revisions"][0]["revision"] = 2
+        with self.assertRaises(ValueError):
+            Product.from_dict(data)
+
+    def test_schema_version_must_be_an_integer(self):
+        data = Product("Device", "other").to_dict()
+        data["schema_version"] = True
+        with self.assertRaises(ValueError):
+            Product.from_dict(data)
+
     def test_duplicate_ids_rejected(self):
         requirement = ProductRequirement("A", "Statement")
         with self.assertRaises(ValueError):

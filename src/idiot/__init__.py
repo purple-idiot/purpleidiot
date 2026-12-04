@@ -14,8 +14,11 @@ from .core import (
     RuntimeConfig,
 )
 from .core.runtime import RuntimeState
+from .frs import CameraConfig, FaceDetection, FaceMatch, FRSBackend, FRSConfig, FRSModule, FRSService
 from .exceptions import (
     AgentError,
+    FRSBackendNotConfiguredError,
+    FRSStateError,
     AssetStorageAlreadyExistsError,
     AssetStorageError,
     AssetStorageKeyError,
@@ -62,9 +65,11 @@ def create(name="purple-idiot", *, config=None, include_builtins=True):
     if include_builtins:
         from .ai import AIModule
         from .creative import CreativeModule
+        from .frs import FRSModule
 
         runtime.register_module(AIModule())
         runtime.register_module(CreativeModule())
+        runtime.register_module(FRSModule())
     return runtime
 
 
@@ -76,6 +81,15 @@ def hello():
 
 __all__ = [
     "AgentError",
+    "CameraConfig",
+    "FaceDetection",
+    "FaceMatch",
+    "FRSBackend",
+    "FRSBackendNotConfiguredError",
+    "FRSConfig",
+    "FRSModule",
+    "FRSService",
+    "FRSStateError",
     "AssetStorageAlreadyExistsError",
     "AssetStorageError",
     "AssetStorageKeyError",

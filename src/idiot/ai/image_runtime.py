@@ -193,22 +193,15 @@ def _available_system_memory_bytes():
 
 def _detect_nvidia_accelerators():
     """Detect NVIDIA GPUs when nvidia-smi is installed; never invoke a shell."""
-    executable = shutil.which("nvidia-smi")
-    if not executable:
-        return (), ("NVIDIA GPU details unavailable: nvidia-smi was not found",)
-    try:
-        result = subprocess.run(
-            [executable, "--query-gpu=name,memory.total,memory.free", "--format=csv,noheader,nounits"],
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            universal_newlines=True, timeout=3, check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return (), ("NVIDIA GPU query failed or timed out",)
-    if result.returncode != 0:
-        return (), ("NVIDIA GPU query returned an error",)
+    payload, error = _run_local_probe(
+        "nvidia-smi",
+        ("--query-gpu=name,memory.total,memory.free", "--format=csv,noheader,nounits"),
+    )
+    if payload is None:
+        return (), (error,)
     accelerators = []
     try:
-        for row in csv.reader(io.StringIO(result.stdout)):
+        for row in csv.reader(io.StringIO(payload)):
             if len(row) != 3:
                 continue
             name, total_mib, free_mib = (item.strip() for item in row)
@@ -223,7 +216,6 @@ def _detect_nvidia_accelerators():
     if not accelerators:
         return (), ("No usable NVIDIA GPU details were returned",)
     return tuple(accelerators), ()
-
 
 
 def _walk_mappings(value):
@@ -338,7 +330,7 @@ def _parse_macos_displays_json(payload):
     return tuple(found)
 
 
-def _run_json_probe(command, args, timeout=3):
+def _run_local_probe(command, args, timeout=3):
     """Run a fixed local hardware probe with no shell and bounded wait time."""
     executable = shutil.which(command)
     if not executable:
@@ -428,7 +420,7 @@ def _detect_vendor_accelerators():
     accelerators = []
     warnings = []
 
-    payload, error = _run_json_probe(
+    payload, error = _run_local_probe(
         "rocm-smi", ("--showproductname", "--showmeminfo", "vram", "--json")
     )
     if payload is not None:

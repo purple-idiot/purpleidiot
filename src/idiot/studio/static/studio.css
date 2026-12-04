@@ -90,3 +90,5 @@
 .candidate-actions .save-button{padding:8px 5px;font-size:8px}
 .approved-note{font-size:9px;color:#9ed8b1}
 @media(max-width:720px){.visual-panel{padding:15px}.visual-panel-heading{align-items:flex-start;flex-direction:column}.visual-generation-row{grid-template-columns:1fr}.visual-generation-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}.visual-generation-controls label{grid-column:1/-1;margin:0}.visual-generation-controls select{margin:0}.visual-generation-controls .save-button{margin:0}}
+
+.visual-candidate-unavailable{display:grid;place-items:center;aspect-ratio:3/4;background:#0a0a10;border-radius:4px;color:#777584;font:9px var(--mono);text-transform:uppercase}

@@ -49,9 +49,12 @@ class FRSTests(unittest.TestCase):
     def test_config_rejects_boolean_and_non_finite_numeric_values(self):
         invalid_configs = (
             {"frame_width": True},
+            {"frame_width": 1280.5},
             {"frame_height": False},
             {"target_fps": True},
+            {"target_fps": 15.0},
             {"detection_interval": True},
+            {"detection_interval": "0.5"},
             {"detection_interval": float("nan")},
             {"detection_interval": float("inf")},
             {"detection_interval": float("-inf")},

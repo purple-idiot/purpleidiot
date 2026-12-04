@@ -349,10 +349,13 @@ class CoreRuntimeBoundaryCharacterizationTests(unittest.TestCase):
             raise RuntimeError("stopped observer failed")
 
         runtime.events.subscribe("runtime.stopped", fail_observer)
-        with self.assertRaisesRegex(RuntimeError, "stopped observer failed") as raised:
+        with self.assertRaises(RuntimeShutdownError) as raised:
             runtime.stop()
 
-        self.assertNotIsInstance(raised.exception, RuntimeShutdownError)
+        self.assertEqual(len(raised.exception.errors), 2)
+        self.assertIsInstance(raised.exception.errors[0], ValueError)
+        self.assertIsInstance(raised.exception.errors[1], RuntimeError)
+        self.assertIsInstance(raised.exception.__cause__, RuntimeError)
         self.assertEqual(runtime.state.value, "stopped")
         self.assertEqual(events, ["initialize:bad", "shutdown"])
 
@@ -561,11 +564,32 @@ class CoreRuntimeContextAndDispatchCharacterizationTests(unittest.TestCase):
                 raise ValueError("cleanup failed")
 
         runtime.register_module(ShutdownFailingModule("bad", events=events))
-        with self.assertRaises(RuntimeShutdownError):
+        with self.assertRaisesRegex(LookupError, "body failed") as raised:
             with runtime:
                 raise LookupError("body failed")
 
+        self.assertIsInstance(raised.exception.__cause__, RuntimeShutdownError)
+        self.assertEqual(len(raised.exception.__cause__.errors), 1)
+        self.assertIsInstance(raised.exception.__cause__.errors[0], ValueError)
         self.assertEqual(events, ["initialize:bad", "shutdown"])
+        self.assertEqual(runtime.state.value, "stopped")
+
+
+
+    def test_context_manager_preserves_body_error_when_stopped_observer_fails(self):
+        runtime = Runtime()
+        runtime.register_module(_Module())
+
+        def fail_observer(_event):
+            raise RuntimeError("stop observer failed")
+
+        runtime.events.subscribe("runtime.stopped", fail_observer)
+        with self.assertRaisesRegex(LookupError, "body failed") as raised:
+            with runtime:
+                raise LookupError("body failed")
+
+        self.assertIsInstance(raised.exception.__cause__, RuntimeError)
+        self.assertEqual(str(raised.exception.__cause__), "stop observer failed")
         self.assertEqual(runtime.state.value, "stopped")
 
     def test_nested_event_publish_dispatches_depth_first(self):

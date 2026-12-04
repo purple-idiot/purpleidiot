@@ -43,7 +43,7 @@ This report is an assessment only. It does not authorize a version change, tag, 
 | Python floor | `>=3.9` | CI matrix covers 3.9–3.13 |
 | License | MIT | License file and metadata present |
 | Base dependencies | None | Dependency-light baseline |
-| Optional extras | `otio`, `studio`, `images` | Optional integration boundaries; Studio constrains OpenTelemetry API to `<1.46` for FastAPI compatibility |
+| Optional extras | `otio`, `studio`, `images` | Optional integration boundaries; Studio constrains OpenTelemetry API to `<1.46` on Python 3.10+ for FastAPI compatibility |
 | Image validation | `Pillow>=10` in `images` extra | Not a base dependency |
 | FFmpeg | External executable | Not a Python package dependency |
 | Project URLs | Homepage, repository, documentation, issues, changelog | Present in `pyproject.toml` |

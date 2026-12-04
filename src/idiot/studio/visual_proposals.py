@@ -470,6 +470,8 @@ class CharacterVisualProposalStudio:
                     proposal.status = "partially_decided"
                 elif any(item.status == "approved" for item in proposal.candidates):
                     proposal.status = "accepted"
+                elif all(item.status == "expired" for item in proposal.candidates):
+                    proposal.status = "expired"
                 elif all(item.status in ("rejected", "expired") for item in proposal.candidates):
                     proposal.status = "rejected"
                 else:

@@ -136,3 +136,21 @@ PR #155 remains open and unmerged until the project owner explicitly decides oth
 - Lifecycle: upload verified references, submit workflow, track prompt ID, retrieve output using the ComfyUI view route, validate bytes through the existing Studio/Creative pipeline.
 - Reliability: finite overall deadline, bounded concurrent queue submissions, explicit interrupt on timeout where supported, no automatic generation retries.
 - Security: constrain output retrieval to the ComfyUI server's own returned image descriptors; reject arbitrary URLs and filesystem paths; cap downloads while streaming; never pass ComfyUI output paths to the browser.
+
+
+## End-user hardware-aware model selection
+
+The deployment target is the **end user's PC**, not the developer's workstation. Purple Idiot must inspect the machine on which its local ComfyUI runtime is installed and choose a compatible model profile there.
+
+The product will support two model profiles:
+
+1. **Lightweight profile** — intended for lower-resource PCs; prioritizes reliable generation, lower memory use, and acceptable latency.
+2. **Quality profile** — intended for higher-resource PCs; prioritizes image quality, editing capability, and reference-conditioned character consistency.
+
+At installation/first launch, a hardware-capability check records OS, accelerator/vendor, available VRAM (where detectable), system RAM, free disk, and relevant runtime/backend support. A compatibility policy selects one profile; it must not assume that a GPU exists or infer compatibility from GPU name alone. The user may inspect the recommendation and explicitly override it only when the profile's documented requirements are met.
+
+Only the selected model is installed/loaded by default. The other profile remains available as an optional switch/download. If no GPU profile qualifies, the installer must report the limitation and offer a supported CPU/low-resource path only if that workflow has been tested; it must not silently attempt a model that will exhaust memory.
+
+Model names and exact minimum requirements are intentionally not frozen in this architecture decision. They will be selected through repeatable benchmarks on representative end-user hardware, including cold start, peak VRAM/RAM, generation latency, output dimensions, and reference-image conditioning. The two profiles must each have a pinned model revision, ComfyUI workflow, licence/use review, and automated compatibility smoke test.
+
+Hardware detection is advisory and privacy-preserving: run locally, do not upload hardware inventory, and do not fingerprint or transmit device identifiers. Provide a clear diagnostic report users can copy/export voluntarily.

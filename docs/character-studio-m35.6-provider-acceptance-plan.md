@@ -1,6 +1,6 @@
 # M35.6 — Real Image Provider Adapter Integration and Operational Acceptance
 
-Status: **M35.6.1 complete — repository inventory and acceptance plan recorded. M35.6.2 blocked on provider selection and host credentials.**
+Status: **M35.6.1 complete — repository inventory recorded. Self-hosted ComfyUI selected as the runtime. M35.6.2 adapter design approved; implementation and model/hardware acceptance remain in progress.**
 
 ## Objective
 
@@ -33,18 +33,35 @@ A provider adapter is not considered integrated merely because it returns a URL 
 - Real reference-image conditioning behavior, if advertised.
 - Operational evidence from a controlled real-provider run.
 
-## M35.6.2 — Provider selection gate
+## M35.6.2 — Selected runtime: self-hosted ComfyUI
 
-Implementation must target a provider selected by the project owner. No provider is assumed and no credential is requested in repository code or committed to Git.
+The project owner selected self-hosting. ComfyUI is the local inference runtime and workflow executor; it is not a hosted provider and does not require Purple Idiot to depend on a remote image API.
 
-Provider candidates may include:
-- An official hosted image API for direct image generation and editing.
-- A hosted model gateway that exposes a documented image-generation API.
-- A self-hosted endpoint (for example, a locally operated diffusion service) where the host controls model deployment and network access.
+The adapter will implement the existing `ImageGenerationProvider` contract and communicate with a configured ComfyUI server using its documented local HTTP/WebSocket API:
 
-The selected provider must have a documented API, permitted account access, and a test environment/credential available to the host. The adapter must not scrape consumer websites, automate browser sessions, or use undocumented endpoints.
+- `POST /prompt` to validate and queue a workflow.
+- `GET /history/{prompt_id}` to inspect completion and outputs.
+- `GET /view` to retrieve generated image bytes from the server.
+- `POST /upload/image` to stage reference images for image-conditioned workflows.
+- `/ws` for execution progress where useful; history remains the recoverable completion source.
 
-**Blocking input:** provider name/API, desired model, and confirmation that the host can supply its credential or local endpoint through environment/secret configuration. Do not put secret values in Git, issue comments, prompts, or project files.
+The adapter will use named, versioned workflow templates rather than constructing arbitrary ComfyUI graphs from user input. A workflow profile declares model identity, supported options, and whether it truly supports reference-image conditioning. The adapter advertises `supports_reference_images = True` only when the selected workflow profile has a tested reference-image path.
+
+ComfyUI remains a separate process/service. Its endpoint is configured by the host, defaults to loopback, and must not be exposed to an untrusted network. No model weights, custom nodes, ComfyUI installation, or generated images are committed to the Purple Idiot repository.
+
+### Model and hardware gate
+
+The previously shared local desktop configuration is a GTX 1650 with 4 GB VRAM and 16 GB system RAM. That is not a sensible target for the full 20B Qwen-Image workflow, especially for reference-conditioned editing. The official Qwen-Image card identifies the original model as a 20B parameter model; its public reference pipeline is CUDA-oriented. A successful text-to-image run on a heavily quantized/offloaded community workflow would not prove that Studio variations work on this machine.
+
+Therefore:
+- Do not promise native Qwen-Image performance on the current 4 GB GPU.
+- Do not download a large model until the exact model/workflow and storage/RAM requirements are selected.
+- Build the ComfyUI adapter independently of any single model.
+- Establish a low-VRAM smoke-test workflow separately from the quality/reference-conditioning target.
+- For production-quality reference-conditioned generation, evaluate a machine with materially more VRAM and system RAM; record actual measurements rather than inventing a minimum.
+- Verify each model's current licence and use restrictions before bundling or recommending it. Open weights do not automatically mean unrestricted use.
+
+**Remaining deployment input:** select the machine that will host ComfyUI and provide its actual GPU/VRAM, system RAM, OS, and free disk capacity before model installation. No API secret is required for the local runtime.
 
 ## Adapter implementation requirements
 
@@ -107,3 +124,15 @@ The selected provider must have a documented API, permitted account access, and 
 - M35.6.4: Character Studio end-to-end acceptance, operational controls and Python 3.9–3.13 CI review completed.
 
 PR #155 remains open and unmerged until the project owner explicitly decides otherwise.
+
+
+## Self-hosted ComfyUI design decision
+
+- Runtime: ComfyUI, self-hosted.
+- Purple Idiot adapter: `ComfyUIImageProvider`, implementing the existing image-provider protocol.
+- Workflow selection: named/versioned JSON workflow profiles supplied by the host; no arbitrary workflow graph accepted from browser/API input.
+- Reference conditioning: capability is declared per workflow profile and tested, not inferred from ComfyUI being installed.
+- Network boundary: local loopback by default; explicit host configuration required for any non-loopback deployment, with authentication/firewall review.
+- Lifecycle: upload verified references, submit workflow, track prompt ID, retrieve output using the ComfyUI view route, validate bytes through the existing Studio/Creative pipeline.
+- Reliability: finite overall deadline, bounded concurrent queue submissions, explicit interrupt on timeout where supported, no automatic generation retries.
+- Security: constrain output retrieval to the ComfyUI server's own returned image descriptors; reject arbitrary URLs and filesystem paths; cap downloads while streaming; never pass ComfyUI output paths to the browser.

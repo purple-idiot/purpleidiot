@@ -6,7 +6,6 @@ provider-supplied arbitrary URLs/filesystem paths.
 """
 import ipaddress
 import json
-import os
 import socket
 import time
 import urllib.error
@@ -67,8 +66,15 @@ class ComfyUIWorkflowProfile:
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError("{} must be a non-empty string".format(name))
+        if not isinstance(self.positive_prompt, WorkflowInputBinding):
+            raise TypeError("positive_prompt must be a WorkflowInputBinding")
         if not isinstance(self.workflow, Mapping) or not self.workflow:
             raise TypeError("workflow must be a non-empty mapping")
+        if not isinstance(self.supports_reference_images, bool):
+            raise TypeError("supports_reference_images must be a boolean")
+        references = tuple(self.reference_image_bindings)
+        if any(not isinstance(item, WorkflowInputBinding) for item in references):
+            raise TypeError("reference_image_bindings must contain WorkflowInputBinding instances")
         workflow = freeze_json_value(self.workflow)
         if not isinstance(workflow, Mapping):
             raise TypeError("workflow must be a JSON object")
@@ -80,7 +86,7 @@ class ComfyUIWorkflowProfile:
         bindings = (
             self.positive_prompt, self.negative_prompt, self.width,
             self.height, self.count,
-        ) + tuple(self.reference_image_bindings)
+        ) + references
         for binding in bindings:
             if binding is None:
                 continue
@@ -89,17 +95,13 @@ class ComfyUIWorkflowProfile:
             node = workflow.get(binding.node_id)
             if node is None or binding.input_name not in node["inputs"]:
                 raise ValueError("workflow binding points to a missing node input")
-        references = tuple(self.reference_image_bindings)
-        if any(not isinstance(item, WorkflowInputBinding) for item in references):
-            raise TypeError("reference_image_bindings must contain WorkflowInputBinding instances")
         if self.supports_reference_images and not references:
             raise ValueError("reference-image support requires at least one image input binding")
         if references and not self.supports_reference_images:
             raise ValueError("reference-image bindings require supports_reference_images=True")
-        if not isinstance(self.supports_reference_images, bool):
-            raise TypeError("supports_reference_images must be a boolean")
         object.__setattr__(self, "workflow", workflow)
         object.__setattr__(self, "reference_image_bindings", references)
+
 
 
 def _validate_loopback_url(base_url):
@@ -372,7 +374,6 @@ class ComfyUIImageProvider:
                     raise ComfyUIProviderError("ComfyUI completed without the configured image output")
             remaining = deadline - self._clock()
             if remaining <= 0:
-                self._interrupt(prompt_id)
                 raise ComfyUIProviderTimeout("ComfyUI generation exceeded its overall timeout")
             self._sleep(min(self.poll_interval, remaining))
 

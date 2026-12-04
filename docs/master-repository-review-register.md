@@ -1002,4 +1002,4 @@ AUD-006 is closed. No production FFmpeg implementation was changed.
 - The profile selector fails closed: pending/unbenchmarked profiles cannot be auto-selected.
 - The model candidates are FLUX.1 Schnell (lightweight) and Qwen-Image (quality); minimum requirements and reference-image support remain unverified until measured against pinned ComfyUI workflows.
 - Detector currently has an NVIDIA `nvidia-smi` probe only. AMD ROCm, Apple Metal, Intel and CPU inference are not yet declared supported.
-- Local focused test run: 13 tests passed. Added a multi-GPU regression check so VRAM requirements must be met by the same accelerator. This is not a substitute for full repository CI.
+- Local focused test run: 14 tests passed. Added multi-GPU and available-system-RAM regression checks. Added a multi-GPU regression check so VRAM requirements must be met by the same accelerator. This is not a substitute for full repository CI.

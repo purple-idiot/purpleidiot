@@ -78,6 +78,12 @@ class CharacterProfileStudio:
     def _character(self, character_id):
         for character in self.project.characters:
             if character.character_id == character_id:
+                if character_id not in self._revisions:
+                    self._revisions[character_id] = 1
+                    self._versions[character_id] = [
+                        CharacterProfileVersion(1, character_id, self._profile(character), "baseline")
+                    ]
+                    self._persist()
                 return character
         raise CharacterProposalError("character was not found in this project")
 

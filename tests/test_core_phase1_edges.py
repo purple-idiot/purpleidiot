@@ -1,9 +1,4 @@
-"""Phase 1 characterization tests for core-runtime edge behavior.
-
-These tests deliberately capture current behavior at the pinned audit baseline.
-They are not assertions that every observed behavior is the desired public contract.
-Potential contract mismatches are recorded in the Phase 1 report before fixes.
-"""
+"""Phase 1 core-runtime characterization and regression tests."""
 
 import unittest
 from unittest.mock import patch
@@ -174,7 +169,9 @@ if __name__ == "__main__":
 
 
 class CoreRuntimeReentrancyCharacterizationTests(unittest.TestCase):
-    def test_module_can_register_late_module_during_initialization(self):
+    def test_module_registration_is_rejected_during_initialization(self):
+        from idiot.exceptions import RuntimeStateError
+
         runtime = Runtime()
         events = []
 
@@ -184,17 +181,17 @@ class CoreRuntimeReentrancyCharacterizationTests(unittest.TestCase):
                 active_runtime.register_module(_Module("late", events))
 
         runtime.register_module(RegisteringModule("registrar", events=events))
-        runtime.start()
+        with self.assertRaises(RuntimeStartError) as raised:
+            runtime.start()
 
-        self.assertEqual(
-            events,
-            ["initialize:registrar"],
-        )
-        self.assertEqual(runtime.modules.names(), ("registrar", "late"))
-        runtime.stop()
+        self.assertIsInstance(raised.exception.__cause__, RuntimeStateError)
+        self.assertEqual(runtime.modules.names(), ("registrar",))
         self.assertEqual(events, ["initialize:registrar", "shutdown:registrar"])
+        self.assertEqual(runtime.state.value, "failed")
 
-    def test_module_can_stop_runtime_during_initialization(self):
+    def test_module_cannot_stop_runtime_during_initialization(self):
+        from idiot.exceptions import RuntimeStateError
+
         runtime = Runtime()
         events = []
 
@@ -204,26 +201,15 @@ class CoreRuntimeReentrancyCharacterizationTests(unittest.TestCase):
                 active_runtime.stop()
 
         runtime.register_module(StoppingModule("stopping", events=events))
-        runtime.events.subscribe(
-            "runtime.stopped",
-            lambda _event: events.append("event:stopped"),
-        )
-        runtime.events.subscribe(
-            "runtime.started",
-            lambda _event: events.append("event:started"),
-        )
+        with self.assertRaises(RuntimeStartError) as raised:
+            runtime.start()
 
-        runtime.start()
-
+        self.assertIsInstance(raised.exception.__cause__, RuntimeStateError)
         self.assertEqual(
             events,
-            [
-                "initialize:stopping",
-                "event:stopped",
-                "event:started",
-            ],
+            ["initialize:stopping", "shutdown:stopping"],
         )
-        self.assertEqual(runtime.state.value, "running")
+        self.assertEqual(runtime.state.value, "failed")
 
 
 
@@ -302,26 +288,27 @@ class CoreRuntimeRecoveryCharacterizationTests(unittest.TestCase):
 
 
 class CoreRuntimeBoundaryCharacterizationTests(unittest.TestCase):
-    def test_reentrant_start_initializes_module_twice_but_shutdowns_once(self):
+    def test_reentrant_start_is_rejected_and_rolls_back(self):
+        from idiot.exceptions import RuntimeStateError
+
         runtime = Runtime()
         events = []
 
         class ReentrantModule(_Module):
             def initialize(self, active_runtime):
                 events.append("initialize")
-                if events.count("initialize") == 1:
-                    active_runtime.start()
+                active_runtime.start()
 
             def shutdown(self):
                 events.append("shutdown")
 
         runtime.register_module(ReentrantModule("reentrant", events=events))
-        runtime.start()
+        with self.assertRaises(RuntimeStartError) as raised:
+            runtime.start()
 
-        self.assertEqual(events, ["initialize", "initialize"])
-        self.assertEqual(runtime.state.value, "running")
-        runtime.stop()
-        self.assertEqual(events, ["initialize", "initialize", "shutdown"])
+        self.assertIsInstance(raised.exception.__cause__, RuntimeStateError)
+        self.assertEqual(events, ["initialize", "shutdown"])
+        self.assertEqual(runtime.state.value, "failed")
 
     def test_stopped_event_exception_masks_shutdown_aggregation(self):
         from idiot.exceptions import RuntimeShutdownError
@@ -379,11 +366,13 @@ class CoreRuntimeBoundaryCharacterizationTests(unittest.TestCase):
 
 
 class CoreRuntimeConcurrencyCharacterizationTests(unittest.TestCase):
-    def test_concurrent_start_calls_initialize_module_twice(self):
-        from threading import Barrier, Lock, Thread
+    def test_concurrent_start_calls_initialize_module_once(self):
+        from threading import Event, Lock, Thread
 
         runtime = Runtime()
-        entered = Barrier(2)
+        second_call_ready = Event()
+        first_initialize_entered = Event()
+        release_initialize = Event()
         guard = Lock()
         counts = {"initialize": 0, "started_events": 0}
         failures = []
@@ -392,7 +381,9 @@ class CoreRuntimeConcurrencyCharacterizationTests(unittest.TestCase):
             def initialize(self, active_runtime):
                 with guard:
                     counts["initialize"] += 1
-                entered.wait(timeout=5)
+                first_initialize_entered.set()
+                if not release_initialize.wait(timeout=5):
+                    raise TimeoutError("test did not release initialization")
 
         runtime.register_module(BlockingModule("blocking"))
         runtime.events.subscribe(
@@ -402,24 +393,36 @@ class CoreRuntimeConcurrencyCharacterizationTests(unittest.TestCase):
             ),
         )
 
-        def start_runtime():
+        def first_start():
             try:
                 runtime.start()
             except Exception as exc:
                 failures.append(exc)
 
-        first = Thread(target=start_runtime)
-        second = Thread(target=start_runtime)
+        def second_start():
+            second_call_ready.set()
+            try:
+                runtime.start()
+            except Exception as exc:
+                failures.append(exc)
+
+        first = Thread(target=first_start)
         first.start()
+        self.assertTrue(first_initialize_entered.wait(timeout=5))
+
+        second = Thread(target=second_start)
         second.start()
+        self.assertTrue(second_call_ready.wait(timeout=5))
+        release_initialize.set()
+
         first.join(timeout=10)
         second.join(timeout=10)
 
         self.assertFalse(first.is_alive())
         self.assertFalse(second.is_alive())
         self.assertEqual(failures, [])
-        self.assertEqual(counts["initialize"], 2)
-        self.assertEqual(counts["started_events"], 2)
+        self.assertEqual(counts["initialize"], 1)
+        self.assertEqual(counts["started_events"], 1)
         self.assertEqual(runtime.state.value, "running")
         runtime.stop()
 
@@ -558,3 +561,63 @@ class CoreRuntimeContextAndDispatchCharacterizationTests(unittest.TestCase):
         bus.publish("outer")
 
         self.assertEqual(received, ["first:outer", "inner:inner"])
+
+
+
+class CoreRuntimeLifecycleSynchronizationTests(unittest.TestCase):
+    def test_lifecycle_observer_cannot_reenter_transition(self):
+        from idiot.exceptions import RuntimeStateError
+
+        runtime = Runtime()
+        events = []
+        runtime.register_module(_Module(events=events))
+        observed = []
+
+        def stop_from_started(_event):
+            with self.assertRaises(RuntimeStateError):
+                runtime.stop()
+            observed.append(runtime.state.value)
+
+        runtime.events.subscribe("runtime.started", stop_from_started)
+        runtime.start()
+
+        self.assertEqual(observed, ["running"])
+        self.assertEqual(runtime.state.value, "running")
+        self.assertEqual(events, ["initialize:sample"])
+        runtime.stop()
+
+    def test_concurrent_stop_waits_for_start_and_runs_once(self):
+        from threading import Event, Thread
+
+        runtime = Runtime()
+        initialize_entered = Event()
+        release_initialize = Event()
+        shutdown_count = []
+
+        class BlockingModule(_Module):
+            def initialize(self, active_runtime):
+                initialize_entered.set()
+                if not release_initialize.wait(timeout=5):
+                    raise TimeoutError("test did not release initialization")
+
+            def shutdown(self):
+                shutdown_count.append("shutdown")
+
+        runtime.register_module(BlockingModule("blocking"))
+
+        start_thread = Thread(target=runtime.start)
+        start_thread.start()
+        self.assertTrue(initialize_entered.wait(timeout=5))
+
+        stop_results = []
+        stop_thread = Thread(target=lambda: stop_results.append(runtime.stop()))
+        stop_thread.start()
+        release_initialize.set()
+
+        start_thread.join(timeout=10)
+        stop_thread.join(timeout=10)
+        self.assertFalse(start_thread.is_alive())
+        self.assertFalse(stop_thread.is_alive())
+        self.assertEqual(stop_results, [runtime])
+        self.assertEqual(shutdown_count, ["shutdown"])
+        self.assertEqual(runtime.state.value, "stopped")

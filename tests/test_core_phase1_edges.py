@@ -501,3 +501,60 @@ class CoreRegistryValidationCharacterizationTests(unittest.TestCase):
     def test_runtime_config_rejects_non_mapping_settings(self):
         with self.assertRaises((TypeError, ValueError)):
             RuntimeConfig(settings=["not", "a", "mapping"])
+
+
+
+class CoreRuntimeContextAndDispatchCharacterizationTests(unittest.TestCase):
+    def test_context_manager_startup_failure_does_not_call_stop(self):
+        runtime = Runtime()
+        events = []
+
+        class FailingModule(_Module):
+            def initialize(self, active_runtime):
+                events.append("initialize")
+                raise RuntimeError("startup failed")
+
+            def shutdown(self):
+                events.append("shutdown")
+
+        runtime.register_module(FailingModule("failing", events=events))
+        with self.assertRaises(RuntimeStartError):
+            with runtime:
+                self.fail("context body must not run")
+
+        self.assertEqual(events, ["initialize", "shutdown"])
+        self.assertEqual(runtime.state.value, "failed")
+
+    def test_context_manager_shutdown_error_masks_body_error(self):
+        from idiot.exceptions import RuntimeShutdownError
+
+        runtime = Runtime()
+        events = []
+
+        class ShutdownFailingModule(_Module):
+            def shutdown(self):
+                events.append("shutdown")
+                raise ValueError("cleanup failed")
+
+        runtime.register_module(ShutdownFailingModule("bad", events=events))
+        with self.assertRaises(RuntimeShutdownError):
+            with runtime:
+                raise LookupError("body failed")
+
+        self.assertEqual(events, ["initialize:bad", "shutdown"])
+        self.assertEqual(runtime.state.value, "stopped")
+
+    def test_nested_event_publish_dispatches_depth_first(self):
+        bus = EventBus()
+        received = []
+
+        def first(event):
+            received.append("first:" + event.name)
+            if event.name == "outer":
+                bus.publish("inner")
+
+        bus.subscribe("outer", first)
+        bus.subscribe("inner", lambda event: received.append("inner:" + event.name))
+        bus.publish("outer")
+
+        self.assertEqual(received, ["first:outer", "inner:inner"])

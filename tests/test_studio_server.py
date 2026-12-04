@@ -30,6 +30,13 @@ class StudioServerTests(unittest.TestCase):
         page = self.client.get("/")
         self.assertEqual(page.status_code, 200)
         self.assertIn("Character Studio", page.text)
+        self.assertIn("DETACH CANVAS", page.text)
+        canvas = self.client.get("/canvas")
+        self.assertEqual(canvas.status_code, 200)
+        self.assertIn("LIVE CHARACTER CANVAS", canvas.text)
+        canvas_script = self.client.get("/static/canvas.js")
+        self.assertEqual(canvas_script.status_code, 200)
+        self.assertIn("canvas-request-state", canvas_script.text)
 
     def test_character_proposal_review_and_restore_http_workflow(self):
         project = self.client.get("/api/project")

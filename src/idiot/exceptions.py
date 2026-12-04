@@ -188,3 +188,11 @@ class RenderLifecycleError(RenderError):
 
 class RenderJobNotFoundError(RenderError):
     """Raised when a render job ID is not registered with the coordinator."""
+
+
+class FRSBackendNotConfiguredError(PurpleIdiotError):
+    """Raised when no FRS execution backend has been configured."""
+
+
+class FRSStateError(PurpleIdiotError):
+    """Raised when an FRS operation is invalid for the current state."""

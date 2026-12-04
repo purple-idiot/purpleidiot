@@ -11,7 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from ..creative import GeneratedImageAssetService, GeneratedImageAssetError
+from ..creative import GeneratedImageAssetService
+from ..creative.generated_images import validate_generated_image
 from ..creative.character_studio import CharacterProposalError
 from ..creative.models import CreativeProject
 
@@ -19,7 +20,7 @@ from ..creative.models import CreativeProject
 _SCHEMA_VERSION = 1
 _MAX_BRIEF_LENGTH = 16000
 _MAX_CANDIDATES = 4
-_TERMINAL_PROPOSAL_STATES = ("accepted", "rejected", "failed", "stale")
+_TERMINAL_PROPOSAL_STATES = ("accepted", "rejected", "failed", "stale", "expired")
 _CANDIDATE_STATES = ("staged", "approved", "rejected", "expired", "failed")
 
 
@@ -80,7 +81,7 @@ class CharacterVisualProposalStudio:
 
     def __init__(
         self, project, profile_studio, ai_images, creative_service, storage,
-        *, state_path, staging_dir, max_candidate_bytes=20 * 1024 * 1024,
+        *, state_path, staging_dir, max_candidate_bytes=20 * 1024 * 1024, save_project=None,
     ):
         if not isinstance(project, CreativeProject):
             raise TypeError("project must be a CreativeProject instance")
@@ -99,6 +100,7 @@ class CharacterVisualProposalStudio:
         self.state_path = Path(state_path).expanduser()
         self.staging_dir = Path(staging_dir).expanduser()
         self.max_candidate_bytes = max_candidate_bytes
+        self.save_project = save_project
         self._proposals = {}
         self.staging_dir.mkdir(parents=True, exist_ok=True)
         if self.state_path.is_file():
@@ -202,6 +204,12 @@ class CharacterVisualProposalStudio:
             source = self._find_candidate(source_candidate_id)
             if source.status not in ("staged", "approved"):
                 raise VisualProposalError("variation source candidate is not available")
+            source_proposal = next(
+                item for item in self._proposals.values()
+                if any(candidate.candidate_id == source_candidate_id for candidate in item.candidates)
+            )
+            if source_proposal.character_id != character_id:
+                raise VisualProposalError("variation source must belong to the same character")
         proposal = VisualProposal(
             proposal_id=str(uuid4()),
             project_id=self.project.project_id,
@@ -234,9 +242,9 @@ class CharacterVisualProposalStudio:
             for ordinal, generated in enumerate(response.images):
                 if len(generated.content) > self.max_candidate_bytes:
                     raise VisualProposalError("generated candidate exceeds the configured byte limit")
-                dimensions = self.asset_service and __import__(
-                    "idiot.creative.generated_images", fromlist=["validate_generated_image"]
-                ).validate_generated_image(generated, max_bytes=self.max_candidate_bytes)
+                dimensions = validate_generated_image(
+                    generated, max_bytes=self.max_candidate_bytes
+                )
                 candidate_id = str(uuid4())
                 staging_name = candidate_id + ".image"
                 destination = self.staging_dir / staging_name
@@ -254,6 +262,11 @@ class CharacterVisualProposalStudio:
             self._persist()
             return proposal
         except Exception as exc:
+            for candidate in proposal.candidates:
+                try:
+                    (self.staging_dir / candidate.staging_name).unlink()
+                except OSError:
+                    pass
             proposal.status = "failed"
             proposal.error = type(exc).__name__
             proposal.updated_at = _now()
@@ -318,8 +331,12 @@ class CharacterVisualProposalStudio:
             )
         path = self.preview_path(candidate_id)
         from ..ai import GeneratedImage
+        content = path.read_bytes()
+        import hashlib
+        if len(content) != candidate.byte_size or hashlib.sha256(content).hexdigest() != candidate.checksum_sha256:
+            raise VisualProposalError("staged candidate failed integrity verification")
         generated = GeneratedImage(
-            content=path.read_bytes(), mime_type=candidate.mime_type,
+            content=content, mime_type=candidate.mime_type,
             width=candidate.width, height=candidate.height,
         )
         asset, association = self.asset_service.register_character_image(
@@ -338,6 +355,8 @@ class CharacterVisualProposalStudio:
         )
         proposal.updated_at = _now()
         try:
+            if self.save_project is not None:
+                self.save_project()
             self._persist()
         except Exception:
             self.project.remove_asset_association(association.association_id)
@@ -348,6 +367,8 @@ class CharacterVisualProposalStudio:
             candidate.asset_id = None
             candidate.association_id = None
             proposal.status = "ready"
+            if self.save_project is not None:
+                self.save_project()
             raise
         try:
             path.unlink()
@@ -374,9 +395,10 @@ class CharacterVisualProposalStudio:
                 (self.staging_dir / candidate.staging_name).unlink()
             except FileNotFoundError:
                 pass
+        all_decided = all(item.status in ("approved", "rejected") for item in proposal.candidates)
         proposal.status = (
-            "rejected" if all(item.status in ("approved", "rejected") for item in proposal.candidates)
-            else "partially_decided"
+            ("accepted" if any(item.status == "approved" for item in proposal.candidates) else "rejected")
+            if all_decided else "partially_decided"
         )
         proposal.updated_at = _now()
         self._persist()
@@ -414,7 +436,11 @@ class CharacterVisualProposalStudio:
                 candidate.status = "expired"
                 removed.append(candidate.candidate_id)
             if any(item.status == "expired" for item in proposal.candidates):
-                proposal.status = "partially_decided"
+                proposal.status = (
+                    "partially_decided"
+                    if any(item.status == "staged" for item in proposal.candidates)
+                    else "expired"
+                )
                 proposal.updated_at = _now()
         if removed:
             self._persist()

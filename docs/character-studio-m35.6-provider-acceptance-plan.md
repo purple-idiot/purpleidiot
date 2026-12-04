@@ -159,11 +159,21 @@ Hardware detection is advisory and privacy-preserving: run locally, do not uploa
 ## M35.6.2 implementation update — local hardware assessment
 
 Implemented `idiot.ai.image_runtime` with standard-library local discovery and profile assessment:
-- OS/release, architecture, CPU count, physical RAM, selected data-path free disk.
-- NVIDIA `nvidia-smi` probe for GPU name, total VRAM and currently free VRAM; fixed command arguments, no shell, 3-second timeout.
+- OS/release, architecture, CPU count, physical and currently available RAM where supported, selected data-path free disk.
+- NVIDIA `nvidia-smi`, AMD `rocm-smi`, Intel `xpu-smi`, and macOS `system_profiler` inventory probes. NVIDIA/AMD VRAM is accepted only from explicit byte/MiB fields; Intel/Apple VRAM remains unknown rather than inferred.
 - Privacy-preserving report without serials/UUIDs/device identifiers.
 - Configurable model/workflow profile requirements and fail-closed compatibility assessment.
 - Automatic selection only for benchmark-validated profiles explicitly enabled for selection; otherwise selection returns no profile.
 - The model candidates remain FLUX.1 Schnell (lightweight) and Qwen-Image (quality), but exact workflow requirements are deliberately not guessed.
-- Current accelerator probe supports NVIDIA CUDA only. AMD/Apple/Intel detection and CPU performance profiles are follow-on acceptance work.
-- 14 focused tests passed locally on the implementation snapshot. Full repository CI is still required.
+- Hardware inventory recognises NVIDIA CUDA, AMD ROCm, Intel XPU and Apple Metal display devices where local tools are available. Inventory does not certify runtime/model compatibility; CPU performance and all model workflows still require benchmarks.
+- 20 focused hardware/profile tests are defined. Full repository CI must execute them before this slice is considered validated.
+
+
+## M35.6.2a — Cross-vendor hardware inventory extension
+
+- Added best-effort AMD, Intel and macOS GPU inventory alongside NVIDIA detection.
+- AMD VRAM is populated only from explicit byte-valued ROCm-SMI fields; Intel XPU and Apple Metal records retain unknown memory values.
+- macOS unified memory is not represented as dedicated VRAM.
+- Vendor tools are optional. Fixed command arguments, no shell, finite timeouts, bounded stdout and sanitized warnings are used.
+- Parser tests cover known JSON examples, malformed payloads, duplicate Intel device names, missing memory units, and Apple/AMD vendor identification.
+- This is device inventory, not backend support certification. Model selection remains dependent on benchmarked profile requirements and measured ComfyUI workflow compatibility.

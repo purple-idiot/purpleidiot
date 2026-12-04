@@ -64,6 +64,19 @@ jobs:
               "idiot/creative/resolve_adapter.py",
               "idiot/creative/ffmpeg_backend.py",
               "idiot/creative/generated_images.py",
+              "idiot/frs/__init__.py",
+              "idiot/frs/config.py",
+              "idiot/frs/contracts.py",
+              "idiot/frs/module.py",
+              "idiot/frs/service.py",
+              "idiot/studio/__init__.py",
+              "idiot/studio/server.py",
+              "idiot/studio/workspace.py",
+              "idiot/studio/static/canvas.html",
+              "idiot/studio/static/canvas.js",
+              "idiot/studio/static/index.html",
+              "idiot/studio/static/studio.css",
+              "idiot/studio/static/studio.js",
           }
 
           with zipfile.ZipFile(wheels[0]) as archive:
@@ -136,7 +149,7 @@ jobs:
           wheel="$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
           python -m venv .venv-wheel
           .venv-wheel/bin/python -m pip install "$wheel"
-          .venv-wheel/bin/python -c "import importlib.metadata as m, idiot; assert m.metadata('purple-idiot')['Name'] == 'purple-idiot'; assert idiot.__version__ == m.version('purple-idiot'); import idiot.core, idiot.ai, idiot.creative"
+          .venv-wheel/bin/python -c "import importlib.metadata as m, idiot; assert m.metadata('purple-idiot')['Name'] == 'purple-idiot'; assert idiot.__version__ == m.version('purple-idiot'); import idiot.core, idiot.ai, idiot.creative, idiot.frs, idiot.studio"
 
       - name: Validate clean source distribution installation
         shell: bash
@@ -144,7 +157,7 @@ jobs:
           sdist="$(find dist -maxdepth 1 -name '*.tar.gz' -print -quit)"
           python -m venv .venv-sdist
           .venv-sdist/bin/python -m pip install "$sdist"
-          .venv-sdist/bin/python -c "import importlib.metadata as m, idiot; assert m.metadata('purple-idiot')['Name'] == 'purple-idiot'; assert idiot.__version__ == m.version('purple-idiot'); import idiot.core, idiot.ai, idiot.creative"
+          .venv-sdist/bin/python -c "import importlib.metadata as m, idiot; assert m.metadata('purple-idiot')['Name'] == 'purple-idiot'; assert idiot.__version__ == m.version('purple-idiot'); import idiot.core, idiot.ai, idiot.creative, idiot.frs, idiot.studio"
 
       - name: Validate optional extra from built wheel
         shell: bash
@@ -161,6 +174,39 @@ jobs:
           python -m venv .venv-images
           .venv-images/bin/python -m pip install "${wheel}[images]"
           .venv-images/bin/python -c "import PIL, idiot.creative; from importlib.metadata import metadata; assert 'images' in metadata('purple-idiot').get_all('Provides-Extra', [])"
+
+      - name: Validate Studio extra and packaged UI assets from built wheel
+        shell: bash
+        run: |
+          wheel="$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
+          python -m venv .venv-studio
+          .venv-studio/bin/python -m pip install "${wheel}[studio]"
+          .venv-studio/bin/python - <<'PY'
+          from importlib.metadata import distribution
+          from importlib.resources import files
+
+          import fastapi
+          import uvicorn
+          import idiot.frs
+          import idiot.studio.server
+
+          static = files("idiot.studio").joinpath("static")
+          expected = (
+              "index.html",
+              "studio.css",
+              "studio.js",
+              "canvas.html",
+              "canvas.js",
+          )
+          missing = [name for name in expected if not static.joinpath(name).is_file()]
+          assert not missing, f"Studio wheel is missing static assets: {missing}"
+          commands = distribution("purple-idiot").entry_points
+          assert any(
+              entry.group == "console_scripts" and entry.name == "purple-idiot-studio"
+              for entry in commands
+          ), "Studio console entry point is missing"
+          print(f"Validated FastAPI {fastapi.__version__}, Uvicorn {uvicorn.__version__}, and {len(expected)} Studio assets.")
+          PY
 
       - name: Upload audited distributions
         if: matrix.python-version == '3.13'

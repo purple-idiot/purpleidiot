@@ -983,3 +983,13 @@ AUD-006 is closed. No production FFmpeg implementation was changed.
 - Existing known desktop hardware is GTX 1650 4 GB VRAM and 16 GB RAM. Full Qwen-Image 20B is not selected as a realistic target for this machine; model installation is deferred until the ComfyUI host hardware and model profile are confirmed.
 - No provider SDK, model weights, credentials, custom nodes, or generated images are added to the repository at this stage.
 - Local endpoint defaults to loopback. Non-loopback exposure requires a separate security review.
+
+
+### M35.6.2 — End-user PC deployment clarification
+
+- Deployment target is the end user's PC, not the developer's workstation.
+- Product requirement: two model profiles (lightweight and quality), selected by a local hardware-capability assessment.
+- Default behavior installs/loads only the compatible selected profile; the alternate profile is an optional switch/download.
+- Hardware detection must be local and privacy-preserving. Do not transmit hardware inventory or device identifiers.
+- Exact model names and VRAM/RAM thresholds remain uncommitted until representative hardware benchmarks establish reliable requirements.
+- A profile is not marked compatible solely from GPU model name; evaluate available VRAM, system RAM, free disk, backend support, and measured workflow behavior.

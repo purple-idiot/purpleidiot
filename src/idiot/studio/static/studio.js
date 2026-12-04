@@ -285,7 +285,7 @@
         }
         card.appendChild(makeTextNode("strong", "candidate-state", candidate.status.toUpperCase()));
         card.appendChild(makeTextNode("small", "candidate-meta", candidate.width + " × " + candidate.height + " · " + candidate.mime_type + " · " + candidate.byte_size + " bytes"));
-        if (candidate.status === "staged") {
+        if (candidate.status === "staged" && (proposal.status === "ready" || proposal.status === "partially_decided")) {
           const actions = makeTextNode("div", "candidate-actions");
           const approve = makeTextNode("button", "save-button", "APPROVE");
           approve.type = "button";

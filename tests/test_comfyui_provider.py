@@ -169,7 +169,7 @@ class ComfyUIProviderTests(unittest.TestCase):
             model="test-model", width=640, height=768, count=1,
         )
         response = provider.generate_image(request)
-        self.assertEqual(response.provider, "comfyui")
+        self.assertEqual(response.provider, "comfyui-quality-v1")
         self.assertEqual(response.model, "test-model")
         self.assertEqual(response.images[0].content, PNG)
         self.assertEqual(response.images[0].mime_type, "image/png")

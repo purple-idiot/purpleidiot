@@ -9,11 +9,13 @@ Create a runtime with the built-in modules registered:
     runtime = idiot.create()
     runtime.start()
 
-The runtime exposes module, provider, and event registries. Module registration and installed-module discovery are available before startup. Runtime shutdown invokes module shutdown hooks in reverse initialization order.
+The runtime exposes module, provider, and event registries. Module registration and installed-module discovery are available only while the runtime is in `CREATED`. Runtime states are `CREATED`, `STARTING`, `RUNNING`, `STOPPING`, `STOPPED`, and `FAILED`. Startup initializes modules in dependency order; shutdown invokes hooks in reverse order.
 
     runtime.stop()
 
-The runtime also supports context-manager lifecycle management.
+Lifecycle transitions are serialized. Concurrent callers wait for the active transition; calling `start()` on an already running runtime is idempotent. Re-entrant `start()` or `stop()` calls from module hooks or lifecycle event observers raise `RuntimeStateError`. Module registration and discovery through the runtime methods are rejected after startup begins. Dependency resolution happens before `STARTING`, so a missing-dependency error leaves the runtime in `CREATED` and can be corrected before retrying.
+
+If module initialization fails, the runtime enters `FAILED` and attempts rollback shutdown in reverse order for all modules whose initialization was attempted, including the failing module. Rollback shutdown exceptions are suppressed while the original initialization failure is retained as the cause of `RuntimeStartError`. The runtime also supports context-manager lifecycle management.
 
 ## AI provider
 

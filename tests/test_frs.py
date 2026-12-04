@@ -46,6 +46,47 @@ class FRSTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             FaceMatch("person-1", 1.5)
 
+    def test_config_rejects_boolean_and_non_finite_numeric_values(self):
+        invalid_configs = (
+            {"frame_width": True},
+            {"frame_width": 1280.5},
+            {"frame_height": False},
+            {"target_fps": True},
+            {"target_fps": 15.0},
+            {"detection_interval": True},
+            {"detection_interval": "0.5"},
+            {"detection_interval": float("nan")},
+            {"detection_interval": float("inf")},
+            {"detection_interval": float("-inf")},
+            {"detection_interval": 0},
+        )
+        for kwargs in invalid_configs:
+            with self.subTest(kwargs=kwargs):
+                with self.assertRaises(ValueError):
+                    FRSConfig((self.camera(),), **kwargs)
+
+    def test_detection_validates_timestamp_box_and_confidence(self):
+        detection = FaceDetection("front", 1, (1, 2, 30, 40), 1)
+        self.assertEqual(detection.timestamp, 1.0)
+        self.assertEqual(detection.confidence, 1.0)
+        self.assertEqual(detection.bounding_box, (1, 2, 30, 40))
+        for timestamp in (True, "1.0", float("nan"), float("inf"), float("-inf"), -1):
+            with self.subTest(timestamp=timestamp):
+                with self.assertRaises(ValueError):
+                    FaceDetection("front", timestamp, (1, 2, 30, 40), 0.9)
+        for confidence in (True, "0.9", float("nan"), float("inf"), float("-inf"), -0.1, 1.1):
+            with self.subTest(confidence=confidence):
+                with self.assertRaises(ValueError):
+                    FaceDetection("front", 1.0, (1, 2, 30, 40), confidence)
+        with self.assertRaises(ValueError):
+            FaceDetection("front", 1.0, (True, 2, 30, 40), 0.9)
+
+    def test_match_rejects_boolean_and_non_finite_confidence(self):
+        for confidence in (True, float("nan"), float("inf"), float("-inf"), -0.1, 1.1):
+            with self.subTest(confidence=confidence):
+                with self.assertRaises(ValueError):
+                    FaceMatch("person-1", confidence)
+
     def test_service_requires_config_and_backend(self):
         module = FRSModule()
         with self.assertRaises(FRSStateError):

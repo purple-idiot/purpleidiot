@@ -52,8 +52,8 @@
   - M35.5 fake-provider regression tests, documentation, and Python 3.9–3.13 CI review: complete
   - M35.6 real image-provider adapter integration and operational acceptance:
     - M35.6.1 repository inventory, adapter boundary, security requirements, and acceptance plan: complete
-    - M35.6.2 selected provider adapter and deterministic transport tests: blocked on provider selection and host configuration
-    - M35.6.3 opt-in real-provider and reference-conditioning acceptance: pending M35.6.2
+    - M35.6.2 self-hosted ComfyUI adapter design and local API integration: selected; implementation in progress
+    - M35.6.3 model/hardware compatibility and reference-conditioning acceptance: pending host hardware selection
     - M35.6.4 Character Studio end-to-end and Python 3.9–3.13 CI closeout: pending M35.6.3
 
 ## FRS foundation

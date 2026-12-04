@@ -4,6 +4,7 @@ from unittest.mock import patch
 from idiot.ai.image_runtime import (
     AcceleratorInfo, HardwareCapabilities, ImageModelProfile,
     assess_model_profile, detect_hardware, select_model_profile,
+    _parse_rocm_smi_json, _parse_intel_xpu_json, _parse_macos_displays_json,
 )
 
 
@@ -117,6 +118,48 @@ class ImageRuntimeTests(unittest.TestCase):
         self.assertNotIn("serial", str(report).lower())
         self.assertNotIn("uuid", str(report).lower())
         self.assertEqual(report["accelerators"][0]["name"], "GPU")
+
+    def test_rocm_parser_reads_explicit_vram_bytes(self):
+        payload = '{"card0":{"Card series":"Radeon RX Test","VRAM Total Memory (B)":"17179869184","VRAM Total Used Memory (B)":"4294967296"}}'
+        result = _parse_rocm_smi_json(payload)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0].vendor, "AMD")
+        self.assertEqual(result[0].backend, "rocm")
+        self.assertEqual(result[0].total_memory_bytes, 16 * 1024 ** 3)
+        self.assertEqual(result[0].free_memory_bytes, 12 * 1024 ** 3)
+
+    def test_rocm_parser_does_not_guess_unknown_memory_fields(self):
+        payload = '{"card0":{"Card series":"Radeon Unknown","VRAM Total Memory (B)":"16 GB","VRAM Total Used Memory (B)":"2 GB"}}'
+        result = _parse_rocm_smi_json(payload)
+        self.assertEqual(result[0].total_memory_bytes, None)
+        self.assertEqual(result[0].free_memory_bytes, None)
+
+    def test_intel_xpu_parser_detects_name_without_guessing_memory(self):
+        payload = '{"device_list":[{"device_name":"Intel Arc Test","memory_size":"16GB"}]}'
+        result = _parse_intel_xpu_json(payload)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0].vendor, "Intel")
+        self.assertEqual(result[0].backend, "xpu")
+        self.assertIsNone(result[0].total_memory_bytes)
+        self.assertIsNone(result[0].free_memory_bytes)
+
+    def test_intel_parser_handles_malformed_and_duplicate_payloads(self):
+        self.assertEqual(_parse_intel_xpu_json("not json"), ())
+        result = _parse_intel_xpu_json(
+            '{"devices":[{"device_name":"Intel Arc"},{"device_name":"Intel Arc"}]}'
+        )
+        self.assertEqual(len(result), 1)
+
+    def test_macos_parser_identifies_apple_and_discrete_gpu_without_vram_guess(self):
+        payload = '{"SPDisplaysDataType":[{"sppci_model":"Apple M3","sppci_vendor":"Apple"},{"sppci_model":"Radeon Pro Test","sppci_vendor":"AMD"}]}'
+        result = _parse_macos_displays_json(payload)
+        self.assertEqual([item.vendor for item in result], ["Apple", "AMD"])
+        self.assertTrue(all(item.backend == "metal" for item in result))
+        self.assertTrue(all(item.total_memory_bytes is None for item in result))
+
+    def test_vendor_parser_returns_empty_for_unrecognized_payload(self):
+        self.assertEqual(_parse_rocm_smi_json('{"unexpected":true}'), ())
+        self.assertEqual(_parse_macos_displays_json('{"unexpected":true}'), ())
 
     def test_detection_returns_local_facts_and_warning_if_gpu_tool_missing(self):
         with patch("idiot.ai.image_runtime.shutil.which", return_value=None):

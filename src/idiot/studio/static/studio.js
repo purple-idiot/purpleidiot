@@ -226,7 +226,7 @@
       $("revision-label").textContent = "PREVIEW";
       $("proposal-review").classList.remove("hidden");
       status("Proposal created. Canonical profile is unchanged until accepted.");
-    } catch (error) { status(error.message, true); }
+    } catch (error) { status(error.name + ": " + error.message, true, error); }
   });
   $("accept-proposal").addEventListener("click", async () => {
     if (!pendingProposalId) return;

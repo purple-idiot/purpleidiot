@@ -99,7 +99,7 @@ class CoreRuntimeCharacterizationTests(unittest.TestCase):
         event.payload["nested"].append("after")
         self.assertEqual(event.payload["nested"], ["before", "after"])
 
-    def test_discovery_failure_preserves_modules_registered_before_failure(self):
+    def test_discovery_failure_does_not_register_partial_modules(self):
         from idiot.core import ModuleRegistry
 
         registry = ModuleRegistry()
@@ -114,7 +114,28 @@ class CoreRuntimeCharacterizationTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "entry point load failed"):
                 registry.discover()
 
-        self.assertEqual(registry.names(), ("first",))
+        self.assertEqual(registry.names(), ())
+
+
+
+    def test_discovery_duplicate_does_not_commit_staged_modules(self):
+        from idiot.core import ModuleRegistry
+
+        registry = ModuleRegistry()
+        registry.register(_Module("existing"))
+        entries = [
+            _EntryPoint(loaded=lambda: _Module("staged")),
+            _EntryPoint(loaded=lambda: _Module("existing")),
+        ]
+
+        with patch(
+            "idiot.core.registry.package_metadata.entry_points",
+            return_value={"purple_idiot.modules": entries},
+        ):
+            with self.assertRaises(Exception):
+                registry.discover()
+
+        self.assertEqual(registry.names(), ("existing",))
 
     def test_modern_entry_point_select_api_is_used(self):
         from idiot.core import ModuleRegistry

@@ -18,8 +18,13 @@ def png_bytes():
 
 class FakeImageProvider:
     name = "studio-test-images"
+    supports_reference_images = True
+
+    def __init__(self):
+        self.requests = []
 
     def generate_image(self, request):
+        self.requests.append(request)
         return ImageGenerationResponse(
             images=tuple(
                 GeneratedImage(png_bytes(), "image/png", 18, 26)
@@ -71,6 +76,17 @@ class StudioVisualProposalApiTests(unittest.TestCase):
             )
             self.assertEqual(approved_preview.status_code, 200)
             self.assertEqual(approved_preview.content, png_bytes())
+
+            variation = client.post(
+                "/api/characters/{}/visual-proposals".format(character_id),
+                json={
+                    "brief": "Same character, new lighting",
+                    "source_candidate_id": candidate["candidate_id"],
+                },
+            )
+            self.assertEqual(variation.status_code, 200)
+            self.assertEqual(variation.json()["source_candidate_id"], candidate["candidate_id"])
+            self.assertEqual(ai.images._providers.get("studio-test-images").requests[-1].reference_images[0].content, png_bytes())
 
             listed = client.get(
                 "/api/characters/{}/visual-proposals".format(character_id)

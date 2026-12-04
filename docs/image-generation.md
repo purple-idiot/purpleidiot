@@ -213,7 +213,7 @@ The example node IDs are illustrative and must be replaced with IDs from the act
 - The adapter uses ComfyUI's local `POST /prompt`, `GET /history/{prompt_id}`, `GET /view`, `POST /upload/image`, and targeted `POST /interrupt` routes.
 - It uses history polling rather than requiring a WebSocket client. Each generation has a finite overall deadline, bounded concurrent submissions, and no automatic retry.
 - The endpoint is loopback-only in this first implementation. Remote ComfyUI hosts are rejected; TLS, authentication and remote-host allowlisting require a separately reviewed extension.
-- HTTP redirects are not followed. Output retrieval uses only the configured output node's returned filename/subfolder/type descriptor; arbitrary URLs and filesystem paths are rejected.
+- HTTP redirects are not followed, and environment proxy settings are bypassed for loopback traffic. Output retrieval uses only the configured output node's returned filename/subfolder/type descriptor; arbitrary URLs and filesystem paths are rejected.
 - JSON and image responses have byte limits. MIME type is derived from the returned image signature, not the HTTP header or filename.
 - Reference images are uploaded to ComfyUI's `input` area and bound only to configured LoadImage inputs. ComfyUI retains uploaded inputs; the host/operator must manage their retention and cleanup. The adapter does not silently delete files from ComfyUI.
 - A workflow advertises reference-image support only when its profile declares explicit image-input bindings. This declaration is not proof of model quality; the actual variation workflow still needs a real acceptance run.

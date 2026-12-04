@@ -166,4 +166,4 @@ Implemented `idiot.ai.image_runtime` with standard-library local discovery and p
 - Automatic selection only for benchmark-validated profiles explicitly enabled for selection; otherwise selection returns no profile.
 - The model candidates remain FLUX.1 Schnell (lightweight) and Qwen-Image (quality), but exact workflow requirements are deliberately not guessed.
 - Current accelerator probe supports NVIDIA CUDA only. AMD/Apple/Intel detection and CPU performance profiles are follow-on acceptance work.
-- 12 focused tests passed locally on the implementation snapshot. Full repository CI is still required.
+- 13 focused tests passed locally on the implementation snapshot. Full repository CI is still required.

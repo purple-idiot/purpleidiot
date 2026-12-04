@@ -95,4 +95,4 @@ Present a final go/no-go checklist and obtain explicit release approval before c
 
 ## Final assessment
 
-**The reviewed baseline and settlement PR CI matrices passed.** AUD-001 package-content coverage was settled in PR #149, and AUD-005 exact release-tag validation was settled in PR #150. AUD-002, AUD-003, AUD-004 and AUD-006 remain open. PyPI eligibility, release channel/version decision, final artifact verification, and explicit release authorization remain outstanding. Close the remaining release gates above and obtain explicit approval before tagging or publishing.
+**The reviewed baseline and settlement PR CI matrices passed.** AUD-001 package-content coverage was settled in PR #149, and AUD-005 exact release-tag validation was settled in PR #150. AUD-003, AUD-004 and AUD-006 remain open; AUD-002 memory-index pagination was settled in PR #151. PyPI eligibility, release channel/version decision, final artifact verification, and explicit release authorization remain outstanding. Close the remaining release gates above and obtain explicit approval before tagging or publishing.

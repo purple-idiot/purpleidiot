@@ -3,12 +3,16 @@ import unittest
 import urllib.request
 from unittest.mock import patch
 
-from idiot.ai import ImageGenerationReference, ImageGenerationRequest
+from idiot.ai import (
+    AIService, ImageGenerationReference, ImageGenerationRequest,
+    register_selected_comfyui_provider,
+)
 from idiot.ai.comfyui_provider import (
     ComfyUIImageProvider, ComfyUIProviderError, ComfyUIProviderTimeout,
     ComfyUIWorkflowProfile, WorkflowInputBinding, _NoRedirectHandler,
     _validate_loopback_url,
 )
+from idiot.ai.image_runtime import AcceleratorInfo, HardwareCapabilities, ImageModelProfile
 
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"fake-png-data"
@@ -284,6 +288,80 @@ class ComfyUIProviderTests(unittest.TestCase):
         handler = _NoRedirectHandler()
         request = urllib.request.Request("http://127.0.0.1:8188/prompt")
         self.assertIsNone(handler.redirect_request(request, None, 302, "Found", {}, "http://evil.test/"))
+
+    def test_hardware_selection_registers_matching_comfyui_workflow(self):
+        hardware = HardwareCapabilities(
+            operating_system="Linux", os_release="test", architecture="x86_64",
+            cpu_count=8, system_memory_bytes=16 * 1024 ** 3,
+            available_system_memory_bytes=8 * 1024 ** 3,
+            free_disk_bytes=100 * 1024 ** 3,
+            accelerators=(AcceleratorInfo(
+                "GPU", "NVIDIA", "cuda", 12 * 1024 ** 3, 8 * 1024 ** 3
+            ),),
+        )
+        model = ImageModelProfile(
+            profile_id="quality-v1", display_name="Quality",
+            model_id="test-model", backend="cuda",
+            minimum_system_memory_bytes=8 * 1024 ** 3,
+            minimum_available_system_memory_bytes=4 * 1024 ** 3,
+            minimum_free_disk_bytes=20 * 1024 ** 3,
+            minimum_total_vram_bytes=8 * 1024 ** 3,
+            minimum_free_vram_bytes=6 * 1024 ** 3,
+            benchmark_status="validated", auto_select_enabled=True,
+        )
+        ai = AIService()
+        opener = FakeOpener([])
+        provider = register_selected_comfyui_provider(
+            ai, hardware, [model], [workflow_profile()],
+            opener=opener, sleeper=lambda duration: None,
+        )
+        self.assertEqual(provider.name, "comfyui-quality-v1")
+        self.assertEqual(ai.images.provider_names, ("comfyui-quality-v1",))
+        self.assertEqual(ai.images.default_provider, "comfyui-quality-v1")
+
+    def test_hardware_selection_rejects_workflow_backend_mismatch(self):
+        hardware = HardwareCapabilities(
+            operating_system="Linux", os_release="test", architecture="x86_64",
+            cpu_count=8, system_memory_bytes=16 * 1024 ** 3,
+            available_system_memory_bytes=8 * 1024 ** 3,
+            free_disk_bytes=100 * 1024 ** 3,
+            accelerators=(AcceleratorInfo("GPU", "NVIDIA", "cuda", 12 * 1024 ** 3, 8 * 1024 ** 3),),
+        )
+        model = ImageModelProfile(
+            profile_id="quality-v1", display_name="Quality", model_id="test-model",
+            backend="cuda", minimum_system_memory_bytes=8 * 1024 ** 3,
+            minimum_free_disk_bytes=20 * 1024 ** 3,
+            minimum_total_vram_bytes=8 * 1024 ** 3,
+            minimum_free_vram_bytes=6 * 1024 ** 3,
+            benchmark_status="validated", auto_select_enabled=True,
+        )
+        workflow = workflow_profile()
+        from dataclasses import replace
+        workflow = replace(workflow, backend="rocm")
+        ai = AIService()
+        with self.assertRaisesRegex(ComfyUIProviderError, "backend does not match"):
+            register_selected_comfyui_provider(ai, hardware, [model], [workflow])
+        self.assertEqual(ai.images.provider_names, ())
+
+    def test_hardware_selection_fails_closed_without_eligible_profile(self):
+        hardware = HardwareCapabilities(
+            operating_system="Linux", os_release="test", architecture="x86_64",
+            cpu_count=4, system_memory_bytes=4 * 1024 ** 3,
+            available_system_memory_bytes=2 * 1024 ** 3,
+            free_disk_bytes=5 * 1024 ** 3, accelerators=(),
+        )
+        model = ImageModelProfile(
+            profile_id="quality-v1", display_name="Quality", model_id="test-model",
+            backend="cuda", minimum_system_memory_bytes=8 * 1024 ** 3,
+            minimum_free_disk_bytes=20 * 1024 ** 3,
+            minimum_total_vram_bytes=8 * 1024 ** 3,
+            minimum_free_vram_bytes=6 * 1024 ** 3,
+            benchmark_status="validated", auto_select_enabled=True,
+        )
+        ai = AIService()
+        with self.assertRaisesRegex(ComfyUIProviderError, "no benchmark-validated"):
+            register_selected_comfyui_provider(ai, hardware, [model], [workflow_profile()])
+        self.assertEqual(ai.images.provider_names, ())
 
     def test_malformed_comfyui_json_is_rejected(self):
         opener = FakeOpener([b"not-json"])

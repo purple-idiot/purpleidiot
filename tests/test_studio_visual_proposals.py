@@ -146,6 +146,21 @@ class CharacterVisualProposalTests(unittest.TestCase):
         reopened = self.make_studio()
         self.assertEqual(reopened.get(proposal.proposal_id).status, "expired")
 
+    def test_rejection_persistence_failure_preserves_staged_candidate(self):
+        proposal = self.studio.create(self.character.character_id, "Portrait")
+        candidate = proposal.candidates[0]
+        path = self.studio.preview_path(candidate.candidate_id)
+        original_persist = self.studio._persist
+        self.studio._persist = lambda: (_ for _ in ()).throw(OSError("disk unavailable"))
+        try:
+            with self.assertRaisesRegex(OSError, "disk unavailable"):
+                self.studio.reject(proposal.proposal_id, candidate.candidate_id)
+        finally:
+            self.studio._persist = original_persist
+        self.assertEqual(candidate.status, "staged")
+        self.assertEqual(proposal.status, "ready")
+        self.assertTrue(path.is_file())
+
     def test_variation_must_reference_same_character(self):
         other = self.creative.add_character(self.project, "Arun")
         proposal = self.studio.create(self.character.character_id, "Portrait")

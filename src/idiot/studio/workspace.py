@@ -31,6 +31,7 @@ class StudioWorkspace:
             project = service.create_project("My Creative Project", format="film")
             self.workspace = CreativeWorkspace.create(project, self.root_path)
         self.ai_service = ai_service if ai_service is not None else AIService()
+        self.visual_candidate_retention_seconds = visual_candidate_retention_seconds
         self.service = CreativeService(ai_service=self.ai_service)
         self.asset_storage = LocalFileSystemAssetStore(self.root_path / "assets")
         self._bind_runtime()
@@ -48,7 +49,7 @@ class StudioWorkspace:
             self.asset_storage,
             state_path=self.root_path / "visual-proposals.json",
             staging_dir=self.root_path / ".visual-candidates",
-            retention_seconds=visual_candidate_retention_seconds,
+            retention_seconds=self.visual_candidate_retention_seconds,
             save_project=self.save,
         )
 

@@ -17,3 +17,22 @@
 .proposal-review p{font-size:11px;color:#b8b2c4;line-height:1.5}
 .error-text{color:#e99b9b}
 @media(max-width:720px){.editor-actions{flex-direction:column}}
+
+
+/* Local developer console */
+.console-toggle{background:#17151f;border:1px solid #393344;border-radius:5px;padding:7px 10px;color:#bba5ef;font:9px var(--mono);letter-spacing:.6px;cursor:pointer}
+.console-toggle span{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:5px;border-radius:10px;background:#302344;color:#d9caff}
+.developer-console{position:fixed;z-index:20;right:22px;bottom:18px;width:min(680px,calc(100vw - 112px));max-height:42vh;min-height:150px;background:#101017;border:1px solid #51416d;border-radius:9px;box-shadow:0 18px 55px #000b;display:flex;flex-direction:column;overflow:hidden}
+.developer-console-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;background:#191522;border-bottom:1px solid var(--line)}
+.developer-console-header>div{display:flex;align-items:center;gap:12px}
+.developer-console-header strong{font:500 12px var(--display);color:#d8c8ff}
+.developer-console-header span,.developer-console-header button{font:9px var(--mono);color:#91899f}
+.developer-console-header button{background:#211c2c;border:1px solid #40364f;border-radius:4px;padding:6px 8px;cursor:pointer}
+.console-entries{overflow:auto;padding:5px 14px 12px}
+.console-empty{color:#777584;font-size:11px;padding:12px 2px}
+.console-entry{padding:10px 2px;border-bottom:1px solid #292633}
+.console-entry-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.console-entry-heading strong{font:10px var(--mono);color:#e69b9b}
+.console-entry-heading time,.console-entry small{font:9px var(--mono);color:#858292}
+.console-entry p{margin:6px 0;color:#d5d0df;font:11px/1.5 var(--mono);overflow-wrap:anywhere}
+@media(max-width:720px){.developer-console{right:8px;bottom:8px;width:calc(100vw - 74px);max-height:45vh}.topbar-right{gap:8px}.console-toggle{font-size:8px;padding:6px}}

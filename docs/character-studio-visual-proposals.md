@@ -1,6 +1,6 @@
 # M35.4.1 — Character Studio Visual Proposal Contract
 
-Status: design contract for review. This document defines the boundary and lifecycle for Character Studio visual proposals before implementation. It does not claim that the workflow is implemented.
+Status: implemented contract with M35.5 regression hardening in progress. This document defines the boundary and lifecycle for Character Studio visual proposals; implementation status and remaining operational limitations are recorded in the image-generation guide and the M35.5 regression review.
 
 ## 1. Objective
 

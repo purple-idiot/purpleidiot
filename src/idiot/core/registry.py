@@ -66,11 +66,16 @@ class ModuleRegistry:
             if hasattr(available, "select")
             else available.get(group, ())
         )
+        # Stage all registrations in an isolated registry. If loading or
+        # validation fails, the live registry remains unchanged.
+        staged = ModuleRegistry()
+        staged._modules = dict(self._modules)
         discovered = []
         for entry_point in selected:
             loaded = entry_point.load()
             module = loaded() if callable(loaded) else loaded
-            discovered.append(self.register(module))
+            discovered.append(staged.register(module))
+        self._modules = staged._modules
         return tuple(discovered)
 
     def get(self, name: str, default=_MISSING):

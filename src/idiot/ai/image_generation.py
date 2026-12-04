@@ -8,8 +8,8 @@ from .contracts import freeze_json_value
 
 
 _ALLOWED_MIME_TYPES = {
-    "image/png": (b"\\x89PNG\\r\\n\\x1a\\n",),
-    "image/jpeg": (b"\\xff\\xd8\\xff",),
+    "image/png": (b"\x89PNG\r\n\x1a\n",),
+    "image/jpeg": (b"\xff\xd8\xff",),
     "image/webp": (b"RIFF",),
 }
 _MAX_PROMPT_LENGTH = 16000

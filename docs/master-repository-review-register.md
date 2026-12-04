@@ -7,7 +7,7 @@
 **Baseline commit:** `92ad8937edbb88b88ecfb6b8c7871cb630681249`  
 **Initial register commit:** `0c0e07940a98feff6b9247a7977250c628a0ac62`  
 **Register location:** `docs/master-repository-review-register.md`  
-**Document status:** Open — Review in progress  
+**Document status:** Settlement complete — final main-branch verification pending  
 **Purpose:** Consolidate repository review findings, resolve inconsistencies, establish a verified baseline, and authorize the next development stage only after review closure.
 
 ---
@@ -204,9 +204,9 @@ Further development begins only after the following conditions are met:
 | Branch/PR SHA reconciliation | Completed |
 | Main CI verification | Previously verified |
 | Initial documentation settlement group | Completed and CI-verified; DOC-001 through DOC-007 and AUD-007 through AUD-009 closed |
-| Full implementation review | Pending |
-| Finding settlement | In progress; AUD-006 remains open |
-| Final repository validation | Pending |
+| Full implementation review | Completed for the audited Phase 4 scope |
+| Finding settlement | Completed; all DOC-001 through DOC-007 and AUD-001 through AUD-009 findings are closed |
+| Final repository validation | In progress; post-settlement main CI is running |
 | Further development | Not started under this plan |
 
 ### Initial findings
@@ -215,7 +215,7 @@ Seven documentation findings were initially recorded as open. DOC-001 through DO
 
 ### Repository changes made during this review
 
-No implementation or existing-file changes. This master register is being added as a new documentation file to preserve the review record.
+At initial register creation, no implementation or existing-file changes had been made. Subsequent settlement changes are recorded in the dated sections below.
 
 ### Branch deletions made during this review
 
@@ -526,7 +526,7 @@ AUD-004 is closed. The change does not add a camera backend or live recognition 
 | ID | Area | Finding | Priority | Status |
 | --- | --- | --- | --- | --- |
 | AUD-005 | Release assurance | PyPI publishing workflow did not validate the exact tag commit before publication | Medium | Closed |
-| AUD-006 | Creative FFmpeg tests | Duplicate method definitions silently replace earlier test/helper definitions in the same class | Low | Open |
+| AUD-006 | Creative FFmpeg tests | Duplicate method definitions silently replaced earlier test/helper definitions in the same class | Low | Closed |
 
 #### AUD-005 — Release workflow does not validate the checked-out tag with CI
 
@@ -581,7 +581,7 @@ This is a low-priority test-maintenance and coverage-clarity issue. It does not 
 ### Review-slice outcome
 
 - Creative production integrations and their focused documentation/tests were reviewed; no confirmed new runtime defect was established in the inspected paths.
-- AUD-005 and AUD-006 added. AUD-001 through AUD-004 remain open.
+- AUD-005 and AUD-006 were added in this review slice. AUD-005 was settled by PR #150 and AUD-006 by PR #154.
 - Current audit-baseline push CI is successful; the release-tag validation gap remains open.
 - No implementation, workflow, branch, tag, version, release, or PyPI changes were made. Branch preservation remains in force; no deletions are authorized before Round 1 full design deployment is complete.
 
@@ -777,7 +777,7 @@ The initial PR run exposed four Studio HTTP test failures on Python 3.10–3.13 
 
 ### Current open findings
 
-- AUD-006 — Duplicate FFmpeg test definitions.
+
 
 ### Scope and preservation
 
@@ -916,5 +916,31 @@ AUD-004 is closed. No camera backend, inference, tracking, biometric storage, sc
 ### Scope and preservation
 
 - FRS configuration/contracts, tests and architecture documentation only.
+- No branch deletions or history rewriting.
+- Round 1 full design deployment branch-preservation rule remains in force.
+
+
+---
+
+## 22. Settlement group 7 — FFmpeg test definition deduplication
+
+**Pull request:** [PR #154](https://github.com/purple-idiot/purpleidiot/pull/154)  
+**Merged commit:** `c8eb93e910b073800f004395e8a88d901d63d61c`  
+**PR head validated:** `1612548a76ec668c1b331ba615794706e0c6552c`  
+**CI run:** [run #47397242502](https://github.com/purple-idiot/purpleidiot/actions/runs/47397242502) — completed successfully across Python 3.9–3.13, with 660 tests passing on each version.
+
+### AUD-006 settlement
+
+- Removed the second definitions of `make_audiovisual_request`, `test_audio_tracks_are_mixed_and_mapped_to_audiovisual_output`, and `test_render_profile_validates_audio_output_settings` from `FFmpegBackendTests`.
+- Retained one canonical helper and one definition of each test.
+- Kept the stronger original audio-mix assertions, including exact argument ordering for audio mapping, audio codec, sample rate, channel count and output duration.
+- Confirmed each of the three names now has exactly one definition in the file.
+- Full Python 3.9–3.13 CI passed; 660 tests passed on each supported version.
+
+AUD-006 is closed. No production FFmpeg implementation was changed.
+
+### Scope and preservation
+
+- Test maintenance only.
 - No branch deletions or history rewriting.
 - Round 1 full design deployment branch-preservation rule remains in force.

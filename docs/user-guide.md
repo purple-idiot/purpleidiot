@@ -161,7 +161,11 @@ finally:
     runtime.stop()
 ```
 
-The runtime also supports context-manager lifecycle management. Module dependencies are resolved before initialization. Modules start in dependency order and stop in reverse initialization order. If initialization fails, the runtime enters a failed state and rolls back modules that initialized successfully.
+The runtime also supports context-manager lifecycle management. Module dependencies are resolved before initialization. Modules start in dependency order and stop in reverse initialization order. If initialization fails, the runtime enters a failed state and attempts rollback shutdown in reverse order for modules reached during startup, including the module whose initialization raised. Rollback shutdown exceptions are currently suppressed while the initialization failure is wrapped in `RuntimeStartError`.
+
+> **Current lifecycle limitation — Phase 1 release blocker:** The current runtime does not serialize lifecycle transitions or protect them against concurrent and re-entrant calls. Do not call `start()` or `stop()` concurrently from multiple threads, and do not call either method from a module's `initialize()` or `shutdown()` hook or from lifecycle event observers. Characterization tests have reproduced duplicate initialization and inconsistent lifecycle event sequences. This behaviour is under audit and is not an accepted concurrency contract. Use one application-controlled lifecycle owner and serialize lifecycle calls until a verified fix is merged.
+
+The current implementation also publishes lifecycle events after changing runtime state. An exception raised by a lifecycle event observer can therefore reach the caller even though the state transition has already happened. In context-manager use, a shutdown failure can mask an exception raised inside the context body. These error-precedence behaviours are under Phase 1 review and should not be treated as stable guarantees.
 
 ### Creating a runtime without built-ins
 

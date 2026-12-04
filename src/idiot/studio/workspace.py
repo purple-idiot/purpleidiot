@@ -101,12 +101,20 @@ class StudioWorkspace:
         return [self.visual_proposal_payload(item) for item in self.visual_studio.list(character_id)]
 
     def visual_preview(self, candidate_id):
-        path = self.visual_studio.preview_path(candidate_id)
         candidate = next(
             item for proposal in self.visual_studio.list()
             for item in proposal.candidates if item.candidate_id == candidate_id
         )
-        return path, candidate.mime_type
+        if candidate.status == "staged":
+            content = self.visual_studio.preview_path(candidate_id).read_bytes()
+        elif candidate.status == "approved" and candidate.asset_id:
+            with self.service.open_asset(
+                self.workspace.project, self.asset_storage, candidate.asset_id
+            ) as stream:
+                content = stream.read()
+        else:
+            raise ValueError("candidate preview is no longer available")
+        return content, candidate.mime_type
 
     def approve_visual_candidate(self, proposal_id, candidate_id):
         asset, association = self.visual_studio.approve(proposal_id, candidate_id)
@@ -133,6 +141,10 @@ class StudioWorkspace:
                 for item in project.characters
             ],
             "active_character_id": self.runtime._active_character_id,
+            "image_generation": {
+                "available": bool(self.ai_service.images.provider_names),
+                "providers": list(self.ai_service.images.provider_names),
+            },
             "capabilities": [
                 {"name": item.name, "available": item.available, "reason": item.reason}
                 for item in self.runtime.capabilities

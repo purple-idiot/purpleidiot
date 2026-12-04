@@ -35,6 +35,7 @@ class HardwareCapabilities:
     cpu_count: int
     system_memory_bytes: Optional[int]
     free_disk_bytes: Optional[int]
+    available_system_memory_bytes: Optional[int] = None
     accelerators: Tuple[AcceleratorInfo, ...] = field(default_factory=tuple)
     warnings: Tuple[str, ...] = field(default_factory=tuple)
 
@@ -46,6 +47,7 @@ class HardwareCapabilities:
             "architecture": self.architecture,
             "cpu_count": self.cpu_count,
             "system_memory_bytes": self.system_memory_bytes,
+            "available_system_memory_bytes": self.available_system_memory_bytes,
             "free_disk_bytes": self.free_disk_bytes,
             "accelerators": [
                 {
@@ -72,6 +74,7 @@ class ImageModelProfile:
     backend: str
     minimum_system_memory_bytes: int
     minimum_free_disk_bytes: int
+    minimum_available_system_memory_bytes: Optional[int] = None
     minimum_total_vram_bytes: Optional[int] = None
     minimum_free_vram_bytes: Optional[int] = None
     priority: int = 0
@@ -88,7 +91,7 @@ class ImageModelProfile:
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise ValueError("{} must be a non-negative integer".format(name))
-        for name in ("minimum_total_vram_bytes", "minimum_free_vram_bytes"):
+        for name in ("minimum_available_system_memory_bytes", "minimum_total_vram_bytes", "minimum_free_vram_bytes"):
             value = getattr(self, name)
             if value is not None and (
                 isinstance(value, bool) or not isinstance(value, int) or value < 0
@@ -158,6 +161,35 @@ def _system_memory_bytes():
     return None
 
 
+def _available_system_memory_bytes():
+    """Best-effort currently available RAM; unknown values fail closed if required."""
+    if sys.platform.startswith("linux"):
+        try:
+            with open("/proc/meminfo", "r") as stream:
+                for line in stream:
+                    if line.startswith("MemAvailable:"):
+                        return int(line.split()[1]) * 1024
+        except (OSError, ValueError, IndexError):
+            return None
+    if os.name == "nt":
+        class MEMORYSTATUSEX(ctypes.Structure):
+            _fields_ = [
+                ("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+            ]
+        try:
+            status = MEMORYSTATUSEX()
+            status.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+                return int(status.ullAvailPhys)
+        except (AttributeError, OSError):
+            return None
+    return None
+
+
 def _detect_nvidia_accelerators():
     """Detect NVIDIA GPUs when nvidia-smi is installed; never invoke a shell."""
     executable = shutil.which("nvidia-smi")
@@ -196,6 +228,7 @@ def detect_hardware(data_path=None):
     """Inspect this PC locally; data_path controls which disk is measured."""
     warnings = []
     memory = _system_memory_bytes()
+    available_memory = _available_system_memory_bytes()
     if memory is None:
         warnings.append("System RAM could not be determined on this platform")
     disk_free = None
@@ -212,6 +245,7 @@ def detect_hardware(data_path=None):
         cpu_count=os.cpu_count() or 1,
         system_memory_bytes=memory,
         free_disk_bytes=disk_free,
+        available_system_memory_bytes=available_memory,
         accelerators=accelerators,
         warnings=tuple(warnings),
     )
@@ -228,6 +262,11 @@ def assess_model_profile(capabilities, profile):
         reasons.append("system RAM is unknown")
     elif capabilities.system_memory_bytes < profile.minimum_system_memory_bytes:
         reasons.append("system RAM is below the profile minimum")
+    if profile.minimum_available_system_memory_bytes is not None:
+        if capabilities.available_system_memory_bytes is None:
+            reasons.append("currently available system RAM is unknown")
+        elif capabilities.available_system_memory_bytes < profile.minimum_available_system_memory_bytes:
+            reasons.append("currently available system RAM is below the profile minimum")
     if capabilities.free_disk_bytes is None:
         reasons.append("free disk space is unknown")
     elif capabilities.free_disk_bytes < profile.minimum_free_disk_bytes:

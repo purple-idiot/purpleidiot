@@ -477,3 +477,87 @@ This is a low-priority input-contract validation gap. It is not evidence of a ca
 - FRS provider-neutral contracts and lifecycle reviewed.
 - AUD-004 added for incomplete numeric validation; AUD-001 through AUD-003 remain open.
 - No implementation, workflow, branch or release changes were made during this review slice.
+
+
+---
+
+## 12. Creative integrations, release workflow, and test traceability — review slice 5
+
+**Audit baseline:** `3314561dd7c4b06c1d57e0c65595161884671cf3`  
+**Scope inspected:** FFmpeg audiovisual rendering and audio mix plan, OpenTimelineIO interchange, production-package/Resolve handoff, Creative integration tests and documentation, wheel/sdist CI, PyPI publishing workflow, and current push CI result.
+
+### Verified observations
+
+- FFmpeg remains an optional host-installed executable; the Python package does not add it as a mandatory dependency. The backend stages media through the host asset-reader contract, invokes FFmpeg with `shell=False`, uses a confined temporary directory, exposes output only after success, and supports cancellation.
+- Audio mixing is represented by a deterministic immutable plan. The reviewed documentation specifies stereo output, supported sample rates, track/clip gain and pan semantics, fades, mute handling, and video-duration alignment.
+- OpenTimelineIO remains an optional extra. The adapter uses namespaced metadata for exact Purple Idiot round-trip fields and rejects unsupported metadata rather than silently claiming preservation.
+- Production packages are checksum-verified and path-confined before the manual Resolve handoff. The Resolve adapter does not launch Resolve or mutate an external project; imported timelines are returned as proposals for host review.
+- Focused tests exist for FFmpeg, audio mixing, OTIO, production-package verification, Resolve handoff, and end-to-end production integration.
+- The current push CI run for the audit baseline completed successfully. This confirms that run only; it does not establish that a release tag was tested.
+- The publishing workflow checks that the selected tag matches the package version, builds wheel/sdist, runs `twine check`, and publishes through PyPI Trusted Publishing. It does not run the unit/integration suite or verify a successful CI run for the checked-out tag commit.
+- The FFmpeg backend test module defines `make_audiovisual_request`, `test_audio_tracks_are_mixed_and_mapped_to_audiovisual_output`, and `test_render_profile_validates_audio_output_settings` twice in the same test class. Python retains only the later definition for each name; the earlier test/helper definitions are silently replaced.
+- No separate top-level `examples/` directory exists in the audited repository tree. This is recorded as an inventory observation, not as a defect by itself.
+
+### New findings
+
+| ID | Area | Finding | Priority | Status |
+| --- | --- | --- | --- | --- |
+| AUD-005 | Release assurance | PyPI publishing workflow does not execute or require passing tests for the exact tag commit it checks out | Medium | Open |
+| AUD-006 | Creative FFmpeg tests | Duplicate method definitions silently replace earlier test/helper definitions in the same class | Low | Open |
+
+#### AUD-005 — Release workflow does not validate the checked-out tag with CI
+
+**Evidence**
+
+- `.github/workflows/build.yml` runs on pushes to `main`, pull requests targeting `main`, and manual dispatch; it does not declare a tag-push trigger.
+- `.github/workflows/publish.yml` checks out the release tag (or manually supplied tag), verifies that the tag text matches the version in `pyproject.toml`, builds wheel and source distribution, runs `python -m twine check dist/*`, and publishes.
+- The publishing workflow contains no unit/integration test step and does not query or require a successful CI check for the exact checked-out tag SHA.
+- The inspected `main` branch metadata reports branch protection disabled, with no required status checks configured.
+
+**Impact**
+
+A version-matching tag can reach the PyPI publishing step after packaging validation even if the exact tagged source has not passed the repository test suite. A passing CI run on a different `main` commit is not proof that the tag's commit passed tests.
+
+**Required settlement action**
+
+Add a release gate that tests the exact checked-out tag commit before publishing, or require and verify a successful CI workflow run/status for that exact commit. Keep the version/tag check and Trusted Publishing environment controls.
+
+**Acceptance**
+
+A release attempt for a tag whose test suite fails cannot reach the PyPI publish step; a successful release records the tested tag SHA and the successful validation run.
+
+**Classification note**
+
+This is a release-assurance gap, not evidence that a release has been published incorrectly or that the current package build is broken. No release or PyPI action was performed during this audit.
+
+#### AUD-006 — Duplicate FFmpeg test definitions are silently shadowed
+
+**Evidence**
+
+- In `tests/test_creative_ffmpeg_backend.py`, `make_audiovisual_request` is defined at lines 83 and 196.
+- `test_audio_tracks_are_mixed_and_mapped_to_audiovisual_output` is defined at lines 138 and 251.
+- `test_render_profile_validates_audio_output_settings` is defined at lines 167 and 284.
+- These definitions occur in the same class body. The later definitions replace the earlier names at class creation, so unittest discovers only the surviving test methods and the earlier helper/test bodies are not executed.
+
+**Impact**
+
+The file gives a misleading impression of duplicated coverage, and future edits to the earlier definitions would have no effect on the executed suite. This makes test maintenance and coverage review less reliable.
+
+**Required settlement action**
+
+Consolidate each duplicate into one canonical helper/test definition, retaining the strongest assertions and removing the shadowed copies.
+
+**Acceptance**
+
+Each intended test method has exactly one definition, and unittest discovery runs the consolidated FFmpeg test cases.
+
+**Classification note**
+
+This is a low-priority test-maintenance and coverage-clarity issue. It does not establish a defect in FFmpeg runtime behavior.
+
+### Review-slice outcome
+
+- Creative production integrations and their focused documentation/tests were reviewed; no confirmed new runtime defect was established in the inspected paths.
+- AUD-005 and AUD-006 added. AUD-001 through AUD-004 remain open.
+- Current audit-baseline push CI is successful; the release-tag validation gap remains open.
+- No implementation, workflow, branch, tag, version, release, or PyPI changes were made. Branch preservation remains in force; no deletions are authorized before Round 1 full design deployment is complete.

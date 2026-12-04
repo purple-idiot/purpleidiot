@@ -376,3 +376,67 @@ class CoreRuntimeBoundaryCharacterizationTests(unittest.TestCase):
         config = RuntimeConfig(settings={"custom": setting})
         setting.value = 2
         self.assertEqual(config.settings["custom"].value, 2)
+
+
+class CoreRuntimeConcurrencyCharacterizationTests(unittest.TestCase):
+    def test_concurrent_start_calls_initialize_module_twice(self):
+        from threading import Barrier, Lock, Thread
+
+        runtime = Runtime()
+        entered = Barrier(2)
+        guard = Lock()
+        counts = {"initialize": 0, "started_events": 0}
+        failures = []
+
+        class BlockingModule(_Module):
+            def initialize(self, active_runtime):
+                with guard:
+                    counts["initialize"] += 1
+                entered.wait(timeout=5)
+
+        runtime.register_module(BlockingModule("blocking"))
+        runtime.events.subscribe(
+            "runtime.started",
+            lambda _event: counts.__setitem__(
+                "started_events", counts["started_events"] + 1
+            ),
+        )
+
+        def start_runtime():
+            try:
+                runtime.start()
+            except Exception as exc:
+                failures.append(exc)
+
+        first = Thread(target=start_runtime)
+        second = Thread(target=start_runtime)
+        first.start()
+        second.start()
+        first.join(timeout=10)
+        second.join(timeout=10)
+
+        self.assertFalse(first.is_alive())
+        self.assertFalse(second.is_alive())
+        self.assertEqual(failures, [])
+        self.assertEqual(counts["initialize"], 2)
+        self.assertEqual(counts["started_events"], 2)
+        self.assertEqual(runtime.state.value, "running")
+        runtime.stop()
+
+    def test_handler_subscribed_during_publish_starts_on_next_publish(self):
+        bus = EventBus()
+        received = []
+
+        def late_handler(_event):
+            received.append("late")
+
+        def first_handler(_event):
+            received.append("first")
+            bus.subscribe("sample", late_handler)
+
+        bus.subscribe("sample", first_handler)
+        bus.publish("sample")
+        self.assertEqual(received, ["first"])
+
+        bus.publish("sample")
+        self.assertEqual(received, ["first", "first", "late"])

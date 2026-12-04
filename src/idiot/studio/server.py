@@ -10,7 +10,7 @@ from pathlib import Path
 
 try:
     from fastapi import FastAPI
-    from fastapi.responses import FileResponse, JSONResponse
+    from fastapi.responses import FileResponse, JSONResponse, Response
     from fastapi.staticfiles import StaticFiles
 except ImportError as exc:  # pragma: no cover
     raise ImportError(
@@ -104,9 +104,9 @@ def create_app(data_dir=None, *, ai_service=None) -> FastAPI:
 
     @app.get("/api/visual-candidates/{candidate_id}/preview")
     async def preview_visual_candidate(candidate_id: str):
-        path, mime_type = workspace.visual_preview(candidate_id)
-        return FileResponse(
-            path, media_type=mime_type,
+        content, mime_type = workspace.visual_preview(candidate_id)
+        return Response(
+            content=content, media_type=mime_type,
             headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
         )
 

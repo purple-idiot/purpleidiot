@@ -1,4 +1,5 @@
 from .assets import AssetIssue, validate_assets
+from .generated_images import GeneratedImageAssetError, GeneratedImageAssetService, validate_generated_image
 from .audio_mix import AudioMixClip, AudioMixPlan, build_audio_mix_plan
 from .production_package import (
     PackageIntegrityError,
@@ -124,6 +125,9 @@ __all__ = [
     "AssetStorage",
     "LocalFileSystemAssetStore",
     "StoredAsset",
+    "GeneratedImageAssetError",
+    "GeneratedImageAssetService",
+    "validate_generated_image",
     "AssetIssue",
     "AssetTargetType",
     "Character",

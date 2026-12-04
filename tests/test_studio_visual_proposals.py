@@ -86,11 +86,19 @@ class CharacterVisualProposalTests(unittest.TestCase):
         self.assertEqual(self.project.asset_associations, [])
 
     def test_state_and_staged_bytes_survive_reopening(self):
-        proposal = self.studio.create(self.character.character_id, "Portrait")
+        proposal = self.studio.create(
+            self.character.character_id, "Portrait",
+            count=1, negative_prompt="No text", model="test-model",
+            width=640, height=640,
+        )
         candidate_id = proposal.candidates[0].candidate_id
         reopened = self.make_studio()
         loaded = reopened.get(proposal.proposal_id)
         self.assertEqual(loaded.candidates[0].candidate_id, candidate_id)
+        self.assertEqual(loaded.settings, {
+            "count": 1, "negative_prompt": "No text", "model": "test-model",
+            "width": 640, "height": 640,
+        })
         self.assertEqual(reopened.preview_path(candidate_id).read_bytes(), png_bytes())
 
     def test_approval_registers_creative_asset_and_preserves_profile(self):

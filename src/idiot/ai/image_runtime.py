@@ -328,7 +328,7 @@ def _parse_macos_displays_json(payload):
             vendor = "AMD"
         elif "intel" in vendor_text or "intel" in key:
             vendor = "Intel"
-        elif "apple" in vendor_text or "apple" in key or "m" in key[:2]:
+        elif "apple" in vendor_text or key.startswith("apple m") or key.startswith("apple "):
             vendor = "Apple"
         else:
             vendor = "Unknown"
@@ -424,7 +424,10 @@ def detect_hardware(data_path=None):
             for existing in nvidia_accelerators
         }
     )
-    warnings.extend(accelerator_warnings)
+    warnings.extend(
+        warning for warning in accelerator_warnings
+        if not (vendor_accelerators and "nvidia-smi was not found" in warning)
+    )
     warnings.extend(vendor_warnings)
     return HardwareCapabilities(
         operating_system=platform.system() or "unknown",

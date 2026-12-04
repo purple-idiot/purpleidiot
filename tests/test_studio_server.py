@@ -99,6 +99,11 @@ class StudioServerTests(unittest.TestCase):
 
         missing_character = self.client.post("/api/characters/not-real/open")
         self.assertEqual(missing_character.status_code, 404)
+        self.assertEqual(missing_character.json()["detail"]["error"], "CharacterNotFoundError")
+        self.assertEqual(
+            missing_character.json()["detail"]["message"],
+            "character was not found in the active Creative project",
+        )
 
         missing_proposal_fields = self.client.post(
             "/api/characters/not-real/proposals", json={"unknown": "value"}

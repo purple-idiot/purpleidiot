@@ -95,6 +95,10 @@ class StudioVisualProposalApiTests(unittest.TestCase):
             self.assertEqual(listed.json()[0]["status"], "accepted")
             self.assertEqual(listed.json()[0]["candidates"][0]["status"], "approved")
 
+            cleanup = client.post("/api/visual-proposals/cleanup")
+            self.assertEqual(cleanup.status_code, 200)
+            self.assertEqual(cleanup.json(), {"expired_candidate_ids": []})
+
 
 if __name__ == "__main__":
     unittest.main()

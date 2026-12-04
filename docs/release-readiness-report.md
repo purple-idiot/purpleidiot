@@ -8,7 +8,7 @@
 
 ## Executive decision
 
-**Configured CI for the reviewed baseline: PASS. Packaging assurance: CONDITIONAL (AUD-001 remains open). Public release readiness: CONDITIONAL — DO NOT PUBLISH WITHOUT A SEPARATE RELEASE DECISION.**
+**Configured CI and settlement validation: PASS. Package-content coverage (AUD-001) and exact release-tag testing (AUD-005) are settled. Public release readiness: CONDITIONAL — DO NOT PUBLISH WITHOUT A SEPARATE RELEASE DECISION.**
 
 The reviewed implementation baseline includes the Core, AI, and Creative foundations through M34, the M35 provider-neutral image-generation contracts/service and validated generated-image asset handoff (M35.1–M35.3), and the provider-neutral FRS foundation. M35.4 Character Studio preview/variation/approval and the M35.5 documentation and final acceptance review remain open. The FRS foundation does not include a concrete live camera or recognition backend.
 
@@ -58,6 +58,13 @@ The implementation review baseline is `3d386999e9197a08cf4c8c4e577e3161002800bc`
 
 The clean-base PR checks for the M35 image-generation foundation and FRS foundation each passed the full Python 3.9–3.13 matrix. Run #493 validates the reviewed baseline commit; it does not validate subsequent documentation-settlement changes or close the separate FRS/Studio clean-wheel coverage finding AUD-001.
 
+The settlement PRs also passed the full Python 3.9–3.13 matrix:
+- PR #148 documentation and Studio dependency settlement: [run #47392763939](https://github.com/purple-idiot/purpleidiot/actions/runs/47392763939).
+- PR #149 FRS/Studio wheel and sdist coverage: [run #47393381300](https://github.com/purple-idiot/purpleidiot/actions/runs/47393381300).
+- PR #150 exact release-tag test-gate workflow change: [run #47394126636](https://github.com/purple-idiot/purpleidiot/actions/runs/47394126636).
+
+PR #150 validates the repository's normal CI matrix after the release workflow change; it does not create or publish a release tag. The release workflow's test/publish dependency and exact-SHA checks were reviewed, but the actual PyPI publication path has deliberately not been dispatched.
+
 ## 4. Outstanding release gates
 
 ### Gate A — PyPI name eligibility
@@ -88,4 +95,4 @@ Present a final go/no-go checklist and obtain explicit release approval before c
 
 ## Final assessment
 
-**The reviewed baseline's configured CI passed, but package-validation coverage gaps and release-management decisions remain open.** In particular, AUD-001 (FRS/Studio package and clean-install assertions) and AUD-005 (testing the exact release-tag commit before publishing) must be settled before release approval. Close the release gates above and obtain explicit approval before tagging or publishing.
+**The reviewed baseline and settlement PR CI matrices passed.** AUD-001 package-content coverage was settled in PR #149, and AUD-005 exact release-tag validation was settled in PR #150. AUD-002, AUD-003, AUD-004 and AUD-006 remain open. PyPI eligibility, release channel/version decision, final artifact verification, and explicit release authorization remain outstanding. Close the remaining release gates above and obtain explicit approval before tagging or publishing.

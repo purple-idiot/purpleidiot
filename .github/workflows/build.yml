@@ -1,5 +1,5 @@
 name: Purple Idiot - CI
-run-name: Validate core, AI agents, providers and Creative modules
+run-name: Validate core, AI, Creative, FRS and TACTO modules
 
 on:
   push:
@@ -69,6 +69,9 @@ jobs:
               "idiot/frs/contracts.py",
               "idiot/frs/module.py",
               "idiot/frs/service.py",
+              "idiot/tacto/__init__.py",
+              "idiot/tacto/module.py",
+              "idiot/tacto/service.py",
               "idiot/studio/__init__.py",
               "idiot/studio/server.py",
               "idiot/studio/workspace.py",
@@ -149,7 +152,7 @@ jobs:
           wheel="$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
           python -m venv .venv-wheel
           .venv-wheel/bin/python -m pip install "$wheel"
-          .venv-wheel/bin/python -c "import importlib.metadata as m, idiot; assert m.metadata('purple-idiot')['Name'] == 'purple-idiot'; assert idiot.__version__ == m.version('purple-idiot'); import idiot.core, idiot.ai, idiot.creative, idiot.frs, idiot.studio"
+          .venv-wheel/bin/python -c "import importlib.metadata as m, idiot; assert m.metadata('purple-idiot')['Name'] == 'purple-idiot'; assert idiot.__version__ == m.version('purple-idiot'); import idiot.core, idiot.ai, idiot.creative, idiot.frs, idiot.tacto, idiot.studio"
 
       - name: Validate clean source distribution installation
         shell: bash

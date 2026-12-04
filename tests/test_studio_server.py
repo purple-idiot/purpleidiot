@@ -38,6 +38,20 @@ class StudioServerTests(unittest.TestCase):
         self.assertEqual(canvas_script.status_code, 200)
         self.assertIn("canvas-request-state", canvas_script.text)
 
+    def test_developer_console_assets_are_served(self):
+        page = self.client.get("/")
+        self.assertIn('id="developer-console"', page.text)
+        self.assertIn('id="developer-console-toggle"', page.text)
+
+        script = self.client.get("/static/studio.js")
+        self.assertEqual(script.status_code, 200)
+        self.assertIn("addConsoleError", script.text)
+        self.assertIn("Unhandled promise", script.text)
+
+        styles = self.client.get("/static/studio.css")
+        self.assertEqual(styles.status_code, 200)
+        self.assertIn(".developer-console", styles.text)
+
     def test_character_proposal_review_and_restore_http_workflow(self):
         project = self.client.get("/api/project")
         self.assertEqual(project.status_code, 200)

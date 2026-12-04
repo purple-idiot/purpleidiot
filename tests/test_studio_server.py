@@ -109,7 +109,8 @@ class StudioServerTests(unittest.TestCase):
         missing_proposal_fields = self.client.post(
             "/api/characters/not-real/proposals", json={"unknown": "value"}
         )
-        self.assertEqual(missing_proposal_fields.status_code, 400)
+        self.assertEqual(missing_proposal_fields.status_code, 404)
+        self.assertEqual(missing_proposal_fields.json()["detail"]["error"], "CharacterNotFoundError")
 
 
 if __name__ == "__main__":

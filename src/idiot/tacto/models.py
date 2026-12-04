@@ -273,6 +273,8 @@ class BOMItem:
         self.notes = _required(self.notes, "notes", True)
         if self.lifecycle_status not in {"active", "nrnd", "obsolete", "unknown"}:
             raise ValueError("unsupported BOM item lifecycle status")
+        if isinstance(self.supplier_sources, (str, bytes)):
+            raise TypeError("supplier_sources must be an iterable of BOMSupplier records")
         self.supplier_sources = tuple(x if isinstance(x, BOMSupplier) else BOMSupplier.from_dict(x) for x in self.supplier_sources)
         supplier_keys = [(x.name.casefold(), x.supplier_part_number.casefold()) for x in self.supplier_sources]
         if len(supplier_keys) != len(set(supplier_keys)):
@@ -437,6 +439,8 @@ class Product:
         for item in self.bom_items:
             if item.component_id not in architecture_ids:
                 raise ValueError("BOM item references an unknown architecture component")
+            if item.bom_item_id in item.alternate_item_ids:
+                raise ValueError("BOM item cannot be its own alternate")
             if not set(item.alternate_item_ids).issubset(known_items):
                 raise ValueError("BOM item references an unknown alternate item")
             for designator in item.reference_designators:
@@ -465,6 +469,8 @@ class Product:
             raise ValueError("BOM item references an unknown architecture component")
         all_items = self.bom_items + candidates
         all_ids = {item.bom_item_id for item in all_items}
+        if any(item.bom_item_id in item.alternate_item_ids for item in all_items):
+            raise ValueError("BOM item cannot be its own alternate")
         if any(not set(item.alternate_item_ids).issubset(all_ids) for item in all_items):
             raise ValueError("BOM item references an unknown alternate item")
         designators = [d for item in all_items for d in item.reference_designators]

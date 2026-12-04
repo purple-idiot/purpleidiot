@@ -152,6 +152,22 @@ class TactoProductDefinitionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             product.add_bom_item(BOMItem(comp.component_id, reference_designators=("U1",)))
 
+    def test_bom_rejects_mutated_self_alternate_without_mutating_product(self):
+        product = Product("Device", "other")
+        sub = product.add_subsystem(ProductSubsystem("Compute", "compute"))
+        comp = product.add_architecture_component(ArchitectureComponent(
+            "MCU", "hardware", "microcontroller", sub.subsystem_id))
+        item = BOMItem(comp.component_id)
+        item.alternate_item_ids = (item.bom_item_id,)
+        with self.assertRaises(ValueError):
+            product.add_bom_item(item)
+        self.assertEqual(product.bom_items, [])
+        self.assertEqual(product.current_bom_revision, 0)
+
+    def test_bom_rejects_string_supplier_sources(self):
+        with self.assertRaises(TypeError):
+            BOMItem("a" * 32, supplier_sources="not-a-supplier-list")
+
     def test_bom_json_round_trip_and_workspace_persistence(self):
         with tempfile.TemporaryDirectory() as temporary:
             workspace = TactoWorkspace.create(Path(temporary) / "workspace")

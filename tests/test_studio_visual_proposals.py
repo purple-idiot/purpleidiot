@@ -207,6 +207,64 @@ class CharacterVisualProposalTests(unittest.TestCase):
         self.assertEqual(reference_images[0].content, png_bytes())
         self.assertEqual(variation.status, "ready")
 
+    def test_variation_rejects_staged_source_from_stale_profile_revision(self):
+        source_proposal = self.studio.create(self.character.character_id, "Original portrait")
+        source = source_proposal.candidates[0]
+        text_proposal = self.profiles.propose(
+            self.character.character_id, appearance="New canonical appearance"
+        )
+        self.profiles.accept(text_proposal.proposal_id)
+        with self.assertRaisesRegex(CharacterProposalError, "source is stale"):
+            self.studio.create(
+                self.character.character_id, "Variation from obsolete draft",
+                source_candidate_id=source.candidate_id,
+            )
+        self.assertEqual(source_proposal.status, "stale")
+        self.assertEqual(len(self.ai.calls), 1)
+
+    def test_candidate_source_reads_are_bounded(self):
+        studio = CharacterVisualProposalStudio(
+            self.project, self.profiles, self.ai, self.creative, self.storage,
+            state_path=self.root / "bounded-proposals.json",
+            staging_dir=self.root / ".bounded-candidates",
+            max_candidate_bytes=1024,
+        )
+        proposal = studio.create(self.character.character_id, "Portrait")
+        candidate = proposal.candidates[0]
+        path = studio.preview_path(candidate.candidate_id)
+        path.write_bytes(b"x" * 1025)
+        with self.assertRaisesRegex(VisualProposalError, "byte limit"):
+            studio.preview_bytes(candidate.candidate_id)
+        with self.assertRaisesRegex(VisualProposalError, "byte limit"):
+            studio.create(
+                self.character.character_id, "Oversized source variation",
+                source_candidate_id=candidate.candidate_id,
+            )
+
+    def test_cleanup_retries_expired_file_deletion(self):
+        from datetime import datetime, timedelta, timezone
+        from unittest.mock import patch
+        proposal = self.studio.create(self.character.character_id, "Retry cleanup")
+        candidate = proposal.candidates[0]
+        path = self.root / ".visual-candidates" / candidate.staging_name
+        original_unlink = Path.unlink
+        failed_once = {"value": False}
+
+        def flaky_unlink(target, *args, **kwargs):
+            if target == path and not failed_once["value"]:
+                failed_once["value"] = True
+                raise OSError("temporary filesystem failure")
+            return original_unlink(target, *args, **kwargs)
+
+        cutoff = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
+        with patch.object(Path, "unlink", flaky_unlink):
+            with self.assertRaisesRegex(VisualProposalError, "could not remove expired"):
+                self.studio.cleanup(older_than=cutoff)
+            self.assertEqual(candidate.status, "expired")
+            self.assertTrue(path.exists())
+            self.assertEqual(self.studio.cleanup(older_than=cutoff), ())
+        self.assertFalse(path.exists())
+
     def test_variation_must_reference_same_character(self):
         other = self.creative.add_character(self.project, "Arun")
         proposal = self.studio.create(self.character.character_id, "Portrait")

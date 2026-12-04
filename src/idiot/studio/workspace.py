@@ -107,24 +107,13 @@ class StudioWorkspace:
             item for proposal in self.visual_studio.list()
             for item in proposal.candidates if item.candidate_id == candidate_id
         )
-        if candidate.status == "staged":
-            content = self.visual_studio.preview_path(candidate_id).read_bytes()
-        elif candidate.status == "approved" and candidate.asset_id:
-            with self.service.open_asset(
-                self.workspace.project, self.asset_storage, candidate.asset_id
-            ) as stream:
-                content = stream.read()
-        else:
+        if candidate.status not in ("staged", "approved"):
             raise ValueError("candidate preview is no longer available")
+        content = self.visual_studio.preview_bytes(candidate_id)
         import hashlib
-        asset_checksum = (
-            next((item.checksum_sha256 for item in self.workspace.project.assets
-                  if item.asset_id == candidate.asset_id), None)
-            if candidate.status == "approved" else candidate.checksum_sha256
-        )
         if (
             len(content) != candidate.byte_size
-            or hashlib.sha256(content).hexdigest() != asset_checksum
+            or hashlib.sha256(content).hexdigest() != candidate.checksum_sha256
         ):
             raise ValueError("candidate preview failed integrity verification")
         return content, candidate.mime_type

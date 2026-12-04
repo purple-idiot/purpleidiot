@@ -163,3 +163,5 @@ The local inventory now has best-effort probes for:
 All commands use fixed arguments, no shell, finite timeouts and bounded output. Unsupported or unrecognized output produces unknown fields rather than guessed values. A detected vendor/backend is inventory only; ComfyUI support, model loading and profile compatibility remain benchmark gates.
 
 - Windows: fixed PowerShell/WMI query for display-adapter names and vendor; WMI `AdapterRAM` is ignored, and the inventory-only backend is `windows-gpu`.
+
+- Windows display-adapter discovery is inventory-only. The `windows-gpu` backend is explicitly rejected by model-profile assessment until a real inference backend is detected and benchmarked.

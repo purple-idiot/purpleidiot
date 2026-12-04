@@ -1,9 +1,9 @@
 import hashlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from types import MappingProxyType
 from typing import Any, Optional
 
+from .contracts import freeze_json_value
 from .document_catalog import DocumentCatalogEntry
 from .embeddings import EmbeddingService
 from .vector_store import VectorRecord, VectorSearchResult, VectorStore
@@ -34,7 +34,7 @@ class Document:
             raise ValueError("document source must be a non-empty string or None")
         if not isinstance(self.metadata, Mapping):
             raise TypeError("document metadata must be a mapping")
-        object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
+        object.__setattr__(self, "metadata", freeze_json_value(self.metadata))
 
 
 @dataclass(frozen=True)
@@ -60,7 +60,7 @@ class DocumentChunk:
             raise ValueError("chunk text must be a non-empty string")
         if not isinstance(self.metadata, Mapping):
             raise TypeError("chunk metadata must be a mapping")
-        object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
+        object.__setattr__(self, "metadata", freeze_json_value(self.metadata))
 
 
 class TextChunker:

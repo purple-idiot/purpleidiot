@@ -143,7 +143,9 @@ class _ComfyUIHTTPTransport:
         self.timeout = timeout
         self.max_json_bytes = max_json_bytes
         self.max_image_bytes = max_image_bytes
-        self._opener = opener or urllib.request.build_opener(_NoRedirectHandler())
+        self._opener = opener or urllib.request.build_opener(
+            urllib.request.ProxyHandler({}), _NoRedirectHandler()
+        )
 
     def request_bytes(self, path, *, method="GET", data=None, headers=None, timeout=None, limit=None):
         if not isinstance(path, str) or not path.startswith("/") or path.startswith("//"):
@@ -412,7 +414,7 @@ class ComfyUIImageProvider:
         })
         content = self._transport.request_bytes(
             "/view?{}".format(query), timeout=self._remaining(deadline),
-            limit=remaining_bytes,
+            limit=min(remaining_bytes, self._transport.max_image_bytes),
         )
         return GeneratedImage(content, _image_mime_type(content))
 

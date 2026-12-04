@@ -63,6 +63,7 @@ The settlement PRs also passed the full Python 3.9–3.13 matrix:
 - PR #149 FRS/Studio wheel and sdist coverage: [run #47393381300](https://github.com/purple-idiot/purpleidiot/actions/runs/47393381300).
 - PR #150 exact release-tag test-gate workflow change: [run #47394126636](https://github.com/purple-idiot/purpleidiot/actions/runs/47394126636).
 - PR #151 memory-index pagination and multi-page cleanup: [run #47395023720](https://github.com/purple-idiot/purpleidiot/actions/runs/47395023720) (655 tests passed on each supported Python version).
+- PR #152 recursive RAG/vector metadata immutability and SQLite persistence: [run #47396116850](https://github.com/purple-idiot/purpleidiot/actions/runs/47396116850) (657 tests passed on each supported Python version).
 
 PR #150 validates the repository's normal CI matrix after the release workflow change; it does not create or publish a release tag. The release workflow's test/publish dependency and exact-SHA checks were reviewed, but the actual PyPI publication path has deliberately not been dispatched.
 
@@ -96,4 +97,4 @@ Present a final go/no-go checklist and obtain explicit release approval before c
 
 ## Final assessment
 
-**The reviewed baseline and settlement PR CI matrices passed.** AUD-001 package-content coverage was settled in PR #149, and AUD-005 exact release-tag validation was settled in PR #150. AUD-003, AUD-004 and AUD-006 remain open; AUD-002 memory-index pagination was settled in PR #151. PyPI eligibility, release channel/version decision, final artifact verification, and explicit release authorization remain outstanding. Close the remaining release gates above and obtain explicit approval before tagging or publishing.
+**The reviewed baseline and settlement PR CI matrices passed.** AUD-001 package-content coverage was settled in PR #149, and AUD-005 exact release-tag validation was settled in PR #150. AUD-004 and AUD-006 remain open; AUD-002 memory-index pagination was settled in PR #151, and AUD-003 recursive metadata immutability was settled in PR #152. PyPI eligibility, release channel/version decision, final artifact verification, and explicit release authorization remain outstanding. Close the remaining release gates above and obtain explicit approval before tagging or publishing.

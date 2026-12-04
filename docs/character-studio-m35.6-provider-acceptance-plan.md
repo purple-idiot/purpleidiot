@@ -154,3 +154,16 @@ Only the selected model is installed/loaded by default. The other profile remain
 Model names and exact minimum requirements are intentionally not frozen in this architecture decision. They will be selected through repeatable benchmarks on representative end-user hardware, including cold start, peak VRAM/RAM, generation latency, output dimensions, and reference-image conditioning. The two profiles must each have a pinned model revision, ComfyUI workflow, licence/use review, and automated compatibility smoke test.
 
 Hardware detection is advisory and privacy-preserving: run locally, do not upload hardware inventory, and do not fingerprint or transmit device identifiers. Provide a clear diagnostic report users can copy/export voluntarily.
+
+
+## M35.6.2 implementation update — local hardware assessment
+
+Implemented `idiot.ai.image_runtime` with standard-library local discovery and profile assessment:
+- OS/release, architecture, CPU count, physical RAM, selected data-path free disk.
+- NVIDIA `nvidia-smi` probe for GPU name, total VRAM and currently free VRAM; fixed command arguments, no shell, 3-second timeout.
+- Privacy-preserving report without serials/UUIDs/device identifiers.
+- Configurable model/workflow profile requirements and fail-closed compatibility assessment.
+- Automatic selection only for benchmark-validated profiles explicitly enabled for selection; otherwise selection returns no profile.
+- The model candidates remain FLUX.1 Schnell (lightweight) and Qwen-Image (quality), but exact workflow requirements are deliberately not guessed.
+- Current accelerator probe supports NVIDIA CUDA only. AMD/Apple/Intel detection and CPU performance profiles are follow-on acceptance work.
+- 12 focused tests passed locally on the implementation snapshot. Full repository CI is still required.

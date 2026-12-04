@@ -84,7 +84,9 @@ class RuntimeStateError(RuntimeErrorBase):
 
 
 class RuntimeStartError(RuntimeErrorBase):
-    pass
+    def __init__(self, message, cleanup_errors=()):
+        self.cleanup_errors = tuple(cleanup_errors)
+        super().__init__(message)
 
 
 class RuntimeShutdownError(RuntimeErrorBase):

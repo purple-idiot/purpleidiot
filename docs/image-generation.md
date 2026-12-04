@@ -87,7 +87,7 @@ M35.6.2 hardware discovery and model-profile assessment primitives are implement
 
 ## Responsibilities
 
-- Detect OS, OS release, CPU architecture/count, physical system RAM, free disk at the selected data path, and NVIDIA GPU name/total VRAM/free VRAM when `nvidia-smi` is available.
+- Detect OS, OS release, CPU architecture/count, physical and currently available system RAM, free disk at the selected data path, and NVIDIA GPU name/total VRAM/free VRAM when `nvidia-smi` is available.
 - Return a JSON-friendly, privacy-preserving report. It does not collect serial numbers, UUIDs, usernames, machine IDs, or network addresses.
 - Assess configured image model/workflow profiles against measured RAM, disk, accelerator backend, total VRAM, and currently free VRAM.
 - Select the highest-priority compatible profile only when its benchmark status is `validated` and automatic selection has been explicitly enabled.
@@ -106,6 +106,7 @@ profile = ImageModelProfile(
     backend="cuda",
     minimum_system_memory_bytes=8 * 1024 ** 3,
     minimum_free_disk_bytes=30 * 1024 ** 3,
+    minimum_available_system_memory_bytes=6 * 1024 ** 3,
     minimum_total_vram_bytes=6 * 1024 ** 3,
     minimum_free_vram_bytes=4 * 1024 ** 3,
     benchmark_status="validated",

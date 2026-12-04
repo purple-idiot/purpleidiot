@@ -315,7 +315,7 @@ class MemoryService:
     def clear(self):
         return self.store.clear(owner_id=self.owner_id, namespace=self.namespace)
 
-    def purge_expired(self):
+    def purge_expired(self, *, now=None):
         return self.store.purge_expired(
-            owner_id=self.owner_id, namespace=self.namespace
+            owner_id=self.owner_id, namespace=self.namespace, now=now
         )

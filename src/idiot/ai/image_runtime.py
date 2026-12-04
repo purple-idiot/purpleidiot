@@ -494,7 +494,7 @@ def detect_hardware(data_path=None):
             accelerators.append(item)
     warnings.extend(
         warning for warning in accelerator_warnings
-        if not (vendor_accelerators and "nvidia-smi was not found" in warning)
+        if not ((vendor_accelerators or windows_accelerators) and "nvidia-smi was not found" in warning)
     )
     warnings.extend(vendor_warnings)
     warnings.extend(windows_warnings)
@@ -532,7 +532,9 @@ def assess_model_profile(capabilities, profile):
     elif capabilities.free_disk_bytes < profile.minimum_free_disk_bytes:
         reasons.append("free disk space is below the profile minimum")
 
-    if profile.backend.lower() != "cpu":
+    if profile.backend.lower() == "windows-gpu":
+        reasons.append("Windows display inventory is not an executable inference backend")
+    elif profile.backend.lower() != "cpu":
         matches = [item for item in capabilities.accelerators
                    if item.backend.lower() == profile.backend.lower()]
         if not matches:

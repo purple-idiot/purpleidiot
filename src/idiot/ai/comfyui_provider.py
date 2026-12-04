@@ -5,6 +5,7 @@ uses named workflow profiles. It never follows HTTP redirects or accepts
 provider-supplied arbitrary URLs/filesystem paths.
 """
 import ipaddress
+import re
 import json
 import socket
 import time
@@ -18,6 +19,7 @@ from typing import Mapping, Optional, Tuple
 
 from .contracts import freeze_json_value, thaw_json_value
 from .image_generation import GeneratedImage, ImageGenerationResponse
+from .image_runtime import ImageModelProfile, HardwareCapabilities, select_model_profile
 
 
 class ComfyUIProviderError(RuntimeError):
@@ -54,6 +56,7 @@ class ComfyUIWorkflowProfile:
     workflow: Mapping
     positive_prompt: WorkflowInputBinding
     output_node_id: str
+    backend: str = "cuda"
     negative_prompt: Optional[WorkflowInputBinding] = None
     width: Optional[WorkflowInputBinding] = None
     height: Optional[WorkflowInputBinding] = None
@@ -62,10 +65,12 @@ class ComfyUIWorkflowProfile:
     supports_reference_images: bool = False
 
     def __post_init__(self):
-        for name in ("profile_id", "model_id", "output_node_id"):
+        for name in ("profile_id", "model_id", "output_node_id", "backend"):
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError("{} must be a non-empty string".format(name))
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", self.profile_id):
+            raise ValueError("profile_id must be a safe provider identifier")
         if not isinstance(self.positive_prompt, WorkflowInputBinding):
             raise TypeError("positive_prompt must be a WorkflowInputBinding")
         if not isinstance(self.workflow, Mapping) or not self.workflow:
@@ -471,7 +476,60 @@ class ComfyUIImageProvider:
             self._semaphore.release()
 
 
+def register_selected_comfyui_provider(
+    ai_service,
+    capabilities,
+    model_profiles,
+    workflow_profiles,
+    *,
+    default=False,
+    **provider_options
+):
+    """Select a benchmarked hardware profile and register its matching workflow.
+
+    Model/profile identity, execution backend, and reference-image capability
+    must agree exactly. No provider is registered when selection is ambiguous
+    or the hardware has no validated compatible profile.
+    """
+    if not isinstance(capabilities, HardwareCapabilities):
+        raise TypeError("capabilities must be HardwareCapabilities")
+    model_profiles = tuple(model_profiles)
+    workflow_profiles = tuple(workflow_profiles)
+    if any(not isinstance(item, ImageModelProfile) for item in model_profiles):
+        raise TypeError("model_profiles must contain ImageModelProfile instances")
+    if any(not isinstance(item, ComfyUIWorkflowProfile) for item in workflow_profiles):
+        raise TypeError("workflow_profiles must contain ComfyUIWorkflowProfile instances")
+    if len({item.profile_id for item in workflow_profiles}) != len(workflow_profiles):
+        raise ValueError("ComfyUI workflow profile IDs must be unique")
+    selection = select_model_profile(capabilities, model_profiles)
+    if selection.selected_profile_id is None:
+        raise ComfyUIProviderError("no benchmark-validated ComfyUI model profile matches this PC")
+    model_profile = next(
+        item for item in model_profiles if item.profile_id == selection.selected_profile_id
+    )
+    workflow_profile = next(
+        (item for item in workflow_profiles if item.profile_id == selection.selected_profile_id),
+        None,
+    )
+    if workflow_profile is None:
+        raise ComfyUIProviderError("selected hardware profile has no configured ComfyUI workflow")
+    if workflow_profile.model_id != model_profile.model_id:
+        raise ComfyUIProviderError("ComfyUI workflow model does not match the selected model profile")
+    if workflow_profile.backend.lower() != model_profile.backend.lower():
+        raise ComfyUIProviderError("ComfyUI workflow backend does not match the selected hardware profile")
+    if workflow_profile.supports_reference_images != model_profile.supports_reference_images:
+        raise ComfyUIProviderError("ComfyUI reference-image capability does not match the selected model profile")
+    image_service = getattr(ai_service, "images", None)
+    register = getattr(image_service, "register_provider", None)
+    if not callable(register):
+        raise TypeError("ai_service must expose an image service with register_provider")
+    provider = ComfyUIImageProvider(workflow_profile, **provider_options)
+    register(provider, default=default)
+    return provider
+
+
 __all__ = [
     "ComfyUIProviderError", "ComfyUIProviderTimeout",
     "WorkflowInputBinding", "ComfyUIWorkflowProfile", "ComfyUIImageProvider",
+    "register_selected_comfyui_provider",
 ]

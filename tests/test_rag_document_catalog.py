@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from idiot.ai import AIService, Document, RAGService, SQLiteVectorStore, TextChunker
+from idiot.ai import AIService, Document, DocumentCatalogEntry, RAGService, SQLiteVectorStore, TextChunker
 from idiot.ai.embeddings import EmbeddingResponse
 
 
@@ -42,17 +42,40 @@ class PersistentRAGDocumentCatalogTests(unittest.TestCase):
         self.store.close()
         self.directory.cleanup()
 
+    def test_catalogue_entry_deep_freezes_nested_metadata(self):
+        metadata = {"nested": {"labels": ["one"], "details": {"owner": "ai"}}}
+        entry = DocumentCatalogEntry(
+            id="catalogue-entry",
+            title="Title",
+            source="source.md",
+            metadata=metadata,
+            chunk_ids=("chunk-1",),
+            content_hash="0" * 64,
+        )
+        metadata["nested"]["labels"].append("changed")
+        metadata["nested"]["details"]["owner"] = "changed"
+
+        self.assertEqual(entry.metadata["nested"]["labels"], ("one",))
+        self.assertEqual(entry.metadata["nested"]["details"]["owner"], "ai")
+        with self.assertRaises(TypeError):
+            entry.metadata["nested"]["details"]["owner"] = "changed"
+        with self.assertRaises(AttributeError):
+            entry.metadata["nested"]["labels"].append("changed")
+
     def test_catalogue_and_chunks_survive_service_restart(self):
+        metadata = {
+            "workspace": "core",
+            "nested": {"labels": ["one"], "details": {"owner": "ai"}},
+        }
         document = Document(
             "handbook",
             "Purple Idiot is a modular framework with persistent knowledge storage.",
             title="Handbook",
             source="handbook.md",
-            metadata={
-                "workspace": "core",
-                "nested": {"labels": ["one"], "details": {"owner": "ai"}},
-            },
+            metadata=metadata,
         )
+        metadata["nested"]["labels"].append("mutated-after-document")
+        metadata["nested"]["details"]["owner"] = "mutated-after-document"
         result = self.rag.ingest(document)
         self.assertGreater(result.chunk_count, 1)
         entry = self.rag.get_document("handbook")

@@ -16,6 +16,7 @@ from idiot.ai.image_runtime import AcceleratorInfo, HardwareCapabilities, ImageM
 
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"fake-png-data"
+JOB_ID = "123e4567-e89b-12d3-a456-426614174000"
 
 
 class FakeResponse:
@@ -179,7 +180,7 @@ class ComfyUIProviderTests(unittest.TestCase):
         self.assertEqual(queued["4"]["inputs"]["height"], 768)
         self.assertEqual(queued["4"]["inputs"]["batch_size"], 1)
         self.assertTrue(opener.requests[0][0].full_url.endswith("/prompt"))
-        self.assertIn("/history/job-123", opener.requests[1][0].full_url)
+        self.assertIn("/history/" + JOB_ID, opener.requests[1][0].full_url)
         self.assertIn("/view?", opener.requests[2][0].full_url)
 
     def test_reference_image_is_uploaded_and_bound_to_configured_load_node(self):

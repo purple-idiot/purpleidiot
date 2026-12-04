@@ -1,11 +1,12 @@
 import unittest
 from unittest.mock import patch
+from types import SimpleNamespace
 
 from idiot.ai.image_runtime import (
     AcceleratorInfo, HardwareCapabilities, ImageModelProfile,
     assess_model_profile, detect_hardware, select_model_profile,
     _parse_rocm_smi_json, _parse_intel_xpu_json, _parse_macos_displays_json,
-    _parse_windows_video_json,
+    _parse_windows_video_json, _run_local_probe,
 )
 
 
@@ -184,6 +185,26 @@ class ImageRuntimeTests(unittest.TestCase):
     def test_vendor_parser_returns_empty_for_unrecognized_payload(self):
         self.assertEqual(_parse_rocm_smi_json('{"unexpected":true}'), ())
         self.assertEqual(_parse_macos_displays_json('{"unexpected":true}'), ())
+
+    def test_local_probe_uses_fixed_no_shell_command_and_timeout(self):
+        completed = SimpleNamespace(returncode=0, stdout='{"ok":true}')
+        with patch("idiot.ai.image_runtime.shutil.which", return_value="/usr/bin/test-probe"):
+            with patch("idiot.ai.image_runtime.subprocess.run", return_value=completed) as run:
+                payload, error = _run_local_probe("test-probe", ("--fixed", "value"), timeout=2)
+        self.assertEqual(payload, '{"ok":true}')
+        self.assertIsNone(error)
+        args, kwargs = run.call_args
+        self.assertEqual(args[0], ["/usr/bin/test-probe", "--fixed", "value"])
+        self.assertFalse(kwargs["shell"])
+        self.assertEqual(kwargs["timeout"], 2)
+
+    def test_local_probe_rejects_oversized_stdout(self):
+        completed = SimpleNamespace(returncode=0, stdout="x" * (1024 * 1024 + 1))
+        with patch("idiot.ai.image_runtime.shutil.which", return_value="/usr/bin/test-probe"):
+            with patch("idiot.ai.image_runtime.subprocess.run", return_value=completed):
+                payload, error = _run_local_probe("test-probe", ())
+        self.assertIsNone(payload)
+        self.assertIn("oversized", error)
 
     def test_detection_returns_local_facts_and_warning_if_gpu_tool_missing(self):
         with patch("idiot.ai.image_runtime.shutil.which", return_value=None):

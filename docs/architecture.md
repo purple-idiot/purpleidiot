@@ -127,3 +127,9 @@ Pending review records have a configurable TTL (30 days by default). Expiry is a
 The queue does not authenticate reviewers; hosts derive scope and reviewer identity from trusted authentication and authorization context. Its commit coordinator accepts only approved records and uses a deterministic memory ID derived from the review ID. The SQLite memory store recognizes a retry with that ID and identical content/provenance as the same write, allowing recovery if the process stops after memory persistence but before the queue acknowledgement. The queue then records the memory ID and a `memory_committed` event. Reuse of the ID with different content or provenance is rejected.
 
 If the reviewed memory snapshot has changed, commit fails closed and the queue records a `stale` state plus an audit event; the candidate must be freshly assessed and reviewed. Other storage failures leave the record approved for retry. This is a recoverable two-store workflow rather than a single cross-database transaction. Review and memory databases contain source-derived text and require appropriate permissions, retention, and backup controls.
+
+
+
+### TACTO product definition and workspace
+
+The Phase 2 TACTO domain layer introduces provider-neutral product, requirement, specification, and revision records. Product documents are schema-versioned JSON and persist in a local TactoWorkspace; writes use same-directory temporary files and atomic replacement. Product and child records use opaque IDs, and each supported product mutation appends a revision record with a summary and changed-field list. The workspace refuses non-empty initial targets and validates its manifest before writes. This layer has no database or mandatory third-party dependency. Subsystem design, BOM, verification evidence, lifecycle gates, manufacturing, and quality/change control remain separate milestones.

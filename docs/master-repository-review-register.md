@@ -980,3 +980,16 @@ A register-only administrative change that has no user-facing documentation impa
 - FRS remains a provider-neutral integration boundary and is not a complete live recognition engine.
 
 **Operating rule:** Update register → review documentation impact → reconcile the Developer User Guide → verify both documents and links. This is a continuing maintenance requirement, not a one-time task.
+
+
+
+## 7. TACTO development record — Phase 1 and Phase 2
+
+TACTO is being developed on feature branch feature/tacto-module-foundation and draft PR #157. The main baseline is preserved; no merge or release is authorized by this work.
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| TACTO Phase 1 | Opt-in module lifecycle, top-level export, package checks and documentation boundary | Commit d0fe27cc6c5ed2b701f0f9f71a332787c6ba79eb; Python 3.9–3.13 CI passed |
+| TACTO Phase 2 | Product identity, requirements, scalar specifications, revision history and local JSON workspace | Implemented in current feature branch; full CI validation pending |
+
+Phase 2 does not claim subsystem configuration, CAD/EDA integration, BOM, verification execution, lifecycle gates, manufacturing, certification, or quality/change-control functionality. The Phase 2 test procedure covers model validation, revision increments, JSON round-trip, workspace create/open/save/list, non-empty target protection, manifest validation and path traversal rejection. Record final CI evidence against the resulting commit before marking this milestone validated.

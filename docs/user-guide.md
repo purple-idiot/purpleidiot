@@ -608,3 +608,32 @@ The following boundaries are especially important:
 ---
 
 **Purple Idiot — Write less. Detect earlier. Fix faster.**
+
+
+
+### TACTO product-definition workspace (Phase 2)
+
+TACTO now provides a first product-definition workflow. It remains opt-in and does not change the default module set.
+
+```python
+from pathlib import Path
+from idiot import Tacto, create
+
+runtime = create()
+runtime.register_module(Tacto())
+runtime.start()
+
+try:
+    tacto = runtime.modules.get("tacto").service
+    workspace = tacto.create_workspace(Path("IRA-Miles"))
+    product = tacto.create_product("IRA Miles", "smartphone", family="IRA", description="Foldable mobile computing device")
+    product.add_requirement(tacto.create_requirement("Battery endurance", "The device shall provide at least 12 hours of mixed use.", category="performance", priority="high", verification_method="test"))
+    product.add_specification(tacto.create_specification("battery_capacity", 15000, unit="mAh", category="power"))
+    tacto.save_product(workspace, product)
+finally:
+    runtime.stop()
+```
+
+The workspace stores a versioned workspace manifest and one JSON document per product under products/. Product records have stable opaque IDs, typed requirement categories/priorities/statuses, scalar specifications with units, and append-only revision entries for supported mutations. Product JSON uses schema version 1. Workspace creation refuses a non-empty destination. The local workspace has no database or mandatory third-party dependency.
+
+**Current boundary:** Phase 2 covers product identity, requirements, specifications, local persistence, and revision history. Hardware/software subsystem configurations, CAD/EDA links, BOM, verification plans/runs/evidence, lifecycle gates, manufacturing records, and quality/change control are later phases. TACTO records metadata and references; it does not edit CAD/EDA files, run physical tests, certify products, or control factories.

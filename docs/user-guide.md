@@ -10,6 +10,8 @@ This guide is the practical entry point for developers building applications wit
 
 > **Release maturity:** Purple Idiot 0.2.0 is an alpha development release. Treat the public API as an evolving 0.2 interface, pin the version used by your application, and validate upgrades in your own test suite.
 
+> **Implementation status:** This guide is maintained against `docs/master-repository-review-register.md`. The current register records M35.1–M35.3 image-generation foundations as implemented, while M35.4 Character Studio preview/variation/approval remains planned and M35.5 documentation/final acceptance remains open. No concrete image-generation provider is bundled. FRS is a provider-neutral backend boundary, not a live recognition engine. Public release readiness remains conditional; this guide does not authorize a version change, tag, release, or PyPI publication.
+
 ## 1. What is Purple Idiot?
 
 Purple Idiot is a Python-first, modular development framework. It provides a shared runtime and consistent integration contracts so applications can combine domain capabilities without binding the core to one AI vendor, camera stack, storage engine, or production tool.
@@ -554,6 +556,8 @@ Purple Idiot provides integration boundaries; the host application remains respo
 Catch framework-specific exceptions where your application can recover, log a safe diagnostic, and avoid logging credentials, raw authorization headers, or sensitive source content.
 
 ## 11. API stability and implementation boundaries
+
+Before upgrading or relying on a capability, check the [Master Repository Review & Resolution Register](master-repository-review-register.md) and [Product Roadmap](roadmap.md) for current implementation and acceptance status. The register is the source of truth for review findings and settlement evidence; this guide explains the verified developer-facing usage. If the two appear inconsistent, follow the implementation and current register, and report the documentation discrepancy rather than assuming a planned item is shipped.
 
 Purple Idiot 0.2.0 is an alpha release. Public contracts may evolve before a stable release. Pin the version, test upgrades, and prefer documented public imports over internal modules.
 

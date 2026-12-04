@@ -2,9 +2,7 @@
 
 ## Status
 
-The provider-neutral image-generation contract and service, fake-provider tests, and validated Creative generated-image asset handoff are implemented. This covers the M35.1–M35.3 foundation.
-
-No concrete image-generation provider adapter is bundled. Character Studio now supports staged visual previews, source-conditioned variations when the selected provider explicitly advertises that capability, explicit approval/rejection, stale-proposal protection, and configurable host-invoked retention cleanup. The M35 milestone is not complete until the remaining regression and operational acceptance gates pass.
+The provider-neutral image-generation contract, Creative asset handoff, and Character Studio visual proposal workflow are implemented. M35.5 regression hardening and the Python 3.9–3.13 CI matrix have passed. No concrete image-generation provider adapter is bundled; provider-specific interoperability and host scheduling remain deployment-level acceptance tasks.
 
 ## Implemented architecture
 
@@ -71,9 +69,11 @@ The local Studio backend persists visual proposals separately from canonical pro
 
 ## Remaining acceptance gates
 
-- Complete final M35.5 regression review on the updated branch, including filesystem failure/retry behavior and bounded file reads.
-- Validate the host's actual scheduler/monitoring integration for the explicit retention-cleanup endpoint; the library exposes the operation but does not schedule it.
-- Test at least one real image provider adapter in the host environment before claiming provider interoperability. The repository CI uses deterministic fake providers.
+## Deployment acceptance (outside the provider-neutral core milestone)
+
+- The host must schedule and monitor the explicit retention-cleanup endpoint; the library exposes the operation but does not schedule it.
+- Test at least one real image provider adapter in the host environment before claiming provider interoperability. Repository CI uses deterministic fake providers.
+- Keep provider credentials in trusted host configuration and enforce provider-specific timeouts, concurrency limits, remote-fetch restrictions, and payload limits.
 - Keep the absence of a bundled provider explicit until a separately maintained adapter is available and tested.
 
-M35 is complete only when the implemented contract/service and asset handoff are joined by the Character Studio workflow, required regression coverage, documentation, and supported Python CI. This document does not claim that the full workflow is already available.
+The provider-neutral M35 workflow implementation and regression suite are complete. Provider interoperability and host scheduler integration remain explicit deployment tasks, not capabilities claimed by the core library.

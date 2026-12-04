@@ -331,7 +331,7 @@ class CoreRuntimeBoundaryCharacterizationTests(unittest.TestCase):
         self.assertEqual(events, ["initialize", "shutdown"])
         self.assertEqual(runtime.state.value, "failed")
 
-    def test_stopped_event_exception_masks_shutdown_aggregation(self):
+    def test_stopped_event_exception_is_included_in_shutdown_aggregation(self):
         from idiot.exceptions import RuntimeShutdownError
 
         runtime = Runtime()

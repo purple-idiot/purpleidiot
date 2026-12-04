@@ -150,7 +150,7 @@ class MemoryStore(Protocol):
 
     def list(
         self, *, owner_id: str, namespace: str, kind: Optional[str] = None,
-        limit: int = 100, include_expired: bool = False
+        limit: int = 100, include_expired: bool = False, offset: int = 0
     ) -> Sequence[MemoryEntry]:
         ...
 
@@ -278,14 +278,28 @@ class MemoryService:
             memory_id, owner_id=self.owner_id, namespace=self.namespace
         )
 
-    def list(self, *, kind=None, limit=100, include_expired=False):
-        return self.store.list(
-            owner_id=self.owner_id,
-            namespace=self.namespace,
-            kind=kind,
-            limit=limit,
-            include_expired=include_expired,
-        )
+    def list(self, *, kind=None, limit=100, include_expired=False, offset=0):
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            raise ValueError("offset must be a non-negative integer")
+        arguments = {
+            "owner_id": self.owner_id,
+            "namespace": self.namespace,
+            "kind": kind,
+            "limit": limit,
+            "include_expired": include_expired,
+        }
+        # Keep offset=0 compatible with existing custom stores while allowing
+        # paginated maintenance when the store implements offset support.
+        if offset:
+            arguments["offset"] = offset
+        try:
+            return self.store.list(**arguments)
+        except TypeError as exc:
+            if offset:
+                raise TypeError(
+                    "memory store list() must support offset pagination for complete index maintenance"
+                ) from exc
+            raise
 
     def search(self, query, *, kind=None, limit=10):
         return self.store.search(

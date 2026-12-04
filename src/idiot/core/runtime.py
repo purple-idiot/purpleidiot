@@ -111,17 +111,33 @@ class Runtime:
                         errors.append(exc)
                 self._initialized = []
                 self._state = RuntimeState.STOPPED
-                self.events.publish("runtime.stopped")
+                observer_error = None
+                try:
+                    self.events.publish("runtime.stopped")
+                except Exception as exc:
+                    observer_error = exc
             finally:
                 self._transition_active = False
 
             if errors:
+                if observer_error is not None:
+                    errors.append(observer_error)
+                    raise RuntimeShutdownError(errors) from observer_error
                 raise RuntimeShutdownError(errors)
+            if observer_error is not None:
+                raise observer_error
             return self
 
     def __enter__(self):
         return self.start()
 
     def __exit__(self, exc_type, exc_value, traceback):
-        self.stop()
+        try:
+            self.stop()
+        except Exception as shutdown_error:
+            if exc_value is not None:
+                # Preserve the exception from the with-body as the primary
+                # failure while retaining cleanup failure as its explicit cause.
+                raise exc_value from shutdown_error
+            raise
         return False

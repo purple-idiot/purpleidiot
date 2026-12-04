@@ -166,6 +166,32 @@ class CharacterVisualProposalTests(unittest.TestCase):
         self.assertEqual(proposal.status, "ready")
         self.assertTrue(path.is_file())
 
+    def test_variation_passes_verified_staged_source_bytes_to_provider(self):
+        source_proposal = self.studio.create(self.character.character_id, "Original portrait")
+        source = source_proposal.candidates[0]
+        variation = self.studio.create(
+            self.character.character_id, "Change the lighting only",
+            source_candidate_id=source.candidate_id,
+        )
+        self.assertEqual(variation.source_candidate_id, source.candidate_id)
+        reference_images = self.ai.calls[-1][1]["reference_images"]
+        self.assertEqual(len(reference_images), 1)
+        self.assertEqual(reference_images[0].content, png_bytes())
+        self.assertEqual(reference_images[0].mime_type, "image/png")
+        self.assertEqual(variation.status, "ready")
+
+    def test_variation_can_use_approved_creative_asset_as_source(self):
+        source_proposal = self.studio.create(self.character.character_id, "Original portrait")
+        source = source_proposal.candidates[0]
+        self.studio.approve(source_proposal.proposal_id, source.candidate_id)
+        variation = self.studio.create(
+            self.character.character_id, "Same character, new wardrobe",
+            source_candidate_id=source.candidate_id,
+        )
+        reference_images = self.ai.calls[-1][1]["reference_images"]
+        self.assertEqual(reference_images[0].content, png_bytes())
+        self.assertEqual(variation.status, "ready")
+
     def test_variation_must_reference_same_character(self):
         other = self.creative.add_character(self.project, "Arun")
         proposal = self.studio.create(self.character.character_id, "Portrait")

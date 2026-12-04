@@ -285,6 +285,35 @@
         }
         card.appendChild(makeTextNode("strong", "candidate-state", candidate.status.toUpperCase()));
         card.appendChild(makeTextNode("small", "candidate-meta", candidate.width + " × " + candidate.height + " · " + candidate.mime_type + " · " + candidate.byte_size + " bytes"));
+        if ((candidate.status === "staged" || candidate.status === "approved") && imageGenerationAvailable) {
+          const variation = makeTextNode("button", "save-button secondary", "CREATE VARIATION");
+          variation.type = "button";
+          variation.addEventListener("click", async () => {
+            const brief = $("visual-brief").value.trim();
+            if (!brief) {
+              status("Enter a variation brief in the Visual References panel first.", true);
+              $("visual-brief").focus();
+              return;
+            }
+            variation.disabled = true;
+            try {
+              await request("/api/characters/" + encodeURIComponent(activeCharacterId) + "/visual-proposals", {
+                method: "POST",
+                body: JSON.stringify({
+                  brief,
+                  count: Number($("visual-count").value),
+                  source_candidate_id: candidate.candidate_id
+                })
+              });
+              await loadVisualProposals();
+              status("Image-conditioned variation generated from the selected source candidate.");
+            } catch (error) {
+              status(error.name + ": " + error.message, true, error);
+              variation.disabled = false;
+            }
+          });
+          card.appendChild(variation);
+        }
         if (candidate.status === "staged" && (proposal.status === "ready" || proposal.status === "partially_decided")) {
           const actions = makeTextNode("div", "candidate-actions");
           const approve = makeTextNode("button", "save-button", "APPROVE");

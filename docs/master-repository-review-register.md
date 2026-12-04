@@ -1013,3 +1013,16 @@ Phase 3 validation procedure covers supported subsystem categories; hardware/sof
 | TACTO Phase 4 | Structured BOM items linked to architecture components; multiple supplier sources; alternate item references; lifecycle status; quantity/unit; designators; supplier cost/currency/lead-time metadata; independent BOM revision history | Validated on feature branch at commit `9f5df78c868a794f0f7019a917e6d222cdc0e6eb`; Python 3.9–3.13 CI passed (run [#47448876963](https://github.com/purple-idiot/purpleidiot/actions/runs/47448876963)) |
 
 Phase 4 validation procedure covers supplier cost/currency/lifecycle validation; rejection of string-valued supplier-source collections; positive finite quantities; architecture-component reference integrity; alternate reference integrity including batch additions and mutated self-references; transactional rejection without partial BOM or revision mutation; duplicate IDs and reference designator rejection; sequential BOM revision history; JSON round-trip; and workspace persistence. GitHub Actions run [#47448876963](https://github.com/purple-idiot/purpleidiot/actions/runs/47448876963) completed successfully for Python 3.9, 3.10, 3.11, 3.12 and 3.13 against the validated code commit above. The Developer User Guide was reviewed and synchronized with a concrete supplier/BOM usage example and the current validation boundaries. Supplier and costing records are descriptive metadata only. No live inventory/pricing lookup, purchase-order execution, ERP/MRP integration, landed-cost calculation, or supplier qualification is claimed.
+
+
+---
+
+## 11. TACTO development record — Phase 5
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| TACTO Phase 5 | Verification cases; supported methods; ordered procedure steps; acceptance criteria; requirement/subsystem/architecture-component/BOM traceability; verification-plan revision history; transactional batch validation; schema-version-1 backward compatibility | Implementation validated at commit `e2fa394308df6f98bdd90e3d5c2a1c31bee4c7bd`; Python 3.9–3.13 CI passed (run [#47450427575](https://github.com/purple-idiot/purpleidiot/actions/runs/47450427575)); documentation synchronization CI pending |
+
+Phase 5 test procedure covers supported verification methods; required requirement references, procedure steps and acceptance criteria; optional subsystem/component/BOM reference integrity; alignment with a requirement's declared verification method; transactional rejection of invalid cases; batch additions; duplicate IDs and revision sequencing; JSON round-trip; workspace persistence; and loading existing schema-version-1 product records without verification fields. The full Python 3.9–3.13 matrix completed successfully on the implementation commit. The initial CI run exposed two incorrect expected product-revision counts in the new tests; the assertions were corrected in the follow-up commit before the successful run. The test logs confirmed the corrected suite passed across all five Python versions.
+
+**Scope boundary:** Verification cases are plans only. No test execution, measurements, results, evidence attachment, requirement verification status transition, defect management, or product certification is implemented in this phase.

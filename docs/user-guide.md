@@ -200,7 +200,7 @@ Providers are registered before runtime startup when they are required during mo
 
 ### TACTO product-engineering module
 
-TACTO is an opt-in module for the planned end-to-end product-engineering lifecycle. The current foundation exposes its module and service lifecycle only; product requirements, design records, BOM workflows, verification, manufacturing planning, and quality/change-control operations are being developed in staged milestones. It is not currently a CAD/EDA editor, simulator, physical test system, certification service, supplier portal, or factory execution system.
+TACTO is an opt-in product-engineering module with staged workflows for product definition, hardware/software architecture records, BOM management, and verification planning. Lifecycle gates, verification execution/results/evidence, manufacturing planning, and quality/change control remain future milestones. TACTO records engineering metadata and references; it is not a CAD/EDA editor, simulator, physical test system, certification service, supplier portal, or factory execution system.
 
 Register it explicitly before runtime startup:
 
@@ -636,7 +636,7 @@ finally:
 
 The workspace stores a versioned workspace manifest and one JSON document per product under products/. Product records have stable opaque IDs, typed requirement categories/priorities/statuses, scalar specifications with units, and revision history entries for supported mutations. Product JSON uses schema version 1. Workspace creation refuses a non-empty destination. The local workspace has no database or mandatory third-party dependency.
 
-**Current boundary:** Phase 2 covers product identity, requirements, specifications, local persistence, and revision history. Hardware/software subsystem configurations, CAD/EDA links, BOM, verification plans/runs/evidence, lifecycle gates, manufacturing records, and quality/change control are later phases. TACTO records metadata and references; it does not edit CAD/EDA files, run physical tests, certify products, or control factories.
+**Current boundary:** Phase 2 covers product identity, requirements, specifications, local persistence, and revision history. Hardware/software architecture, BOM and verification planning are now covered by later delivered milestones. Verification execution/results/evidence, lifecycle gates, manufacturing records, and quality/change control remain future phases. TACTO records metadata and references; it does not edit CAD/EDA files, run physical tests, certify products, or control factories.
 
 
 ### TACTO hardware and software architecture (Phase 3)
@@ -690,3 +690,32 @@ Supplier sources must be supplied as an iterable of supplier records, not a stri
 BOM changes receive their own sequential BOM revision history and also increment the product revision. Batch addition supports alternate references between items in the same batch. Validation rejects unknown architecture components or alternate IDs, duplicate item IDs and reference designators, invalid quantities, invalid lifecycle values, and malformed or negative/non-finite supplier costs. BOM data is included in the existing version-1 product JSON and persists through the local workspace.
 
 **Current boundary:** This phase records engineering BOM and supplier source metadata. It does not query live supplier inventory or pricing, place orders, calculate landed cost, manage purchasing approvals, or synchronize with ERP/MRP systems. Currency codes are format-validated, not checked against a live currency registry.
+
+
+### TACTO verification planning (Phase 5)
+
+Phase 5 adds verification cases as planned engineering records. A case defines its verification method, objective, linked requirements and optional subsystem/component/BOM references, ordered procedure steps, and acceptance criteria.
+
+```python
+case = tacto.create_verification_case(
+    "Battery endurance bench test",
+    "test",
+    "Confirm the battery endurance requirement.",
+    requirement_ids=(requirement.requirement_id,),
+    subsystem_ids=(power.subsystem_id,),
+    component_ids=(battery_controller.component_id,),
+    bom_item_ids=(battery_bom_item.bom_item_id,),
+    procedure_steps=(
+        "Charge the battery fully.",
+        "Run the agreed mixed-use profile.",
+        "Record elapsed runtime.",
+    ),
+    acceptance_criteria=("Measured runtime is at least 12 hours.",),
+)
+product.add_verification_case(case, change_summary="Plan battery endurance verification")
+tacto.save_product(workspace, product)
+```
+
+Supported methods are test, analysis, inspection, and demonstration. Each case must reference at least one known requirement and define at least one procedure step and acceptance criterion. Optional subsystem, architecture-component and BOM references are checked against the same product. If a requirement declares a verification method, a case linked to it must use that method; requirements with method `not_set` can be planned using any supported method. Batch additions are validated before mutation and create one verification-plan revision.
+
+**Current boundary:** These records define intended verification only. They do not execute tests or analysis, collect measurements, attach evidence, set a requirement to verified, create defects, or certify a product. Execution runs, results and evidence are a later milestone. Legacy product JSON without verification fields remains loadable.

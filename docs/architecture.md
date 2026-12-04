@@ -42,7 +42,7 @@ The FRS module defines provider-neutral camera configuration, normalized face de
 
 ### TACTO
 
-TACTO is an opt-in product-engineering module. Its initial foundation follows the standard Purple Idiot module lifecycle and exposes a service boundary for future product definition, design records, electronics and software configuration, component/BOM management, verification, lifecycle gates, manufacturing planning, and quality/change control. This first foundation does not yet implement those product workflows, CAD/EDA editing, simulation, physical test execution, certification, supplier connectivity, or factory/ERP/MES control. Those capabilities will be introduced behind explicit domain contracts and provider adapters, with evidence-backed validation rather than implied completion.
+TACTO is an opt-in product-engineering module. Its delivered domain foundation includes product identity, requirements, specifications, revision history, local JSON workspace persistence, hardware/software subsystem and architecture-component records, structured BOM management, and verification planning. Future milestones cover verification execution/results/evidence, lifecycle gates, manufacturing planning, and quality/change control. TACTO records metadata and references; it does not author CAD/EDA artifacts, run simulations or physical tests, certify products, connect to live supplier systems, or control factories/ERP/MES.
 
 ### Creative
 
@@ -138,3 +138,8 @@ The Phase 2 TACTO domain layer introduces provider-neutral product, requirement,
 ### TACTO hardware and software architecture records
 
 Phase 3 adds ProductSubsystem and ArchitectureComponent records to the product aggregate. A subsystem categorizes a product area; architecture components are classified as hardware or software and belong to one known subsystem. Both can reference existing product requirement IDs. The aggregate validates unique IDs, parent subsystem references, and requirement references before accepting records. Component metadata includes manufacturer, part number, version, interfaces and JSON-scalar attributes. Additions append product revision records. These records are descriptive architecture metadata: they do not represent editable CAD/EDA artifacts, netlists, validated electrical interfaces, software dependency graphs, or verified compatibility.
+
+
+### TACTO verification planning records — Phase 5
+
+Phase 5 adds provider-neutral VerificationCase and VerificationPlanRevision records to the product aggregate. A case defines a supported method (test, analysis, inspection, demonstration), objective, mandatory requirement references, optional subsystem/architecture-component/BOM references, ordered procedure steps and acceptance criteria. The aggregate validates all references against the same product and checks consistency with any verification method declared by a linked requirement. Batch additions are validated before mutation and append one plan revision plus one product revision. Verification records remain planning metadata: they do not execute tests, store results/evidence, mark requirements verified, manage defects or certify products. Existing schema-version-1 product documents without verification fields remain loadable.

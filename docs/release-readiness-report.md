@@ -67,7 +67,7 @@ Verify normalized-name eligibility and PyPI reservation/similarity rules immedia
 The current metadata is `0.2.0` and the classifier is Alpha. Decide whether the first public artifact is an alpha/pre-release or a non-prerelease version intentionally classified as alpha software. Do not change the version until that decision is approved.
 
 ### Gate C — Changelog and release notes
-The changelog has been reconciled on the documentation-settlement branch with the implemented M35.1–M35.3 and FRS boundaries, optional extras, Python support, external FFmpeg requirement, and known limitations. This change still requires review and passing CI before it becomes part of the main-branch release record. Do not imply that a concrete image-generation provider, Character Studio visual approval workflow, or live FRS backend is complete.
+The changelog was reconciled in PR #148 and merged into `main` as commit `7af70ac984d8b5cebfc264adcdcc41865a0bc0da`. The merged entry describes the implemented M35.1–M35.3 and FRS boundaries, optional extras, Python support, external FFmpeg requirement, and known limitations. The PR's full Python 3.9–3.13 CI matrix passed (run #47392763939). Do not imply that a concrete image-generation provider, Character Studio visual approval workflow, or live FRS backend is complete.
 
 ### Gate D — Public metadata
 Project URLs are already present. Decide whether public maintainer/contact metadata needs to be added, and verify that README installation instructions, changelog, optional-extra examples, and metadata all describe the same release.

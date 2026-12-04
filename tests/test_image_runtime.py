@@ -5,6 +5,7 @@ from idiot.ai.image_runtime import (
     AcceleratorInfo, HardwareCapabilities, ImageModelProfile,
     assess_model_profile, detect_hardware, select_model_profile,
     _parse_rocm_smi_json, _parse_intel_xpu_json, _parse_macos_displays_json,
+    _parse_windows_video_json,
 )
 
 
@@ -156,6 +157,20 @@ class ImageRuntimeTests(unittest.TestCase):
         self.assertEqual([item.vendor for item in result], ["Apple", "AMD"])
         self.assertTrue(all(item.backend == "metal" for item in result))
         self.assertTrue(all(item.total_memory_bytes is None for item in result))
+
+    def test_windows_parser_detects_vendor_without_trusting_adapter_ram(self):
+        payload = '[{"Name":"AMD Radeon Test","AdapterCompatibility":"Advanced Micro Devices, Inc.","AdapterRAM":4294967295},{"Name":"Intel Arc Test","AdapterCompatibility":"Intel Corporation","AdapterRAM":123456789}]'
+        result = _parse_windows_video_json(payload)
+        self.assertEqual([item.vendor for item in result], ["AMD", "Intel"])
+        self.assertTrue(all(item.backend == "windows-gpu" for item in result))
+        self.assertTrue(all(item.total_memory_bytes is None for item in result))
+
+    def test_windows_parser_filters_virtual_and_malformed_entries(self):
+        payload = '[{"Name":"Microsoft Basic Display Adapter"},{"Name":"Remote Display Adapter"},{"Name":"NVIDIA GeForce Test","AdapterCompatibility":"NVIDIA"}]'
+        result = _parse_windows_video_json(payload)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0].vendor, "NVIDIA")
+        self.assertEqual(_parse_windows_video_json("bad json"), ())
 
     def test_vendor_parser_returns_empty_for_unrecognized_payload(self):
         self.assertEqual(_parse_rocm_smi_json('{"unexpected":true}'), ())

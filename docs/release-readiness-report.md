@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-04  
 **Reviewed branch:** `main`  
-**Reviewed commit:** `1c7487d9830ef61f5f46a771395d76ea5696064b`  
+**Implementation review baseline:** `3d386999e9197a08cf4c8c4e577e3161002800bc`  
 **Distribution:** `purple-idiot==0.2.0`  
 **Import namespace:** `idiot`
 
@@ -10,7 +10,7 @@
 
 **Engineering and packaging validation: PASS. Public release readiness: CONDITIONAL — DO NOT PUBLISH WITHOUT A SEPARATE RELEASE DECISION.**
 
-The current repository includes the Core, AI, and Creative foundations through M34, the M35 provider-neutral image-generation foundation, and the provider-neutral FRS foundation. The latest main-branch CI run for the reviewed commit must complete successfully before this report is treated as final evidence.
+The reviewed implementation baseline includes the Core, AI, and Creative foundations through M34, the M35 provider-neutral image-generation contracts/service and validated generated-image asset handoff (M35.1–M35.3), and the provider-neutral FRS foundation. M35.4 Character Studio preview/variation/approval and the M35.5 documentation and final acceptance review remain open. The FRS foundation does not include a concrete live camera or recognition backend.
 
 This report is an assessment only. It does not authorize a version change, tag, release, or PyPI upload.
 
@@ -54,9 +54,9 @@ The package import namespace is `idiot`; the distribution name is `purple-idiot`
 
 ## 3. CI evidence
 
-The reviewed main commit is `1c7487d9830ef61f5f46a771395d76ea5696064b`. Its post-merge GitHub Actions run is [run #47326433913](https://github.com/purple-idiot/purpleidiot/actions/runs/47326433913).
+The implementation review baseline is `3d386999e9197a08cf4c8c4e577e3161002800bc`. Its push-triggered GitHub Actions run #493 completed successfully: [run #47373466277](https://github.com/purple-idiot/purpleidiot/actions/runs/47373466277).
 
-The clean-base PR checks for the M35 image-generation foundation and FRS foundation each passed the full Python 3.9–3.13 matrix. The main-branch run above is the final post-merge verification for this reviewed commit.
+The clean-base PR checks for the M35 image-generation foundation and FRS foundation each passed the full Python 3.9–3.13 matrix. Run #493 validates the reviewed baseline commit; it does not validate subsequent documentation-settlement changes or close the separate FRS/Studio clean-wheel coverage finding AUD-001.
 
 ## 4. Outstanding release gates
 
@@ -67,7 +67,7 @@ Verify normalized-name eligibility and PyPI reservation/similarity rules immedia
 The current metadata is `0.2.0` and the classifier is Alpha. Decide whether the first public artifact is an alpha/pre-release or a non-prerelease version intentionally classified as alpha software. Do not change the version until that decision is approved.
 
 ### Gate C — Changelog and release notes
-The root changelog exists, but it should be reconciled with the actual release contents. Include the current M35 and FRS implementation boundaries, optional extras, Python support, external FFmpeg requirement, and known limitations. Do not imply that image generation or live FRS backends are complete.
+The changelog has been reconciled on the documentation-settlement branch with the implemented M35.1–M35.3 and FRS boundaries, optional extras, Python support, external FFmpeg requirement, and known limitations. This change still requires review and passing CI before it becomes part of the main-branch release record. Do not imply that a concrete image-generation provider, Character Studio visual approval workflow, or live FRS backend is complete.
 
 ### Gate D — Public metadata
 Project URLs are already present. Decide whether public maintainer/contact metadata needs to be added, and verify that README installation instructions, changelog, optional-extra examples, and metadata all describe the same release.
@@ -88,4 +88,4 @@ Present a final go/no-go checklist and obtain explicit release approval before c
 
 ## Final assessment
 
-**The packaging pipeline and current implementation foundations are validated, but release-management decisions remain open.** Close the release gates above and obtain explicit approval before tagging or publishing.
+**The reviewed baseline's configured CI passed, but package-validation coverage gaps and release-management decisions remain open.** In particular, AUD-001 (FRS/Studio package and clean-install assertions) and AUD-005 (testing the exact release-tag commit before publishing) must be settled before release approval. Close the release gates above and obtain explicit approval before tagging or publishing.

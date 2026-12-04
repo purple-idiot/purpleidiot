@@ -62,10 +62,12 @@ def create_app(data_dir=None) -> FastAPI:
         logger.warning("%s: %s", type(exc).__name__, exc)
         return JSONResponse(status_code=409, content=_error_payload(exc))
 
-    @app.exception_handler((TypeError, ValueError))
     async def input_error_handler(request, exc):
         logger.warning("%s: %s", type(exc).__name__, exc)
         return JSONResponse(status_code=400, content=_error_payload(exc))
+
+    app.add_exception_handler(TypeError, input_error_handler)
+    app.add_exception_handler(ValueError, input_error_handler)
 
     @app.exception_handler(Exception)
     async def unexpected_error_handler(request, exc):

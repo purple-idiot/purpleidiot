@@ -1003,3 +1003,13 @@ AUD-006 is closed. No production FFmpeg implementation was changed.
 - The model candidates are FLUX.1 Schnell (lightweight) and Qwen-Image (quality); minimum requirements and reference-image support remain unverified until measured against pinned ComfyUI workflows.
 - Detector currently has an NVIDIA `nvidia-smi` probe only. AMD ROCm, Apple Metal, Intel and CPU inference are not yet declared supported.
 - Local focused test run: 14 tests passed. Added multi-GPU and available-system-RAM regression checks. Added a multi-GPU regression check so VRAM requirements must be met by the same accelerator. This is not a substitute for full repository CI.
+
+
+### M35.6.2a — Cross-vendor local hardware inventory
+
+- Extended `idiot.ai.image_runtime` with optional AMD ROCm, Intel XPU-SMI and macOS System Profiler probes, preserving the NVIDIA CUDA probe.
+- AMD VRAM is accepted only from explicit byte-valued fields. Intel/Apple VRAM is intentionally unknown; Apple unified memory is not labelled dedicated VRAM.
+- Vendor probes use fixed command arguments, no shell, finite timeouts and bounded output parsing. Unknown schemas do not produce guessed hardware values.
+- Added parser tests for AMD byte fields, invalid memory units, Intel device names/duplicate rows, macOS Apple/AMD model names and malformed JSON.
+- The module still does not certify model runtime compatibility. Each ComfyUI model/workflow profile needs pinned dependencies and real benchmark evidence before it can be auto-selected.
+- Twenty focused hardware/profile tests are present; full repository CI is required to validate the complete supported Python matrix.

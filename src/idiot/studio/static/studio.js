@@ -10,6 +10,41 @@
   const fields = ["description", "appearance", "personality", "background", "role", "behaviour"];
   let activeCharacterId = null;
   let pendingProposalId = null;
+  let canvasWindow = null;
+  const canvasChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("purple-idiot-character-canvas") : null;
+  let canvasView = { name: "Your character takes shape here.", description: "Create a character to activate the workspace.", revision: "v1" };
+
+  function publishCanvasState() {
+    if (canvasChannel) canvasChannel.postMessage({ type: "canvas-state", state: canvasView });
+  }
+  function setCanvasDetached(detached) {
+    $("character-canvas").classList.toggle("canvas-is-detached", detached);
+    $("canvas-detached-note").classList.toggle("hidden", !detached);
+    $("detach-canvas-button").textContent = detached ? "CANVAS DETACHED" : "DETACH CANVAS ↗";
+  }
+  $("detach-canvas-button").addEventListener("click", () => {
+    if (canvasWindow && !canvasWindow.closed) { canvasWindow.focus(); return; }
+    canvasWindow = window.open("/canvas", "purple-idiot-character-canvas", "popup,width=1100,height=820");
+    if (!canvasWindow) { status("The browser blocked the canvas window. Allow pop-ups for this local Studio.", true); return; }
+    setCanvasDetached(true);
+    publishCanvasState();
+  });
+  $("reattach-canvas-button").addEventListener("click", () => {
+    if (canvasWindow && !canvasWindow.closed) canvasWindow.close();
+    canvasWindow = null;
+    setCanvasDetached(false);
+  });
+  if (canvasChannel) canvasChannel.addEventListener("message", (event) => {
+    if (event.data && event.data.type === "canvas-request-state") publishCanvasState();
+    if (event.data && event.data.type === "canvas-reattach") {
+      canvasWindow = null;
+      setCanvasDetached(false);
+    }
+    if (event.data && event.data.type === "canvas-closed") {
+      canvasWindow = null;
+      setCanvasDetached(false);
+    }
+  });
 
   function navigate(page) {
     Object.values(pages).forEach((node) => node.classList.add("hidden"));

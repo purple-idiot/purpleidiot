@@ -143,9 +143,10 @@
     );
   });
 
-  function status(message, isError) {
+  function status(message, isError, error) {
     $("api-status").textContent = message;
     $("api-status").classList.toggle("error-text", Boolean(isError));
+    if (error) addConsoleError(error, "Studio operation");
   }
   async function request(url, options) {
     const config = Object.assign({ headers: { "Content-Type": "application/json" } }, options || {});
@@ -189,7 +190,8 @@
     updateCount();
     $("preview-name").textContent = snapshot.character_name;
     $("preview-description").textContent = snapshot.profile.description || snapshot.profile.appearance || "Character profile saved locally.";
-    $("revision-label").textContent = "v" + snapshot.revision;\n    canvasView = { name: snapshot.character_name, description: snapshot.profile.description || snapshot.profile.appearance || "Character profile saved locally.", revision: "v" + snapshot.revision };\n    publishCanvasState();
+    $("revision-label").textContent = "v" + snapshot.revision;
+    canvasView = { name: snapshot.character_name, description: snapshot.profile.description || snapshot.profile.appearance || "Character profile saved locally.", revision: "v" + snapshot.revision };\n    publishCanvasState();
     $("save-state").textContent = "SAVED LOCALLY";
     const selector = $("character-select");
     selector.value = snapshot.character_id;
@@ -243,7 +245,7 @@
       const snapshot = await request("/api/characters/" + encodeURIComponent(event.target.value) + "/open", { method: "POST" });
       renderSnapshot(snapshot);
       status("Character profile loaded.");
-    } catch (error) { status(error.message, true); }
+    } catch (error) { status(error.message, true, error); }
   });
   $("propose-button").addEventListener("click", async () => {
     if (!activeCharacterId) { status("Create or select a character first.", true); return; }
@@ -261,7 +263,7 @@
       $("revision-label").textContent = "PREVIEW";\n      canvasView = { name: preview.name + " · PROPOSAL PREVIEW", description: preview.profile.description || preview.profile.appearance || "Proposed profile changes", revision: "PREVIEW" };\n      publishCanvasState();
       $("proposal-review").classList.remove("hidden");
       status("Proposal created. Canonical profile is unchanged until accepted.");
-    } catch (error) { status(error.message, true); }
+    } catch (error) { status(error.message, true, error); }
   });
   $("accept-proposal").addEventListener("click", async () => {
     if (!pendingProposalId) return;
@@ -269,7 +271,7 @@
       const snapshot = await request("/api/proposals/" + encodeURIComponent(pendingProposalId) + "/accept", { method: "POST" });
       renderSnapshot(snapshot);
       status("Proposal accepted. New profile version saved.");
-    } catch (error) { status(error.message, true); }
+    } catch (error) { status(error.message, true, error); }
   });
   $("reject-proposal").addEventListener("click", async () => {
     if (!pendingProposalId) return;
@@ -277,7 +279,7 @@
       const snapshot = await request("/api/proposals/" + encodeURIComponent(pendingProposalId) + "/reject", { method: "POST" });
       renderSnapshot(snapshot);
       status("Proposal rejected. Canonical profile remains unchanged.");
-    } catch (error) { status(error.message, true); }
+    } catch (error) { status(error.message, true, error); }
   });
   $("restore-button").addEventListener("click", async () => {
     const version = Number($("version-select").value);
@@ -288,7 +290,7 @@
       });
       renderSnapshot(snapshot);
       status("Version restored as a new saved revision.");
-    } catch (error) { status(error.message, true); }
+    } catch (error) { status(error.message, true, error); }
   });
 
   fetch("/health").then((response) => {

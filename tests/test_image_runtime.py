@@ -59,6 +59,16 @@ class ImageRuntimeTests(unittest.TestCase):
         self.assertTrue(any("free VRAM" in item for item in result.reasons))
         self.assertFalse(result.eligible_for_auto_selection)
 
+    def test_multiple_gpus_are_assessed_individually(self):
+        gpus = [
+            AcceleratorInfo("GPU with free memory", "NVIDIA", "cuda", 12 * 1024 ** 3, 8 * 1024 ** 3),
+            AcceleratorInfo("GPU with total memory", "NVIDIA", "cuda", 24 * 1024 ** 3, 7 * 1024 ** 3),
+        ]
+        profile = self.profile(minimum_total_vram_bytes=20 * 1024 ** 3,
+                               minimum_free_vram_bytes=6 * 1024 ** 3)
+        result = assess_model_profile(self.capabilities(accelerators=gpus), profile)
+        self.assertTrue(result.eligible_for_auto_selection)
+
     def test_unbenchmarked_profile_is_never_auto_selected(self):
         candidate = self.profile(benchmark_status="pending", auto_select_enabled=False)
         gpu = AcceleratorInfo("Test GPU", "NVIDIA", "cuda", 12 * 1024 ** 3, 8 * 1024 ** 3)

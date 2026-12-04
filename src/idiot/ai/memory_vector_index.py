@@ -11,6 +11,7 @@ from .vector_store import VectorRecord
 
 
 _SCOPE_METADATA_KEY = "__idiot_memory_index_scope__"
+_MEMORY_PAGE_SIZE = 1000
 
 
 @dataclass(frozen=True)
@@ -184,36 +185,54 @@ class MemoryVectorIndex:
             self._delete_ids((memory_id,))
         return deleted
 
+    def _iter_memory_pages(self, *, include_expired=False):
+        """Yield every memory in this trusted scope using bounded pages."""
+        offset = 0
+        while True:
+            entries = self.memory_service.list(
+                include_expired=include_expired,
+                limit=_MEMORY_PAGE_SIZE,
+                offset=offset,
+            )
+            if not entries:
+                break
+            yield tuple(entries)
+            if len(entries) < _MEMORY_PAGE_SIZE:
+                break
+            offset += len(entries)
+
     def clear(self):
-        """Clear this memory scope and remove vectors for its known entries."""
-        entries = self.memory_service.list(include_expired=True, limit=1000000)
-        cleared = self.memory_service.clear()
+        """Clear this memory scope and remove vectors for every known entry."""
         if self._index_scope is not None:
-            self._delete_ids(tuple(entry.id for entry in entries))
-        return cleared
+            # Remove vectors page by page before deleting authoritative memories.
+            # If vector deletion fails, the authoritative records remain available
+            # and rebuild() can restore any vectors already removed.
+            for entries in self._iter_memory_pages(include_expired=True):
+                self._delete_ids(tuple(entry.id for entry in entries))
+        return self.memory_service.clear()
 
     def purge_expired(self):
-        """Purge expired memories and remove their corresponding vectors."""
-        entries = self.memory_service.list(include_expired=True, limit=1000000)
-        now = datetime.now(timezone.utc)
-        expired_ids = []
-        for entry in entries:
-            if entry.expires_at is not None:
-                expiry = datetime.fromisoformat(entry.expires_at)
-                if expiry <= now:
-                    expired_ids.append(entry.id)
-        purged = self.memory_service.purge_expired()
+        """Purge expired memories and remove vectors across every page."""
         if self._index_scope is not None:
-            self._delete_ids(tuple(expired_ids))
-        return purged
+            now = datetime.now(timezone.utc)
+            for entries in self._iter_memory_pages(include_expired=True):
+                expired_ids = []
+                for entry in entries:
+                    if entry.expires_at is not None:
+                        expiry = datetime.fromisoformat(entry.expires_at)
+                        if expiry <= now:
+                            expired_ids.append(entry.id)
+                if expired_ids:
+                    self._delete_ids(tuple(expired_ids))
+        return self.memory_service.purge_expired()
 
     def rebuild(self):
-        """Idempotently upsert vectors for every currently active memory."""
-        entries = self.memory_service.list(limit=1000000)
-        if not entries:
-            return 0
-        records = self._records_for_entries(entries)
-        return self.vector_store.upsert(records)
+        """Idempotently upsert vectors for every active memory in bounded pages."""
+        indexed = 0
+        for entries in self._iter_memory_pages():
+            records = self._records_for_entries(entries)
+            indexed += self.vector_store.upsert(records)
+        return indexed
 
     def semantic_search(self, query, *, kind=None, limit=10):
         """Retrieve semantically similar, currently active memories."""

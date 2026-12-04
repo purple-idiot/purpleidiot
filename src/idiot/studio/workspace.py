@@ -2,13 +2,16 @@
 
 from pathlib import Path
 
+from ..ai import AIService
 from ..creative import (
     CharacterProfileStudio,
     CharacterWorkspaceController,
     CharacterRuntime,
     CreativeService,
     CreativeWorkspace,
+    LocalFileSystemAssetStore,
 )
+from .visual_proposals import CharacterVisualProposalStudio
 
 PROFILE_FIELDS = ("description", "appearance", "personality", "background", "role", "behaviour")
 
@@ -16,7 +19,7 @@ PROFILE_FIELDS = ("description", "appearance", "personality", "background", "rol
 class StudioWorkspace:
     """Own one local Creative project and its persisted character authoring state."""
 
-    def __init__(self, root_path):
+    def __init__(self, root_path, *, ai_service=None):
         self.root_path = Path(root_path).expanduser()
         self.root_path.mkdir(parents=True, exist_ok=True)
         if (self.root_path / "workspace.json").is_file():
@@ -27,19 +30,95 @@ class StudioWorkspace:
             service = CreativeService()
             project = service.create_project("My Creative Project", format="film")
             self.workspace = CreativeWorkspace.create(project, self.root_path)
-        self.service = CreativeService()
+        self.ai_service = ai_service if ai_service is not None else AIService()
+        self.service = CreativeService(ai_service=self.ai_service)
+        self.asset_storage = LocalFileSystemAssetStore(self.root_path / "assets")
         self._bind_runtime()
 
     def _bind_runtime(self):
         state_path = self.root_path / "character-studio.json"
         studio = CharacterProfileStudio(self.workspace.project, state_path=state_path)
+        self.profile_studio = studio
         self.runtime = CharacterRuntime(self.workspace.project, studio=studio)
         self.controller = CharacterWorkspaceController(
             self.workspace.project, self.service, self.runtime
         )
+        self.visual_studio = CharacterVisualProposalStudio(
+            self.workspace.project, studio, self.ai_service.images, self.service,
+            self.asset_storage,
+            state_path=self.root_path / "visual-proposals.json",
+            staging_dir=self.root_path / ".visual-candidates",
+            save_project=self.save,
+        )
 
     def save(self):
         self.workspace.save()
+
+    @staticmethod
+    def visual_proposal_payload(proposal):
+        return {
+            "proposal_id": proposal.proposal_id,
+            "character_id": proposal.character_id,
+            "base_revision": proposal.base_revision,
+            "correlation_id": proposal.correlation_id,
+            "provider": proposal.provider,
+            "model": proposal.model,
+            "status": proposal.status,
+            "source_candidate_id": proposal.source_candidate_id,
+            "created_at": proposal.created_at,
+            "updated_at": proposal.updated_at,
+            "error": proposal.error,
+            "candidates": [
+                {
+                    "candidate_id": item.candidate_id,
+                    "ordinal": item.ordinal,
+                    "status": item.status,
+                    "mime_type": item.mime_type,
+                    "width": item.width,
+                    "height": item.height,
+                    "byte_size": item.byte_size,
+                    "checksum_sha256": item.checksum_sha256,
+                    "asset_id": item.asset_id,
+                    "association_id": item.association_id,
+                }
+                for item in proposal.candidates
+            ],
+        }
+
+    def create_visual_proposal(self, character_id, payload):
+        if not isinstance(payload, dict):
+            raise TypeError("visual proposal payload must be an object")
+        allowed = {"brief", "count", "negative_prompt", "model", "width", "height", "source_candidate_id"}
+        unknown = set(payload) - allowed
+        if unknown:
+            raise ValueError("unsupported visual proposal fields: " + ", ".join(sorted(unknown)))
+        proposal = self.visual_studio.create(character_id, **payload)
+        return self.visual_proposal_payload(proposal)
+
+    def list_visual_proposals(self, character_id):
+        return [self.visual_proposal_payload(item) for item in self.visual_studio.list(character_id)]
+
+    def visual_preview(self, candidate_id):
+        path = self.visual_studio.preview_path(candidate_id)
+        candidate = next(
+            item for proposal in self.visual_studio.list()
+            for item in proposal.candidates if item.candidate_id == candidate_id
+        )
+        return path, candidate.mime_type
+
+    def approve_visual_candidate(self, proposal_id, candidate_id):
+        asset, association = self.visual_studio.approve(proposal_id, candidate_id)
+        return {
+            "asset_id": asset.asset_id,
+            "association_id": association.association_id,
+            "character_id": association.target_id,
+            "purpose": association.purpose,
+        }
+
+    def reject_visual_candidate(self, proposal_id, candidate_id=None):
+        return self.visual_proposal_payload(
+            self.visual_studio.reject(proposal_id, candidate_id)
+        )
 
     def project_payload(self):
         project = self.workspace.project

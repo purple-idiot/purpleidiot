@@ -62,6 +62,7 @@ The settlement PRs also passed the full Python 3.9–3.13 matrix:
 - PR #148 documentation and Studio dependency settlement: [run #47392763939](https://github.com/purple-idiot/purpleidiot/actions/runs/47392763939).
 - PR #149 FRS/Studio wheel and sdist coverage: [run #47393381300](https://github.com/purple-idiot/purpleidiot/actions/runs/47393381300).
 - PR #150 exact release-tag test-gate workflow change: [run #47394126636](https://github.com/purple-idiot/purpleidiot/actions/runs/47394126636).
+- PR #151 memory-index pagination and multi-page cleanup: [run #47395023720](https://github.com/purple-idiot/purpleidiot/actions/runs/47395023720) (655 tests passed on each supported Python version).
 
 PR #150 validates the repository's normal CI matrix after the release workflow change; it does not create or publish a release tag. The release workflow's test/publish dependency and exact-SHA checks were reviewed, but the actual PyPI publication path has deliberately not been dispatched.
 

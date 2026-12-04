@@ -35,7 +35,9 @@ from .contracts import (
 from .document_catalog import DocumentCatalog, DocumentCatalogEntry
 from .embeddings import EmbeddingProvider, EmbeddingRequest, EmbeddingResponse, EmbeddingService
 from .image_runtime import (AcceleratorInfo, HardwareCapabilities, ImageModelProfile,
-    ProfileAssessment, ModelProfileSelection, detect_hardware, assess_model_profile, select_model_profile,\n)\nfrom .image_generation import (
+    ProfileAssessment, ModelProfileSelection, detect_hardware, assess_model_profile, select_model_profile,
+)
+from .image_generation import (
     GeneratedImage, ImageGenerationReference, ImageGenerationProvider, ImageGenerationRequest,
     ImageGenerationResponse, ImageGenerationService,
 )
@@ -89,7 +91,8 @@ __all__ = [
     "MemoryExtractionService", "ModelBackedMemoryCandidateExtractor", "MemoryReviewItem",
     "MemoryReviewService", "MemoryReviewEvent", "MemoryReviewRecord", "SQLiteMemoryReviewStore",
     "AIService", "AcceleratorInfo", "HardwareCapabilities", "ImageModelProfile",
-    "ProfileAssessment", "ModelProfileSelection", "detect_hardware", "assess_model_profile",\n    "select_model_profile", "GeneratedImage", "ImageGenerationReference", "ImageGenerationProvider", "ImageGenerationRequest",
+    "ProfileAssessment", "ModelProfileSelection", "detect_hardware", "assess_model_profile",
+    "select_model_profile", "GeneratedImage", "ImageGenerationReference", "ImageGenerationProvider", "ImageGenerationRequest",
     "ImageGenerationResponse", "ImageGenerationService", "Agent", "AgentMemory", "AgentProtocolError", "AgentResult", "AgentStep",
     "AgentStepLimitError", "AgentToolError", "AnthropicProvider", "OpenAICompatibleProvider",
     "OpenAICompatibleEmbeddingProvider", "EmbeddingProvider", "EmbeddingRequest",

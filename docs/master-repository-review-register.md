@@ -944,3 +944,32 @@ AUD-006 is closed. No production FFmpeg implementation was changed.
 - Test maintenance only.
 - No branch deletions or history rewriting.
 - Round 1 full design deployment branch-preservation rule remains in force.
+
+
+---
+
+## 23. M35.6.1 — Real image provider integration inventory
+
+**Pull request:** [PR #155](https://github.com/purple-idiot/purpleidiot/pull/155)  
+**Plan:** [M35.6 provider acceptance plan](character-studio-m35.6-provider-acceptance-plan.md)
+
+### Review findings
+
+- Confirmed the provider-neutral image-generation request/response contract and explicit image-provider registry are already implemented in `idiot.ai`.
+- Confirmed the Studio visual proposal workflow uses the provider-neutral service and requires explicit reference-image capability before variation requests.
+- Confirmed existing image-generation tests use a fake provider; no concrete image provider adapter is bundled or claimed.
+- Confirmed the existing OpenAI-compatible text provider is not an image provider and must not be assumed to support image generation.
+- Recorded concrete adapter requirements for credentials, timeouts, concurrency, rate limits, safe remote image retrieval, response validation, redaction, reference conditioning, and opt-in real-provider tests.
+
+### Phase status
+
+- M35.6.1 repository inventory and acceptance plan: complete.
+- M35.6.2 selected provider adapter: blocked on provider selection and host configuration.
+- M35.6.3 real-provider smoke/reference-conditioning acceptance: pending adapter implementation.
+- M35.6.4 Character Studio end-to-end and Python 3.9–3.13 CI closeout: pending.
+
+### Scope and preservation
+
+- Documentation and roadmap status only; no provider code, SDK dependency, credentials, or network behavior added.
+- PR #155 remains open and unmerged.
+- No release, schema migration, or canonical character-profile change.

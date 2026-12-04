@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from idiot.tacto.models import (ArchitectureComponent, BOMItem, BOMSupplier, Product, ProductRequirement, ProductSpecification, ProductSubsystem)
+from idiot.tacto.models import (ArchitectureComponent, BOMItem, BOMSupplier, Product, ProductRequirement, ProductSpecification, ProductSubsystem, VerificationCase, VerificationPlanRevision)
 from idiot.tacto.workspace import TactoWorkspace
 
 
@@ -94,6 +94,113 @@ class TactoProductDefinitionTests(unittest.TestCase):
         self.assertEqual(product.architecture_components[0].discipline, "hardware")
         self.assertEqual(product.architecture_components[1].discipline, "software")
 
+
+
+    def _verification_product(self):
+        product = Product("Device", "embedded")
+        requirement = product.add_requirement(ProductRequirement(
+            "Battery endurance", "The device shall operate for 12 hours.",
+            verification_method="test"))
+        subsystem = product.add_subsystem(ProductSubsystem(
+            "Power", "power", requirement_ids=(requirement.requirement_id,)))
+        component = product.add_architecture_component(ArchitectureComponent(
+            "Battery controller", "hardware", "pmic", subsystem.subsystem_id,
+            requirement_ids=(requirement.requirement_id,)))
+        item = product.add_bom_item(BOMItem(component.component_id, quantity=1))
+        return product, requirement, subsystem, component, item
+
+    def test_verification_case_traces_requirement_to_bom_and_tracks_plan_revision(self):
+        product, requirement, subsystem, component, item = self._verification_product()
+        case = VerificationCase(
+            "Battery endurance bench test", "test", "Confirm the endurance requirement.",
+            (requirement.requirement_id,), subsystem_ids=(subsystem.subsystem_id,),
+            component_ids=(component.component_id,), bom_item_ids=(item.bom_item_id,),
+            procedure_steps=("Charge the battery fully.", "Run the defined mixed-use profile."),
+            acceptance_criteria=("Measured runtime is at least 12 hours.",))
+        product.add_verification_case(case)
+        self.assertEqual(product.current_verification_revision, 1)
+        self.assertEqual(product.verification_revisions[0].changed_case_ids, (case.verification_case_id,))
+        self.assertEqual(product.current_revision, 4)
+        self.assertEqual(product.verification_cases[0].method, "test")
+
+    def test_verification_batch_and_method_alignment(self):
+        product, requirement, subsystem, component, item = self._verification_product()
+        first = VerificationCase("Test A", "test", "Objective A", (requirement.requirement_id,),
+            procedure_steps=("Run A",), acceptance_criteria=("A passes",))
+        second = VerificationCase("Test B", "test", "Objective B", (requirement.requirement_id,),
+            component_ids=(component.component_id,), bom_item_ids=(item.bom_item_id,),
+            procedure_steps=("Run B",), acceptance_criteria=("B passes",))
+        product.add_verification_cases((first, second), change_summary="Add battery verification set")
+        self.assertEqual(product.current_verification_revision, 1)
+        self.assertEqual(len(product.verification_cases), 2)
+        self.assertEqual(product.verification_revisions[0].changed_case_ids, (first.verification_case_id, second.verification_case_id))
+        mismatch = VerificationCase("Inspection", "inspection", "Inspect the assembly.",
+            (requirement.requirement_id,), procedure_steps=("Inspect label",),
+            acceptance_criteria=("Label is present",))
+        with self.assertRaises(ValueError):
+            product.add_verification_case(mismatch)
+        self.assertEqual(len(product.verification_cases), 2)
+        self.assertEqual(product.current_verification_revision, 1)
+
+    def test_verification_rejects_missing_requirements_steps_and_criteria(self):
+        with self.assertRaises(ValueError):
+            VerificationCase("No requirement", "test", "Objective", (),
+                procedure_steps=("Run",), acceptance_criteria=("Pass",))
+        with self.assertRaises(ValueError):
+            VerificationCase("No steps", "test", "Objective", ("a" * 32,),
+                procedure_steps=(), acceptance_criteria=("Pass",))
+        with self.assertRaises(ValueError):
+            VerificationCase("No criteria", "test", "Objective", ("a" * 32,),
+                procedure_steps=("Run",), acceptance_criteria=())
+        with self.assertRaises(ValueError):
+            VerificationCase("Unknown method", "simulation", "Objective", ("a" * 32,),
+                procedure_steps=("Run",), acceptance_criteria=("Pass",))
+        with self.assertRaises(TypeError):
+            VerificationCase("String steps", "test", "Objective", ("a" * 32,),
+                procedure_steps="not a sequence", acceptance_criteria=("Pass",))
+
+    def test_verification_rejects_dangling_references_transactionally(self):
+        product, requirement, subsystem, component, item = self._verification_product()
+        for field_name, ref in (("requirement_ids", "f" * 32), ("subsystem_ids", "e" * 32),
+                                ("component_ids", "d" * 32), ("bom_item_ids", "c" * 32)):
+            invalid = VerificationCase("Dangling " + field_name, "test", "Objective",
+                (requirement.requirement_id,) if field_name != "requirement_ids" else (ref,),
+                **({field_name: (ref,)} if field_name != "requirement_ids" else {}),
+                procedure_steps=("Run",), acceptance_criteria=("Pass",))
+            with self.assertRaises(ValueError):
+                product.add_verification_case(invalid)
+            self.assertEqual(product.verification_cases, [])
+            self.assertEqual(product.current_verification_revision, 0)
+        self.assertEqual(product.current_revision, 3)
+
+    def test_verification_plan_serialization_workspace_and_legacy_defaults(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = TactoWorkspace.create(Path(temporary) / "workspace")
+            product, requirement, subsystem, component, item = self._verification_product()
+            product.add_verification_case(VerificationCase(
+                "Battery test", "test", "Confirm runtime.", (requirement.requirement_id,),
+                subsystem_ids=(subsystem.subsystem_id,), component_ids=(component.component_id,),
+                bom_item_ids=(item.bom_item_id,), procedure_steps=("Run profile",),
+                acceptance_criteria=("At least 12 hours",)))
+            workspace.save_product(product)
+            restored = workspace.load_product(product.product_id)
+            self.assertEqual(restored.to_dict(), product.to_dict())
+            legacy = product.to_dict()
+            legacy.pop("verification_cases")
+            legacy.pop("verification_revisions")
+            legacy_restored = Product.from_dict(legacy)
+            self.assertEqual(legacy_restored.verification_cases, [])
+            self.assertEqual(legacy_restored.verification_revisions, [])
+
+    def test_verification_revision_history_validation(self):
+        data = Product("Device", "other").to_dict()
+        data["verification_revisions"] = [{
+            "revision_id": "a" * 32, "revision": 2, "summary": "Bad",
+            "changed_case_ids": ["b" * 32], "created_at": "2026-01-01T00:00:00Z"}]
+        with self.assertRaises(ValueError):
+            Product.from_dict(data)
+        with self.assertRaises(ValueError):
+            VerificationPlanRevision(1, "Duplicate IDs", ("a" * 32, "a" * 32))
 
     def test_bom_items_link_to_architecture_and_track_revisions(self):
         product = Product("Device", "embedded")

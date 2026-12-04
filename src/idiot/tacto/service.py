@@ -59,6 +59,15 @@ class TactoService:
         return BOMItem(component_id=component_id, quantity=quantity, unit=unit, supplier_sources=tuple(supplier_sources), alternate_item_ids=tuple(alternate_item_ids), reference_designators=tuple(reference_designators), notes=notes, lifecycle_status=lifecycle_status)
 
     @staticmethod
+    def create_verification_case(title, method, objective, requirement_ids, *,
+                                 subsystem_ids=(), component_ids=(), bom_item_ids=(),
+                                 procedure_steps=(), acceptance_criteria=()):
+        return VerificationCase(title=title, method=method, objective=objective,
+            requirement_ids=tuple(requirement_ids), subsystem_ids=tuple(subsystem_ids),
+            component_ids=tuple(component_ids), bom_item_ids=tuple(bom_item_ids),
+            procedure_steps=tuple(procedure_steps), acceptance_criteria=tuple(acceptance_criteria))
+
+    @staticmethod
     def create_workspace(root_path):
         return TactoWorkspace.create(root_path)
 

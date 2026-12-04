@@ -1,9 +1,9 @@
 """TACTO product-engineering module for Purple Idiot."""
 from .models import (ArchitectureComponent, BOMItem, BOMRevision, BOMSupplier, Product, ProductRequirement,
-    ProductRevision, ProductSpecification, ProductSubsystem)
+    ProductRevision, ProductSpecification, ProductSubsystem, VerificationCase, VerificationPlanRevision)
 from .module import Tacto
 from .service import TactoService
 from .workspace import TactoWorkspace
 
 __all__ = ["ArchitectureComponent", "BOMItem", "BOMRevision", "BOMSupplier", "Product", "ProductRequirement", "ProductRevision",
-           "ProductSpecification", "ProductSubsystem", "Tacto", "TactoService", "TactoWorkspace"]
+           "ProductSpecification", "ProductSubsystem", "Tacto", "TactoService", "TactoWorkspace", "VerificationCase", "VerificationPlanRevision"]

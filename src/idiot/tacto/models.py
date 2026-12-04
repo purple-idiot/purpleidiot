@@ -338,6 +338,95 @@ class BOMRevision:
 
 
 @dataclass
+class VerificationCase:
+    """A planned verification activity; this record does not represent execution."""
+    title: str
+    method: str
+    objective: str
+    requirement_ids: tuple
+    subsystem_ids: tuple = ()
+    component_ids: tuple = ()
+    bom_item_ids: tuple = ()
+    procedure_steps: tuple = ()
+    acceptance_criteria: tuple = ()
+    verification_case_id: str = field(default_factory=lambda: uuid4().hex)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.verification_case_id = _valid_id(self.verification_case_id, "verification_case_id")
+        self.title = _required(self.title, "verification case title")
+        self.objective = _required(self.objective, "verification objective")
+        if self.method not in {"test", "analysis", "inspection", "demonstration"}:
+            raise ValueError("unsupported verification method")
+        for field_name in ("requirement_ids", "subsystem_ids", "component_ids", "bom_item_ids"):
+            raw_values = getattr(self, field_name)
+            if isinstance(raw_values, (str, bytes)):
+                raise TypeError(field_name + " must be an iterable of IDs")
+            values = tuple(_valid_id(x, field_name[:-1] + "_id") for x in raw_values)
+            if len(values) != len(set(values)):
+                raise ValueError("duplicate reference in " + field_name)
+            setattr(self, field_name, values)
+        if not self.requirement_ids:
+            raise ValueError("verification case must reference at least one requirement")
+        for field_name in ("procedure_steps", "acceptance_criteria"):
+            raw_values = getattr(self, field_name)
+            if isinstance(raw_values, (str, bytes)):
+                raise TypeError(field_name + " must be an iterable of strings")
+            setattr(self, field_name, tuple(_required(x, field_name[:-1].replace("_", " ")) for x in raw_values))
+        if not self.procedure_steps:
+            raise ValueError("verification case must define at least one procedure step")
+        if not self.acceptance_criteria:
+            raise ValueError("verification case must define at least one acceptance criterion")
+
+    def to_dict(self):
+        return {"verification_case_id": self.verification_case_id, "title": self.title,
+            "method": self.method, "objective": self.objective,
+            "requirement_ids": list(self.requirement_ids), "subsystem_ids": list(self.subsystem_ids),
+            "component_ids": list(self.component_ids), "bom_item_ids": list(self.bom_item_ids),
+            "procedure_steps": list(self.procedure_steps),
+            "acceptance_criteria": list(self.acceptance_criteria), "created_at": self.created_at}
+
+    @classmethod
+    def from_dict(cls, data):
+        values = dict(data)
+        for key in ("requirement_ids", "subsystem_ids", "component_ids", "bom_item_ids",
+                    "procedure_steps", "acceptance_criteria"):
+            values[key] = tuple(values.get(key, ()))
+        return cls(**values)
+
+
+@dataclass
+class VerificationPlanRevision:
+    revision: int
+    summary: str
+    changed_case_ids: tuple
+    created_at: str = field(default_factory=_now)
+    revision_id: str = field(default_factory=lambda: uuid4().hex)
+
+    def __post_init__(self):
+        self.revision_id = _valid_id(self.revision_id, "verification revision_id")
+        if isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 1:
+            raise ValueError("verification plan revision must be a positive integer")
+        self.summary = _required(self.summary, "verification revision summary")
+        self.changed_case_ids = tuple(_valid_id(x, "changed verification case ID") for x in self.changed_case_ids)
+        if not self.changed_case_ids:
+            raise ValueError("changed_case_ids must not be empty")
+        if len(self.changed_case_ids) != len(set(self.changed_case_ids)):
+            raise ValueError("duplicate changed verification case ID")
+
+    def to_dict(self):
+        return {"revision_id": self.revision_id, "revision": self.revision,
+            "summary": self.summary, "changed_case_ids": list(self.changed_case_ids),
+            "created_at": self.created_at}
+
+    @classmethod
+    def from_dict(cls, data):
+        values = dict(data)
+        values["changed_case_ids"] = tuple(values["changed_case_ids"])
+        return cls(**values)
+
+
+@dataclass
 class Product:
     name: str
     product_type: str
@@ -354,6 +443,8 @@ class Product:
     architecture_components: list = field(default_factory=list)
     bom_items: list = field(default_factory=list)
     bom_revisions: list = field(default_factory=list)
+    verification_cases: list = field(default_factory=list)
+    verification_revisions: list = field(default_factory=list)
 
     def __post_init__(self):
         self.product_id = _valid_id(self.product_id, "product_id")
@@ -371,6 +462,8 @@ class Product:
         self.architecture_components = [x if isinstance(x, ArchitectureComponent) else ArchitectureComponent.from_dict(x) for x in self.architecture_components]
         self.bom_items = [x if isinstance(x, BOMItem) else BOMItem.from_dict(x) for x in self.bom_items]
         self.bom_revisions = [x if isinstance(x, BOMRevision) else BOMRevision.from_dict(x) for x in self.bom_revisions]
+        self.verification_cases = [x if isinstance(x, VerificationCase) else VerificationCase.from_dict(x) for x in self.verification_cases]
+        self.verification_revisions = [x if isinstance(x, VerificationPlanRevision) else VerificationPlanRevision.from_dict(x) for x in self.verification_revisions]
         for records, attr in ((self.requirements, "requirement_id"), (self.specifications, "specification_id"), (self.revisions, "revision_id")):
             ids = [getattr(x, attr) for x in records]
             if len(ids) != len(set(ids)):
@@ -381,8 +474,15 @@ class Product:
             raise ValueError("duplicate BOM revision ID")
         if [item.revision for item in self.bom_revisions] != list(range(1, len(self.bom_revisions) + 1)):
             raise ValueError("BOM revision history must be sequential starting at 1")
+        if len({x.verification_case_id for x in self.verification_cases}) != len(self.verification_cases):
+            raise ValueError("duplicate verification case ID")
+        if len({x.revision_id for x in self.verification_revisions}) != len(self.verification_revisions):
+            raise ValueError("duplicate verification revision ID")
+        if [item.revision for item in self.verification_revisions] != list(range(1, len(self.verification_revisions) + 1)):
+            raise ValueError("verification plan revision history must be sequential starting at 1")
         self._validate_architecture()
         self._validate_bom()
+        self._validate_verification()
 
     def _validate_architecture(self):
         requirement_ids = {item.requirement_id for item in self.requirements}
@@ -450,6 +550,61 @@ class Product:
         for revision in self.bom_revisions:
             if not set(revision.changed_item_ids).issubset(known_items):
                 raise ValueError("BOM revision references an unknown BOM item")
+
+    def _validate_verification(self, cases=None):
+        cases = self.verification_cases if cases is None else cases
+        requirement_map = {item.requirement_id: item for item in self.requirements}
+        subsystem_ids = {item.subsystem_id for item in self.subsystems}
+        component_ids = {item.component_id for item in self.architecture_components}
+        bom_item_ids = {item.bom_item_id for item in self.bom_items}
+        case_ids = [item.verification_case_id for item in cases]
+        if len(case_ids) != len(set(case_ids)):
+            raise ValueError("duplicate verification case ID")
+        for case in cases:
+            if not set(case.requirement_ids).issubset(requirement_map):
+                raise ValueError("verification case references an unknown product requirement")
+            if not set(case.subsystem_ids).issubset(subsystem_ids):
+                raise ValueError("verification case references an unknown subsystem")
+            if not set(case.component_ids).issubset(component_ids):
+                raise ValueError("verification case references an unknown architecture component")
+            if not set(case.bom_item_ids).issubset(bom_item_ids):
+                raise ValueError("verification case references an unknown BOM item")
+            for requirement_id in case.requirement_ids:
+                declared_method = requirement_map[requirement_id].verification_method
+                if declared_method != "not_set" and declared_method != case.method:
+                    raise ValueError("verification case method does not match its requirement")
+        known_case_ids = set(case_ids)
+        for revision in self.verification_revisions:
+            if not set(revision.changed_case_ids).issubset(known_case_ids):
+                raise ValueError("verification plan revision references an unknown case")
+
+    def add_verification_cases(self, cases, *, change_summary="Added verification cases"):
+        change_summary = _required(change_summary, "change_summary")
+        if isinstance(cases, (str, bytes)):
+            raise TypeError("cases must be an iterable of VerificationCase records")
+        candidates = list(cases)
+        if not candidates:
+            raise ValueError("at least one verification case is required")
+        if any(not isinstance(item, VerificationCase) for item in candidates):
+            raise TypeError("all cases must be VerificationCase records")
+        existing_ids = {item.verification_case_id for item in self.verification_cases}
+        candidate_ids = [item.verification_case_id for item in candidates]
+        if len(candidate_ids) != len(set(candidate_ids)) or existing_ids.intersection(candidate_ids):
+            raise ValueError("duplicate verification case ID")
+        self._validate_verification(self.verification_cases + candidates)
+        revision_number = self.verification_revisions[-1].revision + 1 if self.verification_revisions else 1
+        revision = VerificationPlanRevision(revision_number, change_summary, tuple(candidate_ids))
+        self.verification_cases.extend(candidates)
+        self.verification_revisions.append(revision)
+        self._revise(change_summary, ("verification_cases",))
+        return tuple(candidates)
+
+    def add_verification_case(self, case, *, change_summary="Added verification case"):
+        return self.add_verification_cases((case,), change_summary=change_summary)[0]
+
+    @property
+    def current_verification_revision(self):
+        return self.verification_revisions[-1].revision if self.verification_revisions else 0
 
     def add_bom_items(self, items, *, change_summary="Added BOM items"):
         change_summary = _required(change_summary, "change_summary")
@@ -537,6 +692,7 @@ class Product:
     def to_dict(self):
         self._validate_architecture()
         self._validate_bom()
+        self._validate_verification()
         return {"schema_version": 1, "product_id": self.product_id, "name": self.name,
                 "product_type": self.product_type, "description": self.description,
                 "family": self.family, "status": self.status, "created_at": self.created_at,
@@ -547,7 +703,9 @@ class Product:
                 "subsystems": [x.to_dict() for x in self.subsystems],
                 "architecture_components": [x.to_dict() for x in self.architecture_components],
                 "bom_items": [x.to_dict() for x in self.bom_items],
-                "bom_revisions": [x.to_dict() for x in self.bom_revisions]}
+                "bom_revisions": [x.to_dict() for x in self.bom_revisions],
+                "verification_cases": [x.to_dict() for x in self.verification_cases],
+                "verification_revisions": [x.to_dict() for x in self.verification_revisions]}
 
     @classmethod
     def from_dict(cls, data):

@@ -222,6 +222,7 @@ class MemoryVectorIndex:
                             expired_ids.append(entry.id)
                 if expired_ids:
                     self._delete_ids(tuple(expired_ids))
+            return self.memory_service.purge_expired(now=now.isoformat())
         return self.memory_service.purge_expired()
 
     def rebuild(self):

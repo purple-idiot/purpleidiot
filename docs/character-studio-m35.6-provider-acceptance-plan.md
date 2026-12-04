@@ -189,7 +189,7 @@ Implemented `idiot.ai.comfyui_provider`:
 - Loopback-only endpoint validation, redirects disabled, fixed API paths, safe output descriptor checks, image-signature validation, JSON/image byte bounds, finite request/overall timeouts, bounded concurrency, targeted timeout interruption, and no automatic retry.
 - Optional reference-image upload to ComfyUI's input area, mapped only to declared LoadImage nodes. Uploaded reference inputs persist in ComfyUI; host/operator cleanup is required.
 - A hardware-selection registration helper that selects only a benchmark-validated profile and requires exact profile/model/backend/reference-capability agreement before provider registration.
-- Added 17 deterministic fake-transport tests covering request mapping, upload/reference binding, polling, output retrieval, unsafe descriptors, timeout interruption, response bounds, no-redirect policy, and hardware-selected registration. Together with 25 hardware/profile tests, 42 focused tests are now present; execution and full CI validation remain pending.
+- Added 19 deterministic fake-transport tests covering request mapping, upload/reference binding, polling, output retrieval, unsafe descriptors, timeout interruption, response bounds, no-redirect policy, and hardware-selected registration. Together with 25 hardware/profile tests, 44 focused tests are now present; execution and full CI validation remain pending.
 - No ComfyUI installation, model weights, custom nodes, credentials, or live server were added or run. Live model and reference-conditioning acceptance remains pending.
 
 The adapter follows the current ComfyUI server routes and API-format workflow example. The first release deliberately rejects non-loopback ComfyUI endpoints.

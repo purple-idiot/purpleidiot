@@ -205,7 +205,7 @@ Further development begins only after the following conditions are met:
 | Main CI verification | Previously verified |
 | Initial documentation settlement group | Completed and CI-verified; DOC-001 through DOC-007 and AUD-007 through AUD-009 closed |
 | Full implementation review | Pending |
-| Finding settlement | In progress; AUD-001 through AUD-006 remain open |
+| Finding settlement | In progress; AUD-002, AUD-003, AUD-004 and AUD-006 remain open |
 | Final repository validation | Pending |
 | Further development | Not started under this plan |
 
@@ -307,7 +307,7 @@ We want a repository in which:
 
 | ID | Area | Finding | Priority | Status |
 | --- | --- | --- | --- | --- |
-| AUD-001 | Wheel/sdist validation | CI package-content and clean-install assertions do not explicitly verify the newly added FRS package or the optional Studio package/static assets | Medium | Open |
+| AUD-001 | Wheel/sdist validation | CI package-content and clean-install assertions did not explicitly verify the FRS package or Studio package/static assets | Medium | Closed |
 
 #### AUD-001 — Packaging validation coverage
 
@@ -502,7 +502,7 @@ This is a low-priority input-contract validation gap. It is not evidence of a ca
 
 | ID | Area | Finding | Priority | Status |
 | --- | --- | --- | --- | --- |
-| AUD-005 | Release assurance | PyPI publishing workflow does not execute or require passing tests for the exact tag commit it checks out | Medium | Open |
+| AUD-005 | Release assurance | PyPI publishing workflow did not validate the exact tag commit before publication | Medium | Closed |
 | AUD-006 | Creative FFmpeg tests | Duplicate method definitions silently replace earlier test/helper definitions in the same class | Low | Open |
 
 #### AUD-005 — Release workflow does not validate the checked-out tag with CI
@@ -754,11 +754,9 @@ The initial PR run exposed four Studio HTTP test failures on Python 3.10–3.13 
 
 ### Current open findings
 
-- AUD-001 — Packaging validation coverage for FRS/Studio package files and Studio static assets.
 - AUD-002 — Memory vector-index cleanup enumeration ceiling.
 - AUD-003 — Recursive immutability of nested RAG/vector metadata.
 - AUD-004 — FRS numeric contract validation.
-- AUD-005 — Exact release-tag CI assurance before PyPI publication.
 - AUD-006 — Duplicate FFmpeg test definitions.
 
 ### Scope and preservation
@@ -766,4 +764,56 @@ The initial PR run exposed four Studio HTTP test failures on Python 3.10–3.13 
 - PR #148 changed documentation and the Studio optional dependency constraint; it did not change application runtime code, CI workflow, version, tag, release, or PyPI publication.
 - PR #148 was merged only after its full supported Python matrix passed.
 - No branch was deleted, no history was rewritten, and no force push was performed.
+- Round 1 full design deployment branch-preservation rule remains in force.
+
+
+---
+
+## 17. Settlement group 2 — FRS and Studio package validation coverage
+
+**Pull request:** [PR #149](https://github.com/purple-idiot/purpleidiot/pull/149)  
+**Merged commit:** `7aece44056a3d91f815f272ccfc0fdce8164c9cb`  
+**PR head validated:** `453d4a40a0a8ba1c38c85662714d60a6416d8bbc`  
+**CI run:** [run #47393381300](https://github.com/purple-idiot/purpleidiot/actions/runs/47393381300) — completed successfully across Python 3.9–3.13.
+
+### AUD-001 settlement
+
+- Added FRS modules and Studio package files to the required wheel and source-distribution archive assertions.
+- Added all five Studio static UI assets to the required archive-content list.
+- Extended clean wheel and source-distribution import smoke tests to include `idiot.frs` and the base `idiot.studio` namespace.
+- Added a clean `[studio]` wheel installation test that imports the Studio server, verifies the `purple-idiot-studio` console entry point, and confirms that `index.html`, `studio.css`, `studio.js`, `canvas.html`, and `canvas.js` are available from installed package resources.
+- The complete Python 3.9–3.13 matrix passed. AUD-001 is closed.
+
+### Scope and preservation
+
+- CI workflow validation only; no runtime code, dependencies, version, release or publication changes.
+- No branch deletions or history rewriting.
+- Round 1 full design deployment branch-preservation rule remains in force.
+
+
+---
+
+## 18. Settlement group 3 — exact release-tag validation before PyPI publication
+
+**Pull request:** [PR #150](https://github.com/purple-idiot/purpleidiot/pull/150)  
+**Merged commit:** `62de38cb61de3112a6d3e1496be86095d0109e0f`  
+**PR head validated:** `517af7d321a5be7a0359f5a43a0d8dc9b1e7c9ce`  
+**CI run:** [run #47394126636](https://github.com/purple-idiot/purpleidiot/actions/runs/47394126636) — completed successfully across Python 3.9–3.13.
+
+### AUD-005 settlement
+
+- Added a release-resolution job that checks out the requested release tag and records its exact commit SHA.
+- Added a full Python 3.9–3.13 test matrix against that same tag.
+- Each matrix job verifies that the checked-out commit SHA matches the resolved SHA before running compile and full unit-test validation.
+- The PyPI build/publish job now depends on successful completion of the entire matrix.
+- The publish job checks the checked-out SHA again and refuses publication if the tag moved after validation.
+- The release workflow records the tested tag, exact commit SHA, workflow run URL and Python matrix in the GitHub Actions run summary.
+- Existing tag/version matching, wheel/sdist build, Twine validation, PyPI environment and Trusted Publishing behavior are preserved.
+
+AUD-005 is closed based on workflow inspection and passing PR CI. No release tag was created or dispatched, no GitHub release was published, and no PyPI upload was attempted. The actual publication path remains gated on a separately approved release.
+
+### Scope and preservation
+
+- Release workflow only; no version, tag, release, artifact or PyPI changes.
+- No branch deletions or history rewriting.
 - Round 1 full design deployment branch-preservation rule remains in force.

@@ -265,6 +265,7 @@ class Product:
                 raise ValueError("architecture component references an unknown product requirement")
 
     def add_subsystem(self, subsystem, *, change_summary="Added product subsystem"):
+        change_summary = _required(change_summary, "change_summary")
         if not isinstance(subsystem, ProductSubsystem):
             raise TypeError("subsystem must be a ProductSubsystem")
         if any(x.subsystem_id == subsystem.subsystem_id for x in self.subsystems):
@@ -277,6 +278,7 @@ class Product:
         return subsystem
 
     def add_architecture_component(self, component, *, change_summary="Added architecture component"):
+        change_summary = _required(change_summary, "change_summary")
         if not isinstance(component, ArchitectureComponent):
             raise TypeError("component must be an ArchitectureComponent")
         if any(x.component_id == component.component_id for x in self.architecture_components):
@@ -300,6 +302,7 @@ class Product:
         return self.revisions[-1].revision if self.revisions else 0
 
     def add_requirement(self, requirement, *, change_summary="Added product requirement"):
+        change_summary = _required(change_summary, "change_summary")
         if not isinstance(requirement, ProductRequirement):
             raise TypeError("requirement must be a ProductRequirement")
         if any(x.requirement_id == requirement.requirement_id for x in self.requirements):
@@ -309,6 +312,7 @@ class Product:
         return requirement
 
     def add_specification(self, specification, *, change_summary="Added product specification"):
+        change_summary = _required(change_summary, "change_summary")
         if not isinstance(specification, ProductSpecification):
             raise TypeError("specification must be a ProductSpecification")
         if any(x.specification_id == specification.specification_id for x in self.specifications):
@@ -318,6 +322,7 @@ class Product:
         return specification
 
     def update_details(self, *, change_summary, name=None, description=None, family=None, status=None):
+        change_summary = _required(change_summary, "change_summary")
         changed = []
         for key, value in (("name", name), ("description", description), ("family", family), ("status", status)):
             if value is None:

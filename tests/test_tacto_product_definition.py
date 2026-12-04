@@ -94,6 +94,14 @@ class TactoProductDefinitionTests(unittest.TestCase):
         self.assertEqual(product.architecture_components[0].discipline, "hardware")
         self.assertEqual(product.architecture_components[1].discipline, "software")
 
+    def test_empty_change_summary_does_not_mutate_product(self):
+        product = Product("Device", "other")
+        requirement = ProductRequirement("Power", "The device shall power on.")
+        with self.assertRaises(ValueError):
+            product.add_requirement(requirement, change_summary=" ")
+        self.assertEqual(product.requirements, [])
+        self.assertEqual(product.current_revision, 0)
+
     def test_architecture_rejects_unknown_requirement_and_subsystem(self):
         product = Product("Device", "other")
         with self.assertRaises(ValueError):

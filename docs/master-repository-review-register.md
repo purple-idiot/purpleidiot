@@ -1013,3 +1013,14 @@ AUD-006 is closed. No production FFmpeg implementation was changed.
 - Added parser tests for AMD byte fields, invalid memory units, Intel device names/duplicate rows, macOS Apple/AMD model names and malformed JSON.
 - The module still does not certify model runtime compatibility. Each ComfyUI model/workflow profile needs pinned dependencies and real benchmark evidence before it can be auto-selected.
 - Twenty-five focused hardware/profile tests are present; full repository CI is required to validate the complete supported Python matrix.
+
+
+### M35.6.2c — ComfyUI adapter implementation
+
+- Added `src/idiot/ai/comfyui_provider.py` implementing the existing image-provider protocol through ComfyUI API-format workflows.
+- Workflow profile binds only declared node inputs and a declared output node. Reference-image support requires explicit LoadImage input bindings.
+- Hardware selection helper requires a benchmark-validated profile and exact profile/model/backend/reference-capability agreement before registering the provider.
+- Loopback-only HTTP boundary; no redirects; no arbitrary output URLs/paths; finite timeouts; bounded concurrency; no generation retries; image/JSON byte limits; safe descriptor and signature validation.
+- Reference uploads are stored in ComfyUI's input area and persist until host/operator cleanup. No hidden deletion is attempted.
+- Added deterministic fake-transport tests for prompt mapping, reference upload, history polling, output retrieval, timeout interruption, malformed responses, byte limits, redirect policy and hardware-profile registration.
+- No live ComfyUI instance or model was run. Model loading, performance, image quality and real reference conditioning remain unaccepted until a controlled PC test.

@@ -1,6 +1,6 @@
 # M35.5 — Character Studio final workflow review
 
-Status: implementation hardening complete; final supported-Python CI validation pending.
+Status: complete. Final supported-Python CI run #590 passed on the exact code/test commit.
 
 ## Scope
 
@@ -60,7 +60,7 @@ Review the M35.4 Character Studio visual proposal workflow end to end without me
 
 ## Completion criteria
 
-- All regression tests above pass.
-- Full CI passes on Python 3.9–3.13, including clean package installs and Studio UI asset validation.
-- PR #155 head is the exact commit validated by CI.
+- All regression tests above pass. The complete suite passed in run #590.
+- Full CI run #590 passed on Python 3.9–3.13, including clean package installs and Studio UI asset validation.
+- Validated code/test commit and PR #155 head: 72b8d8b7c311f4291f71af2e7efba36022c972a5.
 - PR remains open and unmerged pending the user's review/merge decision.

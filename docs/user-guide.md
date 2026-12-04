@@ -634,6 +634,6 @@ finally:
     runtime.stop()
 ```
 
-The workspace stores a versioned workspace manifest and one JSON document per product under products/. Product records have stable opaque IDs, typed requirement categories/priorities/statuses, scalar specifications with units, and append-only revision entries for supported mutations. Product JSON uses schema version 1. Workspace creation refuses a non-empty destination. The local workspace has no database or mandatory third-party dependency.
+The workspace stores a versioned workspace manifest and one JSON document per product under products/. Product records have stable opaque IDs, typed requirement categories/priorities/statuses, scalar specifications with units, and revision history entries for supported mutations. Product JSON uses schema version 1. Workspace creation refuses a non-empty destination. The local workspace has no database or mandatory third-party dependency.
 
 **Current boundary:** Phase 2 covers product identity, requirements, specifications, local persistence, and revision history. Hardware/software subsystem configurations, CAD/EDA links, BOM, verification plans/runs/evidence, lifecycle gates, manufacturing records, and quality/change control are later phases. TACTO records metadata and references; it does not edit CAD/EDA files, run physical tests, certify products, or control factories.

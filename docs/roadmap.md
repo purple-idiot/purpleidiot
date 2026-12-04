@@ -42,6 +42,15 @@
 - Additional native provider adapters
 - Image, audio, and video generation interfaces
 
+## Planned AI milestone
+
+- M35 Provider-Neutral Image Generation:
+  - M35.1 image-generation request/response and provider capability contract: design in progress
+  - M35.2 provider registry and service integration: planned
+  - M35.3 generated-image validation and Creative asset registration: planned
+  - M35.4 Character Studio preview, variation, and approval workflow: planned
+  - M35.5 fake-provider tests, documentation, and Python 3.9–3.13 CI review: planned
+
 ## Completed Creative milestones
 
 - M27 Creative Screenplay Structure and Formatting:

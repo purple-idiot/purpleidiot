@@ -706,7 +706,7 @@ Constrain the Studio extra to a compatible OpenTelemetry API range, or update th
 
 **Proposed compatibility bound**
 
-`opentelemetry-api>=1.44,<1.46` in the `studio` optional extra. This retains the tested 1.45.3 API used by the successful baseline and excludes the incompatible 1.46.0 API.
+`opentelemetry-api>=1.44,<1.46; python_version >= '3.10'` in the `studio` optional extra. OpenTelemetry API 1.44+ requires Python 3.10+, while Python 3.9 resolves an older FastAPI release that does not use the affected telemetry path.
 
 **Acceptance**
 

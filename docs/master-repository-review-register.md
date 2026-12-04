@@ -671,3 +671,54 @@ Low-priority documentation freshness issue. No implementation, workflow, release
 - The push-triggered CI run for the audit baseline commit `3ea1da091bdc0cf4d8c471b84ab4b16257ab15e6` completed successfully (run `47372195695`). This confirms the current workflow run, not the unclosed packaging-coverage finding AUD-001.
 - No implementation, workflow, branch, tag, version, release, or PyPI changes were made.
 - Branch preservation remains in force; no deletions are authorized before Round 1 full design deployment is complete.
+
+
+---
+
+## 15. Studio optional dependency compatibility — validation-discovered finding
+
+**Validation baseline:** PR #148 head `bf86b5d936e3175153b022ad768bb853029fb3c9`  
+**Scope inspected:** CI matrix failure after unbounded resolution of the optional Studio dependencies.
+
+### Verified observations
+
+- The Studio extra previously declared `fastapi>=0.110` and `uvicorn>=0.27` without constraining FastAPI's OpenTelemetry API dependency.
+- The successful main-baseline CI run #493 resolved `fastapi 0.165.1` with `opentelemetry-api 1.45.3` and passed the 651-test suite on Python 3.12.
+- The PR validation run #47392033194 resolved `opentelemetry-api 1.46.0` with FastAPI 0.162.5/0.165.1 on Python 3.10–3.13. Four Studio HTTP tests failed with `TypeError: get_logger() takes 1 positional argument but 3 positional arguments (and 1 keyword-only argument) were given`.
+- Python 3.9 resolved FastAPI 0.128.8 without the affected telemetry path and passed the same suite.
+- FastAPI's telemetry adapter calls OpenTelemetry's `get_logger` with positional version/provider arguments. OpenTelemetry API 1.46.0 exposes the changed keyword-only signature; 1.45.3 retains the positional signature used by the installed FastAPI versions.
+
+### New finding
+
+| ID | Area | Finding | Priority | Status |
+| --- | --- | --- | --- | --- |
+| AUD-009 | Studio optional dependency compatibility | Unbounded Studio dependency resolution permits an OpenTelemetry API version incompatible with the FastAPI telemetry call used by the Studio test host | Medium | Open |
+
+#### AUD-009 — Studio optional dependency set is not version-compatible
+
+**Impact**
+
+A clean installation of the Studio extra can resolve a dependency combination that breaks Studio HTTP requests and causes the CI suite to fail on Python 3.10–3.13. This is dependency-resolution drift, not a defect in the documentation changes or the Studio route handlers.
+
+**Required settlement action**
+
+Constrain the Studio extra to a compatible OpenTelemetry API range, or update the FastAPI integration once a compatible upstream release is available. Add validation through the full supported Python matrix.
+
+**Proposed compatibility bound**
+
+`opentelemetry-api>=1.44,<1.46; python_version >= '3.10'` in the `studio` optional extra. OpenTelemetry API 1.44+ requires Python 3.10+, while Python 3.9 resolves an older FastAPI release that does not use the affected telemetry path.
+
+**Acceptance**
+
+A clean install of `purple-idiot[studio]` resolves a compatible OpenTelemetry API and all Studio HTTP tests pass on Python 3.9–3.13. The resolved versions are visible in CI logs.
+
+**Classification note**
+
+Medium-priority dependency compatibility issue discovered by the settlement PR's CI. The compatibility bound is being tested; AUD-009 remains open until the updated matrix passes.
+
+### Review-slice outcome
+
+- AUD-009 added following reproducible CI failures.
+- The Studio extra was updated on the settlement branch with `opentelemetry-api>=1.44,<1.46`.
+- No main-branch, release, version, tag, or PyPI changes were made.
+- Branch preservation remains in force; no branch deletions are authorized before Round 1 full design deployment is complete.

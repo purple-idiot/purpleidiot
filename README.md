@@ -20,7 +20,7 @@ The distribution package is `purple-idiot`. The Python import namespace is `idio
 
 ## Project status
 
-The core runtime, AI foundations, and Creative production workflow are implemented through M34. Creative includes screenplay structure, character continuity, scene/shot/storyboard planning, media asset management, non-destructive video/audio editing, deterministic audio mixing, optional local FFmpeg audiovisual export, OpenTimelineIO interchange, portable production packages, and a manual DaVinci Resolve handoff. Resolve scripting is deliberately deferred; the supported adapter does not launch or control the editor.
+The core runtime, AI foundations, and Creative production foundations through M34 are implemented. The AI module also includes the M35 provider-neutral image-generation contracts and service, plus validated generated-image handoff into Creative character assets. No concrete image-generation provider is bundled, and Character Studio visual preview, variation, and approval remain unfinished. FRS provides provider-neutral RTSP camera configuration, normalized detection/match contracts, and a backend lifecycle boundary; live capture, decoding, inference, tracking, enrollment, and biometric storage require separately supplied implementations and policies. Creative includes screenplay structure, character continuity, scene/shot/storyboard planning, media asset management, non-destructive video/audio editing, deterministic audio mixing, optional local FFmpeg audiovisual export, OpenTimelineIO interchange, portable production packages, and a manual DaVinci Resolve handoff. Resolve scripting is deliberately deferred; the supported adapter does not launch or control the editor.
 
 ## Documentation
 

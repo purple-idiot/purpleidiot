@@ -40,16 +40,24 @@
 ## AI capabilities planned
 
 - Additional native provider adapters
-- Image, audio, and video generation interfaces
+- Additional image, audio, and video generation provider adapters and integrations
 
 ## Planned AI milestone
 
 - M35 Provider-Neutral Image Generation:
   - M35.1 image-generation request/response and provider capability contract: complete
   - M35.2 provider-neutral image request/response contracts, explicit image-provider registry, bounded service, and fake-provider tests: complete
-  - M35.3 generated-image decoding/validation, byte and dimension limits, Creative storage, and character asset association: implementation in progress
+  - M35.3 generated-image decoding/validation, byte and dimension limits, Creative storage, and character asset association: complete
   - M35.4 Character Studio preview, variation, and approval workflow: planned
-  - M35.5 fake-provider regression tests, documentation, and Python 3.9–3.13 CI review: planned
+  - M35.5 fake-provider regression tests, documentation, and Python 3.9–3.13 CI review: in progress
+
+## FRS foundation
+
+- Provider-neutral FRS foundation delivered in 0.2:
+  - RTSP camera configuration and validation contracts: complete
+  - Normalized face-detection and face-match records: complete
+  - Pluggable backend lifecycle and built-in module registration: complete
+  - Concrete camera capture/RTSP decoding, face inference, tracking, enrollment, biometric storage, retention, and access-control policy: not included; require separately designed and reviewed implementations
 
 ## Completed Creative milestones
 

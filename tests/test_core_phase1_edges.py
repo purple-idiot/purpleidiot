@@ -183,7 +183,7 @@ class CoreRuntimeReentrancyCharacterizationTests(unittest.TestCase):
                 super().initialize(active_runtime)
                 active_runtime.register_module(_Module("late", events))
 
-        runtime.register_module(RegisteringModule("registrar", events))
+        runtime.register_module(RegisteringModule("registrar", events=events))
         runtime.start()
 
         self.assertEqual(
@@ -203,7 +203,7 @@ class CoreRuntimeReentrancyCharacterizationTests(unittest.TestCase):
                 events.append("initialize:stopping")
                 active_runtime.stop()
 
-        runtime.register_module(StoppingModule("stopping", events))
+        runtime.register_module(StoppingModule("stopping", events=events))
         runtime.events.subscribe(
             "runtime.stopped",
             lambda _event: events.append("event:stopped"),

@@ -48,7 +48,10 @@ class PersistentRAGDocumentCatalogTests(unittest.TestCase):
             "Purple Idiot is a modular framework with persistent knowledge storage.",
             title="Handbook",
             source="handbook.md",
-            metadata={"workspace": "core"},
+            metadata={
+                "workspace": "core",
+                "nested": {"labels": ["one"], "details": {"owner": "ai"}},
+            },
         )
         result = self.rag.ingest(document)
         self.assertGreater(result.chunk_count, 1)
@@ -56,6 +59,11 @@ class PersistentRAGDocumentCatalogTests(unittest.TestCase):
         self.assertEqual(entry.chunk_ids, result.chunk_ids)
         self.assertEqual(entry.title, "Handbook")
         self.assertEqual(entry.metadata["workspace"], "core")
+        self.assertEqual(entry.metadata["nested"]["labels"], ("one",))
+        with self.assertRaises(TypeError):
+            entry.metadata["nested"]["details"]["owner"] = "changed"
+        with self.assertRaises(AttributeError):
+            entry.metadata["nested"]["labels"].append("changed")
         self.assertEqual(len(entry.content_hash), 64)
         self.assertTrue(entry.updated_at)
 
@@ -66,7 +74,14 @@ class PersistentRAGDocumentCatalogTests(unittest.TestCase):
         )
         restored = self.rag.get_document("handbook")
         self.assertEqual(restored.chunk_ids, result.chunk_ids)
+        self.assertEqual(restored.metadata["nested"]["labels"], ("one",))
+        with self.assertRaises(TypeError):
+            restored.metadata["nested"]["details"]["owner"] = "changed"
         self.assertEqual(self.rag.list_documents(), (restored,))
+        stored_chunk = self.store.search([1.0, 0.0], top_k=1)[0].record
+        self.assertEqual(stored_chunk.metadata["nested"]["labels"], ("one",))
+        with self.assertRaises(TypeError):
+            stored_chunk.metadata["nested"]["details"]["owner"] = "changed"
         self.assertEqual(self.store.count, result.chunk_count)
 
     def test_reingestion_after_restart_removes_stale_chunks(self):

@@ -672,6 +672,21 @@ The product model supports a structured bill of materials. Each BOM item referen
 
 Example: create a `BOMSupplier` for an approved distributor, then create a `BOMItem` using the `component_id` of an architecture component already attached to the product. Add it with `product.add_bom_item(item, change_summary="...")` and save through the existing workspace.
 
+```python
+supplier = tacto.create_bom_supplier(
+    "Approved distributor", supplier_part_number="DIST-123",
+    unit_cost=4.25, currency="INR", lead_time_days=14,
+)
+item = tacto.create_bom_item(
+    component.component_id, quantity=2, unit="each",
+    supplier_sources=(supplier,), reference_designators=("U1",),
+)
+product.add_bom_item(item, change_summary="Add controller sourcing")
+tacto.save_product(workspace, product)
+```
+
+Supplier sources must be supplied as an iterable of supplier records, not a string. Alternate references must point to another known BOM item; self-references are rejected even if the mutable item record is changed after construction. A rejected BOM addition leaves the product BOM and its BOM revision history unchanged.
+
 BOM changes receive their own sequential BOM revision history and also increment the product revision. Batch addition supports alternate references between items in the same batch. Validation rejects unknown architecture components or alternate IDs, duplicate item IDs and reference designators, invalid quantities, invalid lifecycle values, and malformed or negative/non-finite supplier costs. BOM data is included in the existing version-1 product JSON and persists through the local workspace.
 
 **Current boundary:** This phase records engineering BOM and supplier source metadata. It does not query live supplier inventory or pricing, place orders, calculate landed cost, manage purchasing approvals, or synchronize with ERP/MRP systems. Currency codes are format-validated, not checked against a live currency registry.

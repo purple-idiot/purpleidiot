@@ -258,6 +258,9 @@ class CoreRuntimeRecoveryCharacterizationTests(unittest.TestCase):
             runtime.start()
 
         self.assertIsInstance(raised.exception.__cause__, RuntimeError)
+        self.assertEqual(len(raised.exception.cleanup_errors), 1)
+        self.assertIsInstance(raised.exception.cleanup_errors[0], RuntimeError)
+        self.assertEqual(str(raised.exception.cleanup_errors[0]), "rollback cleanup error")
         self.assertEqual(
             events,
             [

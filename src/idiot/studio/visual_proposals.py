@@ -239,6 +239,18 @@ class CharacterVisualProposalStudio:
             )
             if source_proposal.character_id != character_id:
                 raise VisualProposalError("variation source must belong to the same character")
+            if source.status == "staged":
+                if source_proposal.status in _TERMINAL_PROPOSAL_STATES:
+                    raise VisualProposalError("staged variation source belongs to a closed proposal")
+                if not self._profile_matches_revision(
+                    source_proposal.character_id, source_proposal.base_revision
+                ):
+                    source_proposal.status = "stale"
+                    source_proposal.updated_at = _now()
+                    self._persist()
+                    raise CharacterProposalError(
+                        "staged variation source is stale; create a new visual proposal"
+                    )
             reference_bytes = self._candidate_bytes(source)
             if len(reference_bytes) > self.max_candidate_bytes:
                 raise VisualProposalError("variation source exceeds the configured byte limit")
@@ -269,6 +281,13 @@ class CharacterVisualProposalStudio:
             created_at=_now(),
             updated_at=_now(),
             source_candidate_id=source_candidate_id,
+            settings={
+                "count": count,
+                "negative_prompt": negative_prompt,
+                "model": model,
+                "width": width,
+                "height": height,
+            },
         )
         self._proposals[proposal.proposal_id] = proposal
         try:
@@ -353,7 +372,8 @@ class CharacterVisualProposalStudio:
             path = self.staging_dir / candidate.staging_name
             if not path.is_file():
                 raise VisualProposalError("variation source candidate has expired or is unavailable")
-            content = path.read_bytes()
+            with path.open("rb") as stream:
+                content = stream.read(self.max_candidate_bytes + 1)
         elif candidate.status == "approved" and candidate.asset_id:
             with self.asset_service.creative_service.open_asset(
                 self.project, self.asset_service.storage, candidate.asset_id
@@ -361,9 +381,18 @@ class CharacterVisualProposalStudio:
                 content = stream.read(self.max_candidate_bytes + 1)
         else:
             raise VisualProposalError("variation source candidate is not available")
+        if len(content) > self.max_candidate_bytes:
+            raise VisualProposalError("variation source exceeds the configured byte limit")
         if len(content) != candidate.byte_size or hashlib.sha256(content).hexdigest() != candidate.checksum_sha256:
             raise VisualProposalError("variation source candidate failed integrity verification")
         return content
+
+    @_synchronized
+    def preview_bytes(self, candidate_id):
+        candidate = self._find_candidate(candidate_id)
+        if candidate.status not in ("staged", "approved"):
+            raise VisualProposalError("candidate preview is no longer available")
+        return self._candidate_bytes(candidate)
 
     def _find_candidate(self, candidate_id):
         candidate_id = _safe_id(candidate_id, "candidate_id")
@@ -404,7 +433,7 @@ class CharacterVisualProposalStudio:
             )
         path = self.preview_path(candidate_id)
         from ..ai import GeneratedImage
-        content = path.read_bytes()
+        content = self._candidate_bytes(candidate)
         import hashlib
         if len(content) != candidate.byte_size or hashlib.sha256(content).hexdigest() != candidate.checksum_sha256:
             raise VisualProposalError("staged candidate failed integrity verification")
@@ -539,9 +568,15 @@ class CharacterVisualProposalStudio:
             raise ValueError("older_than must include a timezone")
         removed = []
         changed = []
+        retry_deletions = []
         for proposal in self._proposals.values():
             created = datetime.fromisoformat(proposal.created_at)
             for candidate in proposal.candidates:
+                staged_path = self.staging_dir / candidate.staging_name
+                if candidate.status == "expired":
+                    if staged_path.exists():
+                        retry_deletions.append((candidate.candidate_id, staged_path))
+                    continue
                 if candidate.status != "staged" or created >= cutoff:
                     continue
                 changed.append((proposal, candidate, proposal.status, proposal.updated_at))
@@ -569,8 +604,17 @@ class CharacterVisualProposalStudio:
                     proposal.updated_at = old_updated
                 raise
             for _, candidate, _, _ in changed:
-                try:
-                    (self.staging_dir / candidate.staging_name).unlink()
-                except FileNotFoundError:
-                    pass
+                retry_deletions.append((
+                    candidate.candidate_id, self.staging_dir / candidate.staging_name
+                ))
+        for candidate_id, path in retry_deletions:
+            try:
+                path.unlink()
+            except FileNotFoundError:
+                pass
+            except OSError:
+                # Keep expired metadata so a later cleanup invocation can retry.
+                raise VisualProposalError(
+                    "could not remove expired staged bytes for candidate {}".format(candidate_id)
+                )
         return tuple(removed)

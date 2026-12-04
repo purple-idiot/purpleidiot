@@ -362,3 +362,61 @@ A test with a controllable paginated/fake store demonstrates that clear and expi
 **Review note**
 This is a scale-boundary lifecycle issue, not evidence of cross-owner retrieval or current data disclosure. The inspected memory and vector adapters derive physical scope from owner plus namespace, and semantic retrieval revalidates each candidate against the authoritative memory service.
 
+
+
+---
+
+## 10. AI provider, native tool-calling, and RAG audit — review slice 3
+
+**Audit baseline:** `097c3c284c2061aaf0856a103dfd873d8915dec3`  
+**Scope inspected:** Anthropic and OpenAI-compatible provider adapters, embedding adapter, AI service routing and native tool-call validation, agent execution, RAG chunking/ingestion/retrieval/answering, document catalogue, and focused provider/agent/RAG tests.
+
+### Verified observations
+
+- Provider adapters validate configuration, normalize HTTP/connection failures, and reject malformed response structures.
+- Anthropic and OpenAI-compatible adapters implement native tool calling; provider tests cover request/response mapping, multiple tool calls, malformed calls, invalid arguments, incomplete responses and HTTP failures.
+- `AIService.generate_with_tools()` validates tool definitions and call arguments before returning provider tool calls.
+- Native `Agent` execution requires explicit JSON Schema parameter definitions, validates schemas and returned arguments, correlates tool-call IDs in history, limits total tool executions and bounds serialized tool-result content.
+- RAG validates document identity and text, chunks deterministically with bounded overlap, embeds chunks, stores source metadata, supports persistent document catalogues, removes stale chunks on replacement, and abstains when retrieval returns no sources.
+- SQLite-backed RAG tests cover persistence across restart, stale-chunk replacement, rollback after failed re-ingestion, catalogue deletion and cleanup of legacy uncatalogued chunks.
+- No confirmed provider-routing, native tool-execution or RAG persistence defect was established in the inspected paths.
+
+### New finding
+
+| ID | Area | Finding | Priority | Status |
+| --- | --- | --- | --- | --- |
+| AUD-003 | RAG document metadata | Frozen document/chunk/catalogue/vector records only make the outer metadata mapping immutable; nested metadata values remain mutable and can change after construction | Low | Open |
+
+#### AUD-003 — Nested metadata is not recursively immutable
+
+**Evidence**
+
+- `Document.__post_init__()` and `DocumentChunk.__post_init__()` in `src/idiot/ai/rag.py` use `MappingProxyType(dict(self.metadata))`, which protects only the outer mapping.
+- `DocumentCatalogEntry.__post_init__()` in `src/idiot/ai/document_catalog.py` uses the same shallow-copy pattern.
+- `VectorRecord.__post_init__()` in `src/idiot/ai/vector_store.py` also wraps only the outer metadata mapping.
+- The existing document metadata test mutates a top-level key and verifies it is blocked, but does not test nested dictionaries or lists.
+- The AI contracts module already provides `freeze_json_value()`, which recursively copies and freezes JSON-compatible mappings and sequences, demonstrating an established deep-freeze utility elsewhere in the package.
+
+**Impact**
+
+A caller can retain a nested dictionary or list supplied as document metadata and mutate it after the `Document` is created. That mutation remains visible through the supposedly frozen document metadata and can flow into generated chunks and in-memory vector records. Nested values exposed through a catalogue or vector record can likewise be modified even though the dataclasses are frozen. This weakens metadata snapshot integrity and can make in-memory results diverge from the metadata snapshot persisted by a backing store.
+
+**Required settlement action**
+
+Decide and document whether RAG metadata is restricted to JSON-compatible values. If so, use the existing recursive freeze utility (or an equivalent validated metadata freezer) consistently for Document, DocumentChunk, DocumentCatalogEntry and VectorRecord. If arbitrary Python objects are intentionally supported, define a safe immutable-copy policy instead of implying deep immutability.
+
+**Acceptance**
+
+Add tests using nested dictionaries and lists to prove that (1) mutating the caller's original nested objects after construction does not change stored metadata, and (2) nested values exposed by each frozen record cannot be mutated. Verify the same guarantee across RAG ingestion and persistent catalogue readback.
+
+**Classification note**
+
+This is a low-priority immutability/data-integrity gap. It is not evidence of cross-owner access, prompt injection or a current persistent-store corruption event. The issue concerns nested metadata values, not the primary document text or vector dimensions.
+
+### Review-slice outcome
+
+- Provider adapters and native tool-calling paths reviewed at source and focused-test level.
+- Agent tool execution has explicit schemas, validation, call correlation, execution bounds and result-size bounds.
+- RAG chunking, persistent catalogue lifecycle, replacement rollback and no-source abstention paths reviewed.
+- AUD-003 added for shallow metadata immutability; AUD-001 and AUD-002 remain open.
+- No implementation fixes were made. Review remains read-only and in progress.

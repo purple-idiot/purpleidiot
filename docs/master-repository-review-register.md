@@ -284,3 +284,56 @@ We want a repository in which:
 **Operating principle: Review completely → Settle systematically → Validate thoroughly → Develop further.**
 
 *This document is the master review register. New findings should be added here rather than tracked in disconnected lists.*
+
+
+---
+
+## 8. Implementation and package audit — review slice 1
+
+**Audit baseline:** `1b69f70b283cc03bf8a7939a59581ae7bdfb640d`  
+**Scope inspected:** package tree, public package exports, Core runtime/registry/configuration, public API tests, FRS tests, Studio server, packaging metadata, CI and publish workflows, and the public API guide.
+
+### Verified observations
+
+- The source tree is organized into Core, AI, Creative, FRS and Studio packages.
+- The repository contains dedicated test modules for Core, public API, AI/providers, Creative, FRS and Studio.
+- Core tests cover module dependency ordering, duplicate registration, missing/circular dependencies, startup rollback, reverse-order shutdown and aggregated shutdown errors.
+- Public API tests verify that names declared in `__all__` exist and are unique for the top-level, Core, AI, Creative and FRS modules.
+- Studio's normal launcher binds to `127.0.0.1` and selects an available local port. The server's intended normal launch path is loopback-only.
+- The API guide documents the FRS backend boundary and explicitly states that the package does not itself decode RTSP streams or perform inference.
+- The current CI run for this audit baseline passed: [run 47342331176](https://github.com/purple-idiot/purpleidiot/actions/runs/47342331176).
+
+### New finding
+
+| ID | Area | Finding | Priority | Status |
+| --- | --- | --- | --- | --- |
+| AUD-001 | Wheel/sdist validation | CI package-content and clean-install assertions do not explicitly verify the newly added FRS package or the optional Studio package/static assets | Medium | Open |
+
+#### AUD-001 — Packaging validation coverage
+
+**Evidence:**
+
+- `.github/workflows/build.yml` defines a required package-file list for wheel and source-distribution checks, but the list does not include `idiot/frs` or `idiot/studio` files.
+- Its clean wheel and source-distribution import smoke checks import `idiot.core`, `idiot.ai` and `idiot.creative`, but not `idiot.frs`.
+- Studio is tested in the main CI job after installing the optional Studio dependencies, but the workflow does not explicitly assert that the built wheel contains the Studio Python package and its `static/*` package data, nor does it run the Studio tests from a clean wheel installation context.
+
+**Required action during settlement:**
+
+- Add FRS modules to the wheel and sdist required-file assertions.
+- Import and smoke-test `idiot.frs` from clean wheel and sdist installations.
+- Assert that the Studio package and its static HTML/CSS/JS assets are present in the built wheel.
+- Add a clean optional-extra installation check that imports Studio and verifies its packaged static assets without relying on the repository checkout.
+
+**Acceptance:** CI proves that FRS is present in clean wheel and sdist installations and that the optional Studio extra includes the runnable package and its static UI assets.
+
+**Classification note:** This is a validation-coverage gap, not evidence that the current wheel is broken. The setuptools package discovery and package-data configuration appear intended to include these files; the workflow currently does not explicitly prove that outcome.
+
+### Review-slice outcome
+
+- Core lifecycle and registry implementation reviewed at source level; no confirmed defect recorded in this slice.
+- Public API export checks reviewed; no confirmed missing export recorded in the tested modules.
+- FRS API boundary and its documentation are consistent at the inspected level.
+- Packaging-validation coverage gap AUD-001 added for later settlement.
+- No source code, build workflow, branches or releases were changed during this review slice.
+- Review remains in progress; AUD-001 is open and must not be treated as fixed.
+

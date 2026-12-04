@@ -90,7 +90,7 @@ class RuntimeStartError(RuntimeErrorBase):
 class RuntimeShutdownError(RuntimeErrorBase):
     def __init__(self, errors):
         self.errors = tuple(errors)
-        super().__init__("{} module shutdown operation(s) failed".format(len(self.errors)))
+        super().__init__("{} runtime shutdown operation(s) failed".format(len(self.errors)))
 
 
 class ProviderFailureError(ProviderRequestError):

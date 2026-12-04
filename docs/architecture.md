@@ -31,7 +31,21 @@ The AI package defines a provider-neutral `VectorStore` protocol and immutable v
 
 ### Creative
 
-The Creative module provides project, character, location, and scene models; typed screenplay elements and Fountain export; project-scoped character relationships and scene-anchored continuity facts; structured scene beats, shot design, and text-first storyboard panels; project-scoped media assets and provider-neutral storage; non-destructive video/audio editing timelines; deterministic audio mix planning; and optional local FFmpeg audiovisual rendering. Version-8 project JSON supports migrations from earlier schemas. Production integrations include optional OpenTimelineIO interchange, checksum-verified portable media packages, and a non-launching DaVinci Resolve handoff adapter. AI-assisted scene drafting remains optional through the provider-neutral AI service contract.
+The Creative module provides project, character, location, and scene models; typed screenplay elements and Fountain export; project-scoped character relationships and scene-anchored continuity facts; structured scene beats, shot design, and text-first storyboard panels; project-scoped media assets and provider-neutral storage; non-destructive video/audio editing timelines; deterministic audio mix planning; and optional local FFmpeg audiovisual rendering. Version-9 project JSON is the current serialized format and supports loading project documents from schema versions 1 through 9. Production integrations include optional OpenTimelineIO interchange, checksum-verified portable media packages, and a non-launching DaVinci Resolve handoff adapter. AI-assisted scene drafting remains optional through the provider-neutral AI service contract.
+
+
+### Creative workspaces and character authoring
+
+`CreativeWorkspace` provides a project-scoped workspace that can be created, opened, and saved. The serialized project model includes characters, relationships, continuity facts, locations, scenes, screenplay elements, scene beats, shots, storyboard panels, media assets and their associations, and editing sequences with tracks and clips. Project serialization is versioned; schema migrations are handled by the Creative serialization layer.
+
+`FilmCatalog` provides a catalogue boundary for organizing Creative projects. It is separate from the project document itself.
+
+Character authoring is supported by `CharacterProfileStudio`, `CharacterRuntime`, and `CharacterWorkspaceController`. The authoring workflow supports profile proposals, preview, explicit acceptance or rejection, revision history, and restoration of an earlier version. These are structured profile and runtime contracts; they should not be confused with a completed generative image canvas or a complete film-production UI.
+
+### Studio host
+
+Purple Idiot Studio is an optional local application, installed with the `studio` extra. Its FastAPI host opens a local Creative workspace and exposes project and character-authoring endpoints, including proposal preview, acceptance, rejection, and version restoration. The command-line host binds to `127.0.0.1` (loopback) and opens the local browser UI. This is a local development/authoring host, not a remotely secured multi-user service. Authentication, authorization, and any remote deployment security controls remain the responsibility of a host application.
+
 
 ## Lifecycle
 

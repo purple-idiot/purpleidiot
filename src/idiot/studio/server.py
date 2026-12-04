@@ -18,7 +18,7 @@ except ImportError as exc:  # pragma: no cover
     ) from exc
 
 from .workspace import StudioWorkspace
-from ..creative import CharacterRuntimeError
+from ..creative import CharacterNotFoundError, CharacterRuntimeError
 
 _STATIC_DIR = Path(__file__).with_name("static")
 
@@ -48,29 +48,31 @@ def create_app(data_dir=None) -> FastAPI:
     async def create_character(payload: dict):
         try:
             return workspace.create_character(payload)
-        except (TypeError, ValueError, CharacterRuntimeError) as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail={"error": type(exc).__name__, "message": str(exc)}) from exc
 
     @app.post("/api/characters/{character_id}/open")
     async def open_character(character_id: str):
         try:
             return workspace.open_character(character_id)
-        except (TypeError, ValueError, CharacterRuntimeError) as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except CharacterNotFoundError as exc:
+            raise HTTPException(status_code=404, detail={"error": type(exc).__name__, "message": str(exc)}) from exc
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail={"error": type(exc).__name__, "message": str(exc)}) from exc
 
     @app.post("/api/characters/{character_id}/proposals")
     async def create_proposal(character_id: str, payload: dict):
         try:
             return workspace.propose(character_id, payload)
         except (TypeError, ValueError) as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+            raise HTTPException(status_code=400, detail={"error": type(exc).__name__, "message": str(exc)}) from exc
 
     @app.get("/api/proposals/{proposal_id}/preview")
     async def preview_proposal(proposal_id: str):
         try:
             return workspace.preview(proposal_id)
         except (TypeError, ValueError) as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
+            raise HTTPException(status_code=404, detail={"error": type(exc).__name__, "message": str(exc)}) from exc
 
     @app.post("/api/proposals/{proposal_id}/accept")
     async def accept_proposal(proposal_id: str):

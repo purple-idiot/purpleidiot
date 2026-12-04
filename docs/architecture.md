@@ -10,7 +10,7 @@ The initial implementation is Python-first. Public contracts are designed to rem
 
 - Runtime: owns application lifecycle and shared registries.
 - Module: defines metadata, initialization, and shutdown behavior.
-- Module registry: validates registrations, discovers installed modules through explicit Python entry points, and resolves declared dependencies.
+- Module registry: validates registrations, discovers installed modules through explicit Python entry points using an all-or-nothing registry commit, and resolves declared dependencies.
 - Provider registry: manages named technology adapters shared across modules.
 - Event bus: provides in-process event publication and subscription.
 - Configuration: supplies immutable runtime environment and settings.

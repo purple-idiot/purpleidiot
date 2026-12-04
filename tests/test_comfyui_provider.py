@@ -129,6 +129,15 @@ class ComfyUIProviderTests(unittest.TestCase):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 _validate_loopback_url(url)
 
+    def test_default_transport_disables_environment_proxies(self):
+        provider = ComfyUIImageProvider(workflow_profile())
+        proxy_handlers = [
+            item for item in provider._transport._opener.handlers
+            if isinstance(item, urllib.request.ProxyHandler)
+        ]
+        self.assertEqual(len(proxy_handlers), 1)
+        self.assertEqual(proxy_handlers[0].proxies, {})
+
     def test_profile_freezes_workflow_and_validates_bindings(self):
         source = {
             "1": {"class_type": "Text", "inputs": {"text": "original"}},

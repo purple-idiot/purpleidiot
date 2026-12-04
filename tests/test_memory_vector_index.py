@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from idiot.ai import (
     EmbeddingResponse,
@@ -99,6 +100,40 @@ class MemoryVectorIndexTests(unittest.TestCase):
         self.assertEqual(self.memory.get(first.id), None)
         self.assertIsNotNone(other_memory.get(second.id))
         self.assertEqual(self.vectors.count, 1)
+
+    def test_rebuild_paginates_all_active_memories(self):
+        for index in range(5):
+            self.memory.remember(
+                "Memory number {}".format(index),
+                memory_id="rebuild-{}".format(index),
+            )
+        with patch("idiot.ai.memory_vector_index._MEMORY_PAGE_SIZE", 2):
+            self.assertEqual(self.index.rebuild(), 5)
+            self.assertEqual(self.index.rebuild(), 5)
+        self.assertEqual(self.vectors.count, 5)
+
+    def test_clear_paginates_all_memories_and_preserves_other_scope(self):
+        for index in range(5):
+            self.index.remember(
+                "Own memory {}".format(index),
+                memory_id="own-{}".format(index),
+            )
+        other_memory = MemoryService(
+            self.memory_store, owner_id="owner-b", namespace="workspace-a"
+        )
+        other_index = MemoryVectorIndex(
+            other_memory, self.embeddings, self.vectors,
+            model="fake-v1", dimensions=2,
+        )
+        foreign = other_index.remember("Foreign apple memory", memory_id="foreign")
+        with patch("idiot.ai.memory_vector_index._MEMORY_PAGE_SIZE", 2):
+            self.assertEqual(self.index.clear(), 5)
+        self.assertEqual(self.vectors.count, 1)
+        self.assertIsNotNone(other_memory.get(foreign.id))
+        self.assertEqual(
+            [item.entry.id for item in other_index.semantic_search("apple")],
+            ["foreign"],
+        )
 
     def test_indexing_failure_does_not_rollback_authoritative_memory(self):
         class FailingVectorStore:

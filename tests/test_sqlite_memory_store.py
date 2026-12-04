@@ -84,6 +84,19 @@ class SQLiteMemoryStoreTests(unittest.TestCase):
             ["working"],
         )
 
+    def test_list_supports_stable_offset_pagination(self):
+        for number in range(5):
+            self.memory.remember("Paged memory {}".format(number), memory_id="page-{}".format(number))
+        all_ids = [entry.id for entry in self.memory.list(limit=10)]
+        first = self.memory.list(limit=2, offset=0)
+        second = self.memory.list(limit=2, offset=2)
+        third = self.memory.list(limit=2, offset=4)
+        self.assertEqual([entry.id for entry in first + second + third], all_ids)
+        with self.assertRaises(ValueError):
+            self.memory.list(offset=-1)
+        with self.assertRaises(ValueError):
+            self.memory.list(offset=True)
+
     def test_search_is_scoped_case_insensitive_and_kind_filterable(self):
         self.memory.remember(
             "Purple Idiot uses a modular architecture",

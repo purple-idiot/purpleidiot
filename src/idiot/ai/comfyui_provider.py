@@ -152,9 +152,15 @@ class _ComfyUIHTTPTransport:
         try:
             response = self._opener.open(request, timeout=timeout or self.timeout)
         except urllib.error.HTTPError as exc:
-            raise ComfyUIProviderError("ComfyUI returned HTTP {}".format(exc.code))
-        except (urllib.error.URLError, socket.timeout, TimeoutError, OSError):
-            raise ComfyUIProviderError("ComfyUI transport request failed")
+            try:
+                exc.close()
+            except Exception:
+                pass
+            raise ComfyUIProviderError("ComfyUI returned HTTP {}".format(exc.code)) from None
+        except (socket.timeout, TimeoutError):
+            raise ComfyUIProviderTimeout("ComfyUI transport request timed out") from None
+        except (urllib.error.URLError, OSError):
+            raise ComfyUIProviderError("ComfyUI transport request failed") from None
         try:
             status = response.getcode()
             if status is not None and not 200 <= status < 300:
@@ -260,6 +266,7 @@ class ComfyUIImageProvider:
         if isinstance(max_response_bytes, bool) or not isinstance(max_response_bytes, int) or max_response_bytes < 1:
             raise ValueError("max_response_bytes must be a positive integer")
         self.profile = profile
+        self.name = "comfyui-{}".format(profile.profile_id)
         self.supports_reference_images = profile.supports_reference_images
         self.request_timeout = float(request_timeout)
         self.overall_timeout = float(overall_timeout)

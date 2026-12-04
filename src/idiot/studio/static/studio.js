@@ -208,7 +208,7 @@
       const snapshot = await request("/api/characters/" + encodeURIComponent(event.target.value) + "/open", { method: "POST" });
       renderSnapshot(snapshot);
       status("Character profile loaded.");
-    } catch (error) { status(error.message, true); }
+    } catch (error) { status(error.name + ": " + error.message, true, error); }
   });
   $("propose-button").addEventListener("click", async () => {
     if (!activeCharacterId) { status("Create or select a character first.", true); return; }
@@ -263,5 +263,5 @@
     document.querySelector(".local-status").innerHTML = "<b></b> LOCAL WORKSPACE · ONLINE";
     return loadProject();
   }).then(() => status("Local Creative project ready. Characters and profile history are saved on this computer."))
-    .catch((error) => status(error.message, true));
+    .catch((error) => status(error.name + ": " + error.message, true, error));
 })();

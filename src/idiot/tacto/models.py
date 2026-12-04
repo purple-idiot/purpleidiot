@@ -323,21 +323,22 @@ class Product:
 
     def update_details(self, *, change_summary, name=None, description=None, family=None, status=None):
         change_summary = _required(change_summary, "change_summary")
-        changed = []
+        updates = {}
         for key, value in (("name", name), ("description", description), ("family", family), ("status", status)):
             if value is None:
                 continue
             if key == "status" and value not in {"concept", "feasibility", "development", "archived"}:
                 raise ValueError("unsupported product status")
-            value = _required(value, key, key != "name")
-            if getattr(self, key) != value:
-                setattr(self, key, value)
-                changed.append(key)
+            updates[key] = _required(value, key, key != "name")
+        changed = [key for key, value in updates.items() if getattr(self, key) != value]
         if changed:
+            for key in changed:
+                setattr(self, key, updates[key])
             self._revise(change_summary, changed)
         return self
 
     def to_dict(self):
+        self._validate_architecture()
         return {"schema_version": 1, "product_id": self.product_id, "name": self.name,
                 "product_type": self.product_type, "description": self.description,
                 "family": self.family, "status": self.status, "created_at": self.created_at,

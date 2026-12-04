@@ -93,7 +93,8 @@ class CharacterVisualProposalStudio:
 
     def __init__(
         self, project, profile_studio, ai_images, creative_service, storage,
-        *, state_path, staging_dir, max_candidate_bytes=20 * 1024 * 1024, save_project=None,
+        *, state_path, staging_dir, max_candidate_bytes=20 * 1024 * 1024,
+        retention_seconds=7 * 24 * 60 * 60, save_project=None,
     ):
         if not isinstance(project, CreativeProject):
             raise TypeError("project must be a CreativeProject instance")
@@ -111,7 +112,10 @@ class CharacterVisualProposalStudio:
         )
         self.state_path = Path(state_path).expanduser()
         self.staging_dir = Path(staging_dir).expanduser()
+        if isinstance(retention_seconds, bool) or not isinstance(retention_seconds, int) or retention_seconds < 1:
+            raise ValueError("retention_seconds must be a positive integer")
         self.max_candidate_bytes = max_candidate_bytes
+        self.retention_seconds = retention_seconds
         self.save_project = save_project
         self._proposals = {}
         self._lock = threading.RLock()
@@ -510,6 +514,20 @@ class CharacterVisualProposalStudio:
             item for item in self._proposals.values()
             if character_id is None or item.character_id == character_id
         )
+
+    @_synchronized
+    def cleanup_expired(self, *, now=None):
+        """Expire undecided candidates older than the configured retention period.
+
+        Hosts may call this on startup, during maintenance, or from their own
+        scheduler. No background thread is created by the Studio service.
+        """
+        current = datetime.now(timezone.utc) if now is None else now
+        if not isinstance(current, datetime) or current.tzinfo is None:
+            raise ValueError("now must be a timezone-aware datetime")
+        cutoff = current.timestamp() - self.retention_seconds
+        older_than = datetime.fromtimestamp(cutoff, timezone.utc).isoformat()
+        return self.cleanup(older_than=older_than)
 
     @_synchronized
     def cleanup(self, *, older_than):

@@ -1,0 +1,421 @@
+"""Persistent visual candidate proposals for the local Character Studio host.
+
+Visual proposals are Studio workflow state. Image bytes remain in a private
+staging directory until explicitly approved into Creative asset storage.
+"""
+import json
+import os
+import tempfile
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from uuid import uuid4
+
+from ..creative import GeneratedImageAssetService, GeneratedImageAssetError
+from ..creative.character_studio import CharacterProposalError
+from ..creative.models import CreativeProject
+
+
+_SCHEMA_VERSION = 1
+_MAX_BRIEF_LENGTH = 16000
+_MAX_CANDIDATES = 4
+_TERMINAL_PROPOSAL_STATES = ("accepted", "rejected", "failed", "stale")
+_CANDIDATE_STATES = ("staged", "approved", "rejected", "expired", "failed")
+
+
+class VisualProposalError(ValueError):
+    """Raised when a visual proposal cannot be created or changed."""
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _safe_id(value, label):
+    if not isinstance(value, str) or not value.strip() or len(value) > 128:
+        raise VisualProposalError("{} must be a non-empty identifier".format(label))
+    return value
+
+
+@dataclass
+class VisualCandidate:
+    candidate_id: str
+    ordinal: int
+    status: str
+    mime_type: str
+    width: int
+    height: int
+    byte_size: int
+    checksum_sha256: str
+    staging_name: str
+    asset_id: str = None
+    association_id: str = None
+    error: str = None
+
+
+@dataclass
+class VisualProposal:
+    proposal_id: str
+    project_id: str
+    character_id: str
+    base_revision: int
+    correlation_id: str
+    provider: str
+    model: str
+    brief: str
+    created_at: str
+    updated_at: str
+    status: str = "pending"
+    source_candidate_id: str = None
+    candidates: list = field(default_factory=list)
+    error: str = None
+
+
+class CharacterVisualProposalStudio:
+    """Generate, stage, review, and approve character visual candidates.
+
+    The caller supplies an explicitly configured AI image service. The
+    canonical Character profile is never modified by this class.
+    """
+
+    def __init__(
+        self, project, profile_studio, ai_images, creative_service, storage,
+        *, state_path, staging_dir, max_candidate_bytes=20 * 1024 * 1024,
+    ):
+        if not isinstance(project, CreativeProject):
+            raise TypeError("project must be a CreativeProject instance")
+        if not callable(getattr(profile_studio, "revision", None)):
+            raise TypeError("profile_studio must expose revision(character_id)")
+        if not callable(getattr(ai_images, "generate", None)):
+            raise TypeError("ai_images must expose generate(prompt, ...)")
+        if not isinstance(max_candidate_bytes, int) or isinstance(max_candidate_bytes, bool) or max_candidate_bytes < 1:
+            raise ValueError("max_candidate_bytes must be a positive integer")
+        self.project = project
+        self.profile_studio = profile_studio
+        self.ai_images = ai_images
+        self.asset_service = GeneratedImageAssetService(
+            creative_service, storage, max_bytes=max_candidate_bytes
+        )
+        self.state_path = Path(state_path).expanduser()
+        self.staging_dir = Path(staging_dir).expanduser()
+        self.max_candidate_bytes = max_candidate_bytes
+        self._proposals = {}
+        self.staging_dir.mkdir(parents=True, exist_ok=True)
+        if self.state_path.is_file():
+            self._load()
+
+    def _persist(self):
+        self.state_path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "schema_version": _SCHEMA_VERSION,
+            "project_id": self.project.project_id,
+            "proposals": {
+                key: asdict(value) for key, value in self._proposals.items()
+            },
+        }
+        handle = tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", newline="\n",
+            dir=str(self.state_path.parent),
+            prefix="." + self.state_path.name + ".", suffix=".tmp", delete=False,
+        )
+        temporary = Path(handle.name)
+        try:
+            with handle:
+                json.dump(payload, handle, ensure_ascii=False, indent=2)
+                handle.write("\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(str(temporary), str(self.state_path))
+        except Exception:
+            try:
+                temporary.unlink()
+            except OSError:
+                pass
+            raise
+
+    def _load(self):
+        try:
+            payload = json.loads(self.state_path.read_text(encoding="utf-8"))
+            if (
+                not isinstance(payload, dict)
+                or payload.get("schema_version") != _SCHEMA_VERSION
+                or payload.get("project_id") != self.project.project_id
+                or not isinstance(payload.get("proposals"), dict)
+            ):
+                raise ValueError("state header is invalid")
+            loaded = {}
+            characters = {item.character_id for item in self.project.characters}
+            for proposal_id, raw in payload["proposals"].items():
+                if not isinstance(raw, dict):
+                    raise ValueError("proposal must be an object")
+                raw = dict(raw)
+                raw["candidates"] = [
+                    VisualCandidate(**candidate) for candidate in raw.get("candidates", [])
+                ]
+                proposal = VisualProposal(**raw)
+                if (
+                    proposal.proposal_id != proposal_id
+                    or proposal.project_id != self.project.project_id
+                    or proposal.character_id not in characters
+                    or isinstance(proposal.base_revision, bool)
+                    or not isinstance(proposal.base_revision, int)
+                    or proposal.base_revision < 1
+                    or proposal.status not in (
+                        "pending", "generating", "ready", "partially_decided",
+                        "accepted", "rejected", "failed", "stale",
+                    )
+                ):
+                    raise ValueError("proposal metadata is invalid")
+                for candidate in proposal.candidates:
+                    if (
+                        candidate.status not in _CANDIDATE_STATES
+                        or Path(candidate.staging_name).name != candidate.staging_name
+                        or candidate.ordinal < 0
+                        or candidate.byte_size < 1
+                    ):
+                        raise ValueError("candidate metadata is invalid")
+                loaded[proposal_id] = proposal
+        except (OSError, TypeError, KeyError, ValueError) as exc:
+            raise VisualProposalError("visual proposal state is invalid") from exc
+        self._proposals = loaded
+
+    def _proposal(self, proposal_id):
+        try:
+            return self._proposals[_safe_id(proposal_id, "proposal_id")]
+        except KeyError as exc:
+            raise VisualProposalError("visual proposal was not found") from exc
+
+    def _character_exists(self, character_id):
+        character_id = _safe_id(character_id, "character_id")
+        if not any(item.character_id == character_id for item in self.project.characters):
+            raise VisualProposalError("character was not found in this project")
+        return character_id
+
+    def create(self, character_id, brief, *, count=1, negative_prompt=None, model=None,
+               width=None, height=None, source_candidate_id=None):
+        character_id = self._character_exists(character_id)
+        if not isinstance(brief, str) or not brief.strip() or len(brief) > _MAX_BRIEF_LENGTH:
+            raise VisualProposalError("brief must be non-empty and within the configured length limit")
+        if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= _MAX_CANDIDATES:
+            raise VisualProposalError("count must be between 1 and {}".format(_MAX_CANDIDATES))
+        if source_candidate_id is not None:
+            source = self._find_candidate(source_candidate_id)
+            if source.status not in ("staged", "approved"):
+                raise VisualProposalError("variation source candidate is not available")
+        proposal = VisualProposal(
+            proposal_id=str(uuid4()),
+            project_id=self.project.project_id,
+            character_id=character_id,
+            base_revision=self.profile_studio.revision(character_id),
+            correlation_id=str(uuid4()),
+            provider="pending",
+            model=model or "unspecified",
+            brief=brief.strip(),
+            created_at=_now(),
+            updated_at=_now(),
+            source_candidate_id=source_candidate_id,
+        )
+        self._proposals[proposal.proposal_id] = proposal
+        try:
+            self._persist()
+            response = self.ai_images.generate(
+                brief.strip(), negative_prompt=negative_prompt, model=model,
+                count=count, width=width, height=height,
+                metadata={
+                    "project_id": self.project.project_id,
+                    "character_id": character_id,
+                    "proposal_id": proposal.proposal_id,
+                    "correlation_id": proposal.correlation_id,
+                    "base_revision": proposal.base_revision,
+                },
+            )
+            proposal.provider = response.provider
+            proposal.model = response.model or model or "unspecified"
+            for ordinal, generated in enumerate(response.images):
+                if len(generated.content) > self.max_candidate_bytes:
+                    raise VisualProposalError("generated candidate exceeds the configured byte limit")
+                dimensions = self.asset_service and __import__(
+                    "idiot.creative.generated_images", fromlist=["validate_generated_image"]
+                ).validate_generated_image(generated, max_bytes=self.max_candidate_bytes)
+                candidate_id = str(uuid4())
+                staging_name = candidate_id + ".image"
+                destination = self.staging_dir / staging_name
+                self._write_bytes(destination, generated.content)
+                import hashlib
+                proposal.candidates.append(VisualCandidate(
+                    candidate_id=candidate_id, ordinal=ordinal, status="staged",
+                    mime_type=generated.mime_type, width=dimensions[0], height=dimensions[1],
+                    byte_size=len(generated.content),
+                    checksum_sha256=hashlib.sha256(generated.content).hexdigest(),
+                    staging_name=staging_name,
+                ))
+            proposal.status = "ready" if proposal.candidates else "failed"
+            proposal.updated_at = _now()
+            self._persist()
+            return proposal
+        except Exception as exc:
+            proposal.status = "failed"
+            proposal.error = type(exc).__name__
+            proposal.updated_at = _now()
+            self._persist()
+            raise
+
+    @staticmethod
+    def _write_bytes(path, content):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        handle = tempfile.NamedTemporaryFile(
+            mode="wb", dir=str(path.parent), prefix="." + path.name + ".",
+            suffix=".tmp", delete=False,
+        )
+        temporary = Path(handle.name)
+        try:
+            with handle:
+                handle.write(content)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(str(temporary), str(path))
+        except Exception:
+            try:
+                temporary.unlink()
+            except OSError:
+                pass
+            raise
+
+    def _find_candidate(self, candidate_id):
+        candidate_id = _safe_id(candidate_id, "candidate_id")
+        for proposal in self._proposals.values():
+            for candidate in proposal.candidates:
+                if candidate.candidate_id == candidate_id:
+                    return candidate
+        raise VisualProposalError("visual candidate was not found")
+
+    def preview_path(self, candidate_id):
+        candidate = self._find_candidate(candidate_id)
+        if candidate.status != "staged":
+            raise VisualProposalError("only staged candidates can be previewed")
+        path = self.staging_dir / candidate.staging_name
+        if not path.is_file():
+            raise VisualProposalError("candidate preview has expired or is unavailable")
+        return path
+
+    def approve(self, proposal_id, candidate_id):
+        proposal = self._proposal(proposal_id)
+        candidate = next(
+            (item for item in proposal.candidates if item.candidate_id == candidate_id), None
+        )
+        if candidate is None:
+            raise VisualProposalError("candidate does not belong to this proposal")
+        if candidate.status != "staged":
+            raise VisualProposalError("only staged candidates can be approved")
+        if proposal.status in _TERMINAL_PROPOSAL_STATES:
+            raise VisualProposalError("proposal is no longer reviewable")
+        if self.profile_studio.revision(proposal.character_id) != proposal.base_revision:
+            proposal.status = "stale"
+            proposal.updated_at = _now()
+            self._persist()
+            raise CharacterProposalError(
+                "visual proposal is stale; create a new proposal against the latest profile"
+            )
+        path = self.preview_path(candidate_id)
+        from ..ai import GeneratedImage
+        generated = GeneratedImage(
+            content=path.read_bytes(), mime_type=candidate.mime_type,
+            width=candidate.width, height=candidate.height,
+        )
+        asset, association = self.asset_service.register_character_image(
+            self.project, proposal.character_id, generated,
+            display_name="Character visual reference",
+            description="Approved Character Studio visual candidate",
+            purpose="character_reference",
+        )
+        old_status = candidate.status
+        candidate.status = "approved"
+        candidate.asset_id = asset.asset_id
+        candidate.association_id = association.association_id
+        proposal.status = (
+            "accepted" if all(item.status in ("approved", "rejected") for item in proposal.candidates)
+            else "partially_decided"
+        )
+        proposal.updated_at = _now()
+        try:
+            self._persist()
+        except Exception:
+            self.project.remove_asset_association(association.association_id)
+            self.asset_service.creative_service.delete_asset(
+                self.project, self.asset_service.storage, asset.asset_id
+            )
+            candidate.status = old_status
+            candidate.asset_id = None
+            candidate.association_id = None
+            proposal.status = "ready"
+            raise
+        try:
+            path.unlink()
+        except OSError:
+            pass
+        return asset, association
+
+    def reject(self, proposal_id, candidate_id=None):
+        proposal = self._proposal(proposal_id)
+        if proposal.status in _TERMINAL_PROPOSAL_STATES:
+            raise VisualProposalError("proposal is no longer reviewable")
+        targets = (
+            [item for item in proposal.candidates if item.status == "staged"]
+            if candidate_id is None else
+            [item for item in proposal.candidates if item.candidate_id == candidate_id]
+        )
+        if not targets:
+            raise VisualProposalError("no reviewable candidate was found")
+        for candidate in targets:
+            if candidate.status != "staged":
+                raise VisualProposalError("only staged candidates can be rejected")
+            candidate.status = "rejected"
+            try:
+                (self.staging_dir / candidate.staging_name).unlink()
+            except FileNotFoundError:
+                pass
+        proposal.status = (
+            "rejected" if all(item.status in ("approved", "rejected") for item in proposal.candidates)
+            else "partially_decided"
+        )
+        proposal.updated_at = _now()
+        self._persist()
+        return proposal
+
+    def get(self, proposal_id):
+        return self._proposal(proposal_id)
+
+    def list(self, character_id=None):
+        if character_id is not None:
+            self._character_exists(character_id)
+        return tuple(
+            item for item in self._proposals.values()
+            if character_id is None or item.character_id == character_id
+        )
+
+    def cleanup(self, *, older_than):
+        """Remove undecided staged bytes older than an ISO-8601 UTC cutoff."""
+        if not isinstance(older_than, str):
+            raise TypeError("older_than must be an ISO-8601 timestamp string")
+        cutoff = datetime.fromisoformat(older_than)
+        if cutoff.tzinfo is None:
+            raise ValueError("older_than must include a timezone")
+        removed = []
+        for proposal in self._proposals.values():
+            created = datetime.fromisoformat(proposal.created_at)
+            for candidate in proposal.candidates:
+                if candidate.status != "staged" or created >= cutoff:
+                    continue
+                path = self.staging_dir / candidate.staging_name
+                try:
+                    path.unlink()
+                except FileNotFoundError:
+                    pass
+                candidate.status = "expired"
+                removed.append(candidate.candidate_id)
+            if any(item.status == "expired" for item in proposal.candidates):
+                proposal.status = "partially_decided"
+                proposal.updated_at = _now()
+        if removed:
+            self._persist()
+        return tuple(removed)

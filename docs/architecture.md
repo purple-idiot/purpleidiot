@@ -31,7 +31,7 @@ The AI package defines a provider-neutral `VectorStore` protocol and immutable v
 
 ### Creative
 
-The Creative module provides project, character, location, and scene models; typed screenplay elements and Fountain export; project-scoped character relationships and scene-anchored continuity facts; structured scene beats, shot design, and text-first storyboard panels; project-scoped media assets and provider-neutral storage; non-destructive video/audio editing timelines; deterministic audio mix planning; and optional local FFmpeg audiovisual rendering. Version-8 project JSON supports migrations from earlier schemas. Production integrations include optional OpenTimelineIO interchange, checksum-verified portable media packages, and a non-launching DaVinci Resolve handoff adapter. AI-assisted scene drafting remains optional through the provider-neutral AI service contract.
+The Creative module provides project, character, location, and scene models; typed screenplay elements and Fountain export; project-scoped character relationships and scene-anchored continuity facts; structured scene beats, shot design, and text-first storyboard panels; project-scoped media assets and provider-neutral storage; non-destructive video/audio editing timelines; deterministic audio mix planning; and optional local FFmpeg audiovisual rendering. Version-9 project JSON supports migrations from schemas 1 through 8. Production integrations include optional OpenTimelineIO interchange, checksum-verified portable media packages, and a non-launching DaVinci Resolve handoff adapter. AI-assisted scene drafting remains optional through the provider-neutral AI service contract.
 
 ## Lifecycle
 

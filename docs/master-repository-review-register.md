@@ -205,7 +205,7 @@ Further development begins only after the following conditions are met:
 | Main CI verification | Previously verified |
 | Initial documentation settlement group | Completed and CI-verified; DOC-001 through DOC-007 and AUD-007 through AUD-009 closed |
 | Full implementation review | Pending |
-| Finding settlement | In progress; AUD-002, AUD-003, AUD-004 and AUD-006 remain open |
+| Finding settlement | In progress; AUD-003, AUD-004 and AUD-006 remain open |
 | Final repository validation | Pending |
 | Further development | Not started under this plan |
 
@@ -335,14 +335,14 @@ We want a repository in which:
 - FRS API boundary and its documentation are consistent at the inspected level.
 - Packaging-validation coverage gap AUD-001 added for later settlement.
 - No source code, build workflow, branches or releases were changed during this review slice.
-- Review remains in progress; AUD-001 is open and must not be treated as fixed.
+- This slice originally left AUD-001 open; it was settled by PR #149 and is recorded in section 17.
 
 ## 9. AI, memory, and vector-store audit — review slice 2
 
 ### AUD-002 — Memory index cleanup has a fixed enumeration ceiling
 
 - **Priority:** Low
-- **Status:** Open
+- **Status:** Closed
 - **Area:** Memory lifecycle / vector-index consistency
 
 **Evidence**
@@ -361,6 +361,17 @@ A test with a controllable paginated/fake store demonstrates that clear and expi
 
 **Review note**
 This is a scale-boundary lifecycle issue, not evidence of cross-owner retrieval or current data disclosure. The inspected memory and vector adapters derive physical scope from owner plus namespace, and semantic retrieval revalidates each candidate against the authoritative memory service.
+
+**Settlement evidence — PR #151**
+
+- PR #151 added validated offset pagination to `MemoryService.list()` and `SQLiteMemoryStore.list()`.
+- `MemoryVectorIndex.clear()`, `purge_expired()`, and `rebuild()` now iterate bounded pages of 1,000 entries without a fixed total-record ceiling.
+- Vector deletion is performed page-by-page before authoritative clear/purge, so a vector-store failure does not first erase the source memory records. Expiry scanning and deletion use one shared cutoff timestamp.
+- Regression tests force a page size of two and exercise five-record rebuild, clear, and expiry purge operations across multiple pages, including cross-owner/namespace isolation.
+- [PR #151](https://github.com/purple-idiot/purpleidiot/pull/151) merged as `71025aa6404677378729b2f63cb7cb53ef36896a`.
+- [CI run #47395023720](https://github.com/purple-idiot/purpleidiot/actions/runs/47395023720) passed all 655 tests on Python 3.9, 3.10, 3.11, 3.12, and 3.13.
+
+AUD-002 is closed. No schema migration, dependency change, release action, or branch deletion was performed.
 
 
 
@@ -754,7 +765,6 @@ The initial PR run exposed four Studio HTTP test failures on Python 3.10–3.13 
 
 ### Current open findings
 
-- AUD-002 — Memory vector-index cleanup enumeration ceiling.
 - AUD-003 — Recursive immutability of nested RAG/vector metadata.
 - AUD-004 — FRS numeric contract validation.
 - AUD-006 — Duplicate FFmpeg test definitions.
@@ -815,5 +825,31 @@ AUD-005 is closed based on workflow inspection and passing PR CI. No release tag
 ### Scope and preservation
 
 - Release workflow only; no version, tag, release, artifact or PyPI changes.
+- No branch deletions or history rewriting.
+- Round 1 full design deployment branch-preservation rule remains in force.
+
+
+---
+
+## 19. Settlement group 4 — complete memory vector-index pagination
+
+**Pull request:** [PR #151](https://github.com/purple-idiot/purpleidiot/pull/151)  
+**Merged commit:** `71025aa6404677378729b2f63cb7cb53ef36896a`  
+**PR head validated:** `7b84673fc9a2ef7a728566141588c79cd2c7c7fd`  
+**CI run:** [run #47395023720](https://github.com/purple-idiot/purpleidiot/actions/runs/47395023720) — completed successfully across Python 3.9–3.13, with 655 tests passing on each version.
+
+### AUD-002 settlement
+
+- Added validated offset pagination to the memory-store protocol, `MemoryService.list()`, and `SQLiteMemoryStore.list()`.
+- Replaced the one-million-record enumeration ceiling in `MemoryVectorIndex.clear()`, `purge_expired()`, and `rebuild()` with bounded page iteration.
+- The page size is 1,000; tests patch it to two to prove multiple-page behavior without million-record fixtures.
+- Clear and expiry purge remove vectors in pages before deleting authoritative records. A vector-store failure therefore does not first erase the authoritative source memories.
+- Expiry scanning and authoritative expiry deletion use the same timestamp cutoff.
+- Tests verify rebuild idempotency, multi-page clear, multi-page expiry purge, and owner/namespace isolation.
+
+AUD-002 is closed. No schema migration, dependency, version, release, or publication change was made.
+
+### Scope and preservation
+
 - No branch deletions or history rewriting.
 - Round 1 full design deployment branch-preservation rule remains in force.

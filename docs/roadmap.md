@@ -145,3 +145,7 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
 - Module compatibility and version policies
 - JavaScript, Dart, C/C++, and Rust integration paths
 - Developer tooling and project scaffolding
+
+
+    - M35.6.2a local hardware discovery and profile-assessment primitives: implemented; focused tests pass
+    - M35.6.2b validated lightweight/quality ComfyUI workflow profiles and accelerator coverage: pending representative PC benchmarks

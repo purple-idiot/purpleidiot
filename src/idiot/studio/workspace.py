@@ -19,7 +19,7 @@ PROFILE_FIELDS = ("description", "appearance", "personality", "background", "rol
 class StudioWorkspace:
     """Own one local Creative project and its persisted character authoring state."""
 
-    def __init__(self, root_path, *, ai_service=None):
+    def __init__(self, root_path, *, ai_service=None, visual_candidate_retention_seconds=7 * 24 * 60 * 60):
         self.root_path = Path(root_path).expanduser()
         self.root_path.mkdir(parents=True, exist_ok=True)
         if (self.root_path / "workspace.json").is_file():
@@ -48,6 +48,7 @@ class StudioWorkspace:
             self.asset_storage,
             state_path=self.root_path / "visual-proposals.json",
             staging_dir=self.root_path / ".visual-candidates",
+            retention_seconds=visual_candidate_retention_seconds,
             save_project=self.save,
         )
 
@@ -140,6 +141,9 @@ class StudioWorkspace:
         return self.visual_proposal_payload(
             self.visual_studio.reject(proposal_id, candidate_id)
         )
+
+    def cleanup_visual_proposals(self):
+        return list(self.visual_studio.cleanup_expired())
 
     def project_payload(self):
         project = self.workspace.project

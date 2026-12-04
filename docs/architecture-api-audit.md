@@ -9,7 +9,7 @@ This audit checks Python package boundaries, public import surfaces, optional in
 ## Architecture boundary review
 
 - `idiot.core` owns runtime, module, provider, configuration, and event contracts.
-- `idiot.ai` is a separate built-in module. Applications can construct a runtime without built-ins when they do not want the default AI and Creative modules registered.
+- `idiot.ai` and `idiot.frs` are separate built-in modules. The default runtime registers AI, Creative, and FRS modules; applications can construct a runtime without built-ins when they do not want those defaults.
 - `idiot.creative` owns the creative project and production workflow. AI-assisted drafting is an integration, not a required Creative dependency.
 - OpenTimelineIO is an optional extra. Importing `idiot.creative` must not require it to be installed or import its package.
 - FFmpeg is an optional host executable. Importing the package must not probe for or launch it.
@@ -18,7 +18,7 @@ This audit checks Python package boundaries, public import surfaces, optional in
 
 ## Public API review
 
-The package exposes APIs through `idiot`, `idiot.core`, `idiot.ai`, and `idiot.creative`. Regression tests verify that declared `__all__` symbols exist, export lists contain no duplicates, and a fresh-process Creative import does not load OpenTimelineIO.
+The package exposes APIs through `idiot`, `idiot.core`, `idiot.ai`, `idiot.creative`, and `idiot.frs`; selected FRS contracts are also re-exported from `idiot`. Regression tests verify that declared `__all__` symbols exist, export lists contain no duplicates, and a fresh-process Creative import does not load OpenTimelineIO.
 
 These checks establish export consistency and an optional-import boundary. They do not replace a human review of naming consistency, long-term signature stability, or whether every low-level implementation type should remain public. Those design decisions remain open.
 
@@ -39,10 +39,10 @@ The current project metadata declares:
 - Current version: `0.2.0`, with the alpha development-status classifier.
 - Python requirement: `>=3.9`; CI matrix: Python 3.9, 3.10, 3.11, 3.12, and 3.13.
 - No mandatory runtime dependencies.
-- Optional extras: `otio` (OpenTimelineIO constrained to `>=0.18.1,<0.19`) and `studio` (FastAPI and Uvicorn).
+- Optional extras: `otio` (OpenTimelineIO constrained to `>=0.18.1,<0.19`), `studio` (FastAPI and Uvicorn), and `images` (Pillow for generated-image decoding/validation).
 - Studio CLI entry point: `purple-idiot-studio`.
 
-The current CI workflow builds both a wheel and source distribution, audits required package files and distribution metadata, installs the built wheel, installs the Studio test dependencies and OTIO integration, compiles the package, runs the unit test suite, and performs clean virtual-environment installation checks for the wheel, source distribution, and OTIO extra. It also uploads the built distributions as a workflow artifact.
+The current CI workflow builds both a wheel and source distribution, audits selected required package files and distribution metadata, installs the built wheel, installs the Studio test dependencies, Pillow, and OTIO integration, compiles the package, runs the unit test suite, and performs clean virtual-environment installation checks for the wheel, source distribution, OTIO extra, and images extra. It also uploads the built distributions as a workflow artifact. The clean wheel/sdist import smoke tests currently omit `idiot.frs`; the required-file audit does not assert the FRS or Studio package files or Studio static assets. Those omissions remain tracked as AUD-001.
 
 This is materially stronger than the earlier initial audit. It provides automated evidence for the supported Python matrix and packaging/install checks. It does not establish that every optional integration has been exercised against all real external applications or that a release has been published.
 

@@ -122,6 +122,7 @@ class ImageGenerationContractTests(unittest.TestCase):
                 "variation",
                 reference_images=[ImageGenerationReference(PNG, "image/png")],
             )
+        self.assertIsNone(service._providers.get("fake-images").last_request)
 
     def test_service_rejects_non_response(self):
         class InvalidProvider:

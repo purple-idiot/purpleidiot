@@ -10,6 +10,7 @@
   const fields = ["description", "appearance", "personality", "background", "role", "behaviour"];
   let activeCharacterId = null;
   let pendingProposalId = null;
+  let imageGenerationAvailable = false;
   let canvasWindow = null;
   const canvasChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("purple-idiot-character-canvas") : null;
   let canvasView = { name: "Your character takes shape here.", description: "Create a character to activate the workspace.", revision: "v1" };
@@ -191,7 +192,8 @@
     $("preview-name").textContent = snapshot.character_name;
     $("preview-description").textContent = snapshot.profile.description || snapshot.profile.appearance || "Character profile saved locally.";
     $("revision-label").textContent = "v" + snapshot.revision;
-    canvasView = { name: snapshot.character_name, description: snapshot.profile.description || snapshot.profile.appearance || "Character profile saved locally.", revision: "v" + snapshot.revision };\n    publishCanvasState();
+    canvasView = { name: snapshot.character_name, description: snapshot.profile.description || snapshot.profile.appearance || "Character profile saved locally.", revision: "v" + snapshot.revision };
+    publishCanvasState();
     $("save-state").textContent = "SAVED LOCALLY";
     const selector = $("character-select");
     selector.value = snapshot.character_id;
@@ -212,10 +214,22 @@
       pendingProposalId = null;
       $("proposal-review").classList.add("hidden");
     }
+    loadVisualProposals().catch((error) => status(error.message, true, error));
   }
   async function loadProject() {
     const project = await request("/api/project");
     $("project-title").textContent = project.title;
+    const imageGeneration = project.image_generation || {};
+    imageGenerationAvailable = Boolean(imageGeneration.available);
+    const providers = Array.isArray(imageGeneration.providers) ? imageGeneration.providers : [];
+    $("visual-provider-status").textContent = imageGenerationAvailable
+      ? "PROVIDER READY · " + providers.join(", ")
+      : "NO IMAGE PROVIDER";
+    $("visual-provider-status").classList.toggle("available", imageGenerationAvailable);
+    $("visual-provider-hint").textContent = imageGenerationAvailable
+      ? "Generation is explicit and provider-backed. Candidates remain separate from the canonical profile until approved."
+      : "No image provider is registered. Configure an image provider in the host application. The default local launcher does not bundle one.";
+    $("generate-visual-button").disabled = !imageGenerationAvailable;
     const selector = $("character-select");
     selector.innerHTML = '<option value="">Select a character</option>';
     project.characters.forEach((character) => {
@@ -230,6 +244,117 @@
       renderSnapshot(snapshot);
     }
   }
+
+  function makeTextNode(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function renderVisualProposals(proposals) {
+    const list = $("visual-proposal-list");
+    list.replaceChildren();
+    if (!proposals.length) {
+      list.appendChild(makeTextNode("p", "visual-empty", "No visual proposals yet. Create a brief to generate character references."));
+      return;
+    }
+    proposals.slice().reverse().forEach((proposal) => {
+      const group = makeTextNode("section", "visual-proposal");
+      const heading = makeTextNode("div", "visual-proposal-heading");
+      heading.appendChild(makeTextNode("strong", "", "VISUAL PROPOSAL"));
+      heading.appendChild(makeTextNode("span", "visual-state state-" + proposal.status, proposal.status.replaceAll("_", " ").toUpperCase()));
+      group.appendChild(heading);
+      const detail = makeTextNode("p", "visual-proposal-brief", proposal.brief || "Visual reference request");
+      group.appendChild(detail);
+      const provenance = [proposal.provider, proposal.model, "profile v" + proposal.base_revision].filter(Boolean).join(" · ");
+      group.appendChild(makeTextNode("p", "visual-provenance", provenance));
+      if (proposal.error) group.appendChild(makeTextNode("p", "visual-error", "Generation failed: " + proposal.error));
+      const grid = makeTextNode("div", "visual-candidate-grid");
+      (proposal.candidates || []).forEach((candidate) => {
+        const card = makeTextNode("article", "visual-candidate");
+        const image = document.createElement("img");
+        image.src = "/api/visual-candidates/" + encodeURIComponent(candidate.candidate_id) + "/preview";
+        image.alt = "Character visual candidate " + (candidate.ordinal + 1);
+        image.loading = "lazy";
+        image.addEventListener("error", () => { image.classList.add("preview-unavailable"); });
+        card.appendChild(image);
+        card.appendChild(makeTextNode("strong", "candidate-state", candidate.status.toUpperCase()));
+        card.appendChild(makeTextNode("small", "candidate-meta", candidate.width + " × " + candidate.height + " · " + candidate.mime_type + " · " + candidate.byte_size + " bytes"));
+        if (candidate.status === "staged") {
+          const actions = makeTextNode("div", "candidate-actions");
+          const approve = makeTextNode("button", "save-button", "APPROVE");
+          approve.type = "button";
+          approve.addEventListener("click", async () => {
+            approve.disabled = true;
+            try {
+              await request("/api/visual-proposals/" + encodeURIComponent(proposal.proposal_id) + "/candidates/" + encodeURIComponent(candidate.candidate_id) + "/approve", { method: "POST" });
+              status("Visual reference approved and saved to the Creative asset library.");
+              await loadVisualProposals();
+            } catch (error) {
+              status(error.name + ": " + error.message, true, error);
+              approve.disabled = false;
+            }
+          });
+          const reject = makeTextNode("button", "save-button secondary", "REJECT");
+          reject.type = "button";
+          reject.addEventListener("click", async () => {
+            reject.disabled = true;
+            try {
+              await request("/api/visual-proposals/" + encodeURIComponent(proposal.proposal_id) + "/candidates/" + encodeURIComponent(candidate.candidate_id) + "/reject", { method: "POST" });
+              status("Candidate rejected. Existing approved references are unchanged.");
+              await loadVisualProposals();
+            } catch (error) {
+              status(error.name + ": " + error.message, true, error);
+              reject.disabled = false;
+            }
+          });
+          actions.append(approve, reject);
+          card.appendChild(actions);
+        } else if (candidate.status === "approved") {
+          card.appendChild(makeTextNode("small", "approved-note", "Saved as a character reference"));
+        }
+        grid.appendChild(card);
+      });
+      if (!proposal.candidates || !proposal.candidates.length) {
+        grid.appendChild(makeTextNode("p", "visual-empty", "No previewable candidates were produced."));
+      }
+      group.appendChild(grid);
+      list.appendChild(group);
+    });
+  }
+
+  async function loadVisualProposals() {
+    if (!activeCharacterId) {
+      renderVisualProposals([]);
+      return;
+    }
+    const proposals = await request("/api/characters/" + encodeURIComponent(activeCharacterId) + "/visual-proposals");
+    renderVisualProposals(proposals);
+  }
+
+  $("generate-visual-button").addEventListener("click", async () => {
+    if (!activeCharacterId) { status("Create or select a character first.", true); return; }
+    if (!imageGenerationAvailable) { status("No image provider is configured for this Studio host.", true); return; }
+    const brief = $("visual-brief").value.trim();
+    if (!brief) { status("Enter a visual generation brief first.", true); $("visual-brief").focus(); return; }
+    const button = $("generate-visual-button");
+    button.disabled = true;
+    button.textContent = "GENERATING…";
+    try {
+      await request("/api/characters/" + encodeURIComponent(activeCharacterId) + "/visual-proposals", {
+        method: "POST",
+        body: JSON.stringify({ brief, count: Number($("visual-count").value) })
+      });
+      await loadVisualProposals();
+      status("Visual candidates generated. Review each candidate and approve only the references you want to keep.");
+    } catch (error) {
+      status(error.name + ": " + error.message, true, error);
+    } finally {
+      button.disabled = !imageGenerationAvailable;
+      button.textContent = "✧ GENERATE VISUALS";
+    }
+  });
 
   $("create-character-button").addEventListener("click", async () => {
     try {
@@ -260,7 +385,9 @@
       $("proposal-summary").textContent = "Preview ready for " + preview.name + " · " + result.changed_fields.join(", ");
       $("preview-name").textContent = preview.name + " · PROPOSAL PREVIEW";
       $("preview-description").textContent = preview.profile.description || preview.profile.appearance || "Proposed profile changes";
-      $("revision-label").textContent = "PREVIEW";\n      canvasView = { name: preview.name + " · PROPOSAL PREVIEW", description: preview.profile.description || preview.profile.appearance || "Proposed profile changes", revision: "PREVIEW" };\n      publishCanvasState();
+      $("revision-label").textContent = "PREVIEW";
+      canvasView = { name: preview.name + " · PROPOSAL PREVIEW", description: preview.profile.description || preview.profile.appearance || "Proposed profile changes", revision: "PREVIEW" };
+      publishCanvasState();
       $("proposal-review").classList.remove("hidden");
       status("Proposal created. Canonical profile is unchanged until accepted.");
     } catch (error) { status(error.message, true, error); }

@@ -180,7 +180,11 @@ class _ComfyUIHTTPTransport:
         except (socket.timeout, TimeoutError):
             raise ComfyUIProviderTimeout("ComfyUI response timed out")
         except OSError:
-            raise ComfyUIProviderError("ComfyUI response could not be read")
+            raise ComfyUIProviderError("ComfyUI response could not be read") from None
+        except ComfyUIProviderError:
+            raise
+        except Exception:
+            raise ComfyUIProviderError("ComfyUI response could not be read") from None
         finally:
             try:
                 response.close()
@@ -200,7 +204,7 @@ class _ComfyUIHTTPTransport:
         try:
             value = json.loads(content.decode("utf-8"))
         except (UnicodeDecodeError, ValueError):
-            raise ComfyUIProviderError("ComfyUI returned malformed JSON")
+            raise ComfyUIProviderError("ComfyUI returned malformed JSON") from None
         if not isinstance(value, dict):
             raise ComfyUIProviderError("ComfyUI returned an unexpected JSON shape")
         return value
@@ -333,7 +337,7 @@ class ComfyUIImageProvider:
         try:
             response = json.loads(content.decode("utf-8"))
         except (UnicodeDecodeError, ValueError):
-            raise ComfyUIProviderError("ComfyUI image upload returned malformed JSON")
+            raise ComfyUIProviderError("ComfyUI image upload returned malformed JSON") from None
         if not isinstance(response, dict) or not _safe_filename(response.get("name")):
             raise ComfyUIProviderError("ComfyUI image upload returned an invalid file reference")
         if response.get("subfolder", "") not in ("", None) or response.get("type", "input") != "input":

@@ -83,7 +83,7 @@ The provider-neutral M35 workflow implementation and regression suite are comple
 
 ## Status
 
-M35.6.2 hardware discovery and model-profile assessment primitives are implemented. The detector is local-only and uses the Python standard library. The built-in probes detect NVIDIA CUDA through `nvidia-smi`, AMD ROCm through `rocm-smi`, Intel XPU through `xpu-smi`, and macOS display GPUs through `system_profiler`. Vendor detection does not itself prove a model backend is usable. No model is downloaded or loaded by this module.
+M35.6.2 hardware discovery and model-profile assessment primitives are implemented. The detector is local-only and uses the Python standard library. The built-in probes detect NVIDIA CUDA through `nvidia-smi`, AMD ROCm through `rocm-smi`, Intel XPU through `xpu-smi`, macOS display GPUs through `system_profiler`, and Windows display inventory through a fixed PowerShell/WMI query. Vendor detection does not itself prove a model backend is usable. Windows WMI inventory uses the non-selectable `windows-gpu` inventory backend and does not claim DirectML or CUDA support. No model is downloaded or loaded by this module.
 
 ## Responsibilities
 
@@ -129,12 +129,12 @@ ComfyUI is the local workflow runtime; it is not a model. Both candidates requir
 ## Safety and operational behavior
 
 - Hardware discovery runs locally; it does not upload telemetry.
-- Vendor probes use fixed argument lists, no shell, short timeouts, and bounded output parsing. Missing optional vendor tools are not treated as installation failures.
-- Apple unified memory is not misreported as dedicated VRAM. Intel XPU discovery does not guess memory units.
+- Vendor probes use fixed argument lists, no shell, short timeouts, and reject output above the parser's 1 MiB acceptance limit. Missing optional vendor tools are not treated as installation failures.
+- Apple unified memory is not misreported as dedicated VRAM. Intel XPU discovery does not guess memory units. Windows WMI adapter-memory fields are deliberately ignored because they can be truncated or misleading.
 - The module does not install ComfyUI, download model weights, execute user-provided commands, or start a background service.
 - Unknown RAM/disk/accelerator facts fail closed for the affected profile.
 - Model profiles marked pending or failed cannot be automatically selected.
-- Hardware inventory currently recognises NVIDIA CUDA, AMD ROCm, Intel XPU and Apple Metal display devices when their local tools expose the relevant information. Only NVIDIA/AMD probes may currently provide VRAM figures. Backend/runtime compatibility and model performance still require separate pinned-workflow benchmarks. CPU profiles also require measured workflow benchmarks.
+- Hardware inventory currently recognises NVIDIA CUDA, AMD ROCm, Intel XPU, Apple Metal display devices, and Windows display-adapter names when local tools expose them. Only NVIDIA/AMD probes may currently provide VRAM figures. Backend/runtime compatibility and model performance still require separate pinned-workflow benchmarks. CPU profiles also require measured workflow benchmarks.
 - Actual workflow compatibility also depends on ComfyUI version, custom nodes, model quantization, attention implementation, image dimensions, batch size, and concurrent workload. Those are part of the benchmark record, not inferred by the detector.
 
 ## Acceptance procedure
@@ -161,3 +161,5 @@ The local inventory now has best-effort probes for:
 - Apple: macOS `system_profiler SPDisplaysDataType -json`, recording GPU model/vendor under the Metal platform backend without treating unified memory as dedicated VRAM.
 
 All commands use fixed arguments, no shell, finite timeouts and bounded output. Unsupported or unrecognized output produces unknown fields rather than guessed values. A detected vendor/backend is inventory only; ComfyUI support, model loading and profile compatibility remain benchmark gates.
+
+- Windows: fixed PowerShell/WMI query for display-adapter names and vendor; WMI `AdapterRAM` is ignored, and the inventory-only backend is `windows-gpu`.

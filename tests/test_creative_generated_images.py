@@ -31,8 +31,8 @@ class GeneratedImageAssetTests(unittest.TestCase):
             validate_generated_image(GeneratedImage(png_bytes(), "image/png", 10, 24))
         jpeg = io.BytesIO()
         Image.new("RGB", (16, 16)).save(jpeg, format="JPEG")
-        with self.assertRaises(GeneratedImageAssetError):
-            validate_generated_image(GeneratedImage(jpeg.getvalue(), "image/png"))
+        with self.assertRaises(ValueError):
+            GeneratedImage(jpeg.getvalue(), "image/png")
     def test_rejects_oversized_bytes_before_decode(self):
         service = GeneratedImageAssetService(self.creative, self.storage, max_bytes=8)
         with self.assertRaises(GeneratedImageAssetError):

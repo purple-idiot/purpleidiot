@@ -151,6 +151,21 @@ class CharacterVisualProposalTests(unittest.TestCase):
         reopened = self.make_studio()
         self.assertEqual(reopened.get(proposal.proposal_id).status, "expired")
 
+    def test_configured_retention_expires_only_old_undecided_candidates(self):
+        from datetime import datetime, timedelta, timezone
+        studio = CharacterVisualProposalStudio(
+            self.project, self.profiles, self.ai, self.creative, self.storage,
+            state_path=self.root / "retention-proposals.json",
+            staging_dir=self.root / ".retention-candidates",
+            retention_seconds=60,
+        )
+        proposal = studio.create(self.character.character_id, "Short-lived portrait")
+        candidate = proposal.candidates[0]
+        future = datetime.now(timezone.utc) + timedelta(seconds=61)
+        self.assertEqual(studio.cleanup_expired(now=future), (candidate.candidate_id,))
+        self.assertEqual(candidate.status, "expired")
+        self.assertFalse((self.root / ".retention-candidates" / candidate.staging_name).exists())
+
     def test_rejection_persistence_failure_preserves_staged_candidate(self):
         proposal = self.studio.create(self.character.character_id, "Portrait")
         candidate = proposal.candidates[0]

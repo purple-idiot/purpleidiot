@@ -73,6 +73,10 @@ class CharacterVisualProposalTests(unittest.TestCase):
         self.assertEqual(proposal.status, "ready")
         self.assertEqual(proposal.provider, "fake-images")
         self.assertEqual(proposal.model, "fake-model")
+        self.assertEqual(proposal.settings, {
+            "count": 1, "negative_prompt": None, "model": None,
+            "width": None, "height": None,
+        })
         self.assertEqual(len(proposal.candidates), 1)
         candidate = proposal.candidates[0]
         self.assertEqual(candidate.status, "staged")

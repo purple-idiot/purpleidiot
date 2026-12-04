@@ -95,7 +95,7 @@ def create_app(data_dir=None, *, ai_service=None) -> FastAPI:
         return workspace.propose(character_id, payload)
 
     @app.post("/api/characters/{character_id}/visual-proposals")
-    async def create_visual_proposal(character_id: str, payload: dict):
+    def create_visual_proposal(character_id: str, payload: dict):
         return workspace.create_visual_proposal(character_id, payload)
 
     @app.get("/api/characters/{character_id}/visual-proposals")
@@ -111,15 +111,15 @@ def create_app(data_dir=None, *, ai_service=None) -> FastAPI:
         )
 
     @app.post("/api/visual-proposals/{proposal_id}/candidates/{candidate_id}/approve")
-    async def approve_visual_candidate(proposal_id: str, candidate_id: str):
+    def approve_visual_candidate(proposal_id: str, candidate_id: str):
         return workspace.approve_visual_candidate(proposal_id, candidate_id)
 
     @app.post("/api/visual-proposals/{proposal_id}/candidates/{candidate_id}/reject")
-    async def reject_visual_candidate(proposal_id: str, candidate_id: str):
+    def reject_visual_candidate(proposal_id: str, candidate_id: str):
         return workspace.reject_visual_candidate(proposal_id, candidate_id)
 
     @app.post("/api/visual-proposals/{proposal_id}/reject")
-    async def reject_visual_proposal(proposal_id: str):
+    def reject_visual_proposal(proposal_id: str):
         return workspace.reject_visual_candidate(proposal_id)
 
     @app.get("/api/proposals/{proposal_id}/preview")

@@ -10,7 +10,7 @@ from idiot.ai import (
 from idiot.exceptions import ProviderNotConfiguredError
 
 
-PNG = b"\\x89PNG\\r\\n\\x1a\\n" + b"test-image"
+PNG = b"\x89PNG\r\n\x1a\n" + b"test-image"
 
 
 class FakeImageProvider:

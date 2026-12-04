@@ -12,7 +12,7 @@ class ImageRuntimeTests(unittest.TestCase):
         return HardwareCapabilities(
             operating_system="Windows", os_release="test", architecture="AMD64",
             cpu_count=8, system_memory_bytes=ram, free_disk_bytes=disk,
-            accelerators=tuple(accelerators),
+            available_system_memory_bytes=ram // 2, accelerators=tuple(accelerators),
         )
 
     def profile(self, **kwargs):
@@ -52,6 +52,12 @@ class ImageRuntimeTests(unittest.TestCase):
         self.assertTrue(any("RAM" in item for item in result.reasons))
         self.assertTrue(any("disk" in item for item in result.reasons))
         self.assertTrue(any("accelerator" in item for item in result.reasons))
+
+    def test_available_system_ram_is_checked_when_profile_requires_it(self):
+        profile = self.profile(minimum_available_system_memory_bytes=10 * 1024 ** 3)
+        result = assess_model_profile(self.capabilities(), profile)
+        self.assertTrue(any("available system RAM" in item for item in result.reasons))
+        self.assertFalse(result.eligible_for_auto_selection)
 
     def test_free_vram_is_checked_separately_from_total_vram(self):
         gpu = AcceleratorInfo("Test GPU", "NVIDIA", "cuda", 12 * 1024 ** 3, 2 * 1024 ** 3)

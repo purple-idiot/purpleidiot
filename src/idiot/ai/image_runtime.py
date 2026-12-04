@@ -239,13 +239,34 @@ def assess_model_profile(capabilities, profile):
         if not matches:
             reasons.append("required {} accelerator was not detected".format(profile.backend))
         else:
-            accelerator = max(matches, key=lambda item: item.free_memory_bytes or 0)
-            if profile.minimum_total_vram_bytes is not None:
-                if accelerator.total_memory_bytes is None or accelerator.total_memory_bytes < profile.minimum_total_vram_bytes:
+            def meets_vram(accelerator):
+                total_ok = (
+                    profile.minimum_total_vram_bytes is None
+                    or (accelerator.total_memory_bytes is not None
+                        and accelerator.total_memory_bytes >= profile.minimum_total_vram_bytes)
+                )
+                free_ok = (
+                    profile.minimum_free_vram_bytes is None
+                    or (accelerator.free_memory_bytes is not None
+                        and accelerator.free_memory_bytes >= profile.minimum_free_vram_bytes)
+                )
+                return total_ok and free_ok
+
+            if not any(meets_vram(item) for item in matches):
+                if profile.minimum_total_vram_bytes is not None and not any(
+                    item.total_memory_bytes is not None
+                    and item.total_memory_bytes >= profile.minimum_total_vram_bytes
+                    for item in matches
+                ):
                     reasons.append("accelerator total VRAM is below the profile minimum")
-            if profile.minimum_free_vram_bytes is not None:
-                if accelerator.free_memory_bytes is None or accelerator.free_memory_bytes < profile.minimum_free_vram_bytes:
+                if profile.minimum_free_vram_bytes is not None and not any(
+                    item.free_memory_bytes is not None
+                    and item.free_memory_bytes >= profile.minimum_free_vram_bytes
+                    for item in matches
+                ):
                     reasons.append("currently free VRAM is below the profile minimum")
+                if not reasons:
+                    reasons.append("no single accelerator meets all VRAM requirements")
     elif profile.minimum_total_vram_bytes is not None or profile.minimum_free_vram_bytes is not None:
         reasons.append("CPU profile cannot declare GPU memory requirements")
 

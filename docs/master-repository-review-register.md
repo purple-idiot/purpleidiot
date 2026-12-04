@@ -616,3 +616,58 @@ This is a medium-priority public-claim and release-documentation consistency iss
 - AUD-007 added. DOC-001, DOC-005, DOC-007 and AUD-001 through AUD-006 remain tracked; no duplicate entries were created for the existing documentation findings.
 - No code, documentation outside this append-only register update, workflow, branch, tag, version, release, or PyPI changes were made.
 - Branch preservation remains in force; no deletions are authorized before Round 1 full design deployment is complete.
+
+
+
+---
+
+## 14. Architecture/API audit document freshness — review slice 7
+
+**Audit baseline:** `3ea1da091bdc0cf4d8c471b84ab4b16257ab15e6`  
+**Scope inspected:** `docs/architecture-api-audit.md` claims about public namespaces, optional dependency extras, and build/CI coverage, compared with package exports, `pyproject.toml`, and `.github/workflows/build.yml`.
+
+### Verified observations
+
+- `docs/architecture-api-audit.md` says the public API is exposed through `idiot`, `idiot.core`, `idiot.ai`, and `idiot.creative`. The current package also exposes the FRS API through `idiot.frs` and selected top-level `idiot` exports; `tests/test_public_api.py` imports and checks `idiot.frs`.
+- The audit document lists only the `otio` and `studio` optional extras. Current `pyproject.toml` also declares the `images` extra with Pillow.
+- The audit document's CI summary omits the current dedicated image-extra clean-wheel installation check. The workflow installs the Studio and image extras and checks the wheel's image integration separately.
+- This is a stale audit-document description, not evidence that the FRS namespace, image extra, or CI checks are missing.
+
+### New finding
+
+| ID | Area | Finding | Priority | Status |
+| --- | --- | --- | --- | --- |
+| AUD-008 | Architecture/API audit freshness | The architecture/API audit document understates current public namespace and optional-extra/CI coverage by omitting FRS and the images extra/check | Low | Open |
+
+#### AUD-008 — Architecture/API audit document understates current package surface
+
+**Evidence**
+
+- `docs/architecture-api-audit.md`, “Public API review,” names only `idiot`, `idiot.core`, `idiot.ai`, and `idiot.creative`.
+- `src/idiot/frs/__init__.py` defines the public FRS exports; `src/idiot/__init__.py` re-exports FRS types; and `tests/test_public_api.py` imports `idiot.frs` and validates its declared exports.
+- `pyproject.toml` declares `images = ["Pillow>=10"]` in addition to `otio` and `studio`.
+- `.github/workflows/build.yml` installs the optional image dependency and validates the image extra from the built wheel.
+
+**Impact**
+
+The audit document no longer accurately inventories the public module surface or optional packaging checks. This can mislead future reviewers about what is shipped and which optional integrations have automated installation coverage.
+
+**Required settlement action**
+
+Update the architecture/API audit document to include the FRS public namespace and the `images` optional extra, and describe the current Studio and image-extra checks accurately. Preserve the distinction between automated package installation checks and real external-provider/application acceptance.
+
+**Acceptance**
+
+The document's public namespace list, optional-extra inventory, and CI summary match the current source, package metadata, and workflow. It does not overstate live FRS, image-provider, or external-application integration.
+
+**Classification note**
+
+Low-priority documentation freshness issue. No implementation, workflow, release, or publication change is required to correct the document.
+
+### Review-slice outcome
+
+- Public namespace, optional-extra, and CI descriptions compared against current package source and workflow.
+- AUD-008 added. Existing DOC-001 through DOC-007 and AUD-001 through AUD-007 remain tracked; no duplicate finding was created for existing M35/image-generation documentation boundaries.
+- The push-triggered CI run for the audit baseline commit `3ea1da091bdc0cf4d8c471b84ab4b16257ab15e6` completed successfully (run `47372195695`). This confirms the current workflow run, not the unclosed packaging-coverage finding AUD-001.
+- No implementation, workflow, branch, tag, version, release, or PyPI changes were made.
+- Branch preservation remains in force; no deletions are authorized before Round 1 full design deployment is complete.

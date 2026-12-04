@@ -1,5 +1,4 @@
 """Tests for the persistent Character Studio visual proposal workflow."""
-import hashlib
 import io
 import tempfile
 import unittest
@@ -136,6 +135,16 @@ class CharacterVisualProposalTests(unittest.TestCase):
         with self.assertRaises(VisualProposalError):
             self.studio.approve(proposal.proposal_id, candidate.candidate_id)
         self.assertEqual(self.project.assets, [])
+
+    def test_cleanup_expires_old_staged_candidates_and_state_reloads(self):
+        from datetime import datetime, timedelta, timezone
+        proposal = self.studio.create(self.character.character_id, "Temporary portrait")
+        candidate = proposal.candidates[0]
+        cutoff = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
+        self.assertEqual(self.studio.cleanup(older_than=cutoff), (candidate.candidate_id,))
+        self.assertEqual(candidate.status, "expired")
+        reopened = self.make_studio()
+        self.assertEqual(reopened.get(proposal.proposal_id).status, "expired")
 
     def test_variation_must_reference_same_character(self):
         other = self.creative.add_character(self.project, "Arun")

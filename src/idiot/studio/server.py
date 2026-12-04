@@ -17,7 +17,8 @@ except ImportError as exc:  # pragma: no cover
         "Install them with: pip install purple-idiot[studio]"
     ) from exc
 
-from .workspace import StudioWorkspace\nfrom ..creative import CharacterRuntimeError
+from .workspace import StudioWorkspace
+from ..creative import CharacterRuntimeError
 
 _STATIC_DIR = Path(__file__).with_name("static")
 

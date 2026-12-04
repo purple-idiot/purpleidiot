@@ -989,51 +989,57 @@ A register-only administrative change that has no user-facing documentation impa
 **Audit branch:** `test/phase1-core-runtime-characterization`  
 **Pull request:** [PR #156 — Phase 1 core runtime characterization](https://github.com/purple-idiot/purpleidiot/pull/156)  
 **Review baseline:** `69c619129e6880218202ae5e996d09f8504fee7a`  
-**Latest characterization commit at record creation:** `6011669a76311f6a8444b319e0e7e69f508cd122`  
-**Latest CI:** [run #47447272825](https://github.com/purple-idiot/purpleidiot/actions/runs/47447272825) — successful across Python 3.9–3.13; 692 tests passed per version (3,460 matrix executions).  
-**Status:** Audit in progress; Phase 1 not accepted. No production fix has been applied.
+**Latest characterization commit at record creation:** `714ff8ef95cff8a4b85c810edf68c2cb4d3baec4`  
+**Latest characterization CI:** [run #47450173483](https://github.com/purple-idiot/purpleidiot/actions/runs/47450173483) — successful across Python 3.9–3.13; 694 tests passed per version (3,470 matrix executions).  
+**Status:** Audit in progress; Phase 1 not accepted. CORE-001 has a CI-verified correction on the draft audit branch; not merged to main.
 
 ### CORE-001 — Runtime lifecycle is unsafe under concurrent and re-entrant calls
 
 **Priority:** Critical / Phase 1 release blocker  
 **Area:** `src/idiot/core/runtime.py` — `Runtime.start()`, `Runtime.stop()`, module registration and lifecycle event publication  
-**Status:** Reproduced by characterization tests; correction not yet implemented.
+**Status:** Implemented and regression-verified on PR #156; not yet merged to `main`.
 
-**Observed behaviour**
+**Original finding**
 
-- The runtime exposes only `CREATED`, `RUNNING`, `STOPPED` and `FAILED`; it has no transitional `STARTING` or `STOPPING` state.
-- Lifecycle state checks and transitions are not protected by a lifecycle lock.
-- Two concurrent `start()` calls can both observe `CREATED`, initialize the same module concurrently, and each publish `runtime.started`.
-- A module can call `start()` recursively from `initialize()`, causing duplicate initialization while only one initialization list is ultimately retained for shutdown.
-- A module can register another module during initialization. The new module is registered but is not part of the already-resolved startup sequence.
-- A module can call `stop()` during initialization. The runtime can publish `runtime.stopped` and then complete the outer startup and publish `runtime.started`, ending in `RUNNING`.
-
-**Evidence**
-
-- `test_concurrent_start_calls_initialize_module_twice`
-- `test_reentrant_start_initializes_module_twice_but_shutdowns_once`
-- `test_module_can_stop_runtime_during_initialization`
-- `test_module_can_register_late_module_during_initialization`
-
-These tests characterize current implementation behaviour; they do not endorse it as a valid lifecycle contract.
+The baseline implementation had no transitional states or lifecycle synchronization. Two concurrent `start()` calls could initialize a module twice and publish duplicate `runtime.started` events. Re-entrant startup could initialize a module twice while retaining only one shutdown entry. A module could register another module or call `stop()` during initialization, creating an incomplete startup sequence or contradictory lifecycle events.
 
 **Impact**
 
-Duplicate module initialization can duplicate background workers, camera sessions, model loads, open handles, subscriptions, or other external resources. Incomplete lifecycle tracking can leave resources unclosed or produce contradictory lifecycle observations. This is a core reliability issue and blocks Phase 1 acceptance until resolved and regression-verified.
+Duplicate module initialization could duplicate background workers, camera sessions, model loads, open handles, subscriptions, or other external resources. Incomplete lifecycle tracking could leave resources unclosed or produce contradictory lifecycle observations. This was correctly classified as a core reliability release blocker.
 
-**Required resolution**
+**Implemented correction**
 
-1. Define an explicit lifecycle state machine, including transitional states.
-2. Serialize lifecycle transitions and define the behaviour of concurrent callers.
-3. Reject or safely handle re-entrant lifecycle calls from module hooks and lifecycle observers.
-4. Define whether module registration/discovery is prohibited during startup and enforce that rule consistently.
-5. Make initialization tracking and rollback exact, including the module whose initialization raises.
-6. Define deterministic lifecycle event publication and observer-exception semantics.
-7. Add regression tests for concurrent start/start, start/stop races, recursive calls, observer re-entrancy, partial initialization and shutdown.
-8. Update architecture/API/developer documentation to the verified contract.
+- Added explicit `STARTING` and `STOPPING` states.
+- Added a runtime lifecycle `RLock` to serialize concurrent lifecycle operations.
+- Added a transition guard so recursive lifecycle calls from module hooks or lifecycle observers are rejected with `RuntimeStateError` instead of re-entering the transition.
+- Concurrent `start()` calls serialize; after the first successful startup, subsequent calls observe `RUNNING` and return idempotently.
+- A concurrent `stop()` waits for startup to finish, then performs shutdown.
+- Runtime-level module registration and discovery are serialized and rejected after startup begins.
+- Dependency resolution remains before `STARTING`, preserving the repair-and-retry behavior for missing dependencies.
+- Initialization rollback continues in reverse order and attempts cleanup of the module whose initialization raised.
 
-**Acceptance evidence required:** focused regression tests and the full Python 3.9–3.13 CI matrix pass on the fix commit; the reproduced failure cases are no longer possible or are rejected deterministically; shutdown accounting is verified; documentation matches the implementation.
+**Regression evidence**
 
+- `test_concurrent_start_calls_initialize_module_once`
+- `test_concurrent_stop_waits_for_start_and_runs_once`
+- `test_reentrant_start_is_rejected_and_rolls_back`
+- `test_module_cannot_stop_runtime_during_initialization`
+- `test_module_registration_is_rejected_during_initialization`
+- `test_lifecycle_observer_cannot_reenter_transition`
+
+**Validation**
+
+- Runtime correction commit: `2b43e9f4e427751c8f19c6e42a8d5abd38957766`.
+- Regression-test commit: `714ff8ef95cff8a4b85c810edf68c2cb4d3baec4`.
+- CI run: [run #47450173483](https://github.com/purple-idiot/purpleidiot/actions/runs/47450173483) — all five Python 3.9–3.13 jobs passed.
+- Python 3.9 log confirms `Ran 694 tests` and `OK`; the other four matrix jobs also completed successfully.
+- This CI run validates the runtime and regression-test commits. Documentation synchronization commits made afterward require their own CI verification.
+
+**Remaining qualification**
+
+CORE-001 is considered corrected on the audit branch, not yet merged or deployed from `main`. The PR remains draft. Phase 1 as a whole remains unaccepted because CORE-002 through CORE-006 still require disposition and final report review. Lifecycle event exception precedence and context-manager error masking remain separate findings under CORE-003/CORE-004.
+
+**Acceptance evidence required for final closure:** documentation-sync CI passes; the PR receives review and is merged only after approval; post-merge `main` CI passes on Python 3.9–3.13.
 ### CORE-002 — Discovery can leave partial module registration
 
 **Priority:** Medium  
@@ -1084,6 +1090,6 @@ Event dispatch snapshots subscribers before invoking them; handlers added during
 
 - PR #156 is draft and unmerged.
 - The branch is based on the recorded `main` baseline; `main` is untouched.
-- At the time of this record, the PR changes are test-only. This register and the synchronized Developer User Guide are being added as documentation-only audit records on the same test branch.
-- No production runtime code, dependency, version, tag, release or publication has been changed.
+- PR #156 now contains the runtime lifecycle correction, characterization/regression tests, the master register update, and synchronized architecture/API/developer documentation.
+- No dependency, version, tag, release or publication has been changed.
 - Characterization tests record existing behaviour; passing tests do not mean the identified behaviour is accepted.

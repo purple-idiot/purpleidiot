@@ -170,6 +170,59 @@ class CharacterVisualProposalTests(unittest.TestCase):
         self.assertEqual(candidate.status, "expired")
         self.assertFalse((self.root / ".retention-candidates" / candidate.staging_name).exists())
 
+    def test_approval_rollback_restores_partially_decided_proposal_state(self):
+        self.ai.images = [
+            GeneratedImage(png_bytes(), "image/png", 24, 32),
+            GeneratedImage(png_bytes((20, 20)), "image/png", 20, 20),
+        ]
+        proposal = self.studio.create(self.character.character_id, "Two options", count=2)
+        first, second = proposal.candidates
+        self.studio.approve(proposal.proposal_id, first.candidate_id)
+        self.assertEqual(proposal.status, "partially_decided")
+        previous_updated_at = proposal.updated_at
+        save_calls = {"count": 0}
+
+        def fail_once():
+            save_calls["count"] += 1
+            if save_calls["count"] == 1:
+                raise OSError("temporary project save failure")
+
+        self.studio.save_project = fail_once
+        with self.assertRaisesRegex(OSError, "temporary project save failure"):
+            self.studio.approve(proposal.proposal_id, second.candidate_id)
+        self.assertEqual(proposal.status, "partially_decided")
+        self.assertEqual(proposal.updated_at, previous_updated_at)
+        self.assertEqual(second.status, "staged")
+        self.assertEqual(len(self.project.assets), 1)
+        self.assertEqual(len(self.project.asset_associations), 1)
+        self.assertTrue((self.root / ".visual-candidates" / second.staging_name).exists())
+        self.assertEqual(save_calls["count"], 2)
+
+    def test_rejected_staging_file_deletion_is_retryable(self):
+        from datetime import datetime, timezone
+        from unittest.mock import patch
+        proposal = self.studio.create(self.character.character_id, "Reject cleanup")
+        candidate = proposal.candidates[0]
+        path = self.root / ".visual-candidates" / candidate.staging_name
+        original_unlink = Path.unlink
+        failed_once = {"value": False}
+
+        def flaky_unlink(target, *args, **kwargs):
+            if target == path and not failed_once["value"]:
+                failed_once["value"] = True
+                raise OSError("temporary filesystem failure")
+            return original_unlink(target, *args, **kwargs)
+
+        with patch.object(Path, "unlink", flaky_unlink):
+            with self.assertRaisesRegex(VisualProposalError, "could not be removed"):
+                self.studio.reject(proposal.proposal_id, candidate.candidate_id)
+            self.assertEqual(candidate.status, "rejected")
+            self.assertTrue(path.exists())
+            self.assertEqual(
+                self.studio.cleanup(older_than=datetime.now(timezone.utc).isoformat()), ()
+            )
+        self.assertFalse(path.exists())
+
     def test_rejection_persistence_failure_preserves_staged_candidate(self):
         proposal = self.studio.create(self.character.character_id, "Portrait")
         candidate = proposal.candidates[0]

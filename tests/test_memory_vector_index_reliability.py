@@ -2,6 +2,7 @@ import os
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 from idiot.ai import (
     EmbeddingResponse,
@@ -154,6 +155,43 @@ class MemoryVectorReliabilityTests(unittest.TestCase):
             self.assertEqual(
                 [item.entry.id for item in other_index.semantic_search("fruit")],
                 ["foreign"],
+            )
+        finally:
+            memory_store.close()
+            vector_store.close()
+
+    def test_expiry_purge_paginates_all_expired_memories_and_preserves_other_scope(self):
+        memory_store, vector_store, memory, index = self._open_index()
+        other_memory = MemoryService(
+            memory_store, owner_id="owner-b", namespace="workspace-a"
+        )
+        other_index = MemoryVectorIndex(
+            other_memory, self.embeddings, vector_store,
+            model="durable-v1", dimensions=2,
+        )
+        try:
+            expired = [
+                index.remember(
+                    "Expired orchard memory {}".format(number),
+                    memory_id="expired-{}".format(number),
+                    ttl_seconds=0.01,
+                )
+                for number in range(5)
+            ]
+            active = index.remember("Active own memory", memory_id="active-own")
+            foreign = other_index.remember(
+                "Active foreign memory", memory_id="active-foreign"
+            )
+            time.sleep(0.03)
+            with patch("idiot.ai.memory_vector_index._MEMORY_PAGE_SIZE", 2):
+                self.assertEqual(index.purge_expired(), 5)
+            self.assertTrue(all(memory.get(item.id) is None for item in expired))
+            self.assertIsNotNone(memory.get(active.id))
+            self.assertIsNotNone(other_memory.get(foreign.id))
+            self.assertEqual(vector_store.count, 2)
+            self.assertEqual(
+                {item.entry.id for item in other_index.semantic_search("memory")},
+                {"active-foreign"},
             )
         finally:
             memory_store.close()

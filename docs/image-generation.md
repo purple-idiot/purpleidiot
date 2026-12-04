@@ -4,7 +4,7 @@
 
 The provider-neutral image-generation contract and service, fake-provider tests, and validated Creative generated-image asset handoff are implemented. This covers the M35.1–M35.3 foundation.
 
-No concrete image-generation provider adapter is bundled. Character Studio visual preview, variation, explicit approval/rejection, and stale-proposal handling remain planned. The M35 milestone is not complete.
+No concrete image-generation provider adapter is bundled. Character Studio now supports staged visual previews, source-conditioned variations when the selected provider explicitly advertises that capability, explicit approval/rejection, stale-proposal protection, and configurable host-invoked retention cleanup. The M35 milestone is not complete until the remaining regression and operational acceptance gates pass.
 
 ## Implemented architecture
 
@@ -65,12 +65,12 @@ Generated images are assets, not profile text. Do not add binary image data or o
 
 ## Character Studio visual proposal workflow (M35.4.2–M35.4.3)
 
-The local Studio backend now has a persistent visual-proposal service. It binds each proposal to the project, character, and current profile revision; records provider/model and correlation metadata; stages validated candidate bytes outside the canonical project document; and exposes local preview, approval, and rejection operations. Approval rechecks the profile revision and candidate checksum, then registers the image through the Creative generated-image asset handoff. The Character Studio page now provides a visual-reference panel to create a brief, generate candidates, inspect previews, and explicitly approve or reject staged candidates. Rejected or expired staging bytes are not Creative assets. The host must supply an explicitly configured image service; the default launcher still has no concrete provider adapter. Image-conditioned variations, scheduled retention cleanup, and final end-to-end validation on all supported Python versions remain outstanding.
+The local Studio backend now has a persistent visual-proposal service. It binds each proposal to the project, character, and current profile revision; records provider/model and correlation metadata; stages validated candidate bytes outside the canonical project document; and exposes local preview, approval, and rejection operations. Approval rechecks the profile revision and candidate checksum, then registers the image through the Creative generated-image asset handoff. The Character Studio page now provides a visual-reference panel to create a brief, generate candidates, inspect previews, and explicitly approve or reject staged candidates. Rejected or expired staging bytes are not Creative assets. The host must supply an explicitly configured image service; the default launcher still has no concrete provider adapter. Variations load and integrity-check a staged or approved source candidate and pass its bytes as a provider-neutral reference image. Providers must set `supports_reference_images = True`; otherwise the service raises `ProviderCapabilityError` before calling the provider. Temporary candidates use a configurable retention period (default seven days); the host can invoke `POST /api/visual-proposals/cleanup` on startup or from its own scheduler. No background thread is started by the library. Final end-to-end validation on all supported Python versions remains outstanding.
 
 ## Remaining acceptance gates
 
-- Implement Character Studio candidate preview, variation, approval/rejection, and stale-revision protection.
-- Define retention/cleanup behavior for unselected candidates.
+- Complete final UI and end-to-end regression validation for candidate preview, source-conditioned variations, approval/rejection, and stale-revision protection.
+- Validate host scheduling and operational monitoring for the explicit retention-cleanup endpoint.
 - Complete the documentation and full Python 3.9–3.13 regression review after the Character Studio workflow is implemented.
 - Keep the absence of a concrete provider explicit until a separately maintained provider adapter is available and tested.
 

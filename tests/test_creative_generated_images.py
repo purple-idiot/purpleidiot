@@ -23,7 +23,7 @@ class GeneratedImageAssetTests(unittest.TestCase):
     def test_validate_decodes_image_and_returns_dimensions(self):
         self.assertEqual(validate_generated_image(GeneratedImage(png_bytes(), "image/png", 32, 24)), (32, 24))
     def test_rejects_signature_only_fake_image(self):
-        fake = b"\\x89PNG\\r\\n\\x1a\\n" + b"not a real image"
+        fake = bytes.fromhex("89504e470d0a1a0a") + b"not a real image"
         with self.assertRaises(GeneratedImageAssetError):
             validate_generated_image(GeneratedImage(fake, "image/png"))
     def test_rejects_mismatched_dimensions_and_format(self):

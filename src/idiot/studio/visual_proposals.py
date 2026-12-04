@@ -6,6 +6,8 @@ staging directory until explicitly approved into Creative asset storage.
 import json
 import os
 import tempfile
+import threading
+from functools import wraps
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,6 +32,14 @@ class VisualProposalError(ValueError):
 
 def _now():
     return datetime.now(timezone.utc).isoformat()
+
+
+def _synchronized(method):
+    @wraps(method)
+    def wrapped(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+    return wrapped
 
 
 def _safe_id(value, label):
@@ -103,6 +113,7 @@ class CharacterVisualProposalStudio:
         self.max_candidate_bytes = max_candidate_bytes
         self.save_project = save_project
         self._proposals = {}
+        self._lock = threading.RLock()
         self.staging_dir.mkdir(parents=True, exist_ok=True)
         if self.state_path.is_file():
             self._load()
@@ -205,6 +216,7 @@ class CharacterVisualProposalStudio:
         versions = self.profile_studio.list_versions(character_id)
         return bool(versions) and self.profile_studio.profile_snapshot(character_id) == versions[-1].profile
 
+    @_synchronized
     def create(self, character_id, brief, *, count=1, negative_prompt=None, model=None,
                width=None, height=None, source_candidate_id=None):
         character_id = self._character_exists(character_id)
@@ -324,6 +336,7 @@ class CharacterVisualProposalStudio:
                     return candidate
         raise VisualProposalError("visual candidate was not found")
 
+    @_synchronized
     def preview_path(self, candidate_id):
         candidate = self._find_candidate(candidate_id)
         if candidate.status != "staged":
@@ -333,6 +346,7 @@ class CharacterVisualProposalStudio:
             raise VisualProposalError("candidate preview has expired or is unavailable")
         return path
 
+    @_synchronized
     def approve(self, proposal_id, candidate_id):
         proposal = self._proposal(proposal_id)
         candidate = next(
@@ -398,6 +412,7 @@ class CharacterVisualProposalStudio:
             pass
         return asset, association
 
+    @_synchronized
     def reject(self, proposal_id, candidate_id=None):
         proposal = self._proposal(proposal_id)
         if proposal.status in _TERMINAL_PROPOSAL_STATES:
@@ -437,9 +452,11 @@ class CharacterVisualProposalStudio:
                 pass
         return proposal
 
+    @_synchronized
     def get(self, proposal_id):
         return self._proposal(proposal_id)
 
+    @_synchronized
     def list(self, character_id=None):
         if character_id is not None:
             self._character_exists(character_id)
@@ -461,6 +478,7 @@ class CharacterVisualProposalStudio:
             if character_id is None or item.character_id == character_id
         )
 
+    @_synchronized
     def cleanup(self, *, older_than):
         """Remove undecided staged bytes older than an ISO-8601 UTC cutoff."""
         if not isinstance(older_than, str):

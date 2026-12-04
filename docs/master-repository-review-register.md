@@ -561,3 +561,58 @@ This is a low-priority test-maintenance and coverage-clarity issue. It does not 
 - AUD-005 and AUD-006 added. AUD-001 through AUD-004 remain open.
 - Current audit-baseline push CI is successful; the release-tag validation gap remains open.
 - No implementation, workflow, branch, tag, version, release, or PyPI changes were made. Branch preservation remains in force; no deletions are authorized before Round 1 full design deployment is complete.
+
+
+---
+
+## 13. Public documentation and release-claim traceability — review slice 6
+
+**Audit baseline:** `369e9825af6e9e5f52e24005648afa094dc34ed0`  
+**Scope inspected:** README project status and module descriptions, roadmap milestone status, public API documentation examples and milestone sections, changelog scope claims, and release-readiness report commit/CI evidence.
+
+### Verified observations
+
+- README accurately describes FRS as a provider-neutral configuration/contracts/backend boundary and explicitly says concrete capture/inference backends are not bundled.
+- README accurately describes the supported Creative production integrations: optional FFmpeg, OTIO interchange, portable packages, and manual Resolve handoff. It states that Resolve scripting is deferred.
+- The roadmap records M27–M34 as completed and retains M35.3 as in progress, M35.4 and M35.5 as planned. It does not mark M35 complete.
+- The public API guide contains usage sections for Creative rendering/audio/OTIO/Resolve and FRS, with explicit limitations for optional dependencies and external backends.
+- The release-readiness report explicitly states that the complete end-to-end creator workflow is not implied by the existing foundations, and that no live FRS backend or concrete image-generation provider is included.
+- Existing documentation findings DOC-001, DOC-005, and DOC-007 remain relevant: the release report's reviewed commit/CI evidence is older than current main; the changelog still lacks accurate M35/FRS implementation-boundary entries; and the README project-status paragraph stops at M34 without identifying the M35 foundation.
+- No independent examples directory exists in the current repository tree; API documentation is the principal usage-example source.
+
+### New finding
+
+| ID | Area | Finding | Priority | Status |
+| --- | --- | --- | --- | --- |
+| AUD-007 | Changelog scope accuracy | Creative release summary calls the current capabilities an “end-to-end production workflow,” which conflicts with the release-readiness report's explicit limitation that a complete end-to-end creator workflow is not implied | Medium | Open |
+
+#### AUD-007 — Changelog overstates end-to-end Creative workflow completeness
+
+**Evidence**
+
+- `CHANGELOG.md` under `0.2.0 — Alpha / Creative` describes an “End-to-end production workflow spanning concept, story, screenplay, characters, scenes, storyboards, assets, editing, audio, rendering, and production handoff.”
+- `docs/release-readiness-report.md` under “Current implementation boundary / Core, AI, and Creative” states that Character Studio/runtime/host capabilities remain subject to documented implementation boundaries and that a complete end-to-end creator workflow is not implied by the foundations.
+- The roadmap separately identifies further Creative production integrations as planned and retains M35 image-generation acceptance work as incomplete.
+
+**Impact**
+
+The changelog can lead users to interpret the Creative module as a fully integrated creator product, rather than a set of substantial production foundations and explicit handoff integrations with documented boundaries. This is a release-description accuracy issue, not evidence that the implemented screenplay, timeline, audio, rendering, or handoff components are absent.
+
+**Required settlement action**
+
+Replace the “end-to-end production workflow” claim with wording that describes the implemented Creative foundations and supported handoffs without implying a complete integrated creator experience. Keep the release-readiness report as the authority for remaining implementation boundaries.
+
+**Acceptance**
+
+The changelog's Creative summary agrees with README, roadmap, API documentation, and release-readiness boundaries; it does not imply a complete end-to-end creator workflow or unsupported automation.
+
+**Classification note**
+
+This is a medium-priority public-claim and release-documentation consistency issue. No package, code, release, or publication action was performed.
+
+### Review-slice outcome
+
+- README, roadmap, API guide, changelog, and release-readiness claims reviewed for scope consistency.
+- AUD-007 added. DOC-001, DOC-005, DOC-007 and AUD-001 through AUD-006 remain tracked; no duplicate entries were created for the existing documentation findings.
+- No code, documentation outside this append-only register update, workflow, branch, tag, version, release, or PyPI changes were made.
+- Branch preservation remains in force; no deletions are authorized before Round 1 full design deployment is complete.

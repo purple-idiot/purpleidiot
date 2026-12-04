@@ -96,6 +96,7 @@ class StudioServerTests(unittest.TestCase):
     def test_invalid_requests_return_controlled_client_errors(self):
         missing_name = self.client.post("/api/characters", json={"description": "No name"})
         self.assertEqual(missing_name.status_code, 400)
+        self.assertEqual(missing_name.json()["detail"]["error"], "ValueError")
 
         missing_character = self.client.post("/api/characters/not-real/open")
         self.assertEqual(missing_character.status_code, 404)

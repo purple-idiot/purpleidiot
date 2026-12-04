@@ -39,7 +39,7 @@ from .image_runtime import (AcceleratorInfo, HardwareCapabilities, ImageModelPro
 )
 from .comfyui_provider import (
     ComfyUIProviderError, ComfyUIProviderTimeout, ComfyUIWorkflowProfile,
-    ComfyUIImageProvider, WorkflowInputBinding,
+    ComfyUIImageProvider, WorkflowInputBinding, register_selected_comfyui_provider,
 )
 from .image_generation import (
     GeneratedImage, ImageGenerationReference, ImageGenerationProvider, ImageGenerationRequest,
@@ -97,7 +97,8 @@ __all__ = [
     "AIService", "AcceleratorInfo", "HardwareCapabilities", "ImageModelProfile",
     "ProfileAssessment", "ModelProfileSelection", "detect_hardware", "assess_model_profile",
     "select_model_profile", "ComfyUIProviderError", "ComfyUIProviderTimeout",
-    "ComfyUIWorkflowProfile", "ComfyUIImageProvider", "WorkflowInputBinding", "GeneratedImage", "ImageGenerationReference", "ImageGenerationProvider", "ImageGenerationRequest",
+    "ComfyUIWorkflowProfile", "ComfyUIImageProvider", "WorkflowInputBinding",
+    "register_selected_comfyui_provider", "GeneratedImage", "ImageGenerationReference", "ImageGenerationProvider", "ImageGenerationRequest",
     "ImageGenerationResponse", "ImageGenerationService", "Agent", "AgentMemory", "AgentProtocolError", "AgentResult", "AgentStep",
     "AgentStepLimitError", "AgentToolError", "AnthropicProvider", "OpenAICompatibleProvider",
     "OpenAICompatibleEmbeddingProvider", "EmbeddingProvider", "EmbeddingRequest",

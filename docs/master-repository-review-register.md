@@ -337,3 +337,28 @@ We want a repository in which:
 - No source code, build workflow, branches or releases were changed during this review slice.
 - Review remains in progress; AUD-001 is open and must not be treated as fixed.
 
+## 9. AI, memory, and vector-store audit — review slice 2
+
+### AUD-002 — Memory index cleanup has a fixed enumeration ceiling
+
+- **Priority:** Low
+- **Status:** Open
+- **Area:** Memory lifecycle / vector-index consistency
+
+**Evidence**
+- `MemoryVectorIndex.clear()` enumerates the bound memory scope with `limit=1000000`, then clears the entire authoritative memory scope and deletes vectors only for the enumerated IDs.
+- `MemoryVectorIndex.purge_expired()` uses the same fixed enumeration limit before purging all expired authoritative records.
+- The memory-store API accepts a caller-supplied limit and the authoritative `clear()` / `purge_expired()` operations are not limited to the enumerated subset.
+
+**Impact**
+If a single owner/namespace contains more than 1,000,000 records, records beyond the first enumerated page can be removed from authoritative memory without their auxiliary vector records being deleted. Those vectors are not authoritative and retrieval revalidates against memory, but they remain orphaned in the vector store and consume storage.
+
+**Required settlement action**
+Replace the fixed-size enumeration dependency with a bounded, complete pagination/batch deletion strategy, or add a scope-aware vector cleanup mechanism that cannot silently leave orphaned records after a full clear or expiry purge.
+
+**Acceptance**
+A test with a controllable paginated/fake store demonstrates that clear and expiry purge remove vectors for every affected memory across multiple batches, without touching another owner/namespace.
+
+**Review note**
+This is a scale-boundary lifecycle issue, not evidence of cross-owner retrieval or current data disclosure. The inspected memory and vector adapters derive physical scope from owner plus namespace, and semantic retrieval revalidates each candidate against the authoritative memory service.
+

@@ -993,3 +993,13 @@ AUD-006 is closed. No production FFmpeg implementation was changed.
 - Hardware detection must be local and privacy-preserving. Do not transmit hardware inventory or device identifiers.
 - Exact model names and VRAM/RAM thresholds remain uncommitted until representative hardware benchmarks establish reliable requirements.
 - A profile is not marked compatible solely from GPU model name; evaluate available VRAM, system RAM, free disk, backend support, and measured workflow behavior.
+
+
+### M35.6.2a — Local hardware discovery implementation
+
+- Added `src/idiot/ai/image_runtime.py` with local hardware facts, NVIDIA CUDA discovery, profile validation/assessment, and priority-based selection.
+- Added `tests/test_image_runtime.py` covering resource thresholds, missing/unknown GPU, free versus total VRAM, benchmark gating, CPU profiles, duplicate IDs, privacy-safe report shape, and detector fallback.
+- The profile selector fails closed: pending/unbenchmarked profiles cannot be auto-selected.
+- The model candidates are FLUX.1 Schnell (lightweight) and Qwen-Image (quality); minimum requirements and reference-image support remain unverified until measured against pinned ComfyUI workflows.
+- Detector currently has an NVIDIA `nvidia-smi` probe only. AMD ROCm, Apple Metal, Intel and CPU inference are not yet declared supported.
+- Local focused test run: 12 tests passed. This is not a substitute for full repository CI.

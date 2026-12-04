@@ -15,7 +15,9 @@ The runtime exposes module, provider, and event registries. Module registration 
 
 Lifecycle transitions are serialized. Concurrent callers wait for the active transition; calling `start()` on an already running runtime is idempotent. Re-entrant `start()` or `stop()` calls from module hooks or lifecycle event observers raise `RuntimeStateError`. Module registration and discovery through the runtime methods are rejected after startup begins. Dependency resolution happens before `STARTING`, so a missing-dependency error leaves the runtime in `CREATED` and can be corrected before retrying.
 
-If module initialization fails, the runtime enters `FAILED` and attempts rollback shutdown in reverse order for all modules whose initialization was attempted, including the failing module. Rollback shutdown exceptions are suppressed while the original initialization failure is retained as the cause of `RuntimeStartError`. The runtime also supports context-manager lifecycle management.
+If module initialization fails, the runtime enters `FAILED` and attempts rollback shutdown in reverse order for all modules whose initialization was attempted, including the failing module. Rollback shutdown exceptions are suppressed while the original initialization failure is retained as the cause of `RuntimeStartError`. Installed-module discovery loads entry points explicitly and stages the resulting registrations. If loading or validation of any entry point fails, the registry remains unchanged by that discovery call; external side effects performed by entry-point loading itself cannot be rolled back.
+
+The runtime also supports context-manager lifecycle management.
 
 ## AI provider
 

@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from idiot.core import Event, EventBus, ModuleMetadata, Runtime, RuntimeConfig
-from idiot.exceptions import MissingModuleDependencyError
+from idiot.exceptions import MissingModuleDependencyError, RuntimeStartError
 
 
 class _Module:
@@ -247,7 +247,7 @@ class CoreRuntimeRecoveryCharacterizationTests(unittest.TestCase):
             RollbackFailingModule("broken", dependencies=("first",), events=events)
         )
 
-        with self.assertRaisesRegex(Exception, "runtime initialization failed") as raised:
+        with self.assertRaisesRegex(RuntimeStartError, "runtime initialization failed") as raised:
             runtime.start()
 
         self.assertIsInstance(raised.exception.__cause__, RuntimeError)

@@ -92,7 +92,7 @@ def workflow_profile(*, references=False, count_binding=True):
 
 def completed_job(count=1):
     return {
-        "job-123": {
+        JOB_ID: {
             "status": {"status_str": "success", "completed": True},
             "outputs": {
                 "2": {
@@ -158,7 +158,7 @@ class ComfyUIProviderTests(unittest.TestCase):
 
     def test_generation_maps_inputs_queues_polls_and_downloads_image(self):
         opener = FakeOpener([
-            json_bytes({"prompt_id": "job-123"}),
+            json_bytes({"prompt_id": JOB_ID}),
             json_bytes(completed_job()),
             PNG,
         ])
@@ -185,7 +185,7 @@ class ComfyUIProviderTests(unittest.TestCase):
     def test_reference_image_is_uploaded_and_bound_to_configured_load_node(self):
         opener = FakeOpener([
             json_bytes({"name": "uploaded-reference.png", "subfolder": "", "type": "input"}),
-            json_bytes({"prompt_id": "job-123"}),
+            json_bytes({"prompt_id": JOB_ID}),
             json_bytes(completed_job()),
             PNG,
         ])
@@ -237,25 +237,25 @@ class ComfyUIProviderTests(unittest.TestCase):
 
     def test_execution_failure_is_reported_without_exposing_response_body(self):
         opener = FakeOpener([
-            json_bytes({"prompt_id": "job-123"}),
-            json_bytes({"job-123": {"status": {"status_str": "error", "completed": True}}}),
+            json_bytes({"prompt_id": JOB_ID}),
+            json_bytes({JOB_ID: {"status": {"status_str": "error", "completed": True}}}),
         ])
         provider = self.provider(opener)
         with self.assertRaisesRegex(ComfyUIProviderError, "workflow execution failed"):
             provider.generate_image(ImageGenerationRequest(prompt="x"))
 
     def test_unsafe_output_descriptor_is_rejected(self):
-        job = {"job-123": {"outputs": {"2": {"images": [
+        job = {JOB_ID: {"outputs": {"2": {"images": [
             {"filename": "../secret.png", "subfolder": "", "type": "output"}
         ]}}}}
-        opener = FakeOpener([json_bytes({"prompt_id": "job-123"}), json_bytes(job)])
+        opener = FakeOpener([json_bytes({"prompt_id": JOB_ID}), json_bytes(job)])
         provider = self.provider(opener)
         with self.assertRaisesRegex(ComfyUIProviderError, "unsafe image descriptor"):
             provider.generate_image(ImageGenerationRequest(prompt="x"))
 
     def test_image_response_byte_limit_is_enforced(self):
         opener = FakeOpener([
-            json_bytes({"prompt_id": "job-123"}),
+            json_bytes({"prompt_id": JOB_ID}),
             json_bytes(completed_job()),
             PNG,
         ])
@@ -266,7 +266,7 @@ class ComfyUIProviderTests(unittest.TestCase):
     def test_overall_timeout_interrupts_the_specific_prompt(self):
         clock = FakeClock()
         opener = FakeOpener([
-            json_bytes({"prompt_id": "job-123"}),
+            json_bytes({"prompt_id": JOB_ID}),
             json_bytes({}),
             json_bytes({}),
             json_bytes({}),
@@ -281,7 +281,7 @@ class ComfyUIProviderTests(unittest.TestCase):
         self.assertTrue(opener.requests[-1][0].full_url.endswith("/interrupt"))
         self.assertEqual(
             json.loads(opener.requests[-1][0].data.decode("utf-8")),
-            {"prompt_id": "job-123"},
+            {"prompt_id": JOB_ID},
         )
 
     def test_redirects_are_not_followed(self):

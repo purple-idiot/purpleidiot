@@ -65,6 +65,7 @@ The settlement PRs also passed the full Python 3.9–3.13 matrix:
 - PR #151 memory-index pagination and multi-page cleanup: [run #47395023720](https://github.com/purple-idiot/purpleidiot/actions/runs/47395023720) (655 tests passed on each supported Python version).
 - PR #152 recursive RAG/vector metadata immutability and SQLite persistence: [run #47396116850](https://github.com/purple-idiot/purpleidiot/actions/runs/47396116850) (657 tests passed on each supported Python version).
 - PR #153 FRS numeric contract validation: [run #47396725237](https://github.com/purple-idiot/purpleidiot/actions/runs/47396725237) (660 tests passed on each supported Python version).
+- PR #154 FFmpeg duplicate test-definition cleanup: [run #47397242502](https://github.com/purple-idiot/purpleidiot/actions/runs/47397242502) (660 tests passed on each supported Python version).
 
 PR #150 validates the repository's normal CI matrix after the release workflow change; it does not create or publish a release tag. The release workflow's test/publish dependency and exact-SHA checks were reviewed, but the actual PyPI publication path has deliberately not been dispatched.
 
@@ -98,4 +99,4 @@ Present a final go/no-go checklist and obtain explicit release approval before c
 
 ## Final assessment
 
-**The reviewed baseline and settlement PR CI matrices passed.** AUD-001 package-content coverage was settled in PR #149, and AUD-005 exact release-tag validation was settled in PR #150. AUD-006 remains open; AUD-002 memory-index pagination was settled in PR #151, AUD-003 recursive metadata immutability in PR #152, and AUD-004 FRS numeric validation in PR #153. PyPI eligibility, release channel/version decision, final artifact verification, and explicit release authorization remain outstanding. Close the remaining release gates above and obtain explicit approval before tagging or publishing.
+**The reviewed baseline and settlement PR CI matrices passed.** AUD-001 package-content coverage was settled in PR #149, and AUD-005 exact release-tag validation was settled in PR #150. All registered review findings DOC-001 through DOC-007 and AUD-001 through AUD-009 are now settled through the reviewed PRs. This does not itself authorize a public release. PyPI eligibility, release channel/version decision, final artifact verification, and explicit release authorization remain outstanding. Close the remaining release gates above and obtain explicit approval before tagging or publishing.

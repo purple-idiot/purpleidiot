@@ -208,6 +208,7 @@ def _safe_filename(value):
     return (
         isinstance(value, str) and bool(value) and len(value) <= 255
         and value not in (".", "..") and "/" not in value and "\\" not in value
+        and not any(ord(character) < 32 or character in ':*?"<>|' for character in value)
     )
 
 
@@ -217,6 +218,8 @@ def _safe_subfolder(value):
     if not value:
         return True
     if value.startswith(("/", "\\")) or "\\" in value:
+        return False
+    if any(ord(character) < 32 or character in ':*?"<>|' for character in value):
         return False
     parts = value.split("/")
     return all(part not in ("", ".", "..") for part in parts)
@@ -341,8 +344,13 @@ class ComfyUIImageProvider:
             timeout=self._remaining(deadline),
         )
         prompt_id = response.get("prompt_id")
-        if not isinstance(prompt_id, str) or not prompt_id or len(prompt_id) > 80:
+        if not isinstance(prompt_id, str):
             raise ComfyUIProviderError("ComfyUI queue response did not contain a valid prompt ID")
+        try:
+            if str(uuid.UUID(prompt_id)) != prompt_id:
+                raise ValueError("non-canonical UUID")
+        except (ValueError, AttributeError):
+            raise ComfyUIProviderError("ComfyUI queue response did not contain a valid prompt ID") from None
         return prompt_id
 
     def _history_entry(self, prompt_id, deadline):
@@ -465,7 +473,7 @@ class ComfyUIImageProvider:
             elapsed_ms = max(0, int((self._clock() - started) * 1000))
             return ImageGenerationResponse(
                 images=tuple(images), provider=self.name,
-                model=request.model or self.profile.model_id,
+                model=self.profile.model_id,
                 usage={"duration_ms": elapsed_ms},
             )
         except ComfyUIProviderTimeout:
@@ -491,6 +499,8 @@ def register_selected_comfyui_provider(
     must agree exactly. No provider is registered when selection is ambiguous
     or the hardware has no validated compatible profile.
     """
+    if not isinstance(default, bool):
+        raise TypeError("default must be a boolean")
     if not isinstance(capabilities, HardwareCapabilities):
         raise TypeError("capabilities must be HardwareCapabilities")
     model_profiles = tuple(model_profiles)

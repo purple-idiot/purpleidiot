@@ -14,7 +14,7 @@ The current Creative module provides project-scoped characters, locations, scene
 
 M29 storyboard panels are intentionally text-first. M30 adds a separate asset library and explicit associations; it does not turn storyboard panels into file containers. Existing constructors, IDs, ordering, Fountain output, schema-v1–v5 imports, and AI-optional behavior remain compatible.
 
-The implementation remains Python 3.9 compatible and uses the standard library unless a separately reviewed need justifies a dependency.
+The core asset library remains dependency-light. Generated-image decoding is an optional capability supplied by the Pillow-backed images extra; importing Creative without that extra remains supported.
 
 ## 3. Asset identity and metadata
 
@@ -121,7 +121,11 @@ Exporting a project does not package or copy media bytes. Importing a project wi
 
 Each stage uses a feature branch and reviewed pull request. No stage is complete until tests, CI, API documentation, and roadmap status are reconciled.
 
-## 10. Non-goals
+## 10. Generated image handoff (M35.3)
+
+`validate_generated_image` requires the optional Pillow dependency, checks the declared MIME type against the decoded format, bounds byte size and dimensions, verifies the file structure, and fully decodes the pixels before storage. `GeneratedImageAssetService.register_character_image` then stores the bytes through the existing `CreativeService.import_asset` lifecycle and creates a `character_reference` association. If association creation fails, it removes the just-created asset and stored object. This service does not mutate the canonical character profile, invoke a provider, or expose image URLs. Install the optional dependency with `pip install "purple-idiot[images]"`.
+
+## 11. Non-goals
 
 - Image/audio/video generation or AI-driven asset selection.
 - Image manipulation, transcoding, thumbnails, waveform generation, or metadata extraction by media codecs.

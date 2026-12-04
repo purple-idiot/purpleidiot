@@ -22,6 +22,7 @@ from .contracts import (
     TextGenerationResponse,
 )
 from .embeddings import EmbeddingService
+from .image_generation import ImageGenerationService
 from .schema_validation import BuiltinJSONSchemaValidator
 from .routing import (ProviderOperation, ProviderRouter, ProviderLifecycleEvent, classify_provider_failure)
 
@@ -58,6 +59,7 @@ class AIService:
         self._breaker_lock = threading.RLock()
         self._default_provider = None
         self.embeddings = EmbeddingService()
+        self.images = ImageGenerationService()
         self.structured_output_validator = (
             structured_output_validator
             if structured_output_validator is not None

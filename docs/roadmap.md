@@ -53,7 +53,7 @@
   - M35.6 real image-provider adapter integration and operational acceptance:
     - M35.6.1 repository inventory, adapter boundary, security requirements, and acceptance plan: complete
     - M35.6.2 self-hosted ComfyUI adapter design and local API integration: selected; implementation in progress
-    - M35.6.3 model/hardware compatibility and reference-conditioning acceptance: pending host hardware selection
+    - M35.6.3 two-tier end-user hardware-aware model profiles and reference-conditioning acceptance: pending representative hardware benchmarks
     - M35.6.4 Character Studio end-to-end and Python 3.9–3.13 CI closeout: pending M35.6.3
 
 ## FRS foundation

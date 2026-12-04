@@ -980,3 +980,110 @@ A register-only administrative change that has no user-facing documentation impa
 - FRS remains a provider-neutral integration boundary and is not a complete live recognition engine.
 
 **Operating rule:** Update register → review documentation impact → reconcile the Developer User Guide → verify both documents and links. This is a continuing maintenance requirement, not a one-time task.
+
+
+---
+
+## 24. Phase 1 — Core runtime characterization and release-blocking findings
+
+**Audit branch:** `test/phase1-core-runtime-characterization`  
+**Pull request:** [PR #156 — Phase 1 core runtime characterization](https://github.com/purple-idiot/purpleidiot/pull/156)  
+**Review baseline:** `69c619129e6880218202ae5e996d09f8504fee7a`  
+**Latest characterization commit at record creation:** `6011669a76311f6a8444b319e0e7e69f508cd122`  
+**Latest CI:** [run #47447272825](https://github.com/purple-idiot/purpleidiot/actions/runs/47447272825) — successful across Python 3.9–3.13; 692 tests passed per version (3,460 matrix executions).  
+**Status:** Audit in progress; Phase 1 not accepted. No production fix has been applied.
+
+### CORE-001 — Runtime lifecycle is unsafe under concurrent and re-entrant calls
+
+**Priority:** Critical / Phase 1 release blocker  
+**Area:** `src/idiot/core/runtime.py` — `Runtime.start()`, `Runtime.stop()`, module registration and lifecycle event publication  
+**Status:** Reproduced by characterization tests; correction not yet implemented.
+
+**Observed behaviour**
+
+- The runtime exposes only `CREATED`, `RUNNING`, `STOPPED` and `FAILED`; it has no transitional `STARTING` or `STOPPING` state.
+- Lifecycle state checks and transitions are not protected by a lifecycle lock.
+- Two concurrent `start()` calls can both observe `CREATED`, initialize the same module concurrently, and each publish `runtime.started`.
+- A module can call `start()` recursively from `initialize()`, causing duplicate initialization while only one initialization list is ultimately retained for shutdown.
+- A module can register another module during initialization. The new module is registered but is not part of the already-resolved startup sequence.
+- A module can call `stop()` during initialization. The runtime can publish `runtime.stopped` and then complete the outer startup and publish `runtime.started`, ending in `RUNNING`.
+
+**Evidence**
+
+- `test_concurrent_start_calls_initialize_module_twice`
+- `test_reentrant_start_initializes_module_twice_but_shutdowns_once`
+- `test_module_can_stop_runtime_during_initialization`
+- `test_module_can_register_late_module_during_initialization`
+
+These tests characterize current implementation behaviour; they do not endorse it as a valid lifecycle contract.
+
+**Impact**
+
+Duplicate module initialization can duplicate background workers, camera sessions, model loads, open handles, subscriptions, or other external resources. Incomplete lifecycle tracking can leave resources unclosed or produce contradictory lifecycle observations. This is a core reliability issue and blocks Phase 1 acceptance until resolved and regression-verified.
+
+**Required resolution**
+
+1. Define an explicit lifecycle state machine, including transitional states.
+2. Serialize lifecycle transitions and define the behaviour of concurrent callers.
+3. Reject or safely handle re-entrant lifecycle calls from module hooks and lifecycle observers.
+4. Define whether module registration/discovery is prohibited during startup and enforce that rule consistently.
+5. Make initialization tracking and rollback exact, including the module whose initialization raises.
+6. Define deterministic lifecycle event publication and observer-exception semantics.
+7. Add regression tests for concurrent start/start, start/stop races, recursive calls, observer re-entrancy, partial initialization and shutdown.
+8. Update architecture/API/developer documentation to the verified contract.
+
+**Acceptance evidence required:** focused regression tests and the full Python 3.9–3.13 CI matrix pass on the fix commit; the reproduced failure cases are no longer possible or are rejected deterministically; shutdown accounting is verified; documentation matches the implementation.
+
+### CORE-002 — Discovery can leave partial module registration
+
+**Priority:** Medium  
+**Status:** Reproduced; resolution not implemented.
+
+If an entry point loads or registers successfully and a later entry point fails, earlier modules remain registered. Discovery is therefore non-atomic. Decide whether partial success is the intended contract; document it or make discovery transactional and test rollback.
+
+### CORE-003 — Lifecycle observer exceptions affect caller-visible outcomes
+
+**Priority:** Medium  
+**Status:** Reproduced; resolution not implemented.
+
+A `runtime.started` observer can raise after the runtime has entered `RUNNING`; a `runtime.stopped` observer can raise after shutdown and state transition. A stopped-observer exception can mask an aggregated `RuntimeShutdownError`. Define observer isolation, aggregation and event-delivery semantics, then test them.
+
+### CORE-004 — Rollback and context-manager exception contracts are ambiguous
+
+**Priority:** Medium  
+**Status:** Reproduced; resolution not implemented.
+
+The implementation calls `shutdown()` on the module whose `initialize()` raised, although the architecture text describes rollback of modules that initialized successfully. Rollback cleanup exceptions are suppressed. In context-manager use, a shutdown exception can mask an exception raised by the context body. Define and document the intended cleanup/error precedence, retaining all relevant failures where appropriate.
+
+### CORE-005 — Core input validation and immutability boundaries need a defined contract
+
+**Priority:** Medium  
+**Status:** Characterized; resolution not implemented.
+
+Characterization found that string dependencies are converted into individual characters, non-string dependency elements fail later during ordering, duplicate dependencies are accepted, whitespace-only provider names can be accepted, whitespace-only runtime environments are accepted, and arbitrary mutable custom objects inside configuration settings remain mutable. Decide which are supported inputs and validate/document them at public API boundaries.
+
+### CORE-006 — Event dispatch and payload semantics need explicit documentation
+
+**Priority:** Low / Medium  
+**Status:** Characterized; resolution not implemented.
+
+Event dispatch snapshots subscribers before invoking them; handlers added during publication run on the next publication, and handlers removed during publication remain in the current snapshot. Nested publication is depth-first. A handler exception aborts later handlers. The outer payload mapping is read-only, but nested mutable values remain mutable. Define the intended guarantees and test them.
+
+### Verified positive behaviour
+
+- Dependency-resolution failure occurs before initialization and leaves the runtime in `CREATED`, allowing missing dependencies to be registered and startup retried.
+- Event handler snapshots remain stable during an active publication.
+- Rollback continues attempting earlier modules after an individual rollback shutdown raises.
+- The latest characterization CI run passed on Python 3.9–3.13.
+
+### Phase 1 decision
+
+**Not accepted.** CORE-001 is a release blocker. CORE-002 through CORE-006 require disposition in the Phase 1 final report. No Phase 2 work is authorized by this record.
+
+### Scope and preservation
+
+- PR #156 is draft and unmerged.
+- The branch is based on the recorded `main` baseline; `main` is untouched.
+- At the time of this record, the PR changes are test-only. This register and the synchronized Developer User Guide are being added as documentation-only audit records on the same test branch.
+- No production runtime code, dependency, version, tag, release or publication has been changed.
+- Characterization tests record existing behaviour; passing tests do not mean the identified behaviour is accepted.

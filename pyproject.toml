@@ -37,6 +37,7 @@ Changelog = "https://github.com/purple-idiot/purpleidiot/blob/main/CHANGELOG.md"
 [project.optional-dependencies]
 otio = ["OpenTimelineIO>=0.18.1,<0.19"]
 studio = ["fastapi>=0.110", "uvicorn>=0.27"]
+images = ["Pillow>=10"]
 
 [project.scripts]
 purple-idiot-studio = "idiot.studio:main"

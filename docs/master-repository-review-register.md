@@ -205,7 +205,7 @@ Further development begins only after the following conditions are met:
 | Main CI verification | Previously verified |
 | Initial documentation settlement group | Completed and CI-verified; DOC-001 through DOC-007 and AUD-007 through AUD-009 closed |
 | Full implementation review | Pending |
-| Finding settlement | In progress; AUD-004 and AUD-006 remain open |
+| Finding settlement | In progress; AUD-006 remains open |
 | Final repository validation | Pending |
 | Further development | Not started under this plan |
 
@@ -454,7 +454,7 @@ This is a low-priority immutability/data-integrity gap. It is not evidence of cr
 
 | ID | Area | Finding | Priority | Status |
 | --- | --- | --- | --- | --- |
-| AUD-004 | FRS input validation | Numeric configuration and event contract fields do not consistently reject booleans or non-finite values | Low | Open |
+| AUD-004 | FRS input validation | Numeric configuration and event contract fields previously accepted booleans or non-finite values | Low | Closed |
 
 #### AUD-004 — FRS numeric contract validation is incomplete
 
@@ -482,11 +482,23 @@ Tests prove that FRS configuration rejects boolean dimensions/FPS and non-finite
 
 This is a low-priority input-contract validation gap. It is not evidence of a camera pipeline implementation defect, biometric data exposure or a functioning live-recognition engine. The FRS backend remains an explicitly configured host extension.
 
+**Settlement evidence — PR #153**
+
+- `FRSConfig` now requires actual positive integers for frame width, frame height and target FPS, and a positive finite detection interval.
+- `FaceDetection.timestamp` is defined as finite, non-negative UTC Unix-epoch seconds and is normalized to float.
+- `FaceDetection` and `FaceMatch` confidence values must be finite numeric values in the inclusive range 0–1; booleans are rejected. Boolean bounding-box coordinates are also rejected.
+- Focused tests cover boolean and float dimensions/FPS, NaN, positive/negative infinity, non-numeric intervals, timestamp types/range, confidence types/range, and boolean coordinates.
+- Architecture documentation records the timestamp unit and numeric bounds.
+- [PR #153](https://github.com/purple-idiot/purpleidiot/pull/153) merged as `1807de6b5a9e7521b742494007701aa23877c9c3`.
+- [CI run #47396725237](https://github.com/purple-idiot/purpleidiot/actions/runs/47396725237) passed all 660 tests on Python 3.9, 3.10, 3.11, 3.12 and 3.13.
+
+AUD-004 is closed. The change does not add a camera backend or live recognition capability.
+
 ### Review-slice outcome
 
 - Creative workspace, Studio, storage and render lifecycle paths reviewed; no confirmed defect recorded in those inspected paths.
 - FRS provider-neutral contracts and lifecycle reviewed.
-- AUD-004 added for incomplete numeric validation; AUD-001 through AUD-003 remain open.
+- AUD-004 was added in this review slice and later settled by PR #153; AUD-001 through AUD-003 are settled in later sections.
 - No implementation, workflow, branch or release changes were made during this review slice.
 
 
@@ -765,7 +777,6 @@ The initial PR run exposed four Studio HTTP test failures on Python 3.10–3.13 
 
 ### Current open findings
 
-- AUD-004 — FRS numeric contract validation.
 - AUD-006 — Duplicate FFmpeg test definitions.
 
 ### Scope and preservation
@@ -878,5 +889,32 @@ AUD-003 is closed. No schema migration or dependency change was required.
 ### Scope and preservation
 
 - Metadata validation, immutability and persistence only.
+- No branch deletions or history rewriting.
+- Round 1 full design deployment branch-preservation rule remains in force.
+
+
+---
+
+## 21. Settlement group 6 — FRS numeric contract validation
+
+**Pull request:** [PR #153](https://github.com/purple-idiot/purpleidiot/pull/153)  
+**Merged commit:** `1807de6b5a9e7521b742494007701aa23877c9c3`  
+**PR head validated:** `a761439e2f51084c65e39b799ddd0b46f6844f9b`  
+**CI run:** [run #47396725237](https://github.com/purple-idiot/purpleidiot/actions/runs/47396725237) — completed successfully across Python 3.9–3.13, with 660 tests passing on each version.
+
+### AUD-004 settlement
+
+- FRS frame width, frame height and target FPS require positive integer values; booleans and floats are rejected.
+- Detection interval requires a positive finite numeric value and is normalized to float.
+- Face-detection timestamps are documented and validated as finite, non-negative UTC Unix-epoch seconds.
+- Detection and match confidence values require finite numeric values in the inclusive range `[0, 1]`; booleans are rejected.
+- Bounding-box coordinates reject booleans and are normalized to a tuple.
+- Tests cover the invalid type and non-finite boundaries and pass across all supported Python versions.
+
+AUD-004 is closed. No camera backend, inference, tracking, biometric storage, schema migration, dependency, release or publication change was made.
+
+### Scope and preservation
+
+- FRS configuration/contracts, tests and architecture documentation only.
 - No branch deletions or history rewriting.
 - Round 1 full design deployment branch-preservation rule remains in force.

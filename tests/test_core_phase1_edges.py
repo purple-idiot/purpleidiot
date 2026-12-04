@@ -171,3 +171,58 @@ class CoreRuntimeCharacterizationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CoreRuntimeReentrancyCharacterizationTests(unittest.TestCase):
+    def test_module_can_register_late_module_during_initialization(self):
+        runtime = Runtime()
+        events = []
+
+        class RegisteringModule(_Module):
+            def initialize(self, active_runtime):
+                super().initialize(active_runtime)
+                active_runtime.register_module(_Module("late", events))
+
+        runtime.register_module(RegisteringModule("registrar", events))
+        runtime.start()
+
+        self.assertEqual(
+            events,
+            ["initialize:registrar"],
+        )
+        self.assertEqual(runtime.modules.names(), ("registrar", "late"))
+        runtime.stop()
+        self.assertEqual(events, ["initialize:registrar", "shutdown:registrar"])
+
+    def test_module_can_stop_runtime_during_initialization(self):
+        runtime = Runtime()
+        events = []
+
+        class StoppingModule(_Module):
+            def initialize(self, active_runtime):
+                events.append("initialize:stopping")
+                active_runtime.stop()
+
+        runtime.register_module(StoppingModule("stopping", events))
+        runtime.events.subscribe(
+            "runtime.stopped",
+            lambda _event: events.append("event:stopped"),
+        )
+        runtime.events.subscribe(
+            "runtime.started",
+            lambda _event: events.append("event:started"),
+        )
+
+        runtime.start()
+
+        self.assertEqual(
+            events,
+            [
+                "initialize:stopping",
+                "event:stopped",
+                "event:started",
+            ],
+        )
+        self.assertEqual(runtime.state.value, "running")
+
+

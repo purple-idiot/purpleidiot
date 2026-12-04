@@ -1022,5 +1022,5 @@ AUD-006 is closed. No production FFmpeg implementation was changed.
 - Hardware selection helper requires a benchmark-validated profile and exact profile/model/backend/reference-capability agreement before registering the provider.
 - Loopback-only HTTP boundary; no redirects; no arbitrary output URLs/paths; finite timeouts; bounded concurrency; no generation retries; image/JSON byte limits; safe descriptor and signature validation.
 - Reference uploads are stored in ComfyUI's input area and persist until host/operator cleanup. No hidden deletion is attempted.
-- Added deterministic fake-transport tests for prompt mapping, reference upload, history polling, output retrieval, timeout interruption, malformed responses, byte limits, redirect policy and hardware-profile registration.
+- Added 17 deterministic fake-transport tests for prompt mapping, reference upload, history polling, output retrieval, timeout interruption, malformed responses, byte limits, redirect policy and hardware-profile registration. Together with 25 hardware/profile tests, 42 focused tests are present; they have not yet been executed in a fresh CI run.
 - No live ComfyUI instance or model was run. Model loading, performance, image quality and real reference conditioning remain unaccepted until a controlled PC test.

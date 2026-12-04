@@ -15,6 +15,7 @@ from .core import (
 )
 from .core.runtime import RuntimeState
 from .frs import CameraConfig, FaceDetection, FaceMatch, FRSBackend, FRSConfig, FRSModule, FRSService
+from .tacto import Tacto
 from .exceptions import (
     AgentError,
     FRSBackendNotConfiguredError,
@@ -126,6 +127,7 @@ __all__ = [
     "StructuredOutputError",
     "StructuredOutputValidationError",
     "ToolCallingProtocolError",
+    "Tacto",
     "PurpleIdiotError",
     "Runtime",
     "RuntimeConfig",

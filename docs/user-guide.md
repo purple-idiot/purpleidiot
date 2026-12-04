@@ -37,6 +37,8 @@ The current built-in modules are:
 | Creative | Creative projects, screenplay structure, character continuity, storyboards, media assets, editing timelines, and production interchange |
 | FRS | Camera configuration, normalized face records, and a replaceable backend lifecycle boundary |
 
+TACTO is available as an additional opt-in module; it is not part of the default built-in set yet.
+
 Purple Idiot is not a single-purpose application. Applications select and compose the capabilities they need.
 
 ## 2. Installation
@@ -194,6 +196,28 @@ The runtime also exposes:
 - `runtime.modules` — module registry.
 
 Providers are registered before runtime startup when they are required during module initialization. Domain-specific registries, such as the embedding and image provider registries, are accessed through their respective services.
+
+
+### TACTO product-engineering module
+
+TACTO is an opt-in module for the planned end-to-end product-engineering lifecycle. The current foundation exposes its module and service lifecycle only; product requirements, design records, BOM workflows, verification, manufacturing planning, and quality/change-control operations are being developed in staged milestones. It is not currently a CAD/EDA editor, simulator, physical test system, certification service, supplier portal, or factory execution system.
+
+Register it explicitly before runtime startup:
+
+```python
+from idiot import Tacto, create
+
+runtime = create()
+runtime.register_module(Tacto())
+runtime.start()
+
+try:
+    tacto = runtime.modules.get("tacto").service
+finally:
+    runtime.stop()
+```
+
+idiot.create() continues to register only the established AI, Creative, and FRS built-ins by default. TACTO is deliberately opt-in so existing applications retain their current startup behaviour.
 
 ## 5. AI module
 

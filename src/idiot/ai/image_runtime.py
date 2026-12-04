@@ -431,7 +431,7 @@ def _detect_vendor_accelerators():
     elif error and "was not found" not in error:
         warnings.append(error)
 
-    payload, error = _run_json_probe("xpu-smi", ("discovery", "-j"))
+    payload, error = _run_local_probe("xpu-smi", ("discovery", "-j"))
     if payload is not None:
         detected = _parse_intel_xpu_json(payload)
         accelerators.extend(detected)
@@ -441,7 +441,7 @@ def _detect_vendor_accelerators():
         warnings.append(error)
 
     if sys.platform == "darwin":
-        payload, error = _run_json_probe("system_profiler", ("SPDisplaysDataType", "-json"), timeout=5)
+        payload, error = _run_local_probe("system_profiler", ("SPDisplaysDataType", "-json"), timeout=5)
         if payload is not None:
             detected = _parse_macos_displays_json(payload)
             accelerators.extend(detected)

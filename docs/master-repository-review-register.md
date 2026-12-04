@@ -420,3 +420,60 @@ This is a low-priority immutability/data-integrity gap. It is not evidence of cr
 - RAG chunking, persistent catalogue lifecycle, replacement rollback and no-source abstention paths reviewed.
 - AUD-003 added for shallow metadata immutability; AUD-001 and AUD-002 remain open.
 - No implementation fixes were made. Review remains read-only and in progress.
+
+
+---
+
+## 11. Creative production, Studio, and FRS contract audit — review slice 4
+
+**Audit baseline:** `813fdb278b8ebe566604a3924f17721cf13c9743`  
+**Scope inspected:** Creative workspace path validation and persistence, local Studio workspace/API, character profile proposal persistence, asset storage, render request/coordinator lifecycle, FRS configuration and event contracts, and focused workspace/render/Studio/FRS tests.
+
+### Verified observations
+
+- Creative workspace department names reject absolute paths, traversal components, reserved metadata paths and escaping symlinks; tests cover these cases.
+- Workspace project and manifest writes use temporary files followed by atomic replacement. Existing incompatible manifests are checked before the project file is overwritten.
+- Local Studio's normal launcher binds to loopback. Its documentation explicitly warns against network exposure without authentication and security review.
+- Studio profile proposals are persisted separately from canonical project JSON; accepting a proposal updates the canonical project and revision history with rollback if sidecar persistence fails.
+- Asset storage uses opaque generated keys, exclusive file creation, regular-file checks and no-follow opening where supported.
+- Render requests capture immutable sequence/track/clip records and a matching asset manifest. The coordinator validates timeline state, backend transitions, monotonic progress, output project identity and diagnostic redaction.
+- FRS remains a provider-neutral backend boundary. The inspected service does not claim to implement camera decoding, inference, tracking or biometric storage itself.
+
+### New finding
+
+| ID | Area | Finding | Priority | Status |
+| --- | --- | --- | --- | --- |
+| AUD-004 | FRS input validation | Numeric configuration and event contract fields do not consistently reject booleans or non-finite values | Low | Open |
+
+#### AUD-004 — FRS numeric contract validation is incomplete
+
+**Evidence**
+
+- In `src/idiot/frs/config.py`, `FRSConfig.__post_init__()` checks that frame dimensions and target FPS are greater than zero, but does not reject booleans explicitly. Since `bool` is a subclass of `int`, values such as `frame_width=True` or `target_fps=True` pass those checks.
+- The same configuration accepts `detection_interval=float("nan")` and positive infinity: the current `<= 0` check does not reject either non-finite value.
+- In `src/idiot/frs/contracts.py`, `FaceDetection.timestamp` is not validated for numeric type, finiteness or a documented timestamp range.
+- `FaceDetection.confidence` and `FaceMatch.confidence` use range comparisons without explicitly rejecting booleans; `True` is accepted as confidence 1.0.
+- The focused `tests/test_frs.py` covers duplicate camera IDs, RTSP URL shape, credential rejection, basic confidence range, backend configuration and lifecycle, but not these boolean/non-finite cases.
+
+**Impact**
+
+A backend can receive configuration or event records containing values that are syntactically accepted by the public contracts but are not meaningful numeric inputs. Non-finite detection intervals can cause backend-specific scheduling or comparison behavior; boolean dimensions/rates and confidence values weaken the advertised typed boundary.
+
+**Required settlement action**
+
+Use explicit numeric type checks that reject booleans and require finite values for all floating-point FRS fields. Validate positive integer frame dimensions and FPS as actual integers. Define and document the timestamp unit/range before enforcing its allowed values. Add focused tests for booleans, NaN, positive/negative infinity, and invalid timestamp types.
+
+**Acceptance**
+
+Tests prove that FRS configuration rejects boolean dimensions/FPS and non-finite/non-positive detection intervals; detection and match contracts reject boolean/non-finite confidence values; and detection timestamps satisfy the documented finite numeric contract.
+
+**Classification note**
+
+This is a low-priority input-contract validation gap. It is not evidence of a camera pipeline implementation defect, biometric data exposure or a functioning live-recognition engine. The FRS backend remains an explicitly configured host extension.
+
+### Review-slice outcome
+
+- Creative workspace, Studio, storage and render lifecycle paths reviewed; no confirmed defect recorded in those inspected paths.
+- FRS provider-neutral contracts and lifecycle reviewed.
+- AUD-004 added for incomplete numeric validation; AUD-001 through AUD-003 remain open.
+- No implementation, workflow, branch or release changes were made during this review slice.

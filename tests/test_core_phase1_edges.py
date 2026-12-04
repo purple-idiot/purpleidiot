@@ -299,3 +299,80 @@ class CoreRuntimeRecoveryCharacterizationTests(unittest.TestCase):
         self.assertEqual(received, ["first", "second", "first"])
 
 
+
+
+class CoreRuntimeBoundaryCharacterizationTests(unittest.TestCase):
+    def test_reentrant_start_initializes_module_twice_but_shutdowns_once(self):
+        runtime = Runtime()
+        events = []
+
+        class ReentrantModule(_Module):
+            def initialize(self, active_runtime):
+                events.append("initialize")
+                if events.count("initialize") == 1:
+                    active_runtime.start()
+
+            def shutdown(self):
+                events.append("shutdown")
+
+        runtime.register_module(ReentrantModule("reentrant", events=events))
+        runtime.start()
+
+        self.assertEqual(events, ["initialize", "initialize"])
+        self.assertEqual(runtime.state.value, "running")
+        runtime.stop()
+        self.assertEqual(events, ["initialize", "initialize", "shutdown"])
+
+    def test_stopped_event_exception_masks_shutdown_aggregation(self):
+        from idiot.exceptions import RuntimeShutdownError
+
+        runtime = Runtime()
+        events = []
+
+        class ShutdownFailingModule(_Module):
+            def shutdown(self):
+                events.append("shutdown")
+                raise ValueError("module shutdown failed")
+
+        runtime.register_module(ShutdownFailingModule("bad", events=events))
+        runtime.start()
+
+        def fail_observer(_event):
+            raise RuntimeError("stopped observer failed")
+
+        runtime.events.subscribe("runtime.stopped", fail_observer)
+        with self.assertRaisesRegex(RuntimeError, "stopped observer failed") as raised:
+            runtime.stop()
+
+        self.assertNotIsInstance(raised.exception, RuntimeShutdownError)
+        self.assertEqual(runtime.state.value, "stopped")
+        self.assertEqual(events, ["initialize:bad", "shutdown"])
+
+    def test_module_metadata_accepts_duplicate_dependencies(self):
+        metadata = ModuleMetadata(
+            name="dependent",
+            dependencies=("base", "base"),
+        )
+        self.assertEqual(metadata.dependencies, ("base", "base"))
+
+    def test_module_metadata_rejects_whitespace_name_and_version(self):
+        with self.assertRaisesRegex(ValueError, "module name"):
+            ModuleMetadata(name="   ")
+        with self.assertRaisesRegex(ValueError, "module version"):
+            ModuleMetadata(name="valid", version="   ")
+
+    def test_runtime_config_recursively_freezes_set_values(self):
+        config = RuntimeConfig(settings={"features": {"one", "two"}})
+        self.assertEqual(config.settings["features"], frozenset({"one", "two"}))
+        with self.assertRaises(AttributeError):
+            config.settings["features"].add("three")
+
+    def test_runtime_config_does_not_freeze_mutable_custom_objects(self):
+        class MutableSetting:
+            def __init__(self):
+                self.value = 1
+
+        setting = MutableSetting()
+        config = RuntimeConfig(settings={"custom": setting})
+        setting.value = 2
+        self.assertEqual(config.settings["custom"].value, 2)

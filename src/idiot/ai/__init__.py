@@ -35,7 +35,7 @@ from .contracts import (
 from .document_catalog import DocumentCatalog, DocumentCatalogEntry
 from .embeddings import EmbeddingProvider, EmbeddingRequest, EmbeddingResponse, EmbeddingService
 from .image_generation import (
-    GeneratedImage, ImageGenerationProvider, ImageGenerationRequest,
+    GeneratedImage, ImageGenerationReference, ImageGenerationProvider, ImageGenerationRequest,
     ImageGenerationResponse, ImageGenerationService,
 )
 from .module import AIModule
@@ -87,7 +87,7 @@ __all__ = [
     "MemoryCandidateExtractor", "MemoryDecision", "MemoryIntelligence", "MemoryExtractionResult",
     "MemoryExtractionService", "ModelBackedMemoryCandidateExtractor", "MemoryReviewItem",
     "MemoryReviewService", "MemoryReviewEvent", "MemoryReviewRecord", "SQLiteMemoryReviewStore",
-    "AIService", "GeneratedImage", "ImageGenerationProvider", "ImageGenerationRequest",
+    "AIService", "GeneratedImage", "ImageGenerationReference", "ImageGenerationProvider", "ImageGenerationRequest",
     "ImageGenerationResponse", "ImageGenerationService", "Agent", "AgentMemory", "AgentProtocolError", "AgentResult", "AgentStep",
     "AgentStepLimitError", "AgentToolError", "AnthropicProvider", "OpenAICompatibleProvider",
     "OpenAICompatibleEmbeddingProvider", "EmbeddingProvider", "EmbeddingRequest",

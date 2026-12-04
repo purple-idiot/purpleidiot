@@ -29,7 +29,7 @@ The launcher binds only to `127.0.0.1`, selects an available port, and opens the
 - Restore an earlier profile version. A restore is recorded as a new revision.
 - Project data and character profile history are persisted locally.
 
-The Character Studio API is exposed under `/api`; `/health` reports local service health. The frontend uses the API and does not directly mutate Creative domain objects.
+The Character Studio API is exposed under `/api`; `/health` reports local service health. The frontend uses the API and does not directly mutate Creative domain objects. Visual proposal endpoints create and list character visual proposals, serve staged candidate previews from the local host, and accept or reject candidates. Candidate bytes remain in a private local staging directory until approval; approval moves validated bytes into Creative asset storage and associates the asset with the character. The workflow is available only when the host supplies an explicitly configured image provider to `create_app(data_dir, ai_service=...)`; the default launcher does not bundle or configure a provider.
 
 ## Developer console and diagnostics
 

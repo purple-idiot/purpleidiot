@@ -29,6 +29,7 @@ The work will follow three distinct stages:
 - No finding is considered resolved until its correction has been verified.
 - Do not mark a feature complete based solely on its design documentation.
 - This register is the single source of truth for review findings; add new findings here rather than maintaining disconnected lists.
+- Developer documentation, including `docs/user-guide.md`, must be reconciled whenever this register is updated. The register governs implementation status, finding status, and settlement evidence; user-facing documentation must describe the verified developer-facing behaviour and clearly label incomplete or deferred capabilities.
 - The requested register commit is documentation-only. It does not authorize implementation changes, branch cleanup, release actions or other repository mutations.
 
 ---
@@ -944,3 +945,38 @@ AUD-006 is closed. No production FFmpeg implementation was changed.
 - Test maintenance only.
 - No branch deletions or history rewriting.
 - Round 1 full design deployment branch-preservation rule remains in force.
+
+
+---
+
+## 23. Developer documentation synchronization control
+
+**Controlled document:** `docs/user-guide.md`  
+**Authority:** This master register, together with verified implementation, public API contracts, tests, and the current roadmap.
+
+### Mandatory update rule
+
+Whenever this register is changed, the Developer User Guide must be reviewed in the same documentation-maintenance task and updated when the register change affects developer-facing behaviour, availability, maturity, setup, limitations, security responsibilities, or examples.
+
+The synchronization review must:
+
+1. Compare new and changed register entries with the current user guide.
+2. Check any affected claims against the implementation and public API; a register entry alone is not proof that a capability shipped.
+3. Add newly verified developer-facing capabilities and the required setup instructions.
+4. Correct or qualify statements affected by regressions, deferred work, changed interfaces, or newly discovered limitations.
+5. Preserve explicit distinctions between implemented foundations, optional integrations, host-supplied backends, planned work, and release authorization.
+6. Keep installation commands, package extras, import paths, Python support, and code examples aligned with repository metadata and tested public APIs.
+7. Verify the updated guide and its README link after committing.
+
+A register-only administrative change that has no user-facing documentation impact still requires the synchronization review; in that case, record that the guide was checked and no content change was necessary. Do not mechanically copy internal audit findings into the user guide.
+
+### Current synchronization baseline
+
+- The Developer User Guide is available at `docs/user-guide.md`.
+- The README links to the guide.
+- The guide must not be treated as completing the remaining M35.5 documentation and final acceptance gate by itself.
+- The current release-readiness assessment remains conditional. No version bump, tag, public release, or PyPI publication is authorized by this documentation work.
+- The M35.4 Character Studio preview/variation/approval workflow remains planned; no concrete image-generation provider is bundled.
+- FRS remains a provider-neutral integration boundary and is not a complete live recognition engine.
+
+**Operating rule:** Update register → review documentation impact → reconcile the Developer User Guide → verify both documents and links. This is a continuing maintenance requirement, not a one-time task.

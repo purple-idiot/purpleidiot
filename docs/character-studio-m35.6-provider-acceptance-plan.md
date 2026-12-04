@@ -166,7 +166,7 @@ Implemented `idiot.ai.image_runtime` with standard-library local discovery and p
 - Automatic selection only for benchmark-validated profiles explicitly enabled for selection; otherwise selection returns no profile.
 - The model candidates remain FLUX.1 Schnell (lightweight) and Qwen-Image (quality), but exact workflow requirements are deliberately not guessed.
 - Hardware inventory recognises NVIDIA CUDA, AMD ROCm, Intel XPU and Apple Metal display devices where local tools are available. Inventory does not certify runtime/model compatibility; CPU performance and all model workflows still require benchmarks.
-- 23 focused hardware/profile tests are defined. Full repository CI must execute them before this slice is considered validated.
+- 25 focused hardware/profile tests are defined. Full repository CI must execute them before this slice is considered validated.
 
 
 ## M35.6.2a — Cross-vendor hardware inventory extension

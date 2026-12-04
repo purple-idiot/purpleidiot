@@ -90,6 +90,54 @@ The embedding registry is separate from the text-generation provider registry, s
 
 For a local server, set `base_url` to its OpenAI-compatible API root and provide `api_key=""` when authentication is not required. The adapter appends `/embeddings` to that root.
 
+## Image generation
+
+Image generation is a separate AI capability exposed as `ai.images`. Register an object that implements `generate_image(request)`; text-generation providers are not implicitly used for image requests. No concrete image provider is bundled, and generation does not retry automatically.
+
+```python
+from idiot.ai import GeneratedImage, ImageGenerationResponse
+
+class LocalImageProvider:
+    name = "local-images"
+
+    def generate_image(self, request):
+        # Replace this with an adapter that returns actual image bytes.
+        image_bytes = obtain_image_bytes(request)
+        return ImageGenerationResponse(
+            images=tuple(
+                GeneratedImage(image_bytes, "image/png")
+                for _ in range(request.count)
+            ),
+            provider=self.name,
+            model=request.model or "local-model",
+        )
+
+ai.images.register_provider(LocalImageProvider())
+generated = ai.images.generate(
+    "A visual reference for a fictional character",
+    count=1,
+    width=1024,
+    height=1024,
+)
+```
+
+The provider must return an `ImageGenerationResponse` containing `GeneratedImage` values. The service bounds prompt length, output count, dimensions, and combined response bytes, and checks the supported PNG, JPEG, or WebP signature. The service does not guarantee that the bytes fully decode as an image.
+
+To register a generated image as a Creative character asset, install the optional Pillow dependency with `pip install "purple-idiot[images]"` and use the existing asset lifecycle:
+
+```python
+from idiot.creative import GeneratedImageAssetService
+
+asset_handoff = GeneratedImageAssetService(creative_service, asset_storage)
+asset, association = asset_handoff.register_character_image(
+    project,
+    character.character_id,
+    generated.images[0],
+)
+```
+
+The asset handoff fully decodes and validates the image, enforces byte/dimension/pixel limits, stores it through Creative asset storage, and creates a character association. It does not implement Character Studio candidate preview, variation, approval/rejection, or stale-proposal handling. Those workflow capabilities remain planned. Provider credentials and provider SDKs remain host-managed and are not part of the base package.
+
 ## Vector storage
 
 Applications can implement the `VectorStore` protocol or use `InMemoryVectorStore` for local development and tests. Records contain a stable ID, source text, a finite non-zero vector, and metadata. The in-memory backend supports batch upsert, cosine-similarity search, equality-based metadata filters, and deletion.

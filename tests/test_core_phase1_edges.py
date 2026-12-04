@@ -1,0 +1,173 @@
+"""Phase 1 characterization tests for core-runtime edge behavior.
+
+These tests deliberately capture current behavior at the pinned audit baseline.
+They are not assertions that every observed behavior is the desired public contract.
+Potential contract mismatches are recorded in the Phase 1 report before fixes.
+"""
+
+import unittest
+from unittest.mock import patch
+
+from idiot.core import Event, EventBus, ModuleMetadata, Runtime, RuntimeConfig
+from idiot.exceptions import MissingModuleDependencyError
+
+
+class _Module:
+    def __init__(self, name="sample", dependencies=(), events=None):
+        self.metadata = ModuleMetadata(name=name, dependencies=dependencies)
+        self.events = events if events is not None else []
+
+    def initialize(self, runtime):
+        self.events.append("initialize:" + self.metadata.name)
+
+    def shutdown(self):
+        self.events.append("shutdown:" + self.metadata.name)
+
+
+class _EntryPoint:
+    def __init__(self, loaded=None, error=None):
+        self.loaded = loaded
+        self.error = error
+
+    def load(self):
+        if self.error is not None:
+            raise self.error
+        return self.loaded
+
+
+class _ModernEntryPoints:
+    def __init__(self, selected):
+        self.selected = selected
+        self.requested_group = None
+
+    def select(self, *, group):
+        self.requested_group = group
+        return self.selected
+
+
+class CoreRuntimeCharacterizationTests(unittest.TestCase):
+    def test_start_event_handler_exception_leaves_runtime_running(self):
+        runtime = Runtime()
+        events = []
+        runtime.register_module(_Module(events=events))
+
+        def fail(_event):
+            raise RuntimeError("start observer failed")
+
+        runtime.events.subscribe("runtime.started", fail)
+        with self.assertRaisesRegex(RuntimeError, "start observer failed"):
+            runtime.start()
+
+        self.assertEqual(runtime.state.value, "running")
+        self.assertEqual(events, ["initialize:sample"])
+        runtime.stop()
+
+    def test_stop_event_handler_exception_leaves_runtime_stopped(self):
+        runtime = Runtime()
+        events = []
+        runtime.register_module(_Module(events=events))
+        runtime.start()
+
+        def fail(_event):
+            raise RuntimeError("stop observer failed")
+
+        runtime.events.subscribe("runtime.stopped", fail)
+        with self.assertRaisesRegex(RuntimeError, "stop observer failed"):
+            runtime.stop()
+
+        self.assertEqual(runtime.state.value, "stopped")
+        self.assertEqual(events, ["initialize:sample", "shutdown:sample"])
+
+    def test_event_handler_exception_stops_dispatch_to_later_handlers(self):
+        bus = EventBus()
+        received = []
+
+        def fail(_event):
+            received.append("first")
+            raise RuntimeError("handler failed")
+
+        bus.subscribe("sample", fail)
+        bus.subscribe("sample", lambda _event: received.append("second"))
+
+        with self.assertRaisesRegex(RuntimeError, "handler failed"):
+            bus.publish("sample")
+
+        self.assertEqual(received, ["first"])
+
+    def test_event_payload_outer_mapping_is_read_only_but_nested_list_is_mutable(self):
+        nested = ["before"]
+        event = Event("sample", {"nested": nested})
+
+        with self.assertRaises(TypeError):
+            event.payload["new"] = True
+
+        event.payload["nested"].append("after")
+        self.assertEqual(event.payload["nested"], ["before", "after"])
+
+    def test_discovery_failure_preserves_modules_registered_before_failure(self):
+        from idiot.core import ModuleRegistry
+
+        registry = ModuleRegistry()
+        first = _EntryPoint(loaded=lambda: _Module("first"))
+        second = _EntryPoint(error=RuntimeError("entry point load failed"))
+        legacy_entry_points = {"purple_idiot.modules": [first, second]}
+
+        with patch(
+            "idiot.core.registry.package_metadata.entry_points",
+            return_value=legacy_entry_points,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "entry point load failed"):
+                registry.discover()
+
+        self.assertEqual(registry.names(), ("first",))
+
+    def test_modern_entry_point_select_api_is_used(self):
+        from idiot.core import ModuleRegistry
+
+        registry = ModuleRegistry()
+        available = _ModernEntryPoints([_EntryPoint(loaded=lambda: _Module("modern"))])
+
+        with patch(
+            "idiot.core.registry.package_metadata.entry_points",
+            return_value=available,
+        ):
+            discovered = registry.discover(group="example.modules")
+
+        self.assertEqual(available.requested_group, "example.modules")
+        self.assertEqual(tuple(module.metadata.name for module in discovered), ("modern",))
+
+    def test_dependency_resolution_failure_leaves_runtime_created(self):
+        runtime = Runtime()
+        runtime.register_module(_Module("dependent", dependencies=("missing",)))
+
+        with self.assertRaises(MissingModuleDependencyError):
+            runtime.start()
+
+        self.assertEqual(runtime.state.value, "created")
+
+    def test_stopping_created_runtime_transitions_to_stopped(self):
+        runtime = Runtime()
+
+        result = runtime.stop()
+
+        self.assertIs(result, runtime)
+        self.assertEqual(runtime.state.value, "stopped")
+
+    def test_whitespace_only_runtime_environment_is_accepted(self):
+        config = RuntimeConfig(environment="   ")
+        self.assertEqual(config.environment, "   ")
+
+    def test_repeated_unsubscribe_is_safe(self):
+        bus = EventBus()
+        received = []
+        unsubscribe = bus.subscribe("sample", received.append)
+
+        unsubscribe()
+        unsubscribe()
+        bus.publish("sample")
+
+        self.assertEqual(received, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -66,6 +66,11 @@ class StudioVisualProposalApiTests(unittest.TestCase):
             self.assertEqual(approved.status_code, 200)
             self.assertEqual(approved.json()["character_id"], character_id)
             self.assertEqual(approved.json()["purpose"], "character_reference")
+            approved_preview = client.get(
+                "/api/visual-candidates/{}/preview".format(candidate["candidate_id"])
+            )
+            self.assertEqual(approved_preview.status_code, 200)
+            self.assertEqual(approved_preview.content, png_bytes())
 
             listed = client.get(
                 "/api/characters/{}/visual-proposals".format(character_id)

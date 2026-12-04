@@ -35,13 +35,16 @@ def _error_payload(exc: Exception) -> dict:
     }
 
 
-def create_app(data_dir=None, *, ai_service=None) -> FastAPI:
+def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_seconds=7 * 24 * 60 * 60) -> FastAPI:
     """Create the local Studio API and UI without starting a server."""
     root = Path(data_dir).expanduser() if data_dir is not None else (
         Path.home() / ".purpleidiot" / "studio" / "default"
     )
     try:
-        workspace = StudioWorkspace(root, ai_service=ai_service)
+        workspace = StudioWorkspace(
+            root, ai_service=ai_service,
+            visual_candidate_retention_seconds=visual_candidate_retention_seconds,
+        )
     except (OSError, ValueError) as exc:
         raise RuntimeError(
             "Could not open the local Purple Idiot Studio workspace: {}".format(exc)
@@ -121,6 +124,10 @@ def create_app(data_dir=None, *, ai_service=None) -> FastAPI:
     @app.post("/api/visual-proposals/{proposal_id}/reject")
     def reject_visual_proposal(proposal_id: str):
         return workspace.reject_visual_candidate(proposal_id)
+
+    @app.post("/api/visual-proposals/cleanup")
+    def cleanup_visual_proposals():
+        return {"expired_candidate_ids": workspace.cleanup_visual_proposals()}
 
     @app.get("/api/proposals/{proposal_id}/preview")
     async def preview_proposal(proposal_id: str):

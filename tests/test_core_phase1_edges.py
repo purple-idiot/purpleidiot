@@ -475,3 +475,29 @@ class CoreRegistryAndEventBoundaryCharacterizationTests(unittest.TestCase):
         metadata = ModuleMetadata(name="dependent", dependencies="base")
 
         self.assertEqual(metadata.dependencies, ("b", "a", "s", "e"))
+
+
+
+class CoreRegistryValidationCharacterizationTests(unittest.TestCase):
+    def test_empty_explicit_provider_name_falls_back_to_provider_name(self):
+        from idiot.core import ProviderRegistry
+
+        registry = ProviderRegistry()
+        provider = type("Provider", (), {"name": "provider-name"})()
+
+        registry.register(provider, name="")
+
+        self.assertEqual(registry.names(), ("provider-name",))
+
+    def test_non_string_dependency_fails_during_ordering(self):
+        from idiot.core import ModuleRegistry
+
+        registry = ModuleRegistry()
+        registry.register(_Module("dependent", dependencies=(42,)))
+
+        with self.assertRaises(TypeError):
+            registry.ordered()
+
+    def test_runtime_config_rejects_non_mapping_settings(self):
+        with self.assertRaises((TypeError, ValueError)):
+            RuntimeConfig(settings=["not", "a", "mapping"])

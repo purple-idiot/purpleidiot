@@ -1,9 +1,9 @@
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from types import MappingProxyType
 from typing import Any, Optional, Protocol
 
+from .contracts import freeze_json_value
 
 def _normalize_vector(vector, field_name="vector"):
     if isinstance(vector, (str, bytes)) or not isinstance(vector, Sequence):
@@ -41,7 +41,7 @@ class VectorRecord:
         object.__setattr__(self, "vector", _normalize_vector(self.vector))
         if not isinstance(self.metadata, Mapping):
             raise TypeError("metadata must be a mapping")
-        object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
+        object.__setattr__(self, "metadata", freeze_json_value(self.metadata))
 
 
 @dataclass(frozen=True)

@@ -77,15 +77,18 @@ class SQLiteVectorStoreTests(unittest.TestCase):
             self.store.upsert([VectorRecord("bad-dim", "bad", [1.0, 0.0, 0.0])])
         self.assertEqual(self.store.count, before)
 
-    def test_upsert_rejects_non_json_metadata_atomically(self):
-        with self.assertRaises(ValueError):
-            self.store.upsert(
-                [
-                    VectorRecord("valid", "valid", [1.0, 0.0]),
-                    VectorRecord("invalid", "invalid", [1.0, 0.0], {"bad": object()}),
-                ]
+    def test_vector_record_rejects_non_json_metadata_before_upsert(self):
+        before = self.store.count
+        with self.assertRaises(TypeError):
+            VectorRecord("invalid", "invalid", [1.0, 0.0], {"bad": object()})
+        with self.assertRaises(TypeError):
+            VectorRecord(
+                "invalid-nested",
+                "invalid",
+                [1.0, 0.0],
+                {"nested": {"bad": object()}},
             )
-        self.assertEqual(self.store.count, 3)
+        self.assertEqual(self.store.count, before)
 
     def test_delete_returns_number_of_existing_records_removed(self):
         self.assertEqual(self.store.delete(["a", "missing", "a"]), 1)

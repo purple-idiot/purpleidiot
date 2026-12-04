@@ -1,9 +1,9 @@
 import hashlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from types import MappingProxyType
 from typing import Any, Optional, Protocol
 
+from .contracts import freeze_json_value
 
 @dataclass(frozen=True)
 class DocumentCatalogEntry:
@@ -25,7 +25,7 @@ class DocumentCatalogEntry:
                 raise ValueError("{} must be a non-empty string or None".format(name))
         if not isinstance(self.metadata, Mapping):
             raise TypeError("metadata must be a mapping")
-        object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
+        object.__setattr__(self, "metadata", freeze_json_value(self.metadata))
         if isinstance(self.chunk_ids, (str, bytes)) or not isinstance(
             self.chunk_ids, Sequence
         ):

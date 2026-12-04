@@ -7,6 +7,7 @@ from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from typing import Optional
 
+from .contracts import thaw_json_value
 from .document_catalog import DocumentCatalogEntry
 from .vector_store import VectorRecord, VectorSearchResult, _normalize_vector
 
@@ -83,7 +84,7 @@ class SQLiteVectorStore:
                     list(record.vector), allow_nan=False, separators=(",", ":")
                 )
                 metadata_json = json.dumps(
-                    dict(record.metadata),
+                    thaw_json_value(record.metadata),
                     allow_nan=False,
                     sort_keys=True,
                     separators=(",", ":"),
@@ -195,7 +196,7 @@ class SQLiteVectorStore:
 
         try:
             metadata_json = json.dumps(
-                dict(entry.metadata), allow_nan=False, sort_keys=True, separators=(",", ":")
+                thaw_json_value(entry.metadata), allow_nan=False, sort_keys=True, separators=(",", ":")
             )
             chunk_ids_json = json.dumps(
                 list(entry.chunk_ids), allow_nan=False, separators=(",", ":")

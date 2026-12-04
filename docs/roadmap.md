@@ -149,3 +149,7 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
 
     - M35.6.2a local hardware discovery and profile-assessment primitives: implemented; focused tests pass
     - M35.6.2b validated lightweight/quality ComfyUI workflow profiles and accelerator coverage: pending representative PC benchmarks
+
+    - M35.6.2a cross-vendor hardware inventory (NVIDIA, AMD, Intel, Apple): implementation and focused tests added; full CI validation pending
+    - M35.6.2b ComfyUI backend/model compatibility and measured lightweight/quality profiles: pending representative PC benchmarks
+    - M35.6.2c ComfyUI provider adapter and deterministic transport/workflow tests: pending

@@ -152,7 +152,7 @@ class ComfyUIProviderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "requires at least one image input binding"):
             ComfyUIWorkflowProfile(
                 profile_id="p", model_id="m",
-                workflow={"1": {"class_type": "SaveImage", "inputs": {}}},
+                workflow={"1": {"class_type": "SaveImage", "inputs": {"prompt": ""}}},
                 positive_prompt=WorkflowInputBinding("1", "prompt"),
                 output_node_id="1", supports_reference_images=True,
             )

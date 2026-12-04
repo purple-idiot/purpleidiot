@@ -440,3 +440,38 @@ class CoreRuntimeConcurrencyCharacterizationTests(unittest.TestCase):
 
         bus.publish("sample")
         self.assertEqual(received, ["first", "first", "late"])
+
+
+
+class CoreRegistryAndEventBoundaryCharacterizationTests(unittest.TestCase):
+    def test_provider_registry_accepts_whitespace_explicit_name(self):
+        from idiot.core import ProviderRegistry
+
+        registry = ProviderRegistry()
+        provider = type("Provider", (), {"name": "valid"})()
+
+        registry.register(provider, name="   ")
+
+        self.assertEqual(registry.names(), ("   ",))
+        self.assertIs(registry.get("   "), provider)
+
+    def test_duplicate_handler_registration_requires_repeated_unsubscribe(self):
+        bus = EventBus()
+        received = []
+        handler = lambda _event: received.append("called")
+
+        unsubscribe_first = bus.subscribe("sample", handler)
+        bus.subscribe("sample", handler)
+
+        unsubscribe_first()
+        bus.publish("sample")
+        self.assertEqual(received, ["called"])
+
+        unsubscribe_first()
+        bus.publish("sample")
+        self.assertEqual(received, ["called"])
+
+    def test_string_module_dependencies_are_split_into_characters(self):
+        metadata = ModuleMetadata(name="dependent", dependencies="base")
+
+        self.assertEqual(metadata.dependencies, ("b", "a", "s", "e"))

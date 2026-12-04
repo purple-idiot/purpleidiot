@@ -115,6 +115,11 @@ class CharacterVisualProposalTests(unittest.TestCase):
         with self.assertRaises(CharacterProposalError):
             self.studio.approve(proposal.proposal_id, candidate.candidate_id)
         self.assertEqual(proposal.status, "stale")
+        from datetime import datetime, timedelta, timezone
+        cutoff = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
+        self.studio.cleanup(older_than=cutoff)
+        self.assertEqual(proposal.status, "stale")
+        self.assertEqual(candidate.status, "expired")
         self.assertEqual(self.project.assets, [])
 
     def test_reject_removes_staged_bytes_without_touching_profile(self):

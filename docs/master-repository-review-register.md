@@ -202,7 +202,7 @@ Further development begins only after the following conditions are met:
 | Branch preservation inventory | Completed |
 | Closed-unmerged PR reconciliation | Completed |
 | Branch/PR SHA reconciliation | Completed |
-| Main CI verification | Previously verified |
+| Main CI verification | Post-settlement main CI running as run #47397718842 |
 | Initial documentation settlement group | Completed and CI-verified; DOC-001 through DOC-007 and AUD-007 through AUD-009 closed |
 | Full implementation review | Completed for the audited Phase 4 scope |
 | Finding settlement | Completed; all DOC-001 through DOC-007 and AUD-001 through AUD-009 findings are closed |
@@ -777,7 +777,7 @@ The initial PR run exposed four Studio HTTP test failures on Python 3.10–3.13 
 
 ### Current open findings
 
-
+None — all registered DOC-001 through DOC-007 and AUD-001 through AUD-009 findings are closed.
 
 ### Scope and preservation
 

@@ -63,9 +63,9 @@ Generated images are assets, not profile text. Do not add binary image data or o
 - Record provider/model, request correlation, duration, and outcome for diagnostics without logging prompts or sensitive character data by default.
 - Keep retries disabled by default for potentially billable/non-idempotent generation unless an explicit provider and host policy establishes safe retry behavior.
 
-## Character Studio visual proposal backend (M35.4.2)
+## Character Studio visual proposal workflow (M35.4.2–M35.4.3)
 
-The local Studio backend now has a persistent visual-proposal service. It binds each proposal to the project, character, and current profile revision; records provider/model and correlation metadata; stages validated candidate bytes outside the canonical project document; and exposes local preview, approval, and rejection operations. Approval rechecks the profile revision and candidate checksum, then registers the image through the Creative generated-image asset handoff. Rejected or expired staging bytes are not Creative assets. The host must supply an explicitly configured image service; the default launcher still has no concrete provider adapter. The browser UI, candidate variations UI, scheduled retention cleanup, and complete end-to-end Python-version CI remain outstanding.
+The local Studio backend now has a persistent visual-proposal service. It binds each proposal to the project, character, and current profile revision; records provider/model and correlation metadata; stages validated candidate bytes outside the canonical project document; and exposes local preview, approval, and rejection operations. Approval rechecks the profile revision and candidate checksum, then registers the image through the Creative generated-image asset handoff. The Character Studio page now provides a visual-reference panel to create a brief, generate candidates, inspect previews, and explicitly approve or reject staged candidates. Rejected or expired staging bytes are not Creative assets. The host must supply an explicitly configured image service; the default launcher still has no concrete provider adapter. Image-conditioned variations, scheduled retention cleanup, and final end-to-end validation on all supported Python versions remain outstanding.
 
 ## Remaining acceptance gates
 

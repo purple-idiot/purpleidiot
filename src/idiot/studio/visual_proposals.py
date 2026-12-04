@@ -478,7 +478,7 @@ class CharacterVisualProposalStudio:
                 changed.append((proposal, candidate, proposal.status, proposal.updated_at))
                 candidate.status = "expired"
                 removed.append(candidate.candidate_id)
-            if any(item.status == "expired" for item in proposal.candidates):
+            if any(item.status == "expired" for item in proposal.candidates) and proposal.status not in ("stale", "failed"):
                 if any(item.status == "staged" for item in proposal.candidates):
                     proposal.status = "partially_decided"
                 elif any(item.status == "approved" for item in proposal.candidates):

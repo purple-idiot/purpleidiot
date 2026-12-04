@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
+from ..ai import GeneratedImage, ImageGenerationReference
 from ..creative import GeneratedImageAssetService
 from ..creative.generated_images import validate_generated_image
 from ..creative.character_studio import CharacterProposalError
@@ -234,6 +235,19 @@ class CharacterVisualProposalStudio:
             )
             if source_proposal.character_id != character_id:
                 raise VisualProposalError("variation source must belong to the same character")
+            reference_bytes = self._candidate_bytes(source)
+            if len(reference_bytes) > self.max_candidate_bytes:
+                raise VisualProposalError("variation source exceeds the configured byte limit")
+            reference_image = GeneratedImage(
+                content=reference_bytes, mime_type=source.mime_type,
+                width=source.width, height=source.height,
+            )
+            validate_generated_image(reference_image, max_bytes=self.max_candidate_bytes)
+            reference_images = (ImageGenerationReference(
+                content=reference_bytes, mime_type=source.mime_type,
+            ),)
+        else:
+            reference_images = ()
         base_revision = self.profile_studio.revision(character_id)
         if not self._profile_matches_revision(character_id, base_revision):
             raise CharacterProposalError(
@@ -261,6 +275,7 @@ class CharacterVisualProposalStudio:
             response = self.ai_images.generate(
                 brief.strip(), negative_prompt=negative_prompt, model=model,
                 count=count, width=width, height=height,
+                reference_images=reference_images,
                 metadata={
                     "project_id": self.project.project_id,
                     "character_id": character_id,
@@ -327,6 +342,24 @@ class CharacterVisualProposalStudio:
             except OSError:
                 pass
             raise
+
+    def _candidate_bytes(self, candidate):
+        import hashlib
+        if candidate.status == "staged":
+            path = self.staging_dir / candidate.staging_name
+            if not path.is_file():
+                raise VisualProposalError("variation source candidate has expired or is unavailable")
+            content = path.read_bytes()
+        elif candidate.status == "approved" and candidate.asset_id:
+            with self.asset_service.creative_service.open_asset(
+                self.project, self.asset_service.storage, candidate.asset_id
+            ) as stream:
+                content = stream.read(self.max_candidate_bytes + 1)
+        else:
+            raise VisualProposalError("variation source candidate is not available")
+        if len(content) != candidate.byte_size or hashlib.sha256(content).hexdigest() != candidate.checksum_sha256:
+            raise VisualProposalError("variation source candidate failed integrity verification")
+        return content
 
     def _find_candidate(self, candidate_id):
         candidate_id = _safe_id(candidate_id, "candidate_id")

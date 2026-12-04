@@ -236,6 +236,23 @@ class ComfyUIProviderTests(unittest.TestCase):
             provider.generate_image(ImageGenerationRequest(prompt="x", count=2))
         self.assertEqual(opener.requests, [])
 
+    def test_non_uuid_prompt_id_is_rejected_before_history_lookup(self):
+        opener = FakeOpener([json_bytes({"prompt_id": "../../outside"})])
+        provider = self.provider(opener)
+        with self.assertRaisesRegex(ComfyUIProviderError, "valid prompt ID"):
+            provider.generate_image(ImageGenerationRequest(prompt="x"))
+        self.assertEqual(len(opener.requests), 1)
+
+    def test_output_count_must_match_requested_batch(self):
+        opener = FakeOpener([
+            json_bytes({"prompt_id": JOB_ID}),
+            json_bytes(completed_job(count=1)),
+        ])
+        provider = self.provider(opener)
+        with self.assertRaisesRegex(ComfyUIProviderError, "returned 1 images for a request of 2"):
+            provider.generate_image(ImageGenerationRequest(prompt="x", count=2))
+        self.assertEqual(len(opener.requests), 2)
+
     def test_execution_failure_is_reported_without_exposing_response_body(self):
         opener = FakeOpener([
             json_bytes({"prompt_id": JOB_ID}),

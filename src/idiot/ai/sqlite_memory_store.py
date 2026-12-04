@@ -96,6 +96,11 @@ class SQLiteMemoryStore:
             raise ValueError("limit must be a positive integer")
 
     @staticmethod
+    def _validate_offset(offset):
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            raise ValueError("offset must be a non-negative integer")
+
+    @staticmethod
     def _entry_from_row(row):
         if row is None:
             return None
@@ -252,12 +257,13 @@ class SQLiteMemoryStore:
 
     def list(
         self, *, owner_id, namespace, kind=None, limit=100,
-        include_expired=False
+        include_expired=False, offset=0
     ):
         _validate_scope_value(owner_id, "owner_id")
         _validate_scope_value(namespace, "namespace")
         self._validate_kind(kind)
         self._validate_limit(limit)
+        self._validate_offset(offset)
         if not isinstance(include_expired, bool):
             raise TypeError("include_expired must be a boolean")
         now = datetime.now(timezone.utc).isoformat()
@@ -274,8 +280,8 @@ class SQLiteMemoryStore:
         if not include_expired:
             sql += " AND (expires_at IS NULL OR expires_at > ?)"
             params.append(now)
-        sql += " ORDER BY created_at DESC, id ASC LIMIT ?"
-        params.append(limit)
+        sql += " ORDER BY created_at DESC, id ASC LIMIT ? OFFSET ?"
+        params.extend((limit, offset))
         with self._lock:
             self._ensure_open()
             rows = self._connection.execute(sql, tuple(params)).fetchall()

@@ -3,6 +3,7 @@ import unittest
 from idiot.ai import (
     AIService,
     Document,
+    DocumentChunk,
     GroundedAnswer,
     InMemoryVectorStore,
     RAGService,
@@ -54,6 +55,29 @@ class DocumentTests(unittest.TestCase):
         self.assertEqual(document.metadata["team"], "core")
         with self.assertRaises(TypeError):
             document.metadata["team"] = "changed"
+
+    def test_document_and_chunk_metadata_are_deeply_immutable(self):
+        metadata = {
+            "nested": {
+                "tags": ["core"],
+                "settings": {"enabled": True},
+            }
+        }
+        document = Document("doc-deep", "Document body", metadata=metadata)
+        chunk = DocumentChunk(
+            "chunk-deep", "doc-deep", 0, "Chunk body", metadata=metadata
+        )
+
+        metadata["nested"]["tags"].append("mutated")
+        metadata["nested"]["settings"]["enabled"] = False
+
+        for record in (document, chunk):
+            self.assertEqual(record.metadata["nested"]["tags"], ("core",))
+            self.assertTrue(record.metadata["nested"]["settings"]["enabled"])
+            with self.assertRaises(TypeError):
+                record.metadata["nested"]["settings"]["enabled"] = False
+            with self.assertRaises(AttributeError):
+                record.metadata["nested"]["tags"].append("mutated")
 
     def test_document_rejects_invalid_fields(self):
         with self.assertRaises(ValueError):

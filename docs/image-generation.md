@@ -83,11 +83,11 @@ The provider-neutral M35 workflow implementation and regression suite are comple
 
 ## Status
 
-M35.6.2 hardware discovery and model-profile assessment primitives are implemented. The detector is local-only and uses the Python standard library. The current built-in accelerator probe is NVIDIA `nvidia-smi`; other accelerator vendors are reported as undetected until a tested probe is added. No model is downloaded or loaded by this module.
+M35.6.2 hardware discovery and model-profile assessment primitives are implemented. The detector is local-only and uses the Python standard library. The built-in probes detect NVIDIA CUDA through `nvidia-smi`, AMD ROCm through `rocm-smi`, Intel XPU through `xpu-smi`, and macOS display GPUs through `system_profiler`. Vendor detection does not itself prove a model backend is usable. No model is downloaded or loaded by this module.
 
 ## Responsibilities
 
-- Detect OS, OS release, CPU architecture/count, physical and currently available system RAM, free disk at the selected data path, and NVIDIA GPU name/total VRAM/free VRAM when `nvidia-smi` is available.
+- Detect OS, OS release, CPU architecture/count, physical and currently available system RAM, free disk at the selected data path, and accelerator inventory where local vendor tools are available. NVIDIA and AMD probes may report VRAM when explicit byte-valued fields are available; Intel and Apple memory is left unknown rather than inferred.
 - Return a JSON-friendly, privacy-preserving report. It does not collect serial numbers, UUIDs, usernames, machine IDs, or network addresses.
 - Assess configured image model/workflow profiles against measured RAM, disk, accelerator backend, total VRAM, and currently free VRAM.
 - Select the highest-priority compatible profile only when its benchmark status is `validated` and automatic selection has been explicitly enabled.
@@ -129,11 +129,12 @@ ComfyUI is the local workflow runtime; it is not a model. Both candidates requir
 ## Safety and operational behavior
 
 - Hardware discovery runs locally; it does not upload telemetry.
-- NVIDIA probing uses a fixed argument list, no shell, a short timeout, and bounded output parsing.
+- Vendor probes use fixed argument lists, no shell, short timeouts, and bounded output parsing. Missing optional vendor tools are not treated as installation failures.
+- Apple unified memory is not misreported as dedicated VRAM. Intel XPU discovery does not guess memory units.
 - The module does not install ComfyUI, download model weights, execute user-provided commands, or start a background service.
 - Unknown RAM/disk/accelerator facts fail closed for the affected profile.
 - Model profiles marked pending or failed cannot be automatically selected.
-- The initial accelerator probe covers NVIDIA CUDA only. AMD ROCm, Apple Metal, Intel and CPU performance profiles require their own tested detection and benchmark paths; do not infer support from device names.
+- Hardware inventory currently recognises NVIDIA CUDA, AMD ROCm, Intel XPU and Apple Metal display devices when their local tools expose the relevant information. Only NVIDIA/AMD probes may currently provide VRAM figures. Backend/runtime compatibility and model performance still require separate pinned-workflow benchmarks. CPU profiles also require measured workflow benchmarks.
 - Actual workflow compatibility also depends on ComfyUI version, custom nodes, model quantization, attention implementation, image dimensions, batch size, and concurrent workload. Those are part of the benchmark record, not inferred by the detector.
 
 ## Acceptance procedure
@@ -149,3 +150,14 @@ For each supported tier and representative PC:
 8. Mark the profile validated and enable automatic selection only after review.
 
 A successful text-to-image run does not validate reference conditioning. A profile is not declared compatible solely from a GPU marketing name.
+
+
+### Cross-vendor discovery update
+
+The local inventory now has best-effort probes for:
+- NVIDIA: `nvidia-smi`, including total and free VRAM in MiB converted to bytes.
+- AMD: `rocm-smi` JSON, accepting only explicit byte-valued total/used VRAM fields.
+- Intel: `xpu-smi discovery -j`, recording the device name while leaving memory unknown unless a future parser can establish its units safely.
+- Apple: macOS `system_profiler SPDisplaysDataType -json`, recording GPU model/vendor under the Metal platform backend without treating unified memory as dedicated VRAM.
+
+All commands use fixed arguments, no shell, finite timeouts and bounded output. Unsupported or unrecognized output produces unknown fields rather than guessed values. A detected vendor/backend is inventory only; ComfyUI support, model loading and profile compatibility remain benchmark gates.

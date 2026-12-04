@@ -5,7 +5,8 @@
 **Repository:** `purple-idiot/purpleidiot`  
 **Review baseline:** `main`  
 **Baseline commit:** `92ad8937edbb88b88ecfb6b8c7871cb630681249`  
-**Register commit:** To be recorded after this file is committed.  
+**Initial register commit:** `0c0e07940a98feff6b9247a7977250c628a0ac62`  
+**Register location:** `docs/master-repository-review-register.md`  
 **Document status:** Open — Review in progress  
 **Purpose:** Consolidate repository review findings, resolve inconsistencies, establish a verified baseline, and authorize the next development stage only after review closure.
 

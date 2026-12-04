@@ -196,6 +196,12 @@ class CharacterVisualProposalStudio:
             raise VisualProposalError("character was not found in this project")
         return character_id
 
+    def _profile_matches_revision(self, character_id, revision):
+        if self.profile_studio.revision(character_id) != revision:
+            return False
+        versions = self.profile_studio.list_versions(character_id)
+        return bool(versions) and self.profile_studio.profile_snapshot(character_id) == versions[-1].profile
+
     def create(self, character_id, brief, *, count=1, negative_prompt=None, model=None,
                width=None, height=None, source_candidate_id=None):
         character_id = self._character_exists(character_id)
@@ -213,11 +219,16 @@ class CharacterVisualProposalStudio:
             )
             if source_proposal.character_id != character_id:
                 raise VisualProposalError("variation source must belong to the same character")
+        base_revision = self.profile_studio.revision(character_id)
+        if not self._profile_matches_revision(character_id, base_revision):
+            raise CharacterProposalError(
+                "canonical character profile changed outside Character Studio; reload before creating a visual proposal"
+            )
         proposal = VisualProposal(
             proposal_id=str(uuid4()),
             project_id=self.project.project_id,
             character_id=character_id,
-            base_revision=self.profile_studio.revision(character_id),
+            base_revision=base_revision,
             correlation_id=str(uuid4()),
             provider="pending",
             model=model or "unspecified",
@@ -327,7 +338,7 @@ class CharacterVisualProposalStudio:
             raise VisualProposalError("only staged candidates can be approved")
         if proposal.status in _TERMINAL_PROPOSAL_STATES:
             raise VisualProposalError("proposal is no longer reviewable")
-        if self.profile_studio.revision(proposal.character_id) != proposal.base_revision:
+        if not self._profile_matches_revision(proposal.character_id, proposal.base_revision):
             proposal.status = "stale"
             proposal.updated_at = _now()
             self._persist()

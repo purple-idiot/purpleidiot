@@ -25,6 +25,12 @@ The AI module defines provider-neutral text-generation requests, responses, and 
 
 The AI service contains a separate embedding service with its own provider registry. Embedding requests and responses are provider-neutral contracts. The service validates vector count, dimensional consistency, and requested dimensions. It does not own vector storage or a concrete model adapter; those are independent integrations.
 
+### AI image generation
+
+The AI package exposes provider-neutral image-generation request/response contracts and a dedicated `ImageGenerationService` through `AIService.images`. Image providers are registered explicitly and remain separate from text-generation providers; no concrete image provider is bundled. The service bounds prompt length, output count, dimensions, and combined response bytes, and validates supported image signatures and declared dimensions. It does not retry generation requests automatically.
+
+Creative provides the validated generated-image asset handoff. With the optional `images` extra installed, `GeneratedImageAssetService` fully decodes image bytes, checks format, dimensions, pixel and byte limits, stores the result through the Creative asset lifecycle, and associates it with a character. This is not yet a complete Character Studio visual workflow: candidate preview, variations, explicit approval/rejection, and stale-proposal handling remain planned. No image-generation SDK or Pillow dependency is required by the base install.
+
 ### Vector storage
 
 The AI package defines a provider-neutral `VectorStore` protocol and immutable vector record and search-result contracts. Its in-memory backend supports deterministic cosine-similarity search for tests and ephemeral workloads. `SQLiteVectorStore` adds durable local persistence using Python's standard library, transactional batch upserts, metadata equality filters, and exact cosine search. The SQLite adapter performs a linear scan and is intended for local and moderate-sized collections, not large-scale approximate-nearest-neighbor workloads.

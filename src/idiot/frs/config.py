@@ -1,5 +1,6 @@
 """Validated configuration for face-recognition workloads."""
 
+import math
 from dataclasses import dataclass
 from typing import Tuple
 from urllib.parse import urlsplit
@@ -57,10 +58,21 @@ class FRSConfig:
             raise ValueError("detection_model must not be empty")
         if not self.recognition_model or not self.recognition_model.strip():
             raise ValueError("recognition_model must not be empty")
-        if self.frame_width <= 0 or self.frame_height <= 0:
-            raise ValueError("frame dimensions must be positive")
-        if self.target_fps <= 0:
-            raise ValueError("target_fps must be positive")
-        if self.detection_interval <= 0:
-            raise ValueError("detection_interval must be positive")
+        for name, value in (
+            ("frame_width", self.frame_width),
+            ("frame_height", self.frame_height),
+            ("target_fps", self.target_fps),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                raise ValueError("{} must be a positive integer".format(name))
+        interval = self.detection_interval
+        if isinstance(interval, bool) or not isinstance(interval, (int, float)):
+            raise ValueError("detection_interval must be a positive finite number")
+        try:
+            interval = float(interval)
+        except (OverflowError, ValueError):
+            raise ValueError("detection_interval must be a positive finite number")
+        if not math.isfinite(interval) or interval <= 0:
+            raise ValueError("detection_interval must be a positive finite number")
+        object.__setattr__(self, "detection_interval", interval)
         object.__setattr__(self, "cameras", cameras)

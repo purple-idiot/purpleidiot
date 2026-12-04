@@ -1,0 +1,110 @@
+"""HTTP integration tests for the local Studio API."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+try:
+    from fastapi.testclient import TestClient
+    from idiot.studio.server import create_app
+except ImportError:  # pragma: no cover - exercised by the optional Studio CI install
+    TestClient = None
+    create_app = None
+
+
+@unittest.skipIf(TestClient is None, "Studio test dependencies are not installed")
+class StudioServerTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        app = create_app(Path(self.temporary_directory.name) / "workspace")
+        self.client = TestClient(app)
+
+    def tearDown(self):
+        self.client.close()
+        self.temporary_directory.cleanup()
+
+    def test_health_and_dashboard_are_served(self):
+        health = self.client.get("/health")
+        self.assertEqual(health.status_code, 200)
+        self.assertEqual(health.json()["status"], "ok")
+        page = self.client.get("/")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("Character Studio", page.text)
+
+    def test_character_proposal_review_and_restore_http_workflow(self):
+        project = self.client.get("/api/project")
+        self.assertEqual(project.status_code, 200)
+        self.assertEqual(project.json()["title"], "My Creative Project")
+
+        created = self.client.post("/api/characters", json={
+            "name": "Mira",
+            "description": "A cartographer",
+            "appearance": "Indigo coat",
+            "role": "Explorer",
+        })
+        self.assertEqual(created.status_code, 200, created.text)
+        character = created.json()
+        character_id = character["character_id"]
+        self.assertEqual(character["revision"], 1)
+
+        proposal_response = self.client.post(
+            "/api/characters/{}/proposals".format(character_id),
+            json={"appearance": "Indigo coat with silver stitching"},
+        )
+        self.assertEqual(proposal_response.status_code, 200, proposal_response.text)
+        proposal_id = proposal_response.json()["proposal_id"]
+
+        preview = self.client.get("/api/proposals/{}/preview".format(proposal_id))
+        self.assertEqual(preview.status_code, 200)
+        self.assertEqual(
+            preview.json()["profile"]["appearance"],
+            "Indigo coat with silver stitching",
+        )
+
+        unchanged = self.client.post(
+            "/api/characters/{}/open".format(character_id)
+        )
+        self.assertEqual(unchanged.json()["revision"], 1)
+        self.assertEqual(unchanged.json()["profile"]["appearance"], "Indigo coat")
+
+        accepted = self.client.post(
+            "/api/proposals/{}/accept".format(proposal_id)
+        )
+        self.assertEqual(accepted.status_code, 200, accepted.text)
+        self.assertEqual(accepted.json()["revision"], 2)
+
+        restored = self.client.post(
+            "/api/characters/{}/restore".format(character_id),
+            json={"version": 1},
+        )
+        self.assertEqual(restored.status_code, 200, restored.text)
+        self.assertEqual(restored.json()["revision"], 3)
+        self.assertEqual(restored.json()["profile"]["appearance"], "Indigo coat")
+
+        # A new app instance proves the persisted state is not only in memory.
+        reopened = TestClient(create_app(Path(self.temporary_directory.name) / "workspace"))
+        try:
+            loaded = reopened.post(
+                "/api/characters/{}/open".format(character_id)
+            )
+            self.assertEqual(loaded.status_code, 200, loaded.text)
+            self.assertEqual(loaded.json()["revision"], 3)
+            self.assertEqual(loaded.json()["versions"], [1, 2, 3])
+        finally:
+            reopened.close()
+
+    def test_invalid_requests_return_controlled_client_errors(self):
+        missing_name = self.client.post("/api/characters", json={"description": "No name"})
+        self.assertEqual(missing_name.status_code, 400)
+
+        missing_character = self.client.post("/api/characters/not-real/open")
+        self.assertEqual(missing_character.status_code, 404)
+
+        missing_proposal_fields = self.client.post(
+            "/api/characters/not-real/proposals", json={"unknown": "value"}
+        )
+        self.assertEqual(missing_proposal_fields.status_code, 400)
+
+
+if __name__ == "__main__":
+    unittest.main()

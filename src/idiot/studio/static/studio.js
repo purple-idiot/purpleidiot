@@ -137,6 +137,9 @@
       pendingProposalId = result.proposal_id;
       const preview = await request("/api/proposals/" + encodeURIComponent(pendingProposalId) + "/preview");
       $("proposal-summary").textContent = "Preview ready for " + preview.name + " · " + result.changed_fields.join(", ");
+      $("preview-name").textContent = preview.name + " · PROPOSAL PREVIEW";
+      $("preview-description").textContent = preview.profile.description || preview.profile.appearance || "Proposed profile changes";
+      $("revision-label").textContent = "PREVIEW";
       $("proposal-review").classList.remove("hidden");
       status("Proposal created. Canonical profile is unchanged until accepted.");
     } catch (error) { status(error.message, true); }

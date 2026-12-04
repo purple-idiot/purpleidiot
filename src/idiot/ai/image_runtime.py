@@ -339,7 +339,7 @@ def _run_local_probe(command, args, timeout=3):
         result = subprocess.run(
             [executable] + list(args), stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, universal_newlines=True,
-            timeout=timeout, check=False,
+            timeout=timeout, check=False, shell=False,
         )
     except (OSError, subprocess.TimeoutExpired):
         return None, "{} query failed or timed out".format(command)
@@ -401,7 +401,7 @@ def _detect_windows_accelerators():
         result = subprocess.run(
             [executable, "-NoProfile", "-NonInteractive", "-Command", script],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            universal_newlines=True, timeout=4, check=False,
+            universal_newlines=True, timeout=4, check=False, shell=False,
         )
     except (OSError, subprocess.TimeoutExpired):
         return (), ("Windows display inventory query failed or timed out",)

@@ -114,6 +114,17 @@ class StudioWorkspace:
                 content = stream.read()
         else:
             raise ValueError("candidate preview is no longer available")
+        import hashlib
+        asset_checksum = (
+            next((item.checksum_sha256 for item in self.workspace.project.assets
+                  if item.asset_id == candidate.asset_id), None)
+            if candidate.status == "approved" else candidate.checksum_sha256
+        )
+        if (
+            len(content) != candidate.byte_size
+            or hashlib.sha256(content).hexdigest() != asset_checksum
+        ):
+            raise ValueError("candidate preview failed integrity verification")
         return content, candidate.mime_type
 
     def approve_visual_candidate(self, proposal_id, candidate_id):

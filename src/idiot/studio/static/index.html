@@ -42,32 +42,32 @@
       </section>
 
       <section id="creative-page" class="page studio-page hidden">
-        <div class="studio-heading"><div><p class="eyebrow">CREATIVE / CHARACTER WORKSPACE</p><h1>Character <em>Studio</em></h1></div><div class="project-select"><small>PROJECT</small><strong>Ashen Vanguard⌄</strong></div><div class="workflow-tabs"><button class="selected">DESIGN</button><button disabled>REFINE</button><button disabled>EXPORT</button></div></div>
+        <div class="studio-heading"><div><p class="eyebrow">CREATIVE / CHARACTER WORKSPACE</p><h1>Character <em>Studio</em></h1></div><div class="project-select"><small>PROJECT</small><strong id="project-title">Loading project…</strong></div><div class="workflow-tabs"><button class="selected">DESIGN</button><button disabled>REFINE</button><button disabled>EXPORT</button></div></div>
         <div class="workspace-grid">
           <section class="panel prompt-panel">
             <div class="panel-title"><span>01</span><h2>Prompt editor</h2><button class="quiet-button" id="examples-button">EXAMPLES⌄</button></div>
-            <label for="character-name">CHARACTER NAME</label><input id="character-name" value="Voidbound Ranger" maxlength="80">
-            <label for="prompt">VISUAL DESCRIPTION</label>
+            <label for="character-select">ACTIVE CHARACTER</label><select id="character-select"><option value="">No character selected</option></select><label for="character-name">CHARACTER NAME</label><input id="character-name" value="Voidbound Ranger" maxlength="80">
+            <label for="description">CHARACTER SUMMARY</label><textarea id="description" rows="3" maxlength="2000" placeholder="Who is this character?"></textarea><label for="prompt">APPEARANCE / VISUAL DESCRIPTION</label>
             <textarea id="prompt" rows="12" maxlength="2000" placeholder="Describe the character's appearance, clothing, materials, silhouette, mood and visual details...">A mysterious, hooded ranger clad in layered dark charcoal armour with intricate engravings. A weathered cloak with a deep hood; high collar, asymmetrical pauldrons, reinforced boots built for stealth and endurance.
 
 Primary colours: deep charcoal black, secondary muted purple, silver accents. Ethereal short bow with crystalline energy string. Quiver with shadow-tipped arrows. Arcane focus charm at the hip.
 
 Mysterious, calm, and intense. A lone wanderer from a world between shadows and stars.</textarea>
             <div class="field-meta"><span>Describe the look and feel</span><span id="char-count">0 / 2000</span></div>
-            <label for="negative-prompt">NEGATIVE PROMPT <span class="optional">OPTIONAL</span></label><textarea id="negative-prompt" rows="3" placeholder="Details to avoid..."></textarea>
-            <button class="generate-button" id="generate-button" disabled><span>✧</span> GENERATION CONNECTOR NOT CONFIGURED</button>
-            <p class="hint">This first UI increment is a layout shell. Generation and character saving will be connected in the next increment.</p>
+            <label for="personality">PERSONALITY</label><textarea id="personality" rows="2" placeholder="Temperament, strengths and flaws…"></textarea><label for="background">BACKGROUND</label><textarea id="background" rows="2" placeholder="History and motivations…"></textarea><label for="behaviour">BEHAVIOUR</label><textarea id="behaviour" rows="2" placeholder="Habits, mannerisms and choices…"></textarea>
+            <div class="editor-actions"><button class="save-button" id="create-character-button">＋ CREATE CHARACTER</button><button class="save-button secondary" id="propose-button">PROPOSE PROFILE EDIT</button></div>
+            <p class="hint" id="api-status" role="status">Your project is stored locally on this computer.</p>
           </section>
 
           <section class="preview-column">
-            <div class="preview-toolbar"><div><span class="live-dot"></span> CONCEPT PREVIEW <small>· PLACEHOLDER</small></div><button class="quiet-button" id="fit-button">FIT VIEW</button></div>
-            <div class="preview-stage"><div class="stage-glow"></div><div class="preview-placeholder"><div class="placeholder-symbol">✧</div><strong>Your character takes shape here.</strong><span>Character preview will appear when a visual provider is connected.</span></div><div class="stage-caption"><span>CHARACTER CANVAS</span><span>01 / 01</span></div></div>
-            <div class="variation-row"><div class="variation active"><span>01</span><small>MAIN</small></div><div class="variation empty"><span>＋</span></div><div class="variation empty"><span>＋</span></div><div class="variation empty"><span>＋</span></div><div class="variation empty"><span>＋</span></div><div class="variation-note">VARIATIONS APPEAR HERE</div></div>
+            <div class="preview-toolbar"><div><span class="live-dot"></span> CHARACTER PROFILE <small>· LIVE CANONICAL DATA</small></div><button class="quiet-button" id="fit-button">FIT VIEW</button></div>
+            <div class="preview-stage"><div class="stage-glow"></div><div class="preview-placeholder"><div class="placeholder-symbol">✧</div><strong id="preview-name">Your character takes shape here.</strong><span id="preview-description">Create a character to activate the workspace. Visual generation will be enabled when a provider is connected.</span></div><div class="stage-caption"><span>CHARACTER CANVAS</span><span>01 / 01</span></div></div>
+            <div class="variation-row"><div class="variation active"><span id="revision-label">v1</span><small>CANONICAL</small></div><div class="variation-note" id="history-actions">PROFILE HISTORY</div></div><div class="proposal-review hidden" id="proposal-review"><strong>PROPOSED CHANGES</strong><p id="proposal-summary"></p><div class="editor-actions"><button class="save-button" id="accept-proposal">ACCEPT</button><button class="save-button secondary" id="reject-proposal">REJECT</button></div></div>
           </section>
 
           <aside class="panel inspector-panel">
             <div class="panel-title"><span>02</span><h2>Character details</h2></div>
-            <label for="role">ROLE / ARCHETYPE</label><input id="role" value="Ranger / Scout">
+            <label for="role">ROLE / ARCHETYPE</label><input id="role" value="Ranger / Scout"><div class="history-control"><label for="version-select">RESTORE VERSION</label><select id="version-select"><option value="">Choose version</option></select><button class="quiet-button" id="restore-button">RESTORE</button></div>
             <label>CHARACTER TAGS</label><div class="tags"><button>Ranger ×</button><button>Voidbound ×</button><button>Stealth ×</button><button>Dark ×</button><button>Mythic ×</button><button>Arcane ×</button><button class="add-tag">＋ ADD TAG</button></div>
             <div class="inspector-divider"></div>
             <div class="panel-title compact"><h2>Visual controls</h2><span class="muted">PREVIEW</span></div>
@@ -79,7 +79,7 @@ Mysterious, calm, and intense. A lone wanderer from a world between shadows and 
             <div class="panel-title compact"><h2>Colour palette</h2></div><div class="swatches"><i></i><i></i><i></i><i></i><i></i></div>
             <div class="inspector-divider"></div>
             <div class="panel-title compact"><h2>Mood presets</h2></div><div class="moods"><button class="chosen">MYSTERIOUS</button><button>EPIC</button><button>MELANCHOLIC</button><button>HEROIC</button></div>
-            <div class="inspector-bottom"><span>CHARACTER PROFILE</span><span class="save-state">LOCAL UI DEMO</span></div>
+            <div class="inspector-bottom"><span>CHARACTER PROFILE</span><span class="save-state" id="save-state">LOCAL PROJECT</span></div>
           </aside>
         </div>
       </section>

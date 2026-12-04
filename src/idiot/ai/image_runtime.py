@@ -358,6 +358,71 @@ def _run_json_probe(command, args, timeout=3):
     return result.stdout, None
 
 
+
+def _parse_windows_video_json(payload):
+    """Identify Windows display adapters; WMI memory values are deliberately ignored."""
+    try:
+        decoded = json.loads(payload)
+    except (TypeError, ValueError):
+        return ()
+    rows = decoded if isinstance(decoded, list) else [decoded]
+    found = []
+    seen = set()
+    for item in rows:
+        if not isinstance(item, dict):
+            continue
+        name = _first_value(item, ("Name", "Caption"))
+        compatibility = str(_first_value(item, ("AdapterCompatibility", "Manufacturer")) or "")
+        if not isinstance(name, str) or not name.strip():
+            continue
+        identity = (compatibility + " " + name).lower()
+        if "microsoft basic" in identity or "remote display" in identity or "virtual" in identity:
+            continue
+        if "nvidia" in identity:
+            vendor = "NVIDIA"
+        elif "advanced micro devices" in identity or "amd" in identity or "radeon" in identity:
+            vendor = "AMD"
+        elif "intel" in identity:
+            vendor = "Intel"
+        else:
+            vendor = "Unknown"
+        key = (vendor, name.strip().lower())
+        if key in seen:
+            continue
+        seen.add(key)
+        found.append(AcceleratorInfo(
+            name=name.strip()[:160], vendor=vendor, backend="windows-gpu",
+        ))
+    return tuple(found)
+
+
+def _detect_windows_accelerators():
+    """Use a fixed PowerShell WMI query for inventory when vendor tools are absent."""
+    executable = shutil.which("powershell") or shutil.which("powershell.exe")
+    if not executable:
+        return (), ("Windows display inventory unavailable: PowerShell was not found",)
+    script = (
+        "Get-CimInstance Win32_VideoController | "
+        "Select-Object Name,AdapterCompatibility | ConvertTo-Json -Compress"
+    )
+    try:
+        result = subprocess.run(
+            [executable, "-NoProfile", "-NonInteractive", "-Command", script],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            universal_newlines=True, timeout=4, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return (), ("Windows display inventory query failed or timed out",)
+    if result.returncode != 0:
+        return (), ("Windows display inventory query returned an error",)
+    if not isinstance(result.stdout, str) or len(result.stdout) > 1024 * 1024:
+        return (), ("Windows display inventory returned invalid or oversized output",)
+    detected = _parse_windows_video_json(result.stdout)
+    if not detected:
+        return (), ("Windows display inventory returned no recognized adapters",)
+    return detected, ()
+
+
 def _detect_vendor_accelerators():
     """Best-effort AMD, Intel and Apple GPU inventory; memory is never inferred."""
     accelerators = []
@@ -417,18 +482,22 @@ def detect_hardware(data_path=None):
         warnings.append("Free disk space could not be determined for the selected data path")
     nvidia_accelerators, accelerator_warnings = _detect_nvidia_accelerators()
     vendor_accelerators, vendor_warnings = _detect_vendor_accelerators()
-    accelerators = tuple(nvidia_accelerators) + tuple(
-        item for item in vendor_accelerators
-        if (item.vendor, item.backend, item.name.lower()) not in {
-            (existing.vendor, existing.backend, existing.name.lower())
-            for existing in nvidia_accelerators
-        }
-    )
+    windows_accelerators, windows_warnings = ((), ())
+    if os.name == "nt":
+        windows_accelerators, windows_warnings = _detect_windows_accelerators()
+    accelerators = []
+    seen_accelerators = set()
+    for item in tuple(nvidia_accelerators) + tuple(vendor_accelerators) + tuple(windows_accelerators):
+        key = (item.vendor, item.name.lower())
+        if key not in seen_accelerators:
+            seen_accelerators.add(key)
+            accelerators.append(item)
     warnings.extend(
         warning for warning in accelerator_warnings
         if not (vendor_accelerators and "nvidia-smi was not found" in warning)
     )
     warnings.extend(vendor_warnings)
+    warnings.extend(windows_warnings)
     return HardwareCapabilities(
         operating_system=platform.system() or "unknown",
         os_release=platform.release() or "unknown",
@@ -527,5 +596,5 @@ __all__ = [
     "AcceleratorInfo", "HardwareCapabilities", "ImageModelProfile",
     "ProfileAssessment", "ModelProfileSelection", "detect_hardware",
     "assess_model_profile", "select_model_profile", "_parse_rocm_smi_json",
-    "_parse_intel_xpu_json", "_parse_macos_displays_json",
+    "_parse_intel_xpu_json", "_parse_macos_displays_json", "_parse_windows_video_json",
 ]

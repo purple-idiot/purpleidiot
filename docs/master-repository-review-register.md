@@ -1012,4 +1012,4 @@ AUD-006 is closed. No production FFmpeg implementation was changed.
 - Vendor probes use fixed command arguments, no shell, finite timeouts and bounded output parsing. Unknown schemas do not produce guessed hardware values.
 - Added parser tests for AMD byte fields, invalid memory units, Intel device names/duplicate rows, macOS Apple/AMD model names and malformed JSON.
 - The module still does not certify model runtime compatibility. Each ComfyUI model/workflow profile needs pinned dependencies and real benchmark evidence before it can be auto-selected.
-- Twenty-three focused hardware/profile tests are present; full repository CI is required to validate the complete supported Python matrix.
+- Twenty-five focused hardware/profile tests are present; full repository CI is required to validate the complete supported Python matrix.

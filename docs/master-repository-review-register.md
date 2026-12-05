@@ -2027,3 +2027,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **External integration contracts:** Added explicit QPU and foundry backend protocols. HardwareRunner serializes OpenQASM, requires an injected backend and validates returned counts/job metadata. FoundryHandoff requires a ZIP engineering bundle and an injected backend. Fake-adapter tests verify both boundaries; no physical hardware or foundry service is invoked by default.
+
+
+**Test-plan artifact:** Added docs/quenting-test-plan.md with the module-by-module procedure matrix, expected results, test coverage, validation findings, pros/cons and corrective actions. It distinguishes software CI evidence from physical hardware/foundry qualification.

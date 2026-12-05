@@ -6,7 +6,7 @@ from idiot.ai.image_runtime import (
     AcceleratorInfo, HardwareCapabilities, ImageModelProfile,
     assess_model_profile, detect_hardware, select_model_profile,
     _parse_rocm_smi_json, _parse_intel_xpu_json, _parse_macos_displays_json,
-    _parse_windows_video_json, _run_local_probe,
+    _parse_windows_video_json, _run_local_probe, _detect_linux_cgroup_limits, _parse_cpu_set,
 )
 
 
@@ -178,7 +178,6 @@ class ImageRuntimeTests(unittest.TestCase):
         self.assertEqual([item.vendor for item in result], ["Apple", "AMD"])
         self.assertTrue(all(item.backend == "metal" for item in result))
         self.assertTrue(all(item.total_memory_bytes is None for item in result))
-
     def test_windows_parser_detects_vendor_without_trusting_adapter_ram(self):
         payload = '[{"Name":"AMD Radeon Test","AdapterCompatibility":"Advanced Micro Devices, Inc.","AdapterRAM":4294967295},{"Name":"Intel Arc Test","AdapterCompatibility":"Intel Corporation","AdapterRAM":123456789}]'
         result = _parse_windows_video_json(payload)
@@ -225,6 +224,82 @@ class ImageRuntimeTests(unittest.TestCase):
                 payload, error = _run_local_probe("test-probe", ())
         self.assertIsNone(payload)
         self.assertIn("oversized", error)
+
+
+    def test_parse_cpu_set_handles_ranges_and_invalid_input(self):
+        self.assertEqual(_parse_cpu_set("0-3,6"), 5)
+        self.assertEqual(_parse_cpu_set("2"), 1)
+        self.assertIsNone(_parse_cpu_set(""))
+        self.assertIsNone(_parse_cpu_set("4-2"))
+        self.assertIsNone(_parse_cpu_set("bad"))
+
+    def test_cgroup_v2_limits_are_read_from_process_membership(self):
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            proc = os.path.join(root, "proc")
+            cg = os.path.join(root, "cg")
+            os.makedirs(os.path.join(proc, "self"))
+            os.makedirs(os.path.join(cg, "tenant", "worker"))
+            with open(os.path.join(proc, "self", "cgroup"), "w") as stream:
+                stream.write("0::/tenant/worker\n")
+            values = {
+                "memory.max": "8589934592",
+                "memory.current": "3221225472",
+                "cpu.max": "150000 100000",
+                "cpuset.cpus.effective": "0-3",
+            }
+            for name, value in values.items():
+                with open(os.path.join(cg, "tenant", "worker", name), "w") as stream:
+                    stream.write(value)
+            limits, warnings = _detect_linux_cgroup_limits(proc, cg)
+        self.assertEqual(limits["memory_bytes"], 8 * 1024 ** 3)
+        self.assertEqual(limits["available_memory_bytes"], 5 * 1024 ** 3)
+        self.assertEqual(limits["cpu_count"], 2)
+        self.assertEqual(warnings, ())
+
+    def test_cgroup_v2_unlimited_or_missing_values_remain_unknown(self):
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            proc = os.path.join(root, "proc")
+            cg = os.path.join(root, "cg")
+            os.makedirs(os.path.join(proc, "self"))
+            os.makedirs(cg)
+            with open(os.path.join(proc, "self", "cgroup"), "w") as stream:
+                stream.write("0::/\n")
+            with open(os.path.join(cg, "memory.max"), "w") as stream:
+                stream.write("max")
+            with open(os.path.join(cg, "cpu.max"), "w") as stream:
+                stream.write("max 100000")
+            limits, _ = _detect_linux_cgroup_limits(proc, cg)
+        self.assertIsNone(limits["memory_bytes"])
+        self.assertIsNone(limits["cpu_count"])
+
+    def test_cgroup_v1_memory_and_cpu_limits_are_detected(self):
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            proc = os.path.join(root, "proc")
+            cg = os.path.join(root, "cg")
+            os.makedirs(os.path.join(proc, "self"))
+            for sub in ("memory", "cpu"):
+                os.makedirs(os.path.join(cg, sub, "slice"))
+            with open(os.path.join(proc, "self", "cgroup"), "w") as stream:
+                stream.write("5:memory:/slice\n4:cpu,cpuacct:/slice\n")
+            files = {
+                ("memory", "memory.limit_in_bytes"): "4294967296",
+                ("memory", "memory.usage_in_bytes"): "1073741824",
+                ("cpu", "cpu.cfs_quota_us"): "250000",
+                ("cpu", "cpu.cfs_period_us"): "100000",
+            }
+            for (controller, name), value in files.items():
+                with open(os.path.join(cg, controller, "slice", name), "w") as stream:
+                    stream.write(value)
+            limits, _ = _detect_linux_cgroup_limits(proc, cg)
+        self.assertEqual(limits["memory_bytes"], 4 * 1024 ** 3)
+        self.assertEqual(limits["available_memory_bytes"], 3 * 1024 ** 3)
+        self.assertEqual(limits["cpu_count"], 3)
 
     def test_detection_returns_local_facts_and_warning_if_gpu_tool_missing(self):
         with patch("idiot.ai.image_runtime.shutil.which", return_value=None):

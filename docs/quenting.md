@@ -59,3 +59,8 @@ The package targets the repository's Python 3.9–3.13 compatibility matrix and 
 ## Circuit inspection and readout effects
 
 `Circuit.depth` reports a greedy layer depth, `count_ops()` summarizes gate counts, and `draw()` returns a compact terminal diagram. `SimulationResult.histogram()` renders observed shot frequencies. A device model's optional `readout_error` is applied as an independent classical bit-flip probability per measured bit. This is a simple measurement-error model, not a detector calibration.
+
+
+## Density-matrix simulator
+
+`DensityMatrixSimulator` provides exact dense density-operator evolution for small circuits. It supports amplitude damping, phase damping and depolarizing channels through Kraus operators, plus classical readout flips during shot sampling. The default limit is five qubits because a dense density matrix requires O(4^n) storage. Results expose the final density matrix and purity. These are mathematical channel models; their parameters must be supplied and calibrated by the application and are not inferred from a physical chip.

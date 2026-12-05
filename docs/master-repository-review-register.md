@@ -1970,3 +1970,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Quantum dynamics extension:** Added a matrix-free Pauli-sum Hamiltonian, expectation-energy calculation and fourth-order Runge–Kutta state evolution, exposed through the chip facade and covered by analytic one-qubit checks. This is a generic mathematical dynamics engine; no platform-calibrated Hamiltonian or pulse-level device solver is claimed.
+
+
+**Quantum-state analysis extension:** Added Bloch coordinates for pure and one-qubit density states, pure-state fidelity and selected-qubit reduced-state entanglement entropy, with Bell-state and analytic Bloch-vector tests. The entropy helper is scoped to one qubit reduced from a pure state, not general mixed-state entanglement.

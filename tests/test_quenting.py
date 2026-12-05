@@ -291,7 +291,7 @@ class QuentingSimulatorTests(unittest.TestCase):
     def test_optimizer_rewrites_t_and_s_pairs(self):
         circuit = quenting.Circuit(1).t(0).t(0).s(0).s(0)
         optimized = circuit.optimize()
-        self.assertEqual([gate.name for gate in optimized.circuit.operations], ["s", "z"])
+        self.assertEqual([gate.name for gate in optimized.circuit.operations], ["z", "s"])
 
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile

@@ -52,6 +52,8 @@ class DeviceModel:
                     raise ValueError("{} has an invalid value".format(name))
                 if name.endswith("error") and value > 1:
                     raise ValueError("{} must not exceed 1".format(name))
+        if self.t1_us is not None and self.t2_us is not None and self.t2_us > 2.0 * self.t1_us:
+            raise ValueError("t2_us must not exceed 2 * t1_us")
         normalized = []
         for edge in self.connectivity:
             if len(edge) != 2:

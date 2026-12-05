@@ -18,6 +18,7 @@ from .physics import Hamiltonian
 from .characterization import CalibrationSet, CalibrationRecord, CharacterizationAnalyzer
 from .pulse import PulseSequence, PulseSimulator
 from .materials import BillOfMaterials
+from .hardware import FoundryHandoff, HardwareRunner
 from .simulator import StateVectorSimulator
 
 
@@ -128,6 +129,12 @@ class Chip:
 
     def virtual_lab(self):
         return VirtualLab(self)
+
+    def hardware_runner(self, backend=None):
+        return HardwareRunner(backend)
+
+    def foundry_handoff(self, backend=None):
+        return FoundryHandoff(backend)
 
     def yield_analyzer(self):
         return YieldAnalyzer()

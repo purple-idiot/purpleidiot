@@ -427,6 +427,83 @@ class VerificationPlanRevision:
 
 
 @dataclass
+class VerificationEvidence:
+    """A reference to externally stored verification evidence; bytes are not copied."""
+    label: str
+    uri: str
+    evidence_type: str = "other"
+    checksum_sha256: str = ""
+    evidence_id: str = field(default_factory=lambda: uuid4().hex)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.evidence_id = _valid_id(self.evidence_id, "evidence_id")
+        self.label = _required(self.label, "evidence label")
+        self.uri = _required(self.uri, "evidence URI or path")
+        if self.evidence_type not in {"log", "image", "video", "measurement", "report", "data", "other"}:
+            raise ValueError("unsupported evidence type")
+        self.checksum_sha256 = _required(self.checksum_sha256, "checksum_sha256", True)
+        if self.checksum_sha256 and (len(self.checksum_sha256) != 64 or any(c not in "0123456789abcdef" for c in self.checksum_sha256)):
+            raise ValueError("checksum_sha256 must be 64 lowercase hexadecimal characters")
+
+    def to_dict(self):
+        return dict(self.__dict__)
+
+    @classmethod
+    def from_dict(cls, data):
+        return cls(**data)
+
+
+@dataclass
+class VerificationRun:
+    """Append-only record of an operator-reported verification execution."""
+    verification_case_id: str
+    outcome: str
+    expected_result: str
+    actual_result: str
+    executed_by: str
+    plan_revision: int
+    environment: str = ""
+    notes: str = ""
+    evidence: tuple = ()
+    run_id: str = field(default_factory=lambda: uuid4().hex)
+    executed_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.run_id = _valid_id(self.run_id, "verification run_id")
+        self.verification_case_id = _valid_id(self.verification_case_id, "verification_case_id")
+        self.expected_result = _required(self.expected_result, "expected_result")
+        self.actual_result = _required(self.actual_result, "actual_result")
+        self.executed_by = _required(self.executed_by, "executed_by")
+        self.environment = _required(self.environment, "environment", True)
+        self.notes = _required(self.notes, "notes", True)
+        if self.outcome not in {"passed", "failed", "blocked", "inconclusive", "not_run"}:
+            raise ValueError("unsupported verification outcome")
+        if isinstance(self.plan_revision, bool) or not isinstance(self.plan_revision, int) or self.plan_revision < 1:
+            raise ValueError("plan_revision must be a positive integer")
+        if isinstance(self.evidence, (str, bytes)):
+            raise TypeError("evidence must be an iterable of VerificationEvidence records")
+        self.evidence = tuple(x if isinstance(x, VerificationEvidence) else VerificationEvidence.from_dict(x) for x in self.evidence)
+        evidence_ids = [x.evidence_id for x in self.evidence]
+        if len(evidence_ids) != len(set(evidence_ids)):
+            raise ValueError("duplicate evidence ID in verification run")
+
+    def to_dict(self):
+        return {"run_id": self.run_id, "verification_case_id": self.verification_case_id,
+            "outcome": self.outcome, "expected_result": self.expected_result,
+            "actual_result": self.actual_result, "executed_by": self.executed_by,
+            "plan_revision": self.plan_revision, "environment": self.environment,
+            "notes": self.notes, "evidence": [x.to_dict() for x in self.evidence],
+            "executed_at": self.executed_at}
+
+    @classmethod
+    def from_dict(cls, data):
+        values = dict(data)
+        values["evidence"] = tuple(values.get("evidence", ()))
+        return cls(**values)
+
+
+@dataclass
 class Product:
     name: str
     product_type: str
@@ -445,6 +522,7 @@ class Product:
     bom_revisions: list = field(default_factory=list)
     verification_cases: list = field(default_factory=list)
     verification_revisions: list = field(default_factory=list)
+    verification_runs: list = field(default_factory=list)
 
     def __post_init__(self):
         self.product_id = _valid_id(self.product_id, "product_id")
@@ -464,6 +542,7 @@ class Product:
         self.bom_revisions = [x if isinstance(x, BOMRevision) else BOMRevision.from_dict(x) for x in self.bom_revisions]
         self.verification_cases = [x if isinstance(x, VerificationCase) else VerificationCase.from_dict(x) for x in self.verification_cases]
         self.verification_revisions = [x if isinstance(x, VerificationPlanRevision) else VerificationPlanRevision.from_dict(x) for x in self.verification_revisions]
+        self.verification_runs = [x if isinstance(x, VerificationRun) else VerificationRun.from_dict(x) for x in self.verification_runs]
         for records, attr in ((self.requirements, "requirement_id"), (self.specifications, "specification_id"), (self.revisions, "revision_id")):
             ids = [getattr(x, attr) for x in records]
             if len(ids) != len(set(ids)):
@@ -480,6 +559,8 @@ class Product:
             raise ValueError("duplicate verification revision ID")
         if [item.revision for item in self.verification_revisions] != list(range(1, len(self.verification_revisions) + 1)):
             raise ValueError("verification plan revision history must be sequential starting at 1")
+        if len({x.run_id for x in self.verification_runs}) != len(self.verification_runs):
+            raise ValueError("duplicate verification run ID")
         self._validate_architecture()
         self._validate_bom()
         self._validate_verification()
@@ -574,6 +655,11 @@ class Product:
                 if declared_method != "not_set" and declared_method != case.method:
                     raise ValueError("verification case method does not match its requirement")
         known_case_ids = set(case_ids)
+        for run in self.verification_runs:
+            if run.verification_case_id not in known_case_ids:
+                raise ValueError("verification run references an unknown verification case")
+            if run.plan_revision > len(self.verification_revisions):
+                raise ValueError("verification run references an unknown verification plan revision")
         for revision in self.verification_revisions:
             if not set(revision.changed_case_ids).issubset(known_case_ids):
                 raise ValueError("verification plan revision references an unknown case")
@@ -605,6 +691,25 @@ class Product:
     @property
     def current_verification_revision(self):
         return self.verification_revisions[-1].revision if self.verification_revisions else 0
+
+    def add_verification_run(self, run):
+        """Append a run without changing requirement status or prior run records."""
+        if not isinstance(run, VerificationRun):
+            raise TypeError("run must be a VerificationRun")
+        if any(item.run_id == run.run_id for item in self.verification_runs):
+            raise ValueError("verification run ID already exists")
+        if not any(item.verification_case_id == run.verification_case_id for item in self.verification_cases):
+            raise ValueError("verification run references an unknown verification case")
+        if run.plan_revision > self.current_verification_revision:
+            raise ValueError("verification run references an unknown verification plan revision")
+        self.verification_runs.append(run)
+        self.updated_at = _now()
+        return run
+
+    def runs_for_case(self, verification_case_id):
+        verification_case_id = _valid_id(verification_case_id, "verification_case_id")
+        return tuple(item for item in self.verification_runs
+                     if item.verification_case_id == verification_case_id)
 
     def add_bom_items(self, items, *, change_summary="Added BOM items"):
         change_summary = _required(change_summary, "change_summary")
@@ -705,7 +810,8 @@ class Product:
                 "bom_items": [x.to_dict() for x in self.bom_items],
                 "bom_revisions": [x.to_dict() for x in self.bom_revisions],
                 "verification_cases": [x.to_dict() for x in self.verification_cases],
-                "verification_revisions": [x.to_dict() for x in self.verification_revisions]}
+                "verification_revisions": [x.to_dict() for x in self.verification_revisions],
+                "verification_runs": [x.to_dict() for x in self.verification_runs]}
 
     @classmethod
     def from_dict(cls, data):

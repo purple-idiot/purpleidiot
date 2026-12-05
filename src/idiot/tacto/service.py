@@ -1,5 +1,5 @@
 """Application-facing TACTO product-definition service."""
-from .models import ArchitectureComponent, BOMItem, BOMSupplier, Product, ProductRequirement, ProductSpecification, ProductSubsystem
+from .models import (ArchitectureComponent, BOMItem, BOMSupplier, Product, ProductRequirement, ProductSpecification, ProductSubsystem, VerificationCase, VerificationEvidence, VerificationRun)
 from .workspace import TactoWorkspace
 
 
@@ -66,6 +66,20 @@ class TactoService:
             requirement_ids=tuple(requirement_ids), subsystem_ids=tuple(subsystem_ids),
             component_ids=tuple(component_ids), bom_item_ids=tuple(bom_item_ids),
             procedure_steps=tuple(procedure_steps), acceptance_criteria=tuple(acceptance_criteria))
+
+    @staticmethod
+    def create_verification_evidence(label, uri, *, evidence_type="other", checksum_sha256=""):
+        return VerificationEvidence(label=label, uri=uri, evidence_type=evidence_type,
+            checksum_sha256=checksum_sha256)
+
+    @staticmethod
+    def create_verification_run(verification_case_id, outcome, expected_result,
+                                actual_result, executed_by, plan_revision, *,
+                                environment="", notes="", evidence=()):
+        return VerificationRun(verification_case_id=verification_case_id, outcome=outcome,
+            expected_result=expected_result, actual_result=actual_result,
+            executed_by=executed_by, plan_revision=plan_revision, environment=environment,
+            notes=notes, evidence=tuple(evidence))
 
     @staticmethod
     def create_workspace(root_path):

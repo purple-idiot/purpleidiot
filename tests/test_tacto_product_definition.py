@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from idiot.tacto.models import (ArchitectureComponent, BOMItem, BOMSupplier, Product, ProductRequirement, ProductSpecification, ProductSubsystem, VerificationCase, VerificationPlanRevision)
+from idiot.tacto.models import (ArchitectureComponent, BOMItem, BOMSupplier, Product, ProductRequirement, ProductSpecification, ProductSubsystem, VerificationCase, VerificationEvidence, VerificationPlanRevision, VerificationRun)
 from idiot.tacto.workspace import TactoWorkspace
 
 
@@ -369,6 +369,71 @@ class TactoProductDefinitionTests(unittest.TestCase):
             workspace.manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
             with self.assertRaises(ValueError):
                 TactoWorkspace.open(root)
+
+
+    def test_verification_run_records_outcome_and_evidence_append_only(self):
+        product, requirement, subsystem, component, item = self._verification_product()
+        case = VerificationCase("Battery test", "test", "Confirm runtime.",
+            (requirement.requirement_id,), procedure_steps=("Run profile",),
+            acceptance_criteria=("At least 12 hours",))
+        product.add_verification_case(case)
+        evidence = VerificationEvidence("Bench log", "artifacts/run-001.log",
+            evidence_type="log", checksum_sha256="a" * 64)
+        run = VerificationRun(case.verification_case_id, "failed",
+            "At least 12 hours", "Measured 10.5 hours", "operator-1", 1,
+            environment="Bench A", evidence=(evidence,))
+        product.add_verification_run(run)
+        self.assertEqual(product.runs_for_case(case.verification_case_id), (run,))
+        self.assertEqual(product.requirements[0].status, "proposed")
+        passed = VerificationRun(case.verification_case_id, "passed",
+            "At least 12 hours", "Measured 12.2 hours", "operator-1", 1)
+        product.add_verification_run(passed)
+        self.assertEqual(len(product.runs_for_case(case.verification_case_id)), 2)
+        self.assertEqual(product.verification_runs[0].outcome, "failed")
+
+    def test_verification_run_rejects_unknown_case_revision_and_duplicate_id(self):
+        product, requirement, subsystem, component, item = self._verification_product()
+        case = VerificationCase("Battery test", "test", "Confirm runtime.",
+            (requirement.requirement_id,), procedure_steps=("Run",),
+            acceptance_criteria=("At least 12 hours",))
+        product.add_verification_case(case)
+        with self.assertRaises(ValueError):
+            product.add_verification_run(VerificationRun("f" * 32, "passed",
+                "Expected", "Actual", "operator", 1))
+        with self.assertRaises(ValueError):
+            product.add_verification_run(VerificationRun(case.verification_case_id,
+                "passed", "Expected", "Actual", "operator", 2))
+        run = VerificationRun(case.verification_case_id, "passed",
+            "Expected", "Actual", "operator", 1)
+        product.add_verification_run(run)
+        with self.assertRaises(ValueError):
+            product.add_verification_run(run)
+
+    def test_verification_evidence_validates_reference_and_checksum(self):
+        with self.assertRaises(ValueError):
+            VerificationEvidence("Log", "run.log", checksum_sha256="ABC")
+        with self.assertRaises(ValueError):
+            VerificationEvidence("Log", "run.log", evidence_type="unknown")
+        with self.assertRaises(TypeError):
+            VerificationRun("a" * 32, "passed", "Expected", "Actual",
+                "operator", 1, evidence="not-a-list")
+
+    def test_verification_runs_persist_and_legacy_documents_default_empty(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = TactoWorkspace.create(Path(temporary) / "workspace")
+            product, requirement, subsystem, component, item = self._verification_product()
+            case = VerificationCase("Battery test", "test", "Confirm runtime.",
+                (requirement.requirement_id,), procedure_steps=("Run",),
+                acceptance_criteria=("At least 12 hours",))
+            product.add_verification_case(case)
+            product.add_verification_run(VerificationRun(case.verification_case_id,
+                "passed", "At least 12 hours", "Measured 12.4 hours", "operator", 1))
+            workspace.save_product(product)
+            restored = workspace.load_product(product.product_id)
+            self.assertEqual(restored.to_dict(), product.to_dict())
+            legacy = product.to_dict()
+            legacy.pop("verification_runs")
+            self.assertEqual(Product.from_dict(legacy).verification_runs, [])
 
 
 if __name__ == "__main__":

@@ -70,6 +70,7 @@ class Circuit:
     def cnot(self, control, target): return self._add("cx", (control, target))
     def cx(self, control, target): return self.cnot(control, target)
     def cz(self, control, target): return self._add("cz", (control, target))
+    def swap(self, first, second): return self._add("swap", (first, second))
 
     @property
     def depth(self):
@@ -94,6 +95,10 @@ class Circuit:
             cells = ["-----"] * self.qubits
             if operation.name in self._SINGLE:
                 cells[operation.targets[0]] = "-{}-".format(operation.name.upper())
+            elif operation.name == "swap":
+                first, second = operation.targets
+                cells[first] = "-×---"
+                cells[second] = "-×---"
             else:
                 control, target = operation.targets
                 cells[control] = "-●---"
@@ -115,7 +120,7 @@ class Circuit:
         """Return a non-mutating circuit copy with conservative local rewrites."""
         optimized = []
         rewrites = []
-        self_inverse = {"x", "y", "z", "h", "cx", "cz"}
+        self_inverse = {"x", "y", "z", "h", "cx", "cz", "swap"}
         for operation in self.operations:
             if optimized:
                 previous = optimized[-1]

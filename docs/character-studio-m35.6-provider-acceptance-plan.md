@@ -49,19 +49,23 @@ The adapter will use named, versioned workflow templates rather than constructin
 
 ComfyUI remains a separate process/service. Its endpoint is configured by the host, defaults to loopback, and must not be exposed to an untrusted network. No model weights, custom nodes, ComfyUI installation, or generated images are committed to the Purple Idiot repository.
 
-### Model and hardware gate
+### Runtime and hardware boundary
 
-The previously shared local desktop configuration is a GTX 1650 with 4 GB VRAM and 16 GB system RAM. That is not a sensible target for the full 20B Qwen-Image workflow, especially for reference-conditioned editing. The official Qwen-Image card identifies the original model as a 20B parameter model; its public reference pipeline is CUDA-oriented. A successful text-to-image run on a heavily quantized/offloaded community workflow would not prove that Studio variations work on this machine.
+Purple Idiot is a reusable developer framework, not a model installer, desktop image-generation application, or product configured around the framework developer's personal PC. The framework must remain independent of any one workstation, GPU, operating system, model, or inference vendor.
+
+ComfyUI is an optional self-hosted runtime integration. The consuming application or deployment operator supplies and manages the ComfyUI service, workflow profiles, model weights, custom nodes, storage, and lifecycle. Purple Idiot exposes a provider adapter and capability/compatibility contracts; it must not silently install models, launch a desktop stack, or assume ownership of the host machine.
+
+Hardware discovery is a local, optional capability input for a consuming application or deployment policy. It is advisory inventory, not proof that a model or workflow will run. Purple Idiot must not transmit hardware inventory or device identifiers. Compatibility must be based on explicit profile requirements and benchmark evidence, not GPU name alone.
 
 Therefore:
-- Do not promise native Qwen-Image performance on the current 4 GB GPU.
-- Do not download a large model until the exact model/workflow and storage/RAM requirements are selected.
-- Build the ComfyUI adapter independently of any single model.
-- Establish a low-VRAM smoke-test workflow separately from the quality/reference-conditioning target.
-- For production-quality reference-conditioned generation, evaluate a machine with materially more VRAM and system RAM; record actual measurements rather than inventing a minimum.
-- Verify each model's current licence and use restrictions before bundling or recommending it. Open weights do not automatically mean unrestricted use.
+- Keep the image-provider contract and ComfyUI adapter independent of any specific device or model.
+- Treat lightweight and quality profiles as host-supplied, versioned workflow/model configurations—not hardcoded framework product tiers.
+- Allow a consuming application to use local capability facts and its own policy to recommend or select a profile; do not make the framework auto-install, auto-download, or silently load models.
+- Do not claim a profile is compatible until its exact model revision, workflow, backend, dependencies, memory use, latency, output quality, and reference-conditioning behavior have been measured on representative host environments.
+- Record OS, accelerator/backend, available memory, disk, and runtime details only when relevant and available; unknown values remain unknown rather than inferred.
+- Verify each model's current licence and use restrictions before recommending or distributing it. Open weights do not automatically mean unrestricted use.
 
-**Remaining deployment input:** select the machine that will host ComfyUI and provide its actual GPU/VRAM, system RAM, OS, and free disk capacity before model installation. No API secret is required for the local runtime.
+No particular personal workstation is a required acceptance target. Real-provider acceptance must use a controlled host environment selected for the integration test, and its configuration/results must be recorded as test-environment evidence—not as a framework-wide hardware requirement.
 
 ## Adapter implementation requirements
 
@@ -138,23 +142,20 @@ PR #155 remains open and unmerged until the project owner explicitly decides oth
 - Security: constrain output retrieval to the ComfyUI server's own returned image descriptors; reject arbitrary URLs and filesystem paths; cap downloads while streaming; never pass ComfyUI output paths to the browser.
 
 
-## End-user hardware-aware model selection
+## Host-controlled hardware capability and model-profile policy
 
-The deployment target is the **end user's PC**, not the developer's workstation. Purple Idiot must inspect the machine on which its local ComfyUI runtime is installed and choose a compatible model profile there.
+Purple Idiot is a developer framework. It does not prescribe the end user's PC as a product target and does not own model installation or desktop application lifecycle. A consuming application may run locally, remotely, in a container, or against a separately managed inference service.
 
-The product will support two model profiles:
+The framework's optional hardware inventory and profile-assessment utilities provide structured facts and compatibility checks to the host. They are not an installer or autonomous deployment manager:
+- Hardware discovery runs locally and reports only facts the platform can reliably expose.
+- The consuming application/deployment operator decides whether to use those facts and how to present profile choices.
+- Model/workflow profiles are supplied by the host and declare explicit requirements, model identity/revision, backend, and capabilities.
+- Automatic selection is allowed only for profiles marked benchmark-validated by the host's evidence; unknown capability values fail closed.
+- The framework does not download, install, launch, or silently switch model weights.
+- Lightweight and quality are useful profile labels, but their concrete models and requirements remain host configuration, not framework-wide promises.
+- Hardware reports must not include serials, UUIDs, device identifiers, or be uploaded by the framework.
 
-1. **Lightweight profile** — intended for lower-resource PCs; prioritizes reliable generation, lower memory use, and acceptable latency.
-2. **Quality profile** — intended for higher-resource PCs; prioritizes image quality, editing capability, and reference-conditioned character consistency.
-
-At installation/first launch, a hardware-capability check records OS, accelerator/vendor, available VRAM (where detectable), system RAM, free disk, and relevant runtime/backend support. A compatibility policy selects one profile; it must not assume that a GPU exists or infer compatibility from GPU name alone. The user may inspect the recommendation and explicitly override it only when the profile's documented requirements are met.
-
-Only the selected model is installed/loaded by default. The other profile remains available as an optional switch/download. If no GPU profile qualifies, the installer must report the limitation and offer a supported CPU/low-resource path only if that workflow has been tested; it must not silently attempt a model that will exhaust memory.
-
-Model names and exact minimum requirements are intentionally not frozen in this architecture decision. They will be selected through repeatable benchmarks on representative end-user hardware, including cold start, peak VRAM/RAM, generation latency, output dimensions, and reference-image conditioning. The two profiles must each have a pinned model revision, ComfyUI workflow, licence/use review, and automated compatibility smoke test.
-
-Hardware detection is advisory and privacy-preserving: run locally, do not upload hardware inventory, and do not fingerprint or transmit device identifiers. Provide a clear diagnostic report users can copy/export voluntarily.
-
+Representative environment benchmarks are required before a host may mark a profile as validated. Record cold start, peak accelerator/system memory, generation latency, output dimensions/format, failure behavior, and reference-image conditioning where advertised. Test more than one environment class where practical; do not turn a single developer machine's result into a universal minimum.
 
 ## M35.6.2 implementation update — local hardware assessment
 

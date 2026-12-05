@@ -852,6 +852,8 @@ class Product:
             gate = gates.get(review.gate_id)
             if gate is None:
                 raise ValueError("lifecycle review references an unknown gate")
+            if latest.get(review.gate_id) == "approved":
+                raise ValueError("an approved lifecycle gate cannot be reviewed again")
             criteria = {item.criterion_id: item for item in gate.entry_criteria + gate.exit_criteria}
             if not set(review.met_criterion_ids).issubset(criteria):
                 raise ValueError("lifecycle review references an unknown criterion")
@@ -889,6 +891,10 @@ class Product:
             raise TypeError("review must be a LifecycleGateReview")
         if any(item.review_id == review.review_id for item in self.lifecycle_gate_reviews):
             raise ValueError("lifecycle gate review ID already exists")
+        previous_decision = next((item.decision for item in reversed(self.lifecycle_gate_reviews)
+            if item.gate_id == review.gate_id), None)
+        if previous_decision == "approved":
+            raise ValueError("an approved lifecycle gate cannot be reviewed again")
         gate = next((item for item in self.lifecycle_gates if item.gate_id == review.gate_id), None)
         if gate is None:
             raise ValueError("lifecycle review references an unknown gate")

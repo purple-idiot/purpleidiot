@@ -452,6 +452,16 @@ class TactoProductDefinitionTests(unittest.TestCase):
         self.assertEqual(product.reviews_for_gate(gate.gate_id), (review,))
         self.assertEqual(product.current_revision, 2)
 
+
+    def test_approved_lifecycle_gate_is_final_and_cannot_be_reopened(self):
+        product, gate, entry, exit_criterion = self._lifecycle_product()
+        approved = LifecycleGateReview(gate.gate_id, "approved", "reviewer",
+            "All required criteria met.", (entry.criterion_id, exit_criterion.criterion_id))
+        product.add_lifecycle_gate_review(approved)
+        with self.assertRaises(ValueError):
+            product.add_lifecycle_gate_review(LifecycleGateReview(
+                gate.gate_id, "rejected", "reviewer-2", "Attempted reversal."))
+
     def test_lifecycle_gate_rejects_approval_with_unmet_required_criteria(self):
         product, gate, entry, exit_criterion = self._lifecycle_product()
         review = LifecycleGateReview(gate.gate_id, "approved", "reviewer-1",

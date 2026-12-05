@@ -1051,9 +1051,51 @@ A register-only administrative change with no user-facing documentation impact s
 
 - The Developer User Guide is available at `docs/user-guide.md`, and the README links to it.
 - M35.4 Character Studio visual proposals and approval workflow are implemented; M35.5 regression hardening is documented.
-- M35.6.2a hardware inventory and M35.6.2c ComfyUI adapter are implemented. Forty-five focused tests are present but have not yet been executed in a fresh CI run.
+- M35.6.2a hardware inventory and M35.6.2c ComfyUI adapter are implemented. All 45 focused hardware/ComfyUI tests are included in the full suite. Current-head CI run #663 executed 726 tests on Python 3.11 and exposed one failing assertion in the proxy-handler test; the adapter's no-environment-proxy construction is correct, but the test expected an empty `ProxyHandler` instance to remain in `OpenerDirector.handlers`, which CPython intentionally omits. The test expectation was corrected; full matrix rerun is pending.
 - No live ComfyUI server/model run or real reference-conditioning acceptance is recorded. Model profiles remain benchmark-gated; the adapter's loopback and host-supplied workflow constraints remain in force.
 - The release-readiness assessment remains conditional. No version bump, tag, public release, or PyPI publication is authorized by this documentation work.
 - FRS remains a provider-neutral integration boundary and is not a complete live recognition engine.
 
 **Operating rule:** Update register → review documentation impact → reconcile the Developer User Guide → verify both documents and links. This is a continuing maintenance requirement, not a one-time task.
+
+
+## 25. M35.6.2 current-head verification — first execution and correction
+
+**Feature branch head before this documentation update:** `12727f96f5e1071f0f56ec65d43ec0dc3fcee63f`  
+**CI run:** [#663](https://github.com/purple-idiot/purpleidiot/actions/runs/47472731530)  
+**Verification scope:** M35.6.2a local hardware inventory, M35.6.2c loopback ComfyUI adapter, and complete repository unit suite.
+
+### Test procedure
+
+1. Run the repository's configured `python -m unittest discover -s tests -v` workflow on the supported Python matrix.
+2. Inspect the ComfyUI transport tests, especially the assertion that the default opener does not consult environment-configured HTTP proxies.
+3. Verify the ComfyUI and hardware-inventory tests are part of the complete test suite, not merely counted from source.
+4. Inspect all matrix job results and package/build checks before recording acceptance.
+
+### First execution findings
+
+- Python 3.11 executed the complete suite: **726 tests**, with **one failure**.
+- Failure: `test_default_transport_disables_environment_proxies` expected one empty `urllib.request.ProxyHandler` object in `OpenerDirector.handlers`, but observed zero.
+- Inspection of CPython's `urllib.request.build_opener` behaviour confirmed that an explicitly supplied empty `ProxyHandler({})` suppresses the environment-aware default proxy handler, but is itself omitted from the final handler list because it has no protocol handler methods. Absence of a ProxyHandler in the resulting opener is therefore the correct assertion for this implementation.
+- The failing assertion was a test expectation defect; no production adapter code change was required.
+- The same unit-test step also failed on Python 3.10. Other matrix jobs were still running at the time of this record; final matrix status must be read from the rerun, not inferred.
+
+### Fix
+
+- Updated `tests/test_comfyui_provider.py` to assert that no ProxyHandler remains in the opener's handler list and documented why this is the expected urllib behaviour.
+- Fix commit: `12727f96f5e1071f0f56ec65d43ec0dc3fcee63f`.
+- The test fix preserves the security requirement: environment proxy variables must not route local ComfyUI requests.
+
+### Benefits and trade-offs
+
+- Benefit: the test now checks the actual security property rather than an implementation detail that urllib does not guarantee.
+- Benefit: no unnecessary production code change or extra dependency was introduced.
+- Trade-off: the test intentionally relies on CPython's documented opener construction behaviour; supported-version CI must confirm this across Python 3.9–3.13.
+
+### Status
+
+- Test assertion corrected.
+- Fresh full-matrix CI after the fix: **pending**.
+- Real ComfyUI server/model execution and reference-conditioning acceptance: **pending**.
+- Model-profile benchmark acceptance: **pending**.
+- M35.6.2 must not be marked fully accepted until the rerun is green and the controlled host acceptance is completed.

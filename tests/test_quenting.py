@@ -151,6 +151,61 @@ class QuentingSimulatorTests(unittest.TestCase):
         outside.place_qubit("edge", 1, 1, diameter_um=10)
         self.assertIn("OUT_OF_BOUNDS", [item.code for item in outside.check().violations])
 
+    def test_fabrication_plan_is_a_non_executing_traveler(self):
+        chip = quenting.Chip("fab-chip")
+        plan = chip.fabrication_plan("demo-process")
+        self.assertFalse(plan.validate().passed)
+        plan.add_step(quenting.ProcessStep(
+            "s1", "substrate", "clean", materials=("silicon",), duration_minutes=10
+        ))
+        plan.add_step(quenting.ProcessStep(
+            "s2", "deposition", "deposit", materials=("aluminium",), duration_minutes=30
+        ))
+        self.assertTrue(plan.validate().passed)
+        self.assertEqual(chip.export_design()["fabrication_plan"]["scope"],
+                         "process_traveler_draft_not_fabrication_execution")
+
+    def test_virtual_lab_and_hardware_runner_boundaries(self):
+        chip = quenting.Chip("lab-chip")
+        circuit = chip.circuit().h(0)
+        result = chip.virtual_lab().run_circuit(circuit, shots=32, seed=1)
+        self.assertEqual(sum(result.counts.values()), 32)
+        plan = quenting.ExperimentPlan.create("coherence", (
+            quenting.ExperimentSpec("t1", "T1", "relaxation_time", "us"),
+        ))
+        with self.assertRaises(RuntimeError):
+            quenting.ExperimentRunner().run(plan)
+
+        class FakeLab:
+            def execute(self, experiment):
+                return quenting.MeasurementRecord(
+                    "m1", experiment.identifier, 12.5, experiment.unit,
+                    "instrument-1", "operator-1", "2026-12-05T00:00:00Z", 0.2
+                )
+        records = quenting.ExperimentRunner(FakeLab()).run(plan)
+        self.assertEqual(records[0].value, 12.5)
+
+    def test_yield_analysis_and_production_readiness(self):
+        outcomes = (
+            quenting.DieOutcome("d1", True),
+            quenting.DieOutcome("d2", True),
+            quenting.DieOutcome("d3", False, ("readout",)),
+            quenting.DieOutcome("d4", True),
+        )
+        report = quenting.YieldAnalyzer().analyze(outcomes)
+        self.assertEqual(report.total, 4)
+        self.assertEqual(report.passed, 3)
+        self.assertEqual(report.failure_codes, {"readout": 1})
+        self.assertAlmostEqual(report.yield_fraction, 0.75)
+        readiness = quenting.ProductionReadiness()
+        self.assertFalse(readiness.evaluate(quenting.ProductionEvidence()).ready)
+        evidence = quenting.ProductionEvidence(
+            process_flow_reviewed=True, physical_characterization_complete=True,
+            reliability_assessment_complete=True, quality_system_reviewed=True,
+            foundry_process_qualified=True, independent_approval=True,
+        )
+        self.assertTrue(readiness.evaluate(evidence).ready)
+
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile
         from pathlib import Path

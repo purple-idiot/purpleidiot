@@ -990,7 +990,7 @@ A register-only administrative change that has no user-facing documentation impa
 **Pull request:** [PR #156 — Phase 1 core runtime characterization](https://github.com/purple-idiot/purpleidiot/pull/156)  
 **Review baseline:** `69c619129e6880218202ae5e996d09f8504fee7a`  
 **Latest characterization commit at record update:** `ea8e48ffcd4873ecd494504e91b303bf253c99af`  
-**Latest characterization CI:** [run #47451982822](https://github.com/purple-idiot/purpleidiot/actions/runs/47451982822) — successful across Python 3.9–3.13; 701 tests passed per version (3,505 matrix executions).  
+**Latest characterization CI:** [run #47452183325](https://github.com/purple-idiot/purpleidiot/actions/runs/47452183325) — successful across Python 3.9–3.13; 701 tests passed per version (3,505 matrix executions).  
 **Status:** Audit in progress; Phase 1 not accepted. CORE-001 has a CI-verified correction on the draft audit branch; not merged to main.
 
 ### CORE-001 — Runtime lifecycle is unsafe under concurrent and re-entrant calls
@@ -1033,7 +1033,7 @@ Duplicate module initialization could duplicate background workers, camera sessi
 - Runtime lifecycle correction commit: `2b43e9f4e427751c8f19c6e42a8d5abd38957766`.
 - Runtime-owned registry guard commits: `ec108ed28a23a18188baa78d076662339706086a` and `3d7d223a12cd73e8b9ddf25be8e36f92856fe108`.
 - Regression-test commits: `714ff8ef95cff8a4b85c810edf68c2cb4d3baec4` and `ea8e48ffcd4873ecd494504e91b303bf253c99af`.
-- CI run: [run #47451982822](https://github.com/purple-idiot/purpleidiot/actions/runs/47451982822) — all five Python 3.9–3.13 jobs passed.
+- CI run: [run #47452183325](https://github.com/purple-idiot/purpleidiot/actions/runs/47452183325) — all five Python 3.9–3.13 jobs passed.
 - Python 3.9 log confirms `Ran 701 tests` and `OK`; all five jobs also completed packaging, clean-install and optional-extra checks.
 
 **Remaining qualification**
@@ -1201,7 +1201,7 @@ Phase 1 evaluates the core runtime contracts and failure boundaries:
 6. Verified build, wheel/source distribution, clean installation, optional extras and Studio package assets as part of the matrix.
 7. Reconciled architecture, API and developer user-guide documentation against the verified implementation.
 
-**Final validation:** [CI run #47451982822](https://github.com/purple-idiot/purpleidiot/actions/runs/47451982822) — five of five Python jobs successful; 701 tests per version (3,505 matrix executions). Python 3.9 log confirms `Ran 701 tests` and `OK`.
+**Final validation:** [CI run #47452183325](https://github.com/purple-idiot/purpleidiot/actions/runs/47452183325) — five of five Python jobs successful; 701 tests per version (3,505 matrix executions). Python 3.9 log confirms `Ran 701 tests` and `OK`.
 
 **Execution limitation:** Verification was performed through GitHub Actions. No local checkout or local shell test run is claimed.
 

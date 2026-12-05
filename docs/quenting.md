@@ -84,3 +84,8 @@ The package targets the repository's Python 3.9–3.13 compatibility matrix and 
 - `ProductionReadiness` evaluates a human-supplied evidence checklist covering process review, physical characterization, reliability, quality-system review, foundry qualification and independent approval.
 
 These are engineering records and evidence checks. They do not perform fabrication, operate instruments, certify reliability, qualify a foundry, or authorize mass production.
+
+
+## Studio workbench
+
+When the optional local Studio host is running, Quenting is available at `/quenting`. The workbench supports circuit entry, platform selection, state-vector or density-matrix execution, shot sampling, circuit diagrams and result summaries through `POST /api/quenting/simulate`. It is a local simulation interface and never connects to physical quantum hardware. The endpoint validates the gate allowlist and simulator limits.

@@ -46,14 +46,14 @@ class HardwareCapabilities:
         if isinstance(backends, str):
             raise TypeError("verified_inference_backends must be an iterable of backend names")
         try:
-            normalized = tuple(sorted(set(
-                item.strip().lower() for item in backends
-                if isinstance(item, str) and item.strip()
-            )))
+            raw_backends = tuple(backends)
         except TypeError:
             raise TypeError("verified_inference_backends must be an iterable of backend names")
-        if len(normalized) != len(tuple(backends)):
-            raise ValueError("verified_inference_backends must contain unique non-empty strings")
+        if any(not isinstance(item, str) or not item.strip() for item in raw_backends):
+            raise ValueError("verified_inference_backends must contain non-empty strings")
+        normalized = tuple(sorted(set(item.strip().lower() for item in raw_backends)))
+        if len(normalized) != len(raw_backends):
+            raise ValueError("verified_inference_backends must contain unique backend names")
         object.__setattr__(self, "verified_inference_backends", normalized)
 
     def to_dict(self):

@@ -62,8 +62,10 @@
     $("capa-form").querySelector('button').disabled = product.nonconformance_reports.length === 0;
     $("change-count").textContent = product.change_requests.length+" REQUESTS";
     $("order-count").textContent = product.change_orders.length+" ORDERS";
-    list("change-list",product.change_requests,(x)=>record(x.title,x.reason,x.status.toUpperCase()+" · "+x.requested_by));
+    list("change-list",product.change_requests,(x)=>record(x.title,x.reason,x.status.toUpperCase()+" · "+x.requested_by+(x.status==="submitted"?' · <button type="button" class="decision-button" data-decision="approved" data-request="'+esc(x.request_id)+'">Approve</button> <button type="button" class="decision-button" data-decision="rejected" data-request="'+esc(x.request_id)+'">Reject</button>':'')));
     list("order-list",product.change_orders,(x)=>record(x.implementation_summary,x.implemented_by,x.status.toUpperCase()));
+    $("order-request-select").innerHTML = product.change_requests.filter((x)=>x.status==="approved"&&!product.change_orders.some((o)=>o.request_id===x.request_id)).map((x)=>'<option value="'+esc(x.request_id)+'">'+esc(x.title)+'</option>').join("");
+    $("order-form").querySelector('button').disabled = !$("order-request-select").options.length;
     $("product-select").value = product.product_id;
   }
   async function loadProducts(selectId) {
@@ -85,6 +87,9 @@
   $("requirement-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const result=await api("/api/tacto/products/"+product.product_id+"/requirements",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});product=result;event.currentTarget.reset();render();notice("Requirement saved.");}catch(e){notice(e.message,true);}});
   $("ncr-form").addEventListener("submit",async(event)=>{event.preventDefault();try{product=await api("/api/tacto/products/"+product.product_id+"/ncr",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});event.currentTarget.reset();render();notice("Nonconformance report recorded.");}catch(e){notice(e.message,true);}});
   $("capa-form").addEventListener("submit",async(event)=>{event.preventDefault();try{product=await api("/api/tacto/products/"+product.product_id+"/capa",{method:"POST",body:JSON.stringify(Object.assign(formData(event.currentTarget),{ncr_ids:[formData(event.currentTarget).ncr_id]}))});event.currentTarget.reset();render();notice("CAPA record created.");}catch(e){notice(e.message,true);}});
+
+  $("change-list").addEventListener("click",async(event)=>{const button=event.target.closest("[data-decision]");if(!button)return;const rationale=window.prompt("Record the decision rationale:");if(!rationale)return;const decided_by=window.prompt("Reviewer name:");if(!decided_by)return;try{product=await api("/api/tacto/products/"+product.product_id+"/change-requests/"+button.dataset.request+"/decision",{method:"POST",body:JSON.stringify({decision:button.dataset.decision,decided_by,rationale})});render();notice("Change request "+button.dataset.decision+".");}catch(e){notice(e.message,true);}});
+  $("order-form").addEventListener("submit",async(event)=>{event.preventDefault();try{product=await api("/api/tacto/products/"+product.product_id+"/change-orders",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});event.currentTarget.reset();render();notice("Planned engineering change order created.");}catch(e){notice(e.message,true);}});
   $("change-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const data=formData(event.currentTarget);data.impact_analysis=[{area:data.area,impact:data.impact,required_action:data.required_action}];delete data.area;delete data.impact;delete data.required_action;product=await api("/api/tacto/products/"+product.product_id+"/change-requests",{method:"POST",body:JSON.stringify(data)});event.currentTarget.reset();render();notice("Engineering change request submitted.");}catch(e){notice(e.message,true);}});
   loadProducts().catch((e)=>notice(e.message,true));
 })();

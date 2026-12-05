@@ -1580,9 +1580,10 @@ class Product:
         change_summary = _required(change_summary, "change_summary")
         if not isinstance(request, EngineeringChangeRequest):
             raise TypeError("request must be an EngineeringChangeRequest")
+        if request.status not in {"draft", "submitted"}:
+            raise ValueError("new change requests must be draft or submitted before review")
         if any(x.request_id == request.request_id for x in self.change_requests):
             raise ValueError("change request ID already exists")
-        candidate = self.change_requests + [request]
         self.change_requests.append(request)
         try:
             self._validate_quality_and_change_control()
@@ -1591,6 +1592,39 @@ class Product:
             raise
         self._revise(change_summary, ("change_requests",))
         return request
+
+    def decide_change_request(self, request_id, decision, decided_by, rationale, *,
+                              change_summary="Recorded engineering change decision"):
+        change_summary = _required(change_summary, "change_summary")
+        request_id = _valid_id(request_id, "change request_id")
+        if decision not in {"approved", "rejected"}:
+            raise ValueError("change decision must be approved or rejected")
+        decided_by = _required(decided_by, "change decision maker")
+        rationale = _required(rationale, "change decision rationale")
+        index = next((i for i, item in enumerate(self.change_requests)
+                      if item.request_id == request_id), None)
+        if index is None:
+            raise ValueError("change request was not found")
+        current = self.change_requests[index]
+        if current.status != "submitted":
+            raise ValueError("only submitted change requests can receive a decision")
+        decided = EngineeringChangeRequest(
+            title=current.title, reason=current.reason, requested_by=current.requested_by,
+            impact_analysis=current.impact_analysis, requirement_ids=current.requirement_ids,
+            component_ids=current.component_ids, bom_item_ids=current.bom_item_ids,
+            verification_case_ids=current.verification_case_ids,
+            manufacturing_operation_ids=current.manufacturing_operation_ids,
+            status=decision, decision_by=decided_by, decision_rationale=rationale,
+            request_id=current.request_id, created_at=current.created_at,
+        )
+        self.change_requests[index] = decided
+        try:
+            self._validate_quality_and_change_control()
+        except Exception:
+            self.change_requests[index] = current
+            raise
+        self._revise(change_summary, ("change_requests",))
+        return decided
 
     def add_change_order(self, order, *, change_summary="Recorded engineering change order"):
         change_summary = _required(change_summary, "change_summary")
@@ -1792,6 +1826,7 @@ class Product:
         self._validate_verification()
         self._validate_lifecycle_gates()
         self._validate_manufacturing()
+        self._validate_quality_and_change_control()
         return {"schema_version": 1, "product_id": self.product_id, "name": self.name,
                 "product_type": self.product_type, "description": self.description,
                 "family": self.family, "status": self.status, "created_at": self.created_at,

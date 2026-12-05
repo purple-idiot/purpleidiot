@@ -179,6 +179,12 @@ class TactoService:
             decision_by=decision_by, decision_rationale=decision_rationale)
 
     @staticmethod
+    def decide_change_request(product, request_id, decision, decided_by, rationale):
+        if not isinstance(product, Product):
+            raise TypeError("product must be a Product")
+        return product.decide_change_request(request_id, decision, decided_by, rationale)
+
+    @staticmethod
     def create_change_order(request_id, implementation_summary, implemented_by, *,
                             status="planned", verification_run_ids=(),
                             implemented_product_revision=0):

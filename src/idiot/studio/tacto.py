@@ -112,6 +112,16 @@ class TactoStudioWorkspace:
         self.workspace.save_product(product)
         return self.get_product(product_id)
 
+
+    def decide_change_request(self, product_id, request_id, payload):
+        product = self.workspace.load_product(product_id)
+        product.decide_change_request(
+            request_id, payload.get("decision", ""), payload.get("decided_by", ""),
+            payload.get("rationale", ""),
+        )
+        self.workspace.save_product(product)
+        return self.get_product(product_id)
+
     def add_change_order(self, product_id, payload):
         product = self.workspace.load_product(product_id)
         order = EngineeringChangeOrder(

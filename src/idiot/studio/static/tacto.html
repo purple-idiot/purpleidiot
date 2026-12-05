@@ -67,7 +67,8 @@
           <section id="changes-section" class="data-section hidden">
             <div class="split"><div class="panel"><div class="panel-heading"><h3>Engineering change requests</h3><span id="change-count"></span></div><div id="change-list" class="record-list"></div></div>
             <form id="change-form" class="panel form-panel"><h3>Submit change request</h3><label>Title<input name="title" required></label><label>Reason<textarea name="reason" required rows="3"></textarea></label><label>Requested by<input name="requested_by" required></label><label>Impact area<select name="area"><option>requirements</option><option>architecture</option><option>hardware</option><option>software</option><option>BOM</option><option>verification</option><option>manufacturing</option><option>quality</option><option>regulatory</option><option>supply_chain</option></select></label><label>Impact<textarea name="impact" required rows="2"></textarea></label><label>Required action<textarea name="required_action" required rows="2"></textarea></label><button class="primary">Submit for review</button></form></div>
-            <div class="panel"><div class="panel-heading"><h3>Engineering change orders</h3><span id="order-count"></span></div><div id="order-list" class="record-list"></div></div>
+            <div class="split"><div class="panel"><div class="panel-heading"><h3>Engineering change orders</h3><span id="order-count"></span></div><div id="order-list" class="record-list"></div></div>
+            <form id="order-form" class="panel form-panel"><h3>Create change order</h3><label>Approved request<select name="request_id" id="order-request-select" required></select></label><label>Implementation summary<textarea name="implementation_summary" required rows="3"></textarea></label><label>Assigned to<input name="implemented_by" required></label><button class="primary">Create planned order</button></form></div>
           </section>
         </div>
       </section>

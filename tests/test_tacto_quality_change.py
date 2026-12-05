@@ -58,10 +58,11 @@ class TactoQualityChangeTests(unittest.TestCase):
         request = EngineeringChangeRequest(
             "Enclosure revision", "Improve sealing", "Engineering", (impact,),
             requirement_ids=(self.requirement.requirement_id,),
-            status="approved", decision_by="Chief Engineer",
-            decision_rationale="Impact reviewed and accepted",
         )
         self.product.add_change_request(request)
+        request = self.product.decide_change_request(
+            request.request_id, "approved", "Chief Engineer", "Impact reviewed and accepted"
+        )
         order = EngineeringChangeOrder(
             request.request_id, "Updated enclosure drawing and test plan", "Engineering"
         )
@@ -90,15 +91,29 @@ class TactoQualityChangeTests(unittest.TestCase):
         self.assertEqual(legacy.nonconformance_reports, [])
         self.assertEqual(legacy.change_orders, [])
 
+
+    def test_change_request_decision_is_validated_and_single_use(self):
+        impact = ChangeImpact("software", "Protocol update", "Update clients")
+        request = EngineeringChangeRequest("Protocol", "Compatibility", "Developer", (impact,))
+        self.product.add_change_request(request)
+        with self.assertRaises(ValueError):
+            self.product.decide_change_request(request.request_id, "deferred", "Reviewer", "Later")
+        approved = self.product.decide_change_request(
+            request.request_id, "approved", "Reviewer", "Compatibility reviewed"
+        )
+        self.assertEqual(approved.status, "approved")
+        with self.assertRaises(ValueError):
+            self.product.decide_change_request(request.request_id, "rejected", "Reviewer", "Changed mind")
+
     def test_duplicate_ids_and_duplicate_request_orders_are_rejected(self):
         ncr = NonconformanceReport("NCR", "Description")
         self.product.add_nonconformance_report(ncr)
         with self.assertRaises(ValueError):
             self.product.add_nonconformance_report(ncr)
         impact = ChangeImpact("software", "API change", "Update integration tests")
-        request = EngineeringChangeRequest("API", "Compatibility", "Developer", (impact,),
-            status="approved", decision_by="Reviewer", decision_rationale="Accepted")
+        request = EngineeringChangeRequest("API", "Compatibility", "Developer", (impact,))
         self.product.add_change_request(request)
+        self.product.decide_change_request(request.request_id, "approved", "Reviewer", "Accepted")
         self.product.add_change_order(
             EngineeringChangeOrder(request.request_id, "Implement API", "Developer")
         )

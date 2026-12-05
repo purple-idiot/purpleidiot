@@ -141,6 +141,10 @@ def create_app(data_dir=None) -> FastAPI:
     async def tacto_add_change_request(product_id: str, payload: dict):
         return tacto_workspace.add_change_request(product_id, payload)
 
+    @app.post("/api/tacto/products/{product_id}/change-requests/{request_id}/decision")
+    async def tacto_decide_change_request(product_id: str, request_id: str, payload: dict):
+        return tacto_workspace.decide_change_request(product_id, request_id, payload)
+
     @app.post("/api/tacto/products/{product_id}/change-orders")
     async def tacto_add_change_order(product_id: str, payload: dict):
         return tacto_workspace.add_change_order(product_id, payload)

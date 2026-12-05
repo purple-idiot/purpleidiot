@@ -1997,3 +1997,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **CI verification result:** GitHub Actions run 47554025922 completed successfully for Python 3.9, 3.10, 3.11, 3.12 and 3.13 on code revision b035bc3af272cdd882447f79394bfa84ad6c0aee. All five matrix jobs passed, including package build/audit, compile checks, JavaScript syntax, unit and Studio API tests, clean wheel/source installs and import smoke tests. Subsequent branch changes through 29ba831e3a30814f92594525565ddfd64327d65d are documentation-only. The newer docs-only CI runs are also queued/in progress; no code changes were introduced after the passing code revision.
+
+
+**Connectivity compiler extension:** Added SWAP gate simulation and a shortest-path topology-aware router for non-adjacent two-qubit gates. The compiler inserts adjacent SWAP gates, preserves the original circuit and has regression coverage comparing original and compiled state fidelity. It is a local routing pass, not a globally optimized mapper or pulse compiler.

@@ -107,3 +107,6 @@ The analysis helpers expose pure-state and density-matrix Bloch coordinates, pur
 ## Conservative circuit optimization
 
 `circuit.optimize()` returns a new optimized circuit and an `OptimizationReport`; the original circuit is not mutated. The initial rewrite set cancels adjacent self-inverse X/Y/Z/H/CNOT/CZ gates, combines adjacent same-axis rotations, and simplifies adjacent T/T and S/S pairs. This is a local rewrite pass, not a globally optimal compiler or topology-aware transpiler.
+
+
+The Studio workbench also includes a parametric layout form backed by `POST /api/quenting/layout`. It accepts qubit placements and coupler links, returns generic geometry/design reports, and supplies an SVG preview. It does not generate foundry masks or apply process-specific DRC.

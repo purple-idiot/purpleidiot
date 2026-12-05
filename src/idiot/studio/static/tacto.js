@@ -67,8 +67,15 @@
     $("bom-component").innerHTML = product.architecture_components.map((x)=>'<option value="'+esc(x.component_id)+'">'+esc(x.name+" · "+x.component_type)+'</option>').join("");
     $("bom-alternates").innerHTML = product.bom_items.map((x)=>'<option value="'+esc(x.bom_item_id)+'">'+esc((product.architecture_components.find((item)=>item.component_id===x.component_id)||{}).name||x.component_id)+'</option>').join("");
     $("bom-item-form").querySelector("button").disabled = product.architecture_components.length === 0;
-    list("verification-list",product.verification_cases,(x)=>record(x.title,x.objective,x.method.toUpperCase()));
-    list("manufacturing-list",product.manufacturing_assessments.concat(product.manufacturing_operations),(x)=>record(x.title||x.name,x.finding||x.description||x.work_center,x.severity||("SEQUENCE "+x.sequence)));
+    list("verification-list",product.verification_cases,(x)=>record(x.title,x.objective,x.method.toUpperCase()+" · "+x.procedure_steps.length+" STEPS · "+x.acceptance_criteria.length+" CRITERIA"));
+    $("verification-requirements").innerHTML = product.requirements.map((x)=>'<option value="'+esc(x.requirement_id)+'">'+esc(x.title)+'</option>').join("");
+    $("verification-case-select").innerHTML = product.verification_cases.map((x)=>'<option value="'+esc(x.verification_case_id)+'">'+esc(x.title)+'</option>').join("");
+    $("verification-run-form").querySelector("button").disabled = product.verification_cases.length === 0;
+    list("verification-run-list",product.verification_runs,(x)=>record(x.outcome.toUpperCase()+" · "+x.executed_by,x.actual_result,x.environment));
+    list("lifecycle-gate-list",product.lifecycle_gates,(x)=>record(x.title,x.description||x.stage.toUpperCase(),x.stage.toUpperCase()+" · "+x.entry_criteria.length+" ENTRY / "+x.exit_criteria.length+" EXIT"));
+    list("manufacturing-list",product.manufacturing_assessments.concat(product.manufacturing_operations,product.work_instructions,product.tooling_records,product.pilot_lots,product.production_readiness_reviews),(x)=>record(x.title||x.name||x.lot_number||x.implementation_summary,x.finding||x.description||x.work_center||x.outcome||x.rationale||x.steps&&x.steps.join("; "),x.severity||x.status||x.decision||("SEQUENCE "+x.sequence)));
+    $("work-instruction-operation").innerHTML = product.manufacturing_operations.map((x)=>'<option value="'+esc(x.operation_id)+'">'+esc(x.sequence+" · "+x.name)+'</option>').join("");
+    $("work-instruction-form").querySelector("button").disabled = product.manufacturing_operations.length === 0;
     $("ncr-count").textContent = product.nonconformance_reports.length+" NCR";
     $("capa-count").textContent = product.capa_records.length+" CAPA";
     list("ncr-list",product.nonconformance_reports,(x)=>record(x.title,x.description,x.severity.toUpperCase()+" · "+x.status.toUpperCase()));
@@ -150,5 +157,38 @@
   $("change-list").addEventListener("click",async(event)=>{const button=event.target.closest("[data-decision]");if(!button)return;const rationale=window.prompt("Record the decision rationale:");if(!rationale)return;const decided_by=window.prompt("Reviewer name:");if(!decided_by)return;try{product=await api("/api/tacto/products/"+product.product_id+"/change-requests/"+button.dataset.request+"/decision",{method:"POST",body:JSON.stringify({decision:button.dataset.decision,decided_by,rationale})});render();notice("Change request "+button.dataset.decision+".");}catch(e){notice(e.message,true);}});
   $("order-form").addEventListener("submit",async(event)=>{event.preventDefault();try{product=await api("/api/tacto/products/"+product.product_id+"/change-orders",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});event.currentTarget.reset();render();notice("Planned engineering change order created.");}catch(e){notice(e.message,true);}});
   $("change-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const data=formData(event.currentTarget);data.impact_analysis=[{area:data.area,impact:data.impact,required_action:data.required_action}];delete data.area;delete data.impact;delete data.required_action;product=await api("/api/tacto/products/"+product.product_id+"/change-requests",{method:"POST",body:JSON.stringify(data)});event.currentTarget.reset();render();notice("Engineering change request submitted.");}catch(e){notice(e.message,true);}});
-  loadProducts().catch((e)=>notice(e.message,true));
+
+  function lines(value) { return String(value||"").split("\\n").map((x)=>x.trim()).filter(Boolean); }
+  function submitRecord(formId, endpoint, transform, message) {
+    $(formId).addEventListener("submit",async(event)=>{
+      event.preventDefault();
+      try {
+        const data=transform(formData(event.currentTarget));
+        product=await api("/api/tacto/products/"+product.product_id+"/"+endpoint,{method:"POST",body:JSON.stringify(data)});
+        event.currentTarget.reset(); render(); notice(message);
+      } catch(e) { notice(e.message,true); }
+    });
+  }
+  submitRecord("verification-case-form","verification-cases",(d)=>{
+    d.procedure_steps=lines(d.procedure_steps); d.acceptance_criteria=lines(d.acceptance_criteria); return d;
+  },"Verification plan saved.");
+  submitRecord("verification-run-form","verification-runs",(d)=>{
+    d.plan_revision=product.verification_revisions.length?product.verification_revisions[product.verification_revisions.length-1].revision:0;
+    d.evidence=d.evidence_label&&d.evidence_uri?[{label:d.evidence_label,uri:d.evidence_uri,evidence_type:"other"}]:[];
+    delete d.evidence_label; delete d.evidence_uri; return d;
+  },"Verification run recorded.");
+  submitRecord("lifecycle-gate-form","lifecycle-gates",(d)=>{
+    d.entry_criteria=lines(d.entry_criteria).map((description)=>({description,required:true}));
+    d.exit_criteria=lines(d.exit_criteria).map((description)=>({description,required:true})); return d;
+  },"Lifecycle gate defined.");
+  submitRecord("manufacturing-assessment-form","manufacturing-assessments",(d)=>d,"Manufacturing assessment saved.");
+  submitRecord("manufacturing-operation-form","manufacturing-operations",(d)=>{d.sequence=Number(d.sequence);return d;},"Manufacturing operation saved.");
+  submitRecord("work-instruction-form","work-instructions",(d)=>{d.revision=Number(d.revision);d.steps=lines(d.steps);return d;},"Work instruction saved.");
+  submitRecord("tooling-form","tooling",(d)=>d,"Tooling record saved.");
+  submitRecord("pilot-lot-form","pilot-lots",(d)=>{d.quantity=Number(d.quantity);d.product_revision=product.current_revision;d.bom_revision=product.current_bom_revision;return d;},"Pilot lot recorded.");
+  submitRecord("readiness-review-form","production-readiness-reviews",(d)=>{
+    d.criteria=lines(d.criteria).map((description)=>({description,required:true}));
+    d.met_criterion_ids=d.criteria.map((x)=>x.criterion_id).filter(Boolean); return d;
+  },"Production-readiness review recorded.");
+\n  loadProducts().catch((e)=>notice(e.message,true));
 })();

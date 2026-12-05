@@ -2024,3 +2024,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Materials/BOM extension:** Added a Quenting-owned material catalog and BOM with quantity validation, material-reference checks, JSON export and inclusion in chip manifests/engineering ZIP bundles. This is independent of TACTO and does not place procurement orders.
+
+
+**External integration contracts:** Added explicit QPU and foundry backend protocols. HardwareRunner serializes OpenQASM, requires an injected backend and validates returned counts/job metadata. FoundryHandoff requires a ZIP engineering bundle and an injected backend. Fake-adapter tests verify both boundaries; no physical hardware or foundry service is invoked by default.

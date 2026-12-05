@@ -210,4 +210,4 @@ When a chip declares T1/T2, `chip.device_noise(gate_time_us)` derives per-gate a
 
 ## Bill of materials
 
-`chip.bill_of_materials()` creates Quenting's own material catalog and BOM. Add `MaterialSpec` records and quantity-bearing `BOMLine` records, validate references, and export the BOM as JSON. The engineering bundle includes the BOM when one is attached. This is a standalone engineering register; it has no TACTO dependency and does not place purchase orders or authorize procurement.
+`chip.bill_of_materials()` creates Quenting's own material catalog and BOM. Add `MaterialSpec` records and quantity-bearing `BOMLine` records, validate references, and export the BOM as JSON. The engineering bundle includes the BOM when one is attached, and `chip.design()` includes its reference validation when present. This is a standalone engineering register; it has no TACTO dependency and does not place purchase orders or authorize procurement.

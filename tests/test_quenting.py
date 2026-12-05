@@ -71,6 +71,33 @@ class QuentingSimulatorTests(unittest.TestCase):
         self.assertIn("q0:", circuit.draw())
         self.assertIn("q1:", circuit.draw())
 
+    def test_density_matrix_bell_state_and_purity(self):
+        circuit = quenting.Circuit(2).h(0).cnot(0, 1)
+        result = quenting.DensityMatrixSimulator().run(circuit, shots=128, seed=5)
+        matrix = result.density_matrix
+        self.assertTrue(math.isclose(matrix[0][0].real, 0.5, abs_tol=1e-8))
+        self.assertTrue(math.isclose(matrix[0][3].real, 0.5, abs_tol=1e-8))
+        self.assertTrue(math.isclose(result.purity, 1.0, abs_tol=1e-8))
+        self.assertLessEqual(set(result.counts), {"00", "11"})
+
+    def test_density_phase_damping_removes_bell_coherence(self):
+        circuit = quenting.Circuit(2).h(0).cnot(0, 1)
+        result = quenting.DensityMatrixSimulator().run(
+            circuit, shots=128,
+            noise=quenting.DensityNoiseModel(phase_damping=1.0), seed=5,
+        )
+        self.assertTrue(math.isclose(abs(result.density_matrix[0][3]), 0.0, abs_tol=1e-8))
+        self.assertTrue(math.isclose(result.purity, 0.5, abs_tol=1e-8))
+
+    def test_density_amplitude_damping_relaxes_excited_state(self):
+        circuit = quenting.Circuit(1).x(0)
+        result = quenting.DensityMatrixSimulator().run(
+            circuit, shots=16,
+            noise=quenting.DensityNoiseModel(amplitude_damping=1.0), seed=2,
+        )
+        self.assertEqual(result.counts, {"0": 16})
+        self.assertTrue(math.isclose(result.purity, 1.0, abs_tol=1e-8))
+
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile
         from pathlib import Path

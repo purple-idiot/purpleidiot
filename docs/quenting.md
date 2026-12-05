@@ -183,3 +183,6 @@ The circuit model includes SWAP. `chip.compile(circuit)` routes non-adjacent CNO
 ## Bit-flip error correction example
 
 `BitFlipRepetitionCode` provides a three-qubit repetition-code encoder, syndrome-probability analysis and explicit single-bit-flip correction of a supplied pure state vector. It is an idealized helper for understanding the code. It does not implement noisy ancilla circuits, measurement back-action, repeated correction rounds, phase-flip correction or fault-tolerant thresholds.
+
+
+The idealized error-correction helpers include both three-qubit bit-flip and phase-flip repetition codes. Both operate on supplied normalized pure state vectors and require an explicit syndrome for correction. They do not implement ancilla-based syndrome circuits, measurement collapse, repeated rounds, correlated errors or fault-tolerance thresholds.

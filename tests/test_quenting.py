@@ -1,6 +1,9 @@
+import ast
 import math
 import unittest
+from pathlib import Path
 
+import idiot
 from idiot import quenting
 
 
@@ -15,6 +18,19 @@ class QuentingSimulatorTests(unittest.TestCase):
         self.assertEqual(sum(result.counts.values()), 512)
         self.assertTrue(math.isclose(sum(abs(value) ** 2 for value in result.statevector), 1.0))
         self.assertIn(result.most_likely, {"00", "11"})
+
+    def test_module_is_opt_in_and_has_no_tacto_import_dependency(self):
+        runtime = idiot.create()
+        self.assertNotIn("quenting", runtime.modules.names())
+        package = Path(quenting.__file__).parent
+        for source in package.glob("*.py"):
+            tree = ast.parse(source.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ImportFrom):
+                    self.assertFalse(
+                        node.module and node.module.startswith("idiot.tacto"),
+                        "Quenting must not import TACTO",
+                    )
 
     def test_default_quantum_and_direct_chip_constructors(self):
         project = quenting.Quantum()

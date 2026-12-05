@@ -178,7 +178,6 @@ def _system_memory_bytes():
             return None
     return None
 
-
 def _available_system_memory_bytes():
     """Best-effort currently available RAM; unknown values fail closed if required."""
     if sys.platform.startswith("linux"):
@@ -206,6 +205,139 @@ def _available_system_memory_bytes():
         except (AttributeError, OSError):
             return None
     return None
+
+
+
+def _read_cgroup_value(path):
+    """Read a small cgroup control file; unreadable or malformed values are unknown."""
+    try:
+        with open(path, "r") as stream:
+            value = stream.read(4096).strip()
+        return value if value else None
+    except (OSError, ValueError):
+        return None
+
+
+def _cgroup_member_path(proc_root, controller):
+    """Return the process cgroup path for v2 (None controller) or a v1 controller."""
+    try:
+        with open(os.path.join(proc_root, "self", "cgroup"), "r") as stream:
+            for line in stream:
+                hierarchy, controllers, path = line.rstrip("\\n").split(":", 2)
+                names = controllers.split(",") if controllers else []
+                if controller is None and hierarchy == "0" and not controllers:
+                    return path
+                if controller and controller in names:
+                    return path
+    except (OSError, ValueError):
+        return None
+    return None
+
+
+def _safe_cgroup_file(root, member, filename):
+    """Resolve a cgroup file beneath its mount root without path traversal."""
+    if not member or not member.startswith("/"):
+        return None
+    candidate = os.path.abspath(os.path.join(root, member.lstrip("/"), filename))
+    root = os.path.abspath(root)
+    if os.path.commonpath((root, candidate)) != root:
+        return None
+    return candidate
+
+
+def _parse_cpu_set(value):
+    """Count CPUs in a Linux cpuset expression such as '0-3,6'."""
+    if not value:
+        return None
+    cpus = set()
+    try:
+        for part in value.split(","):
+            bounds = part.split("-")
+            if len(bounds) == 1:
+                first = last = int(bounds[0])
+            elif len(bounds) == 2:
+                first, last = int(bounds[0]), int(bounds[1])
+            else:
+                return None
+            if first < 0 or last < first or last - first > 65535:
+                return None
+            cpus.update(range(first, last + 1))
+    except (TypeError, ValueError):
+        return None
+    return len(cpus) or None
+
+
+def _detect_linux_cgroup_limits(proc_root="/proc", cgroup_root="/sys/fs/cgroup"):
+    """Return effective cgroup memory/CPU limits when visible; never guess missing values.
+
+    Supports the common unified cgroup-v2 mount and conventional v1 memory/cpu
+    controller mounts. The returned limits are advisory and do not inspect disk quotas.
+    """
+    limits = {"memory_bytes": None, "available_memory_bytes": None, "cpu_count": None}
+    warnings = []
+    v2_member = _cgroup_member_path(proc_root, None)
+    if v2_member is not None:
+        memory_max = _read_cgroup_value(_safe_cgroup_file(cgroup_root, v2_member, "memory.max"))
+        memory_current = _read_cgroup_value(_safe_cgroup_file(cgroup_root, v2_member, "memory.current"))
+        if memory_max and memory_max != "max":
+            try:
+                maximum = int(memory_max)
+                current = int(memory_current) if memory_current is not None else None
+                if maximum > 0:
+                    limits["memory_bytes"] = maximum
+                    if current is not None and current >= 0:
+                        limits["available_memory_bytes"] = max(0, maximum - current)
+            except ValueError:
+                warnings.append("Linux cgroup-v2 memory limit could not be parsed")
+        cpu_max = _read_cgroup_value(_safe_cgroup_file(cgroup_root, v2_member, "cpu.max"))
+        if cpu_max:
+            try:
+                quota, period = cpu_max.split()
+                if quota != "max" and int(quota) > 0 and int(period) > 0:
+                    limits["cpu_count"] = max(1, (int(quota) + int(period) - 1) // int(period))
+            except (ValueError, TypeError):
+                warnings.append("Linux cgroup-v2 CPU quota could not be parsed")
+        cpuset = _read_cgroup_value(_safe_cgroup_file(cgroup_root, v2_member, "cpuset.cpus.effective"))
+        cpuset_count = _parse_cpu_set(cpuset)
+        if cpuset_count is not None:
+            limits["cpu_count"] = min(limits["cpu_count"], cpuset_count) if limits["cpu_count"] else cpuset_count
+        return limits, tuple(warnings)
+
+    memory_member = _cgroup_member_path(proc_root, "memory")
+    if memory_member is not None:
+        memory_file = _safe_cgroup_file(os.path.join(cgroup_root, "memory"), memory_member, "memory.limit_in_bytes")
+        current_file = _safe_cgroup_file(os.path.join(cgroup_root, "memory"), memory_member, "memory.usage_in_bytes")
+        raw_limit = _read_cgroup_value(memory_file)
+        raw_current = _read_cgroup_value(current_file)
+        try:
+            maximum = int(raw_limit) if raw_limit is not None else 0
+            current = int(raw_current) if raw_current is not None else None
+            # v1 commonly represents "unlimited" with a huge sentinel value.
+            if 0 < maximum < (1 << 60):
+                limits["memory_bytes"] = maximum
+                if current is not None and current >= 0:
+                    limits["available_memory_bytes"] = max(0, maximum - current)
+        except ValueError:
+            warnings.append("Linux cgroup-v1 memory limit could not be parsed")
+
+    cpu_member = _cgroup_member_path(proc_root, "cpu")
+    if cpu_member is not None:
+        cpu_root = os.path.join(cgroup_root, "cpu")
+        quota = _read_cgroup_value(_safe_cgroup_file(cpu_root, cpu_member, "cpu.cfs_quota_us"))
+        period = _read_cgroup_value(_safe_cgroup_file(cpu_root, cpu_member, "cpu.cfs_period_us"))
+        try:
+            if quota is not None and period is not None and int(quota) > 0 and int(period) > 0:
+                limits["cpu_count"] = max(1, (int(quota) + int(period) - 1) // int(period))
+        except ValueError:
+            warnings.append("Linux cgroup-v1 CPU quota could not be parsed")
+        cpuset_member = _cgroup_member_path(proc_root, "cpuset")
+        if cpuset_member is not None:
+            cpuset_root = os.path.join(cgroup_root, "cpuset")
+            cpuset = _read_cgroup_value(_safe_cgroup_file(cpuset_root, cpuset_member, "cpuset.cpus"))
+            cpuset_count = _parse_cpu_set(cpuset)
+            if cpuset_count is not None:
+                limits["cpu_count"] = min(limits["cpu_count"], cpuset_count) if limits["cpu_count"] else cpuset_count
+    return limits, tuple(warnings)
 
 
 def _detect_nvidia_accelerators():
@@ -357,8 +489,7 @@ def _run_local_probe(command, args, timeout=3):
             [executable] + list(args), stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, universal_newlines=True,
             timeout=timeout, check=False, shell=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
+        )    except (OSError, subprocess.TimeoutExpired):
         return None, "{} query failed or timed out".format(command)
     if result.returncode != 0:
         return None, "{} query returned an error".format(command)
@@ -487,6 +618,16 @@ def detect_hardware(data_path=None):
     warnings = []
     memory = _system_memory_bytes()
     available_memory = _available_system_memory_bytes()
+    cpu_count = os.cpu_count() or 1
+    if sys.platform.startswith("linux"):
+        cgroup_limits, cgroup_warnings = _detect_linux_cgroup_limits()
+        warnings.extend(cgroup_warnings)
+        if cgroup_limits["memory_bytes"] is not None:
+            memory = min(memory, cgroup_limits["memory_bytes"]) if memory is not None else cgroup_limits["memory_bytes"]
+        if cgroup_limits["available_memory_bytes"] is not None:
+            available_memory = min(available_memory, cgroup_limits["available_memory_bytes"]) if available_memory is not None else cgroup_limits["available_memory_bytes"]
+        if cgroup_limits["cpu_count"] is not None:
+            cpu_count = min(cpu_count, cgroup_limits["cpu_count"])
     if memory is None:
         warnings.append("System RAM could not be determined on this platform")
     disk_free = None
@@ -516,7 +657,7 @@ def detect_hardware(data_path=None):
         operating_system=platform.system() or "unknown",
         os_release=platform.release() or "unknown",
         architecture=platform.machine() or "unknown",
-        cpu_count=os.cpu_count() or 1,
+        cpu_count=cpu_count,
         system_memory_bytes=memory,
         free_disk_bytes=disk_free,
         available_system_memory_bytes=available_memory,
@@ -537,8 +678,7 @@ def assess_model_profile(capabilities, profile):
         raise TypeError("profile must be ImageModelProfile")
     reasons = []
     if capabilities.system_memory_bytes is None:
-        reasons.append("system RAM is unknown")
-    elif capabilities.system_memory_bytes < profile.minimum_system_memory_bytes:
+        reasons.append("system RAM is unknown")    elif capabilities.system_memory_bytes < profile.minimum_system_memory_bytes:
         reasons.append("system RAM is below the profile minimum")
     if profile.minimum_available_system_memory_bytes is not None:
         if capabilities.available_system_memory_bytes is None:
@@ -620,4 +760,5 @@ __all__ = [
     "ProfileAssessment", "ModelProfileSelection", "detect_hardware",
     "assess_model_profile", "select_model_profile", "_parse_rocm_smi_json",
     "_parse_intel_xpu_json", "_parse_macos_displays_json", "_parse_windows_video_json",
+    "_detect_linux_cgroup_limits", "_parse_cpu_set",
 ]

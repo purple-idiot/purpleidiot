@@ -10,13 +10,15 @@ from .engineering import Chip, DesignReport, Project, SUPPORTED_PLATFORMS
 from .models import (DensityMatrixResult, DensityNoiseModel, DeviceModel, NoiseModel, SimulationResult)
 from .simulator import StateVectorSimulator
 from .platforms import (NeutralAtomParameters, PhotonicParameters, SiliconSpinParameters, SuperconductingParameters, TrappedIonParameters, platform_parameters)
+from .layout import (CouplerPlacement, LayoutReport, LayoutViolation, QubitPlacement, QuantumChipLayout)
 
 Quantum = Project
 
 __all__ = [
-    "Chip", "Circuit", "DesignReport", "DensityMatrixResult", "DensityMatrixSimulator",
+    "Chip", "Circuit", "CouplerPlacement", "DesignReport", "DensityMatrixResult", "DensityMatrixSimulator",
     "DensityNoiseModel", "DeviceModel", "GateOperation",
     "NeutralAtomParameters", "NoiseModel", "PhotonicParameters", "Project", "Quantum", "SUPPORTED_PLATFORMS",
     "SiliconSpinParameters", "SuperconductingParameters", "TrappedIonParameters", "platform_parameters",
+    "LayoutReport", "LayoutViolation", "QubitPlacement", "QuantumChipLayout",
     "SimulationResult", "StateVectorSimulator",
 ]

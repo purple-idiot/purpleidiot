@@ -2003,3 +2003,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Characterization extension:** Added single-exponential T1/T2 decay fitting from caller-supplied measurement samples and traceable calibration records (value, unit, uncertainty, method, source and timestamp). Synthetic exponential regression and invalid-fit cases are tested. The fitter assumes a zero-offset single exponential and does not acquire or calibrate physical hardware.
+
+
+**Error-correction extension:** Added a three-qubit bit-flip repetition-code encoder, syndrome-probability analysis and explicit single-bit-flip state correction, with GHZ/logical-superposition regression tests. This is an idealized code helper; noisy syndrome extraction, measurement back-action, repeated rounds, phase-flip correction and fault-tolerance analysis remain future work.

@@ -139,7 +139,7 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
         circuit = chip.circuit()
         allowed_single = {"x", "y", "z", "h", "s", "t"}
         allowed_rotation = {"rx", "ry", "rz"}
-        allowed_controlled = {"cx", "cnot", "cz"}
+        allowed_controlled = {"cx", "cnot", "cz", "swap"}
         for index, gate in enumerate(payload.get("gates", [])):
             if not isinstance(gate, dict):
                 raise ValueError("gate {} must be an object".format(index))

@@ -792,3 +792,78 @@ Supported decisions are approved, rejected, conditional, and blocked. An approva
 Gate definitions and reviews are serialized in the existing schema-version-1 product document. Existing documents without lifecycle gate fields remain loadable. Gate creation and review decisions append product revisions; review history is retained rather than overwritten.
 
 **Current boundary:** TACTO records criteria and human-supplied decisions. It does not infer that criteria are satisfied, authenticate reviewers, enforce organizational separation of duties, approve a real engineering program, change product status automatically, authorize purchasing or production, control EVT/DVT/PVT activities, or certify a product. Evidence references are validated against TACTO records, but referenced bytes are not independently inspected. Lifecycle gate approval is a recorded decision, not regulatory or manufacturing authorization.
+
+
+### TACTO manufacturing planning records (Phase 8)
+
+Phase 8 adds product-linked manufacturing planning metadata:
+
+- DFM/DFA assessments record a finding, recommendation, severity, disposition, and affected architecture components or BOM items.
+- Manufacturing operations define an ordered process sequence, work centre, description, and relevant BOM items.
+- Work instructions are versioned per operation, include ordered steps, and may reference an externally stored controlled document.
+- Tooling records describe tools, fixtures, gauges, molds, and test equipment, with identifiers, revisions, status, and optional external references.
+- Pilot lots record a lot number, quantity, product revision, BOM revision, status, outcome, and notes.
+- Production-readiness reviews record human decisions, required/optional criteria, criteria marked as met, and references to assessments, pilot lots, and tooling.
+
+```python
+assessment = tacto.create_manufacturing_assessment(
+    "dfm",
+    "Connector access",
+    "The connector is difficult to reach during enclosure assembly.",
+    "Move the connector to the board edge.",
+    severity="high",
+    disposition="mitigated",
+    component_ids=(controller.component_id,),
+    bom_item_ids=(controller_bom_item.bom_item_id,),
+)
+product.add_manufacturing_assessment(assessment)
+
+operation = tacto.create_manufacturing_operation(
+    10, "PCB assembly", "SMT line",
+    bom_item_ids=(controller_bom_item.bom_item_id,),
+)
+product.add_manufacturing_operation(operation)
+instruction = tacto.create_work_instruction(
+    operation.operation_id,
+    "PCB assembly work instruction",
+    1,
+    ("Load the PCB", "Place components", "Inspect solder joints"),
+    document_uri="controlled-docs/wi-pcb-001.pdf",
+    status="released",
+)
+product.add_work_instruction(instruction)
+
+fixture = tacto.create_tooling_record(
+    "Assembly alignment fixture", "fixture", "FIX-001",
+    revision="A", status="available",
+)
+product.add_tooling_record(fixture)
+
+lot = tacto.create_pilot_lot(
+    "PILOT-001", 10, product.current_revision,
+    product.current_bom_revision,
+    status="completed",
+    outcome="Pilot build reviewed; deviations recorded separately.",
+)
+product.add_pilot_lot(lot)
+
+criterion = tacto.create_manufacturing_readiness_criterion(
+    "Pilot build and process documentation reviewed"
+)
+review = tacto.create_production_readiness_review(
+    "approved",
+    "reviewer-001",
+    "Required readiness checks were reviewed and accepted.",
+    criteria=(criterion,),
+    met_criterion_ids=(criterion.criterion_id,),
+    assessment_ids=(assessment.assessment_id,),
+    pilot_lot_ids=(lot.lot_id,),
+    tooling_ids=(fixture.tooling_id,),
+)
+product.add_production_readiness_review(review)
+tacto.save_product(workspace, product)
+```
+
+A production-readiness approval requires at least one criterion, all required criteria marked as met, and no open critical DFM/DFA finding anywhere in the product. Pilot lots must reference existing product and BOM revisions. Work-instruction revisions are unique per operation. Records are serialized in the existing schema-version-1 product document; older product documents without manufacturing fields remain loadable.
+
+**Current boundary:** These records support planning and human review only. TACTO does not author CAD/EDA, calculate factory process capability, execute work instructions, schedule work centres, control tooling or machinery, track inventory, manage suppliers, run production, verify actual pilot-lot quantities/outcomes, or authorize mass production. Work-instruction and tooling URIs are external references, not managed files. A recorded readiness approval is not a regulatory certification or factory release.

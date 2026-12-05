@@ -163,3 +163,10 @@ A review is an append-only decision record containing the gate reference, decisi
 Lifecycle gate creation and review decisions append product revision history. Gate definitions, review history, and their references are included in schema-version-1 JSON. Older product documents without these fields remain loadable.
 
 These are workflow records, not an automated stage controller. TACTO does not determine whether criteria are substantively satisfied, authenticate reviewers, enforce organizational segregation of duties, automatically change product status, authorize purchases or manufacturing, control engineering builds, or provide regulatory certification. Host applications remain responsible for reviewer identity, authorization, independent evidence review, and program governance.
+
+
+### TACTO manufacturing planning and production readiness — Phase 8
+
+Phase 8 adds DFM/DFA assessment records, ordered manufacturing operations, versioned work-instruction records, tooling metadata, pilot-lot records, and production-readiness reviews. Findings link to architecture components and BOM items; operations link to BOM items; work instructions link to operations; pilot lots pin both product and BOM revisions; readiness reviews link to findings, lots, tooling, and a required/optional checklist. An approval requires all mandatory criteria to be recorded as met, at least one criterion, and no open critical manufacturing finding in the product aggregate. Product revisions are appended as planning records are added.
+
+The domain remains provider-neutral and offline. External document URIs are references only. These records do not author CAD/EDA, perform DFM simulation, execute factory instructions, schedule work centres, control equipment, manage inventory, verify physical pilot builds, authorize production, or certify products. Host systems remain responsible for manufacturing execution, controlled document storage, operator identity, and production governance.

@@ -1,6 +1,6 @@
 # M35.6 — Real Image Provider Adapter Integration and Operational Acceptance
 
-Status: **M35.6.1 complete — repository inventory recorded. Self-hosted ComfyUI selected as the runtime. M35.6.2 adapter design approved; implementation and model/hardware acceptance remain in progress.**
+Status: **M35.6.1 complete. M35.6.2 ComfyUI adapter and hardware inventory implemented; the original 45 focused tests and 726-test Python 3.9–3.13 CI gate passed in run #665. A follow-up runtime-backend verification correction is implemented with 48 focused tests now defined; its fresh CI run is pending. Real ComfyUI/model/reference-conditioning and representative workflow benchmarks remain pending.**
 
 ## Objective
 
@@ -167,7 +167,7 @@ Implemented `idiot.ai.image_runtime` with standard-library local discovery and p
 - Automatic selection only for benchmark-validated profiles explicitly enabled for selection; otherwise selection returns no profile.
 - The model candidates remain FLUX.1 Schnell (lightweight) and Qwen-Image (quality), but exact workflow requirements are deliberately not guessed.
 - Hardware inventory recognises NVIDIA CUDA, AMD ROCm, Intel XPU and Apple Metal display devices where local tools are available. Inventory does not certify runtime/model compatibility; CPU performance and all model workflows still require benchmarks.
-- 25 focused hardware/profile tests are defined. Full repository CI must execute them before this slice is considered validated.
+- 25 focused hardware/profile tests passed as part of the 726-test full suite in CI run #665. A later follow-up adds explicit inference-backend verification tests; see M35.6.2d.
 
 
 ## M35.6.2a — Cross-vendor hardware inventory extension
@@ -190,7 +190,33 @@ Implemented `idiot.ai.comfyui_provider`:
 - Loopback-only endpoint validation, redirects disabled, environment proxies bypassed for loopback traffic, fixed API paths, safe output descriptor checks, image-signature validation, JSON/image byte bounds, finite request/overall timeouts, bounded concurrency, targeted timeout interruption, and no automatic retry.
 - Optional reference-image upload to ComfyUI's input area, mapped only to declared LoadImage nodes. Uploaded reference inputs persist in ComfyUI; host/operator cleanup is required.
 - A hardware-selection registration helper that selects only a benchmark-validated profile and requires exact profile/model/backend/reference-capability agreement before provider registration.
-- Added 20 deterministic fake-transport tests covering request mapping, upload/reference binding, polling, output retrieval, unsafe descriptors, timeout interruption, response bounds, no-redirect policy, and hardware-selected registration. Together with 25 hardware/profile tests, 45 focused tests are now present; execution and full CI validation remain pending.
+- Added 20 deterministic fake-transport tests covering request mapping, upload/reference binding, polling, output retrieval, unsafe descriptors, timeout interruption, response bounds, no-redirect policy, and hardware-selected registration. Together with 25 hardware/profile tests, all 45 focused tests executed and passed in the 726-test full suite and Python 3.9–3.13 matrix in CI run #665.
 - No ComfyUI installation, model weights, custom nodes, credentials, or live server were added or run. Live model and reference-conditioning acceptance remains pending.
 
 The adapter follows the current ComfyUI server routes and API-format workflow example. The first release deliberately rejects non-loopback ComfyUI endpoints.
+
+## M35.6.2d — Host-verified inference backend requirement
+
+### Finding
+
+The first profile assessor compared `ImageModelProfile.backend` directly with accelerator inventory labels. For example, `nvidia-smi` can identify an NVIDIA GPU and label its inventory family `cuda`, but that does not prove the CUDA runtime or the selected inference stack is installed, initialized, or usable. The earlier documentation warned about this distinction, but the selection gate did not enforce it.
+
+### Correction
+
+- Added `HardwareCapabilities.verified_inference_backends`, an explicit host-supplied declaration of inference backends independently verified by the consuming application/deployment environment.
+- Profile assessment now requires the requested backend to appear in that declaration as well as satisfying resource and accelerator inventory requirements. CPU profiles also require an explicit `cpu` declaration.
+- `detect_hardware()` remains an inventory function and deliberately does not claim to verify inference runtimes. A host may combine its inventory with a separately verified backend declaration.
+- The ComfyUI registration helper evaluates the supplied host capability record; it does not run hardware detection or infer the ComfyUI server's capabilities itself.
+- Added regression tests proving a detected GPU alone cannot qualify a profile, verified backend names are normalized/validated, and ComfyUI can be registered directly without hardware discovery.
+
+### Test scope and status
+
+- Hardware/profile tests: 27 defined (25 previously passed in run #665; 2 added in this correction).
+- ComfyUI adapter tests: 21 defined (20 previously passed in run #665; 1 added in this correction).
+- Total focused tests now defined: 48. Fresh full-suite and Python 3.9–3.13 CI execution is pending; do not claim the three new tests or the updated selection gate have passed until that run completes.
+
+### Remaining limitations
+
+- The built-in local inventory does not read container/cgroup CPU and memory limits; host capability declarations must reflect the actual inference host and its effective resource limits. This requires a separate portability follow-up before container resource assessment is considered authoritative.
+- The ComfyUI adapter intentionally accepts loopback endpoints only in this release. Remote/container-network endpoints and authenticated non-loopback deployments require a separate transport/security design and review; do not bypass the restriction.
+- No live ComfyUI server/model, model benchmark, or real reference-conditioned generation has been accepted by this code-level correction.

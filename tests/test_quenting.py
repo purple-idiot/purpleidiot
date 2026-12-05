@@ -96,6 +96,22 @@ class QuentingSimulatorTests(unittest.TestCase):
         self.assertTrue(math.isclose(result.purity, 1.0, abs_tol=1e-8))
         self.assertIsInstance(chip.density_simulator(), quenting.DensityMatrixSimulator)
 
+    def test_device_t1_t2_generate_density_noise(self):
+        chip = quenting.Chip("coherence", qubits=1, t1_us=50.0, t2_us=100.0)
+        noise = chip.device_noise(50.0)
+        self.assertTrue(math.isclose(noise.amplitude_damping, 1.0 - math.exp(-1.0)))
+        self.assertTrue(math.isclose(noise.phase_damping, 0.0, abs_tol=1e-12))
+        result = chip.simulate_density(
+            quenting.Circuit(1).x(0), shots=128, seed=4, gate_time_us=50.0
+        )
+        self.assertTrue(math.isclose(result.density_matrix[1][1].real, math.exp(-1.0), abs_tol=1e-8))
+        with self.assertRaises(ValueError):
+            chip.simulate_density(
+                quenting.Circuit(1), noise=quenting.DensityNoiseModel(), gate_time_us=1.0
+            )
+        with self.assertRaises(ValueError):
+            quenting.DeviceModel("superconducting", 1, t1_us=50.0, t2_us=101.0)
+
     def test_density_matrix_bell_state_and_purity(self):
         circuit = quenting.Circuit(2).h(0).cnot(0, 1)
         result = quenting.DensityMatrixSimulator().run(circuit, shots=128, seed=5)

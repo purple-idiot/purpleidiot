@@ -2006,3 +2006,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Error-correction extension:** Added a three-qubit bit-flip repetition-code encoder, syndrome-probability analysis and explicit single-bit-flip state correction, with GHZ/logical-superposition regression tests. This is an idealized code helper; noisy syndrome extraction, measurement back-action, repeated rounds, phase-flip correction and fault-tolerance analysis remain future work.
+
+
+**Phase-flip extension:** Added a Hadamard-conjugated three-qubit phase-flip repetition code, syndrome analysis and explicit correction, with a logical-state regression test. Both repetition-code helpers remain idealized; noisy syndrome circuits and full fault-tolerant QEC are deferred.

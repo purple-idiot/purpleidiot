@@ -43,7 +43,8 @@ class TactoWorkflowAuthoringTests(unittest.TestCase):
         page = self.client.get("/tacto")
         self.assertEqual(page.status_code, 200)
         for form_id in (
-            "product-details-form", "specification-form",\n            "verification-case-form", "verification-run-form",
+            "product-details-form", "specification-form",
+            "verification-case-form", "verification-run-form",
             "lifecycle-gate-form", "lifecycle-gate-review-form",
             "manufacturing-assessment-form", "manufacturing-operation-form",
             "work-instruction-form", "tooling-form", "pilot-lot-form",

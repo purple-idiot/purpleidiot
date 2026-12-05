@@ -33,7 +33,7 @@ Qubit 0 is the least-significant bit in the simulator's internal state index. Di
 Supported gates:
 
 - Single-qubit: X, Y, Z, H, S, T, RX, RY, RZ.
-- Two-qubit: CNOT/CX and CZ.
+- Two-qubit: CNOT/CX, CZ and SWAP.
 - Circuit inspection: `depth`, `count_ops()`, `draw()`.
 - Shot sampling: seeded execution, observed counts/frequencies and final state vector.
 - Gate noise: stochastic Pauli bit-flip and phase-flip trajectories.

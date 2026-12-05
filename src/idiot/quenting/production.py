@@ -1,6 +1,7 @@
 """Yield and production-readiness evidence analysis."""
 import math
 from dataclasses import dataclass
+from typing import Optional
 
 
 @dataclass(frozen=True)
@@ -149,7 +150,7 @@ class ReliabilityReport:
     sample_count: int
     total_exposure_hours: float
     failures: int
-    observed_mtbf_hours: float
+    observed_mtbf_hours: Optional[float]
     failure_rate_per_hour: float
     failure_conditions: dict
 

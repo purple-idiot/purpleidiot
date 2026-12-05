@@ -171,3 +171,15 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
 - M35.6.2b validated lightweight/quality ComfyUI workflow profiles and accelerator coverage: pending representative PC benchmarks; no model is automatically selected without validated profile evidence.
 - M35.6.2c loopback ComfyUI provider adapter and hardware-profile registration helper: implementation, 20 deterministic transport/workflow tests, and Python 3.9–3.13 CI complete; live ComfyUI/model/reference-conditioning acceptance remains pending.
 - M35.6.3 Linux container resource limits: cgroup v1/v2 memory and CPU discovery, path confinement, focused tests, and Python 3.9–3.13 CI complete. Nonstandard mount layouts, disk quotas, and real inference acceptance remain outside the verified scope.
+
+
+## TACTO UI.3 — CRM, BOM sourcing and inventory foundation
+
+**Status: implementation in progress; CI verification pending.**
+
+- UI.3.1 Developer-owned CRM contact directory for suppliers, manufacturers, distributors, customers and service providers.
+- UI.3.2 Link CRM supplier/manufacturer/distributor contacts to product BOM items, with supplier part number, manually entered quotation, currency and lead-time metadata.
+- UI.3.3 Append-only inventory movement ledger for receipts, issues, reservations, reservation releases, adjustments and incoming stock.
+- UI.3.4 Stock-position reports derived from the ledger: on-hand, reserved, available, incoming and shortage for one build based on BOM quantity.
+- UI.3.5 Purchasing documents, purchase-order lifecycle, supplier quote comparison, multi-user identity/permissions, stock valuation, multi-level MRP, bulk import/export and external ERP integrations remain later work.
+- Inventory is workspace-local and single-user. Reports are derived from recorded movements; no live warehouse, supplier, accounting or ERP system is connected.

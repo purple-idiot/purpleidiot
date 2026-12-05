@@ -1,7 +1,7 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   let product = null;
-  const sections = ["overview","requirements","architecture","bom","verification","manufacturing","quality","changes"];
+  const sections = ["overview","requirements","architecture","bom","supply-chain","verification","manufacturing","quality","changes"];
   const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   async function api(path, options) {
     const response = await fetch(path, Object.assign({headers:{"Content-Type":"application/json"}}, options || {}));
@@ -27,7 +27,7 @@
       const button = document.querySelector('[data-section="'+section+'"]');
       if (button) button.classList.toggle("active", section === name);
     });
-    $("section-title").textContent = ({overview:"Product overview",requirements:"Requirements",architecture:"Architecture",bom:"Bill of materials",verification:"Verification",manufacturing:"Manufacturing",quality:"Quality management",changes:"Engineering change control"})[name];
+    $("section-title").textContent = ({overview:"Product overview",requirements:"Requirements",architecture:"Architecture",bom:"Bill of materials",verification:"Verification",manufacturing:"Manufacturing",quality:"Quality management",changes:"Engineering change control","supply-chain":"CRM & ERP"})[name];
     $("section-kicker").textContent = "PRODUCT / "+name.toUpperCase();
   }
   function render() {
@@ -108,7 +108,28 @@
     else if (products.length) await loadProduct(products[0].product_id);
     else { product = null; $("empty-state").classList.remove("hidden"); $("product-workspace").classList.add("hidden"); }
   }
-  async function loadProduct(id) { product = await api("/api/tacto/products/"+encodeURIComponent(id)); render(); }
+  async function loadProduct(id) { product = await api("/api/tacto/products/"+encodeURIComponent(id)); render(); await refreshSupplyChain(); }
+  async function refreshSupplyChain() {
+    if (!product) return;
+    const base="/api/tacto/products/"+encodeURIComponent(product.product_id)+"/supply-chain";
+    const [contacts,links,stock,movements]=await Promise.all([
+      api("/api/tacto/contacts"),api(base+"/suppliers"),api(base+"/stock"),api(base+"/movements")
+    ]);
+    $("contact-count").textContent=contacts.length+" CONTACTS";
+    list("contact-list",contacts,(x)=>record(x.company_name,x.contact_name+" · "+x.contact_type.toUpperCase(),[x.email,x.phone].filter(Boolean).join(" · ")));
+    $("supplier-link-count").textContent=links.length+" LINKS";
+    list("supplier-link-list",links,(x)=>record(x.supplier.company_name,x.supplier.contact_name+" · "+x.supplier_part_number,[x.quoted_unit_cost==null?"No quote":x.quoted_unit_cost+" "+x.currency,x.lead_time_days==null?"":x.lead_time_days+" days"].filter(Boolean).join(" · ")));
+    $("stock-count").textContent=stock.length+" STOCK ROWS";
+    list("stock-report-list",stock,(x)=>record(x.component_name+" · "+x.warehouse,"On hand "+x.on_hand+" "+x.unit+" · Reserved "+x.reserved+" · Available "+x.available,"Incoming "+x.incoming+" · Shortage for one build "+Math.max(0,Number(x.required_per_product)-Number(x.available))));
+    $("movement-count").textContent=movements.length+" MOVEMENTS";
+    list("movement-list",movements.slice().reverse(),(x)=>record(x.movement_type.toUpperCase()+" · "+x.quantity+" "+x.unit,x.reference||x.notes,x.warehouse+" · "+x.recorded_at));
+    const bomOptions=product.bom_items.map((x)=>{const component=product.architecture_components.find((c)=>c.component_id===x.component_id);return '<option value="'+esc(x.bom_item_id)+'">'+esc((component?component.name:"Component")+" · "+x.quantity+" "+x.unit)+'</option>';}).join("");
+    $("supplier-bom-item").innerHTML=bomOptions;
+    $("stock-bom-item").innerHTML=bomOptions;
+    $("supplier-contact").innerHTML=contacts.filter((x)=>["supplier","manufacturer","distributor"].includes(x.contact_type)).map((x)=>'<option value="'+esc(x.contact_id)+'">'+esc(x.company_name+" — "+x.contact_name)+'</option>').join("");
+    $("supplier-link-form").querySelector("button").disabled=!product.bom_items.length||!contacts.some((x)=>["supplier","manufacturer","distributor"].includes(x.contact_type));
+    $("stock-movement-form").querySelector("button").disabled=!product.bom_items.length;
+  }
   function formData(form) {
     const data = Object.fromEntries(new FormData(form).entries());
     form.querySelectorAll("select[multiple]").forEach((select) => {
@@ -117,6 +138,7 @@
     return data;
   }
   $("module-nav").addEventListener("click",(event)=>{const button=event.target.closest("[data-section]");if(button)selectSection(button.dataset.section);});
+  $("stock-bom-item").addEventListener("change",()=>{const item=product&&product.bom_items.find((x)=>x.bom_item_id===$("stock-bom-item").value);if(item)$("stock-movement-form").elements.unit.value=item.unit;});
   $("product-select").addEventListener("change",(event)=>{if(event.target.value)loadProduct(event.target.value).catch((e)=>notice(e.message,true));});
   function openDialog() { $("new-product-dialog").showModal(); }
   $("new-product-open").addEventListener("click",openDialog);
@@ -145,7 +167,7 @@
       delete data.supplier_name; delete data.supplier_part_number; delete data.supplier_lifecycle_status;
       delete data.unit_cost; delete data.currency; delete data.lead_time_days;
       product=await api("/api/tacto/products/"+product.product_id+"/bom-items",{method:"POST",body:JSON.stringify(data)});
-      event.currentTarget.reset(); render(); notice("BOM item saved.");
+      event.currentTarget.reset(); render(); await refreshSupplyChain(); notice("BOM item saved.");
     } catch(e) { notice(e.message,true); }
   });
   $("subsystem-form").addEventListener("submit",async(event)=>{
@@ -171,6 +193,10 @@
   $("order-form").addEventListener("submit",async(event)=>{event.preventDefault();try{product=await api("/api/tacto/products/"+product.product_id+"/change-orders",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});event.currentTarget.reset();render();notice("Planned engineering change order created.");}catch(e){notice(e.message,true);}});
   $("change-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const data=formData(event.currentTarget);data.impact_analysis=[{area:data.area,impact:data.impact,required_action:data.required_action}];delete data.area;delete data.impact;delete data.required_action;product=await api("/api/tacto/products/"+product.product_id+"/change-requests",{method:"POST",body:JSON.stringify(data)});event.currentTarget.reset();render();notice("Engineering change request submitted.");}catch(e){notice(e.message,true);}});
 
+
+  $("contact-form").addEventListener("submit",async(event)=>{event.preventDefault();try{await api("/api/tacto/contacts",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});event.currentTarget.reset();await refreshSupplyChain();notice("Developer contact saved.");}catch(e){notice(e.message,true);}});
+  $("supplier-link-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const d=formData(event.currentTarget);d.quoted_unit_cost=d.quoted_unit_cost===""?null:Number(d.quoted_unit_cost);d.lead_time_days=d.lead_time_days===""?null:Number(d.lead_time_days);await api("/api/tacto/products/"+product.product_id+"/supply-chain/suppliers",{method:"POST",body:JSON.stringify(d)});event.currentTarget.reset();await refreshSupplyChain();notice("Supplier linked to BOM item.");}catch(e){notice(e.message,true);}});
+  $("stock-movement-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const d=formData(event.currentTarget);d.quantity=Number(d.quantity);await api("/api/tacto/products/"+product.product_id+"/supply-chain/movements",{method:"POST",body:JSON.stringify(d)});event.currentTarget.reset();$("stock-movement-form").elements.unit.value="each";$("stock-movement-form").elements.warehouse.value="Main";await refreshSupplyChain();notice("Stock movement posted to the ledger.");}catch(e){notice(e.message,true);}});
   function lines(value) { return String(value||"").split("\n").map((x)=>x.trim()).filter(Boolean); }
   function submitRecord(formId, endpoint, transform, message) {
     $(formId).addEventListener("submit",async(event)=>{

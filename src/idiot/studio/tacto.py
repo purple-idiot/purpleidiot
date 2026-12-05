@@ -1,6 +1,7 @@
 """TACTO-backed local workspace facade for Purple Idiot Studio."""
 from pathlib import Path
 
+from ..tacto.supply_chain import TactoSupplyChainStore
 from ..tacto import (
     CAPARecord, ChangeImpact, EngineeringChangeOrder, EngineeringChangeRequest,
     NonconformanceReport, Product, ProductRequirement, ProductSpecification, TactoWorkspace,
@@ -17,6 +18,7 @@ class TactoStudioWorkspace:
             self.workspace = TactoWorkspace.open(self.root_path)
         else:
             self.workspace = TactoWorkspace.create(self.root_path)
+        self.supply_chain = TactoSupplyChainStore(self.root_path, self.workspace)
 
     def products(self):
         return [self.summary(product) for product in self.workspace.list_products()]
@@ -369,3 +371,24 @@ class TactoStudioWorkspace:
         )
         self.workspace.save_product(product)
         return self.get_product(product_id)
+
+    def contacts(self):
+        return self.supply_chain.contacts()
+
+    def add_contact(self, payload):
+        return self.supply_chain.add_contact(payload)
+
+    def supplier_links(self, product_id):
+        return self.supply_chain.supplier_links(product_id)
+
+    def add_supplier_link(self, product_id, payload):
+        return self.supply_chain.add_supplier_link(product_id, payload)
+
+    def stock_report(self, product_id):
+        return self.supply_chain.stock_report(product_id)
+
+    def stock_movements(self, product_id):
+        return self.supply_chain.movement_history(product_id)
+
+    def add_stock_movement(self, product_id, payload):
+        return self.supply_chain.add_movement(product_id, payload)

@@ -1742,3 +1742,78 @@ The original profile assessor matched a requested inference backend against acce
 ### Additional UI.2 product-definition coverage
 
 The sprint also added Studio authoring for product specifications and revisioned product-definition updates (name, family, status and description with a required change summary). Integration coverage verifies revision increments and workspace persistence. These additions are part of PR #159 and are covered by passing Python 3.9–3.13 runs #47509754157 and #47509803412.
+
+
+---
+
+## TACTO UI.3 CRM and ERP inventory foundation — 2026-12-05
+
+**Baseline:** `main` at `4f8b0d32aabdc88ecb627e63cfbb1865f6373fc8`  
+**Work branch:** `feature/tacto-ui3-crm-erp-inventory`  
+**Status:** Implementation authored; validation and CI pending. This entry does not authorize merge.
+
+### Findings
+
+- UI.2 BOM supplier-source fields were descriptive values embedded in BOM lines. They did not reference reusable CRM contacts.
+- The TACTO product workspace had no inventory movement ledger or stock-position report.
+- The user requirement is developer-maintained contacts that can be linked to BOM supplier relationships, with stock reports derived from actual recorded movements.
+- The prior user guide correctly listed supplier management and inventory tracking as unsupported; that statement must be superseded only for the limited capabilities implemented in this slice.
+
+### Changes authored
+
+- Added workspace-local CRM contact records with company/person identity, relationship type, contact details, notes and local-owner scope.
+- Added separate supplier-to-BOM links referencing existing supplier/manufacturer/distributor contacts and product BOM items, including manual quote, currency, part number and lead-time metadata.
+- Added an append-only stock movement ledger with receipt, issue, reserve, release, adjustment and incoming movement types.
+- Added balance projections and product stock reports for on-hand, reserved, available, incoming and one-build BOM shortage.
+- Added local Studio API endpoints and a CRM & ERP workbench with contact, supplier-link and stock-movement forms plus reports/history.
+- Updated roadmap and developer guide with implemented scope and explicit limitations.
+
+### Benefits and trade-offs
+
+- Contacts are reusable across products in one workspace; supplier identity is no longer duplicated as free text on each BOM.
+- Stock is auditable because balances are calculated from the movement ledger.
+- Issue/reservation checks reject stock operations that would overdraw available or reserved quantities.
+- Supplier links are stored separately from engineering BOM revisions, so sourcing updates do not silently rewrite product-definition history.
+- The current owner value is a local-workspace scope only; no authenticated multi-user permissions are claimed.
+- This is not yet a complete ERP: purchase orders, goods receipt matching, invoice/accounting, stock valuation, multi-level MRP, supplier quote comparison, external integrations and bulk import/export remain deferred.
+
+### Test procedure and acceptance
+
+1. Create a product, subsystem, architecture component and BOM line.
+2. Create a supplier contact and confirm it appears in the workspace contact directory.
+3. Link the supplier contact to the BOM line with a part number, quote and lead time.
+4. Post receipt, reservation, issue and incoming movements.
+5. Verify on-hand, reserved, available, incoming and BOM shortage calculations.
+6. Reopen the Studio workspace and verify contacts, supplier links and movement history persist.
+7. Verify duplicate contacts, non-supplier contact linking, over-issue and over-release are rejected.
+8. Verify CRM/ERP forms render and the TACTO JavaScript passes Node syntax validation.
+9. Run the full Python 3.9–3.13 workflow and packaging matrix.
+
+**Validation status:** Tests have been authored in `tests/test_tacto_supply_chain.py`; no CI result is claimed yet. Record the first CI failures, corrective commits, exact final branch SHA and final passing run here before requesting review.
+
+### Remaining limitations
+
+- Contact editing/deletion and contact import/export are not part of this first slice.
+- No authentication or per-developer access control exists; contacts are local to the single-user Studio workspace.
+- Supplier prices and lead times are manually entered snapshots, not live quotations.
+- Inventory is a local ledger; no purchase-order lifecycle, accounting, external ERP, warehouse scanner or live stock feed is connected.
+- Stock reports currently provide product-level one-build BOM shortage, not multi-level MRP or production scheduling.
+
+
+### First CI findings and corrective action
+
+- Initial workflow run [#47513877449](https://github.com/purple-idiot/purpleidiot/actions/runs/47513877449) compiled the Python package and executed the new CRM/ERP integration tests successfully, but the pre-existing TACTO Node syntax gate failed.
+- Root cause: the JavaScript insertion script left a literal `\\n` token immediately before the existing `lines()` helper. This was a source-generation defect, not a domain-test failure.
+- Correction: removed the literal token and also refreshed CRM/ERP BOM selectors immediately after a new BOM item is saved.
+- The exact corrected branch head is `d2be6b56928373c7438e2ec7da73382e295a0cb8`. A new full CI run is required; no pass is claimed until all five Python jobs and package checks complete successfully.
+
+
+- Additional review during the corrective pass identified a unit-integrity risk: a user could otherwise post stock against a BOM item using a different unit. The movement API now requires an exact match with the BOM unit, the Studio form preselects that unit, and a regression test rejects mismatches. This is an intentional no-implicit-conversion policy; explicit unit conversion is future work.
+
+
+### Corrected implementation validation
+
+- Full validation run [#47514073962](https://github.com/purple-idiot/purpleidiot/actions/runs/47514073962) completed successfully on code head `4c29a5d44725801ce0b7adb20df4324740e38cca`.
+- All five supported Python versions (3.9–3.13) passed the unit suite, including the TACTO JavaScript `node --check` gate and the new CRM/ERP tests.
+- Wheel and source builds, distribution audit, clean installs, optional extras, image extra and packaged Studio UI asset validation passed across the matrix.
+- This supersedes the initial failed syntax run. The subsequent register-only head is undergoing its own final CI verification; PR #160 remains open and unmerged.

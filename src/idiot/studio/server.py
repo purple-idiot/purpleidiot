@@ -257,6 +257,35 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     async def canvas():
         return FileResponse(_STATIC_DIR / "canvas.html")
 
+
+    @app.get("/api/tacto/contacts")
+    async def tacto_contacts():
+        return tacto_workspace.contacts()
+
+    @app.post("/api/tacto/contacts")
+    async def tacto_add_contact(payload: dict):
+        return tacto_workspace.add_contact(payload)
+
+    @app.get("/api/tacto/products/{product_id}/supply-chain/suppliers")
+    async def tacto_supplier_links(product_id: str):
+        return tacto_workspace.supplier_links(product_id)
+
+    @app.post("/api/tacto/products/{product_id}/supply-chain/suppliers")
+    async def tacto_add_supplier_link(product_id: str, payload: dict):
+        return tacto_workspace.add_supplier_link(product_id, payload)
+
+    @app.get("/api/tacto/products/{product_id}/supply-chain/stock")
+    async def tacto_stock_report(product_id: str):
+        return tacto_workspace.stock_report(product_id)
+
+    @app.get("/api/tacto/products/{product_id}/supply-chain/movements")
+    async def tacto_stock_movements(product_id: str):
+        return tacto_workspace.stock_movements(product_id)
+
+    @app.post("/api/tacto/products/{product_id}/supply-chain/movements")
+    async def tacto_add_stock_movement(product_id: str, payload: dict):
+        return tacto_workspace.add_stock_movement(product_id, payload)
+
     app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
     return app
 

@@ -137,6 +137,10 @@ def create_app(data_dir=None) -> FastAPI:
     async def tacto_add_architecture_component(product_id: str, payload: dict):
         return tacto_workspace.add_architecture_component(product_id, payload)
 
+    @app.post("/api/tacto/products/{product_id}/bom-items")
+    async def tacto_add_bom_item(product_id: str, payload: dict):
+        return tacto_workspace.add_bom_item(product_id, payload)
+
     @app.post("/api/tacto/products/{product_id}/ncr")
     async def tacto_add_ncr(product_id: str, payload: dict):
         return tacto_workspace.add_ncr(product_id, payload)

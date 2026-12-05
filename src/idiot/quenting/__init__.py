@@ -21,6 +21,7 @@ from .characterization import CalibrationRecord, CalibrationSet, Characterizatio
 from .error_correction import BitFlipRepetitionCode, PhaseFlipRepetitionCode, SyndromeReport
 from .pulse import Pulse, PulseResult, PulseSequence, PulseSimulator
 from .materials import BOMLine, BOMReport, BillOfMaterials, MaterialSpec
+from .hardware import FoundryBackend, FoundryHandoff, FoundrySubmission, HardwareExecutionResult, HardwareRunner, QuantumHardwareBackend
 
 Quantum = Project
 
@@ -33,6 +34,7 @@ __all__ = [
     "BitFlipRepetitionCode", "PhaseFlipRepetitionCode", "SyndromeReport",
     "Pulse", "PulseResult", "PulseSequence", "PulseSimulator",
     "BOMLine", "BOMReport", "BillOfMaterials", "MaterialSpec",
+    "FoundryBackend", "FoundryHandoff", "FoundrySubmission", "HardwareExecutionResult", "HardwareRunner", "QuantumHardwareBackend",
     "density_bloch_vector", "entanglement_entropy", "state_fidelity",
     "ExperimentSpec", "LabBackend", "MeasurementRecord", "VirtualLab", "DieOutcome",
     "ProductionEvidence", "ProductionReadiness", "ProductionReadinessReport", "ReliabilityAnalyzer", "ReliabilityObservation", "ReliabilityReport", "YieldAnalyzer", "YieldReport",

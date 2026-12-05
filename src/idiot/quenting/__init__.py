@@ -20,6 +20,7 @@ from .analysis import BlochVector, bloch_vector, density_bloch_vector, entanglem
 from .characterization import CalibrationRecord, CalibrationSet, CharacterizationAnalyzer, DecayFit, DecaySample
 from .error_correction import BitFlipRepetitionCode, PhaseFlipRepetitionCode, SyndromeReport
 from .pulse import Pulse, PulseResult, PulseSequence, PulseSimulator
+from .materials import BOMLine, BOMReport, BillOfMaterials, MaterialSpec
 
 Quantum = Project
 
@@ -31,6 +32,7 @@ __all__ = [
     "CalibrationRecord", "CalibrationSet", "CharacterizationAnalyzer", "DecayFit", "DecaySample",
     "BitFlipRepetitionCode", "PhaseFlipRepetitionCode", "SyndromeReport",
     "Pulse", "PulseResult", "PulseSequence", "PulseSimulator",
+    "BOMLine", "BOMReport", "BillOfMaterials", "MaterialSpec",
     "density_bloch_vector", "entanglement_entropy", "state_fidelity",
     "ExperimentSpec", "LabBackend", "MeasurementRecord", "VirtualLab", "DieOutcome",
     "ProductionEvidence", "ProductionReadiness", "ProductionReadinessReport", "ReliabilityAnalyzer", "ReliabilityObservation", "ReliabilityReport", "YieldAnalyzer", "YieldReport",

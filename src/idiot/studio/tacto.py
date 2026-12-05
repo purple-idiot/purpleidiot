@@ -5,7 +5,7 @@ from ..tacto import (
     CAPARecord, ChangeImpact, EngineeringChangeOrder, EngineeringChangeRequest,
     NonconformanceReport, Product, ProductRequirement, TactoWorkspace,
 )
-from ..tacto.models import ArchitectureComponent, ProductSubsystem
+from ..tacto.models import ArchitectureComponent, BOMItem, ProductSubsystem
 
 
 class TactoStudioWorkspace:
@@ -164,5 +164,22 @@ class TactoStudioWorkspace:
             attributes=payload.get("attributes", {}),
         )
         product.add_architecture_component(component)
+        self.workspace.save_product(product)
+        return self.get_product(product_id)
+
+
+    def add_bom_item(self, product_id, payload):
+        product = self.workspace.load_product(product_id)
+        item = BOMItem(
+            component_id=payload.get("component_id", ""),
+            quantity=payload.get("quantity", 1),
+            unit=payload.get("unit", "each"),
+            supplier_sources=tuple(payload.get("supplier_sources", ())),
+            alternate_item_ids=tuple(payload.get("alternate_item_ids", ())),
+            reference_designators=tuple(payload.get("reference_designators", ())),
+            notes=payload.get("notes", ""),
+            lifecycle_status=payload.get("lifecycle_status", "active"),
+        )
+        product.add_bom_item(item)
         self.workspace.save_product(product)
         return self.get_product(product_id)

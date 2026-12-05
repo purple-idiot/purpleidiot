@@ -1,0 +1,56 @@
+# Quenting — Quantum Engineering Toolkit
+
+Quenting is an independent Purple Idiot module for quantum-circuit simulation and staged quantum-chip engineering. Its only framework dependency is the shared Purple Idiot Core; it does not import or depend on TACTO.
+
+## Public entry point
+
+```python
+from idiot import quenting
+
+project = quenting.Project("QuantumProcessor")
+chip = project.chip(
+    name="QP-01",
+    platform="superconducting",
+    qubits=2,
+    connectivity=((0, 1),),
+)
+circuit = chip.circuit()
+circuit.h(0).cnot(0, 1)
+result = chip.simulate(circuit, shots=2048, seed=42)
+print(result.report())
+```
+
+`from idiot import quenting` is the stable namespace. `quenting.Quantum` is currently an alias for `Project`.
+
+## Implemented in the initial engineering slice
+
+- Dependency-free state-vector simulation for small circuits.
+- X, Y, Z, H, S, T, RX, RY, RZ, CNOT/CX and CZ gates.
+- Seeded shot sampling and simple stochastic Pauli bit-/phase-flip trajectories.
+- Device metadata and connectivity validation for superconducting, trapped-ion, neutral-atom, silicon-spin and photonic platform labels.
+- Design checks and JSON engineering-manifest export.
+- Public Python API and automated tests.
+
+Qubit 0 is the least-significant bit in the simulator's internal state index. Displayed bitstrings are zero-padded with the most-significant qubit at the left.
+
+## Simulator limits
+
+The state-vector simulator has exponential memory/time growth and defaults to a 20-qubit upper bound. The stochastic noise model applies simple Pauli trajectories; it is not a calibrated physical noise channel. The first release does not yet implement density-matrix evolution, pulse-level simulation, stabilizer simulation, tensor networks, hardware calibration, or vendor backend execution.
+
+## Hardware-platform limits
+
+The five platform names are validated architecture identifiers and device metadata containers. They do not imply complete platform-specific Hamiltonian, electromagnetic, optical, ion-trap, cryogenic, or fabrication-process solvers. Such models require separately validated physical equations, parameter provenance, and experimental calibration.
+
+## Chip engineering limits
+
+`design()` and `verify()` currently perform structural checks on declared metadata. `export_design()` emits an engineering manifest, not GDSII/OASIS, mask data, a foundry PDK design, or a fabrication-ready package. `optimize()` is deliberately conservative and currently performs no rewrite. Physical layout, EDA integration, DRC/LVS, process simulation, fabrication, laboratory instrument control, measured characterization, yield qualification and production release remain future milestones.
+
+## Development and testing
+
+Run the focused tests with:
+
+```bash
+python -m pytest tests/test_quenting.py
+```
+
+The package targets the repository's Python 3.9–3.13 compatibility matrix and keeps NumPy/Qiskit/Cirq and hardware-vendor SDKs out of the mandatory dependency set.

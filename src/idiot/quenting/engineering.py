@@ -242,6 +242,12 @@ class Chip:
             warnings.extend(fabrication_report.warnings)
         else:
             warnings.append("No fabrication process traveler has been attached.")
+        if self._bom is not None:
+            bom_report = self._bom.validate()
+            checks.append(("bill_of_materials", bom_report.passed,
+                           "{} material lines".format(bom_report.line_count)))
+        else:
+            warnings.append("No bill of materials has been attached.")
         return DesignReport(self.name, self.device.platform, self.device.qubits,
                             len(self.device.connectivity), tuple(checks), tuple(warnings))
 

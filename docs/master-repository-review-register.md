@@ -2018,3 +2018,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Engineering bundle extension:** Added a ZIP export containing the engineering manifest, optional layout JSON/SVG, process traveler, calibration records and supplied OpenQASM circuits, with an explicit non-fabrication-ready scope notice. A bundle-content regression test verifies expected archive entries.
+
+
+**Device-coherence noise extension:** Device T1/T2 values can now be converted to per-gate amplitude- and pure-dephasing probabilities and applied by the density-matrix backend. T2 is checked against 2*T1; synthetic tests verify the derived decay. The conversion assumes constant gate duration and Markovian exponential channels, not a platform-calibrated pulse solver.

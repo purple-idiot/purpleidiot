@@ -1961,3 +1961,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Engineering workflow extension:** Added ordered fabrication process-traveler drafts, a virtual-lab facade, a host-supplied laboratory backend contract with validated measurement records, die-yield analysis with Wilson confidence bounds, and a production-evidence checklist. No fabrication equipment, physical instrument, foundry, certification body or factory system is controlled by these records.
+
+
+**Studio UI extension:** Added a Quenting workbench route, navigation entry, platform list endpoint and validated simulation endpoint for state-vector/density-matrix runs. The UI displays gate diagrams, shot counts and state summaries. The page and JavaScript assets are included in the package audit; API tests exercise Bell-state simulation through both engines. The workbench is local simulation only and does not control quantum hardware.

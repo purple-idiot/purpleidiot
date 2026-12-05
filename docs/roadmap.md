@@ -51,6 +51,22 @@
   - M35.4 Character Studio preview, variation, and approval workflow: planned
   - M35.5 fake-provider regression tests, documentation, and Python 3.9–3.13 CI review: in progress
 
+## Product engineering module — TACTO (opt-in development)
+
+TACTO is an opt-in product-engineering module in the Purple Idiot source tree. Its current implementation is developed on `feature/tacto-module-foundation` under [draft PR #157](https://github.com/purple-idiot/purpleidiot/pull/157); it is not yet merged into `main` and is not part of the default built-in registration set.
+
+- Phase 1 — module lifecycle, public export, and opt-in registration: complete
+- Phase 2 — product identity, requirements, specifications, revision history, and local JSON workspace: complete
+- Phase 3 — product subsystems and hardware/software architecture components: complete
+- Phase 4 — structured BOM, supplier-source metadata, alternates, and BOM revision history: complete
+- Phase 5 — verification cases, procedures, acceptance criteria, and plan revisions: complete
+- Phase 6 — operator-reported verification runs and external evidence references: complete
+- Phase 7 — Concept/Feasibility/EVT/DVT/PVT/MP lifecycle gates and review decisions: complete
+- Phase 8 — DFM/DFA findings, manufacturing operations, work instructions, tooling, pilot lots, and production-readiness reviews: complete
+- Phase 9 — quality records (NCR/CAPA) and engineering change control with cross-domain impact analysis: planned
+
+TACTO is provider-neutral and offline-first. It records engineering metadata, references, revisions, and human decisions; it does not replace CAD/EDA, simulation, physical testing, supplier/ERP/MES systems, factory execution, or product certification. See the [TACTO developer guide](user-guide.md#tacto-product-engineering-module), [architecture](architecture.md#tacto), [public API](api.md#tacto-product-engineering-module), and [master review register](master-repository-review-register.md).
+
 ## FRS foundation
 
 - Provider-neutral FRS foundation delivered in 0.2:

@@ -68,6 +68,21 @@ class StudioServerTests(unittest.TestCase):
         invalid = self.client.post("/api/quenting/simulate", json=payload)
         self.assertEqual(invalid.status_code, 400)
 
+    def test_quenting_layout_validation_and_svg_export(self):
+        payload = {
+            "width_um": 200, "height_um": 120, "min_spacing_um": 10,
+            "qubits": [
+                {"id": "q0", "x_um": 30, "y_um": 60, "diameter_um": 20},
+                {"id": "q1", "x_um": 100, "y_um": 60, "diameter_um": 20},
+            ],
+            "couplers": [{"id": "c01", "source": "q0", "target": "q1"}],
+        }
+        response = self.client.post("/api/quenting/layout", json=payload)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertTrue(response.json()["layout_report"]["passed"])
+        self.assertTrue(response.json()["design_report"]["passed"])
+        self.assertIn("<svg", response.json()["svg"])
+
     def test_developer_console_assets_are_served(self):
         page = self.client.get("/")
         self.assertIn('id="developer-console"', page.text)

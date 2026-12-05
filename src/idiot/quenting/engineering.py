@@ -252,6 +252,7 @@ class Chip:
                 for a, b in sequence:
                     compiled.swap(a, b)
                 inserted_swaps += len(sequence)
+                routed_gates += 1
             elif operation.name in Circuit._CONTROLLED:
                 forward = list(zip(path[:-2], path[1:-1]))
                 for a, b in forward:

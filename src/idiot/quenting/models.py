@@ -1,5 +1,6 @@
 """Validated value objects used by Quenting."""
 from dataclasses import dataclass, field
+import math
 from typing import Dict, Optional, Tuple
 
 
@@ -45,6 +46,8 @@ class DeviceModel:
             if value is not None:
                 if isinstance(value, bool) or not isinstance(value, (int, float)):
                     raise TypeError("{} must be numeric".format(name))
+                if not math.isfinite(value):
+                    raise ValueError("{} must be finite".format(name))
                 if value < 0 or (name in ("t1_us", "t2_us") and value == 0):
                     raise ValueError("{} has an invalid value".format(name))
                 if name.endswith("error") and value > 1:
@@ -76,6 +79,15 @@ class SimulationResult:
     @property
     def most_likely(self):
         return max(self.counts, key=self.counts.get) if self.counts else None
+
+    def histogram(self, width=32):
+        if isinstance(width, bool) or not isinstance(width, int) or width < 1:
+            raise ValueError("histogram width must be a positive integer")
+        lines = []
+        for bitstring, frequency in sorted(self.probabilities.items()):
+            bar = "#" * int(round(frequency * width))
+            lines.append("{} | {} {:.3f}".format(bitstring, bar, frequency))
+        return "\n".join(lines)
 
     def report(self):
         return {

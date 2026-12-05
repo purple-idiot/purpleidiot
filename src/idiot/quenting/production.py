@@ -122,3 +122,64 @@ class ProductionReadiness:
             all(passed for _, passed in checks), checks,
             ("This checklist summarizes supplied evidence; it is not certification or production authorization.",),
         )
+
+
+@dataclass(frozen=True)
+class ReliabilityObservation:
+    device_id: str
+    exposure_hours: float
+    failures: int
+    condition: str
+
+    def __post_init__(self):
+        if not isinstance(self.device_id, str) or not self.device_id.strip():
+            raise ValueError("device_id must be a non-empty string")
+        if not isinstance(self.condition, str) or not self.condition.strip():
+            raise ValueError("condition must be a non-empty string")
+        if (isinstance(self.exposure_hours, bool) or
+                not isinstance(self.exposure_hours, (int, float)) or
+                not math.isfinite(self.exposure_hours) or self.exposure_hours <= 0):
+            raise ValueError("exposure_hours must be finite and positive")
+        if isinstance(self.failures, bool) or not isinstance(self.failures, int) or self.failures < 0:
+            raise ValueError("failures must be a non-negative integer")
+
+
+@dataclass(frozen=True)
+class ReliabilityReport:
+    sample_count: int
+    total_exposure_hours: float
+    failures: int
+    observed_mtbf_hours: float
+    failure_rate_per_hour: float
+    failure_conditions: dict
+
+    def as_dict(self):
+        return {
+            "sample_count": self.sample_count,
+            "total_exposure_hours": self.total_exposure_hours,
+            "failures": self.failures,
+            "observed_mtbf_hours": self.observed_mtbf_hours,
+            "failure_rate_per_hour": self.failure_rate_per_hour,
+            "failure_conditions": dict(self.failure_conditions),
+        }
+
+
+class ReliabilityAnalyzer:
+    """Summarizes supplied exposure/failure observations; not a qualification test."""
+    def analyze(self, observations):
+        observations = tuple(observations)
+        if not observations:
+            raise ValueError("at least one reliability observation is required")
+        if any(not isinstance(item, ReliabilityObservation) for item in observations):
+            raise TypeError("observations must contain ReliabilityObservation records")
+        exposure = sum(item.exposure_hours for item in observations)
+        failures = sum(item.failures for item in observations)
+        failure_rate = failures / exposure
+        mtbf = exposure / failures if failures else None
+        conditions = {}
+        for item in observations:
+            if item.failures:
+                conditions[item.condition] = conditions.get(item.condition, 0) + item.failures
+        return ReliabilityReport(
+            len(observations), exposure, failures, mtbf, failure_rate, conditions
+        )

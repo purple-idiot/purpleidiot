@@ -1,8 +1,9 @@
 """Quenting quantum engineering toolkit.
 
-The initial release provides a dependency-free state-vector simulator and
-platform-neutral engineering records. Physical-device and foundry workflows
-are explicit models/interfaces, not claims of hardware validation.
+Provides small-system circuit, density-matrix, Hamiltonian and pulse simulation;
+quantum-state analysis and repetition-code examples; platform parameter schemas;
+and explicit layout, fabrication, laboratory and production-evidence workflows.
+Physical-device and foundry workflows are not claims of hardware validation.
 """
 from .circuit import Circuit, GateOperation, OptimizationReport, OptimizationResult
 from .density import DensityMatrixSimulator

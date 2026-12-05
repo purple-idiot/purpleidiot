@@ -193,7 +193,7 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
 
 Quenting is an independent opt-in module, developed on `feature/quenting-quantum-engineering-mainline`.
 
-- QNT-01 — public Python namespace, Project/Chip facade, circuit/gate model, state-vector simulator, seeded shot sampling and stochastic Pauli/readout noise: implemented; latest full CI validation pending.
+- QNT-01 — public Python namespace, Project/Chip facade, circuit/gate model, state-vector simulator, seeded shot sampling and stochastic Pauli/readout noise: implemented; full CI passed on Python 3.9–3.13 (run 47554025922).
 - QNT-02 — density-matrix simulator with Kraus channels, matrix-free Pauli Hamiltonian dynamics, Bloch/fidelity/entanglement metrics and conservative circuit optimization: implemented.
 - QNT-03 — validated parameter schemas for five hardware families, parametric qubit/coupler layout, generic bounds/spacing checks and JSON/SVG planning exports: implemented.
 - QNT-04 — fabrication traveler drafts, virtual lab, explicit hardware-lab backend contract, measurement records, yield/reliability analysis and production-evidence checklist: implemented.
@@ -203,3 +203,6 @@ Quenting is an independent opt-in module, developed on `feature/quenting-quantum
 - QNT-08 — vendor instrument adapters, physical calibration, measured characterization, reliability qualification and production certification: planned.
 
 The state-vector and dense density-matrix engines are small-system simulators. Platform parameter schemas are validated inputs, not calibrated physical solvers. Layout and fabrication records are planning artifacts only. No actual hardware measurement, fabrication, yield qualification or production certification is claimed.
+
+
+**Validation checkpoint:** All five Python CI matrix jobs passed on Quenting code revision b035bc3. The tests include simulator, Hamiltonian, state metrics, optimization, platform schemas, parametric layout, fabrication/lab/production workflows and Studio simulator/layout endpoints. The branch's later changes are documentation-only.

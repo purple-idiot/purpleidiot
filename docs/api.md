@@ -1183,3 +1183,6 @@ For small noisy circuits, `DensityMatrixSimulator` evolves a dense density opera
 
 
 The chip-layout API is `chip.layout(width_um, height_um, min_spacing_um=5.0)`, returning a `QuantumChipLayout`. Add qubit sites with `place_qubit(id, x_um, y_um, diameter_um=...)`, couplers with `connect(id, source, target, width_um=...)`, then call `chip.layout_report()`. `export_json()` and `export_svg()` emit planning artifacts. Generic spacing/bounds checks are included in `chip.design()`; no foundry PDK or fabrication sign-off is implied.
+
+
+The chip facade also exposes `chip.fabrication_plan(process_name=...)`, `chip.virtual_lab()`, `chip.yield_analyzer()` and `chip.production_readiness(evidence)`. Fabrication plans are process-traveler drafts. `ExperimentRunner` requires a host-supplied `LabBackend`; no instrument calls occur without one. `YieldAnalyzer` computes observed yield and Wilson 95% bounds from `DieOutcome` records. `ProductionReadiness` checks a supplied evidence checklist and is not a certification authority.

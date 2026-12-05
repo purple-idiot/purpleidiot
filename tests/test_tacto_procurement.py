@@ -137,6 +137,14 @@ class TactoProcurementTests(unittest.TestCase):
         self.assertEqual(stock["on_hand"], 0)
         self.assertEqual(stock["incoming"], 4)
 
+    def test_procurement_workbench_forms_are_present(self):
+        page = self.client.get("/tacto")
+        self.assertEqual(page.status_code, 200)
+        for element_id in ("quote-form", "quote-compare-form", "purchase-order-form",
+                           "po-action-form", "goods-receipt-form", "purchase-order-list",
+                           "goods-receipt-list", "movement-list"):
+            self.assertIn('id="{}"'.format(element_id), page.text)
+
     def test_cancelled_order_reconciles_incoming_stock(self):
         quote = self.add_quote(self.supplier_ids[0], 10).json()
         created = self.client.post(self.base + "/purchase-orders", json={

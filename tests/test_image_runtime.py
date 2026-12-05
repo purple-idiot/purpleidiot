@@ -11,11 +11,13 @@ from idiot.ai.image_runtime import (
 
 
 class ImageRuntimeTests(unittest.TestCase):
-    def capabilities(self, *, ram=16 * 1024 ** 3, disk=100 * 1024 ** 3, accelerators=()):
+    def capabilities(self, *, ram=16 * 1024 ** 3, disk=100 * 1024 ** 3,
+                     accelerators=(), verified_backends=("cuda",)):
         return HardwareCapabilities(
             operating_system="Windows", os_release="test", architecture="AMD64",
             cpu_count=8, system_memory_bytes=ram, free_disk_bytes=disk,
             available_system_memory_bytes=ram // 2, accelerators=tuple(accelerators),
+            verified_inference_backends=verified_backends,
         )
 
     def profile(self, **kwargs):
@@ -110,7 +112,24 @@ class ImageRuntimeTests(unittest.TestCase):
             profile_id="cpu", backend="cpu", minimum_total_vram_bytes=None,
             minimum_free_vram_bytes=None, priority=1,
         )
-        self.assertTrue(assess_model_profile(self.capabilities(), cpu).compatible)
+        caps = self.capabilities(verified_backends=("cpu",))
+        self.assertTrue(assess_model_profile(caps, cpu).compatible)
+
+    def test_detected_gpu_does_not_prove_inference_backend_availability(self):
+        gpu = AcceleratorInfo("Test GPU", "NVIDIA", "cuda", 12 * 1024 ** 3, 8 * 1024 ** 3)
+        caps = self.capabilities(accelerators=[gpu], verified_backends=())
+        result = assess_model_profile(caps, self.profile())
+        self.assertFalse(result.compatible)
+        self.assertFalse(result.eligible_for_auto_selection)
+        self.assertTrue(any("inference backend has not been verified" in item for item in result.reasons))
+
+    def test_verified_backend_names_are_normalized_and_validated(self):
+        caps = self.capabilities(verified_backends=(" CUDA ",))
+        self.assertEqual(caps.verified_inference_backends, ("cuda",))
+        with self.assertRaisesRegex(ValueError, "unique"):
+            self.capabilities(verified_backends=("cuda", "CUDA"))
+        with self.assertRaisesRegex(ValueError, "non-empty"):
+            self.capabilities(verified_backends=(" ",))
 
     def test_hardware_report_contains_no_device_identifiers(self):
         caps = self.capabilities(accelerators=[
@@ -120,6 +139,7 @@ class ImageRuntimeTests(unittest.TestCase):
         self.assertNotIn("serial", str(report).lower())
         self.assertNotIn("uuid", str(report).lower())
         self.assertEqual(report["accelerators"][0]["name"], "GPU")
+        self.assertEqual(report["verified_inference_backends"], ["cuda"])
 
     def test_rocm_parser_reads_explicit_vram_bytes(self):
         payload = '{"card0":{"Card series":"Radeon RX Test","VRAM Total Memory (B)":"17179869184","VRAM Total Used Memory (B)":"4294967296"}}'

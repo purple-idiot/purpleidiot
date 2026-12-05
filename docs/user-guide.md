@@ -750,3 +750,45 @@ tacto.save_product(workspace, product)
 Evidence records are references to externally stored files or artifacts. TACTO stores the label, URI/path, evidence type, and optional SHA-256 string; it does not copy, open, inspect, or verify the referenced bytes. Run records preserve repeated attempts so a later pass does not erase an earlier failure. Each run must reference an existing verification case and a known plan revision.
 
 **Current boundary:** These are operator-supplied execution records, not a test runner or instrument integration. TACTO does not execute procedures, collect measurements, validate evidence contents/checksums, authenticate the named operator, change requirement status to verified, create defects, or certify a product. A recorded outcome is not independent proof that the physical test occurred or passed.
+
+
+### TACTO product lifecycle gates (Phase 7)
+
+Phase 7 adds lifecycle gate definitions and append-only review decisions for the product-development stages Concept, Feasibility, EVT, DVT, PVT, and MP. Each gate has separately identified entry and exit criteria. Criteria can be required or optional. A review records the decision, reviewer, rationale, criteria assessed as met, and references to verification runs and evidence already recorded in the product.
+
+~~~python
+concept_entry = tacto.create_lifecycle_criterion(
+    "Product brief and target market approved", "entry"
+)
+concept_exit = tacto.create_lifecycle_criterion(
+    "Initial feasibility risks reviewed", "exit"
+)
+concept_gate = tacto.create_lifecycle_gate(
+    "concept",
+    "Concept review",
+    entry_criteria=(concept_entry,),
+    exit_criteria=(concept_exit,),
+)
+product.add_lifecycle_gate(concept_gate)
+
+review = tacto.create_lifecycle_gate_review(
+    concept_gate.gate_id,
+    "approved",
+    "reviewer-001",
+    "Required concept criteria have been met.",
+    met_criterion_ids=(
+        concept_entry.criterion_id,
+        concept_exit.criterion_id,
+    ),
+    verification_run_ids=(run.run_id,),
+    evidence_ids=(evidence.evidence_id,),
+)
+product.add_lifecycle_gate_review(review)
+tacto.save_product(workspace, product)
+~~~
+
+Supported decisions are approved, rejected, conditional, and blocked. An approval is rejected unless every required entry and exit criterion is recorded as met. Approvals must follow the defined stage order: Concept → Feasibility → EVT → DVT → PVT → MP. Once approved, a gate is final and cannot be reviewed again through this API. Rejected, conditional, and blocked gates can receive a later review. Review references to verification runs and evidence are validated against records already present in the same product.
+
+Gate definitions and reviews are serialized in the existing schema-version-1 product document. Existing documents without lifecycle gate fields remain loadable. Gate creation and review decisions append product revisions; review history is retained rather than overwritten.
+
+**Current boundary:** TACTO records criteria and human-supplied decisions. It does not infer that criteria are satisfied, authenticate reviewers, enforce organizational separation of duties, approve a real engineering program, change product status automatically, authorize purchasing or production, control EVT/DVT/PVT activities, or certify a product. Evidence references are validated against TACTO records, but referenced bytes are not independently inspected. Lifecycle gate approval is a recorded decision, not regulatory or manufacturing authorization.

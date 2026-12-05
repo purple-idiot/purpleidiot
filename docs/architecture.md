@@ -132,7 +132,7 @@ If the reviewed memory snapshot has changed, commit fails closed and the queue r
 
 ### TACTO product definition and workspace
 
-The Phase 2 TACTO domain layer introduces provider-neutral product, requirement, specification, and revision records. Product documents are schema-versioned JSON and persist in a local TactoWorkspace; writes use same-directory temporary files and atomic replacement. Product and child records use opaque IDs, and each supported product mutation appends a revision record with a summary and changed-field list. The workspace refuses non-empty initial targets and validates its manifest before writes. This layer has no database or mandatory third-party dependency. Subsystem design, BOM, verification planning and operator-reported run/evidence records are covered by later TACTO milestones; lifecycle gates, manufacturing, and quality/change control remain separate milestones.
+The Phase 2 TACTO domain layer introduces provider-neutral product, requirement, specification, and revision records. Product documents are schema-versioned JSON and persist in a local TactoWorkspace; writes use same-directory temporary files and atomic replacement. Product and child records use opaque IDs, and each supported product mutation appends a revision record with a summary and changed-field list. The workspace refuses non-empty initial targets and validates its manifest before writes. This layer has no database or mandatory third-party dependency. Subsystem design, BOM, verification planning, operator-reported run/evidence records, and lifecycle gate reviews are covered by later TACTO milestones; manufacturing and quality/change control remain separate milestones.
 
 
 ### TACTO hardware and software architecture records
@@ -152,3 +152,14 @@ Phase 6 adds `VerificationRun` and `VerificationEvidence` to the product aggrega
 Evidence references retain a label, URI/path, type, and optional SHA-256 checksum string. The checksum is format-validated only; the referenced file is not opened or hashed. The URI is a reference, not a managed upload. Existing schema-version-1 product documents without verification-run fields remain loadable.
 
 This is a recording contract, not an execution engine. TACTO does not run procedures, drive lab instruments, capture measurements, authenticate the named operator, verify evidence contents, create defects, or certify products. Host applications remain responsible for execution, evidence storage/access control, and trustworthy operator attribution.
+
+
+### TACTO lifecycle gate and review records — Phase 7
+
+Phase 7 adds LifecycleCriterion, LifecycleGate, and LifecycleGateReview to the product aggregate. A gate represents one stage in the ordered Concept, Feasibility, EVT, DVT, PVT, and MP lifecycle. Each gate has stable, separately identified entry and exit criteria, with a required/optional flag. Gate definitions are added once per stage and are not silently overwritten.
+
+A review is an append-only decision record containing the gate reference, decision, reviewer attribution, rationale, criteria recorded as met, and optional references to existing verification runs and evidence records. Decisions are approved, rejected, conditional, or blocked. Approval requires every required criterion to be recorded as met and the immediately preceding lifecycle stage to have an approved review. An approved gate is final in this API; later reviews cannot reverse it. Earlier non-approved decisions may be followed by another review. Review and evidence references are validated against the same product aggregate.
+
+Lifecycle gate creation and review decisions append product revision history. Gate definitions, review history, and their references are included in schema-version-1 JSON. Older product documents without these fields remain loadable.
+
+These are workflow records, not an automated stage controller. TACTO does not determine whether criteria are substantively satisfied, authenticate reviewers, enforce organizational segregation of duties, automatically change product status, authorize purchases or manufacturing, control engineering builds, or provide regulatory certification. Host applications remain responsible for reviewer identity, authorization, independent evidence review, and program governance.

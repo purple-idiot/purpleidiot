@@ -1042,3 +1042,20 @@ Phase 6 test procedure covers valid failed and passing runs for the same case; r
 The Developer User Guide and architecture documentation were reviewed and synchronized. The master register was reviewed against both documents; no further guide changes are needed for this register-only evidence update.
 
 **Scope boundary:** Verification runs are operator-reported records, not a test runner. TACTO does not execute procedures, control lab instruments, capture measurements, authenticate operator identity, inspect or hash referenced evidence bytes, transition requirements to `verified`, create defects, or certify products. Evidence URIs/paths are references only; files are not copied or managed. A recorded pass is not independent proof that a physical test occurred or passed. Requirement status remains unchanged by adding a run.
+
+
+---
+
+## 13. TACTO development record — Phase 7
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| TACTO Phase 7 | Lifecycle gate definitions for Concept, Feasibility, EVT, DVT, PVT and MP; stable required/optional entry and exit criteria; append-only review decisions; reviewer/rationale and criteria-met records; verification-run/evidence references; sequential approval enforcement; finality of approved gates; workspace persistence and schema-version-1 backward compatibility | Implementation commit e8f212c65001a2a6ad45f185f51b1feed5aa512e; Python 3.9–3.13 CI passed (run [#47469286923](https://github.com/purple-idiot/purpleidiot/actions/runs/47469286923)) |
+
+Phase 7 test procedure covers lifecycle stage and criterion validation; duplicate gate stages and IDs; review-to-gate and review-to-criterion integrity; verification-run and evidence-reference integrity; rejection of approval while required criteria remain unmet; sequential stage approval; rejection of later-stage approval before the preceding gate; finality of an approved gate; append-only review history; product revision updates; JSON round-trip; local workspace persistence; and loading schema-version-1 product records without lifecycle gate fields. The final implementation CI run completed successfully on Python 3.9, 3.10, 3.11, 3.12 and 3.13.
+
+The first Phase 7 CI attempt found a malformed serialization line; the follow-up exposed missing test imports. Both were corrected. A further hardening change made an approved gate final and added a regression test. The final code commit above passed all five supported Python jobs, including package compilation, unit tests, distribution checks, clean installation checks and public import smoke tests.
+
+The Developer User Guide and architecture documentation were reviewed and synchronized with the shipped API. The register update is part of the same documentation synchronization task; its own CI evidence will be added after that commit's run completes.
+
+**Scope boundary:** Gate decisions are human-supplied records, not automated proof of readiness. TACTO does not authenticate reviewers, determine whether criteria are truly met, enforce separation of duties, automatically change product status, authorize purchasing or manufacturing, control engineering builds, or certify products. Verification evidence references point to existing TACTO records; referenced external bytes are not independently inspected. No manufacturing execution, supplier qualification, quality/NCR/CAPA, or change-control workflow is implemented in this phase.

@@ -2000,3 +2000,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Connectivity compiler extension:** Added SWAP gate simulation and a shortest-path topology-aware router for non-adjacent two-qubit gates. The compiler inserts adjacent SWAP gates, preserves the original circuit and has regression coverage comparing original and compiled state fidelity. It is a local routing pass, not a globally optimized mapper or pulse compiler.
+
+
+**Characterization extension:** Added single-exponential T1/T2 decay fitting from caller-supplied measurement samples and traceable calibration records (value, unit, uncertainty, method, source and timestamp). Synthetic exponential regression and invalid-fit cases are tested. The fitter assumes a zero-offset single exponential and does not acquire or calibrate physical hardware.

@@ -54,3 +54,8 @@ python -m pytest tests/test_quenting.py
 ```
 
 The package targets the repository's Python 3.9–3.13 compatibility matrix and keeps NumPy/Qiskit/Cirq and hardware-vendor SDKs out of the mandatory dependency set.
+
+
+## Circuit inspection and readout effects
+
+`Circuit.depth` reports a greedy layer depth, `count_ops()` summarizes gate counts, and `draw()` returns a compact terminal diagram. `SimulationResult.histogram()` renders observed shot frequencies. A device model's optional `readout_error` is applied as an independent classical bit-flip probability per measured bit. This is a simple measurement-error model, not a detector calibration.

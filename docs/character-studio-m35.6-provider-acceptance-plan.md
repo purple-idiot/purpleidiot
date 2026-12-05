@@ -239,3 +239,10 @@ The first profile assessor compared `ImageModelProfile.backend` directly with ac
 - The built-in local inventory does not read container/cgroup CPU and memory limits; host capability declarations must reflect the actual inference host and its effective resource limits. This requires a separate portability follow-up before container resource assessment is considered authoritative.
 - The ComfyUI adapter intentionally accepts loopback endpoints only in this release. Remote/container-network endpoints and authenticated non-loopback deployments require a separate transport/security design and review; do not bypass the restriction.
 - No live ComfyUI server/model, model benchmark, or real reference-conditioned generation has been accepted by this code-level correction.
+
+
+## Follow-up: container-aware resource discovery (M35.6.3)
+
+The framework's local hardware inventory now caps Linux host RAM and CPU counts by visible cgroup v2 limits, or conventional cgroup v1 memory/CPU controller limits. It reads process membership from `/proc/self/cgroup`, accounts for memory current usage, CPU quota, and available cpuset restrictions, and leaves unlimited or unreadable values unknown. This is advisory host inventory only; it does not install, launch, or configure models.
+
+The current implementation supports common cgroup mount layouts, not arbitrary mount roots discovered through mountinfo. Disk capacity remains tied to the explicitly selected data path; disk quotas, swap, and ancestor-controller aggregation are not claimed. Unit tests cover synthetic v1/v2 control files and are awaiting CI confirmation. Live ComfyUI/model acceptance remains a separate host-side activity.

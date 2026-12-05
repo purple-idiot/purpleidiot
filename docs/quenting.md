@@ -102,3 +102,8 @@ When the optional local Studio host is running, Quenting is available at `/quent
 ## Quantum-state analysis
 
 The analysis helpers expose pure-state and density-matrix Bloch coordinates, pure-state fidelity, and one-qubit reduced-state von Neumann entanglement entropy. They validate state dimensions and normalization. Entanglement entropy currently targets one selected qubit against the remainder of a pure state; it is not a general mixed-state entanglement measure.
+
+
+## Conservative circuit optimization
+
+`circuit.optimize()` returns a new optimized circuit and an `OptimizationReport`; the original circuit is not mutated. The initial rewrite set cancels adjacent self-inverse X/Y/Z/H/CNOT/CZ gates, combines adjacent same-axis rotations, and simplifies adjacent T/T and S/S pairs. This is a local rewrite pass, not a globally optimal compiler or topology-aware transpiler.

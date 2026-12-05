@@ -1,6 +1,6 @@
 # M35.6 — Real Image Provider Adapter Integration and Operational Acceptance
 
-Status: **M35.6.1 complete. M35.6.2 ComfyUI adapter and hardware inventory implemented. The original 45 focused tests passed within the 726-test suite in run #665. The follow-up host-verified inference-backend correction passed all 48 focused tests within the 729-test suite on Python 3.9–3.13 in CI run #679. Real ComfyUI/model/reference-conditioning and representative workflow benchmarks remain pending.**
+Status: **M35.6.1 complete. M35.6.2 ComfyUI adapter and hardware inventory implemented. The original 45 focused tests passed within the 726-test suite in run #665. The follow-up host-verified inference-backend correction passed all 48 focused tests within the 729-test suite on Python 3.9–3.13 in CI run #680. Real ComfyUI/model/reference-conditioning and representative workflow benchmarks remain pending.**
 
 ## Objective
 

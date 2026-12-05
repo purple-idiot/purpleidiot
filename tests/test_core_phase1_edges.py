@@ -238,6 +238,28 @@ class CoreRuntimeReentrancyCharacterizationTests(unittest.TestCase):
         self.assertEqual(events, ["initialize:registrar", "shutdown:registrar"])
         self.assertEqual(runtime.state.value, "failed")
 
+
+
+    def test_direct_module_registry_registration_is_rejected_during_initialization(self):
+        from idiot.exceptions import RuntimeStateError
+
+        runtime = Runtime()
+        events = []
+
+        class DirectRegisteringModule(_Module):
+            def initialize(self, active_runtime):
+                super().initialize(active_runtime)
+                active_runtime.modules.register(_Module("late", events))
+
+        runtime.register_module(DirectRegisteringModule("registrar", events=events))
+        with self.assertRaises(RuntimeStartError) as raised:
+            runtime.start()
+
+        self.assertIsInstance(raised.exception.__cause__, RuntimeStateError)
+        self.assertEqual(runtime.modules.names(), ("registrar",))
+        self.assertEqual(events, ["initialize:registrar", "shutdown:registrar"])
+        self.assertEqual(runtime.state.value, "failed")
+
     def test_module_cannot_stop_runtime_during_initialization(self):
         from idiot.exceptions import RuntimeStateError
 

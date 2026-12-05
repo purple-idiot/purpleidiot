@@ -17,6 +17,13 @@ Lifecycle transitions are serialized. Concurrent callers wait for the active tra
 
 If module initialization fails, the runtime enters `FAILED` and attempts rollback shutdown in reverse order for all modules whose initialization was attempted, including the failing module. Rollback cleanup failures are available in the `cleanup_errors` tuple on `RuntimeStartError`; the original initialization failure remains its cause. If a context body and shutdown both fail, the body exception remains primary and the shutdown exception is chained as its cause. Module shutdown failures are aggregated in `RuntimeShutdownError`; if a `runtime.stopped` observer also fails, that observer exception is included in the aggregate. Installed-module discovery loads entry points explicitly and stages the resulting registrations. If loading or validation of any entry point fails, the registry remains unchanged by that discovery call; external side effects performed by entry-point loading itself cannot be rolled back.
 
+Core input contracts are validated at construction/registration boundaries:
+
+- `ModuleMetadata.name` and `version` must be non-empty strings. Dependencies must be an iterable of unique, non-empty string names; a bare string/bytes value, non-string element, duplicate, or self-dependency is rejected.
+- `ProviderRegistry` requires a non-empty string provider name. An explicit `name=None` uses the provider's `name`; an explicit empty string is invalid and does not silently fall back.
+- `Runtime(name=...)` requires a non-empty string name.
+- `RuntimeConfig.environment` must be a non-empty string. `settings` must be a mapping with non-empty string keys. Nested mappings, lists, tuples and sets are recursively frozen; values must be immutable scalar values (`str`, `bytes`, numeric, boolean or `None`). Mutable custom objects are rejected.
+
 The runtime also supports context-manager lifecycle management.
 
 The event bus snapshots subscribers at the beginning of each publication and invokes the snapshot in subscription order. A handler added during publication runs on the next publication; a handler removed during publication still runs if it was already in the snapshot. Nested publication is depth-first. A handler exception stops delivery to later handlers and propagates to the publisher.

@@ -1216,3 +1216,6 @@ For supplied decay measurements, `chip.characterize_t1(samples)` and `chip.chara
 
 
 `PhaseFlipRepetitionCode` provides Hadamard-conjugated three-qubit phase-flip encoding, syndrome analysis and explicit phase-error correction on supplied pure state vectors. Like `BitFlipRepetitionCode`, it is an ideal educational helper, not a fault-tolerant QEC implementation.
+
+
+`Pulse`, `PulseSequence` and `PulseSimulator` provide sequential single-qubit rectangular pulse evolution with drive amplitude, duration, phase and detuning. Use `chip.pulse_sequence()` and `chip.simulate_pulses(sequence)`. This is a two-level rotating-frame model, not a calibrated pulse-control stack.

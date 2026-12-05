@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b10">
+  <title>TACTO · Purple Idiot</title>
+  <link rel="stylesheet" href="/static/tacto.css">
+</head>
+<body>
+  <div class="tacto-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/">P<span>·</span></a>
+      <div class="side-caption">PURPLE IDIOT</div>
+      <a class="back-link" href="/">← Studio home</a>
+      <div class="side-caption module-caption">PRODUCT ENGINEERING</div>
+      <nav id="module-nav">
+        <button class="nav-item active" data-section="overview"><span>◫</span> Overview</button>
+        <button class="nav-item" data-section="requirements"><span>≡</span> Requirements</button>
+        <button class="nav-item" data-section="architecture"><span>⌘</span> Architecture</button>
+        <button class="nav-item" data-section="bom"><span>▦</span> Bill of materials</button>
+        <button class="nav-item" data-section="verification"><span>✓</span> Verification</button>
+        <button class="nav-item" data-section="manufacturing"><span>⚙</span> Manufacturing</button>
+        <button class="nav-item" data-section="quality"><span>◇</span> Quality / NCR / CAPA</button>
+        <button class="nav-item" data-section="changes"><span>↗</span> Change control</button>
+      </nav>
+      <div class="sidebar-foot"><span class="status-dot"></span> LOCAL WORKSPACE<br><small>Data stays on this machine</small></div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">PRODUCT ENGINEERING WORKSPACE</div><h1>TACTO <span>by Purple Idiot</span></h1></div>
+        <div class="top-actions"><span class="local-pill"><i></i> OFFLINE-CAPABLE</span><button class="primary" id="new-product-open">＋ New product</button></div>
+      </header>
+      <section class="content">
+        <div class="product-bar">
+          <div><label for="product-select">ACTIVE PRODUCT</label><select id="product-select"><option value="">Choose a product…</option></select></div>
+          <div class="revision-chip" id="revision-chip">REV —</div>
+        </div>
+        <div id="notice" class="notice hidden" role="status"></div>
+        <section id="empty-state" class="empty-state">
+          <div class="empty-mark">T</div><div class="eyebrow">PRODUCT ENGINEERING / TACTO</div>
+          <h2>From product idea<br><em>to production readiness.</em></h2>
+          <p>Keep requirements, architecture, verification, manufacturing, quality and engineering changes connected in one local workspace.</p>
+          <button class="primary" id="empty-create">Create your first product</button>
+        </section>
+        <div id="product-workspace" class="hidden">
+          <div class="section-heading"><div><div class="eyebrow" id="section-kicker">PRODUCT / OVERVIEW</div><h2 id="section-title">Product overview</h2></div><div id="product-meta" class="muted"></div></div>
+          <section id="overview-section" class="data-section">
+            <div class="metric-grid" id="metrics"></div>
+            <div class="panel"><div class="panel-heading"><h3>Engineering lifecycle</h3><span>CONNECTED RECORDS</span></div><div class="lifecycle" id="lifecycle"></div></div>
+            <div class="panel"><div class="panel-heading"><h3>Product definition</h3><span id="product-type"></span></div><p id="product-description" class="body-copy"></p></div>
+          </section>
+          <section id="requirements-section" class="data-section hidden">
+            <div class="split"><div class="panel"><div class="panel-heading"><h3>Requirements</h3><span id="requirement-count"></span></div><div id="requirement-list" class="record-list"></div></div>
+            <form id="requirement-form" class="panel form-panel"><h3>Add requirement</h3><label>Title<input name="title" required maxlength="160"></label><label>Statement<textarea name="statement" required rows="4"></textarea></label><div class="form-row"><label>Category<select name="category"><option>functional</option><option>performance</option><option>mechanical</option><option>electrical</option><option>software</option><option>safety</option><option>regulatory</option><option>manufacturing</option><option>reliability</option><option>other</option></select></label><label>Priority<select name="priority"><option>medium</option><option>low</option><option>high</option><option>critical</option></select></label></div><button class="primary">Save requirement</button></form></div>
+          </section>
+          <section id="architecture-section" class="data-section hidden">
+            <div class="split">
+              <div class="panel"><div class="panel-heading"><h3>Subsystems</h3><span id="subsystem-count">0 RECORDS</span></div><div id="subsystem-list" class="record-list"></div></div>
+              <form id="subsystem-form" class="panel form-panel"><h3>Add subsystem</h3>
+                <label>Name<input name="name" required maxlength="120"></label>
+                <label>Category<select name="category"><option value="compute">Compute</option><option value="display">Display</option><option value="power">Power</option><option value="battery">Battery</option><option value="rf">RF</option><option value="camera">Camera</option><option value="audio">Audio</option><option value="sensors">Sensors</option><option value="mechanical">Mechanical</option><option value="thermal">Thermal</option><option value="connectivity">Connectivity</option><option value="security">Security</option><option value="software">Software</option><option value="firmware">Firmware</option><option value="user_interface">User interface</option><option value="other">Other</option></select></label>
+                <label>Description<textarea name="description" rows="2"></textarea></label>
+                <label>Traced requirements<select name="requirement_ids" id="subsystem-requirements" multiple size="4"></select></label>
+                <button class="primary">Save subsystem</button>
+              </form>
+            </div>
+            <div class="split">
+              <div class="panel"><div class="panel-heading"><h3>Architecture components</h3><span id="component-count">0 RECORDS</span></div><div id="component-list" class="record-list"></div></div>
+              <form id="component-form" class="panel form-panel"><h3>Add architecture component</h3>
+                <label>Name<input name="name" required maxlength="120"></label>
+                <div class="form-row"><label>Discipline<select name="discipline"><option value="hardware">Hardware</option><option value="software">Software</option></select></label><label>Type<input name="component_type" required maxlength="80" placeholder="e.g. SoC"></label></div>
+                <label>Parent subsystem<select name="subsystem_id" id="component-subsystem" required></select></label>
+                <label>Description<textarea name="description" rows="2"></textarea></label>
+                <div class="form-row"><label>Manufacturer<input name="manufacturer"></label><label>Part number<input name="part_number"></label></div>
+                <label>Version<input name="version"></label>
+                <label>Interfaces<input name="interfaces" placeholder="USB-C, MIPI-DSI, I2C"></label>
+                <label>Traced requirements<select name="requirement_ids" id="component-requirements" multiple size="4"></select></label>
+                <button class="primary">Save component</button>
+              </form>
+            </div>
+          </section>
+          <section id="bom-section" class="data-section hidden">
+            <div class="split">
+              <div class="panel"><div class="panel-heading"><h3>Bill of materials</h3><span id="bom-count"></span></div><div id="bom-list" class="record-list"></div></div>
+              <form id="bom-item-form" class="panel form-panel"><h3>Add BOM item</h3>
+                <label>Architecture component<select name="component_id" id="bom-component" required></select></label>
+                <div class="form-row"><label>Quantity<input name="quantity" type="number" min="0.000001" step="any" value="1" required></label><label>Unit<input name="unit" value="each" required></label></div>
+                <label>Reference designators<input name="reference_designators" placeholder="U1, R12, C8"></label>
+                <label>Lifecycle status<select name="lifecycle_status"><option value="active">Active</option><option value="nrnd">NRND</option><option value="obsolete">Obsolete</option><option value="unknown">Unknown</option></select></label>
+                <div class="form-divider"></div><div class="eyebrow">OPTIONAL SUPPLIER SOURCE</div>
+                <label>Supplier name<input name="supplier_name"></label>
+                <div class="form-row"><label>Supplier part number<input name="supplier_part_number"></label><label>Supplier status<select name="supplier_lifecycle_status"><option value="active">Active</option><option value="nrnd">NRND</option><option value="obsolete">Obsolete</option><option value="unknown">Unknown</option></select></label></div>
+                <div class="form-row"><label>Unit cost<input name="unit_cost" type="number" min="0" step="any"></label><label>Currency<input name="currency" maxlength="3" placeholder="USD"></label></div>
+                <label>Lead time (days)<input name="lead_time_days" type="number" min="0" step="1"></label>
+                <label>Alternate BOM items<select name="alternate_item_ids" id="bom-alternates" multiple size="3"></select></label>
+                <label>Notes<textarea name="notes" rows="2"></textarea></label>
+                <button class="primary">Save BOM item</button>
+                <p class="muted">Supplier cost and lead time are descriptive records, not live quotes.</p>
+              </form>
+            </div>
+          </section>
+          <section id="verification-section" class="data-section hidden"><div class="panel"><div class="panel-heading"><h3>Verification plans and runs</h3><span>OPERATOR-RECORDED</span></div><div id="verification-list" class="record-list"></div></div></section>
+          <section id="manufacturing-section" class="data-section hidden"><div class="panel"><div class="panel-heading"><h3>Manufacturing readiness</h3><span>PHASE 8</span></div><div id="manufacturing-list" class="record-list"></div></div></section>
+          <section id="quality-section" class="data-section hidden">
+            <div class="split"><div class="panel"><div class="panel-heading"><h3>Nonconformance reports</h3><span id="ncr-count"></span></div><div id="ncr-list" class="record-list"></div></div>
+            <form id="ncr-form" class="panel form-panel"><h3>Record an NCR</h3><label>Title<input name="title" required maxlength="160"></label><label>Description<textarea name="description" required rows="3"></textarea></label><div class="form-row"><label>Severity<select name="severity"><option>medium</option><option>low</option><option>high</option><option>critical</option></select></label><label>Source<select name="source"><option>inspection</option><option>verification</option><option>supplier</option><option>manufacturing</option><option>customer</option></select></label></div><label>Owner<input name="owner"></label><label>Containment action<textarea name="containment_action" rows="2"></textarea></label><button class="primary">Save NCR</button></form></div>
+            <div class="split"><div class="panel"><div class="panel-heading"><h3>CAPA records</h3><span id="capa-count"></span></div><div id="capa-list" class="record-list"></div></div>
+            <form id="capa-form" class="panel form-panel"><h3>Create CAPA</h3><label>Linked NCR<select name="ncr_id" id="capa-ncr-select" required></select></label><label>Title<input name="title" required></label><label>Root cause<textarea name="root_cause" required rows="2"></textarea></label><label>Corrective action<textarea name="corrective_action" required rows="2"></textarea></label><label>Preventive action<textarea name="preventive_action" required rows="2"></textarea></label><label>Owner<input name="owner" required></label><button class="primary">Save CAPA</button></form></div>
+          </section>
+          <section id="changes-section" class="data-section hidden">
+            <div class="split"><div class="panel"><div class="panel-heading"><h3>Engineering change requests</h3><span id="change-count"></span></div><div id="change-list" class="record-list"></div></div>
+            <form id="change-form" class="panel form-panel"><h3>Submit change request</h3><label>Title<input name="title" required></label><label>Reason<textarea name="reason" required rows="3"></textarea></label><label>Requested by<input name="requested_by" required></label><label>Impact area<select name="area"><option>requirements</option><option>architecture</option><option>hardware</option><option>software</option><option>BOM</option><option>verification</option><option>manufacturing</option><option>quality</option><option>regulatory</option><option>supply_chain</option></select></label><label>Impact<textarea name="impact" required rows="2"></textarea></label><label>Required action<textarea name="required_action" required rows="2"></textarea></label><button class="primary">Submit for review</button></form></div>
+            <div class="split"><div class="panel"><div class="panel-heading"><h3>Engineering change orders</h3><span id="order-count"></span></div><div id="order-list" class="record-list"></div></div>
+            <form id="order-form" class="panel form-panel"><h3>Create change order</h3><label>Approved request<select name="request_id" id="order-request-select" required></select></label><label>Implementation summary<textarea name="implementation_summary" required rows="3"></textarea></label><label>Assigned to<input name="implemented_by" required></label><button class="primary">Create planned order</button></form></div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="new-product-dialog"><form id="new-product-form" method="dialog" class="form-panel"><button type="button" class="dialog-close" id="close-dialog">×</button><div class="eyebrow">NEW PRODUCT</div><h2>Create a product workspace</h2><label>Product name<input name="name" required maxlength="120" placeholder="e.g. IRA Miles"></label><label>Product type<select name="product_type"><option>smartphone</option><option>tablet</option><option>wearable</option><option>iot</option><option>embedded</option><option>other</option></select></label><label>Product family<input name="family" placeholder="Optional"></label><label>Description<textarea name="description" rows="3"></textarea></label><button class="primary">Create product</button></form></dialog>
+  <script src="/static/tacto.js" defer></script>
+</body>
+</html>

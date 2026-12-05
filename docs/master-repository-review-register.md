@@ -1247,3 +1247,160 @@ All six CORE findings have a correction or explicit contract disposition on the 
 **Next gate:** Review this report and the complete PR diff; if approved, authorize PR finalization/merge separately, then require post-merge `main` CI across Python 3.9–3.13 before Phase 1 is formally closed. Phase 2 must not begin before that gate passes.
 
 The Developer User Guide was reviewed and synchronized with the final verified runtime, registry, configuration and event contracts.
+
+
+---
+
+## 26. TACTO development record — Phase 1 and Phase 2
+
+TACTO is being developed on feature branch feature/tacto-module-foundation and draft PR #157. The main baseline is preserved; no merge or release is authorized by this work.
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| TACTO Phase 1 | Opt-in module lifecycle, top-level export, package checks and documentation boundary | Commit d0fe27cc6c5ed2b701f0f9f71a332787c6ba79eb; Python 3.9–3.13 CI passed |
+| TACTO Phase 2 | Product identity, requirements, scalar specifications, revision history and local JSON workspace | Commit `f0b92c177ccf97118891240c79bcf80344a263f7`; Python 3.9–3.13 CI passed (run #47446618227) |
+
+Phase 2 does not claim subsystem configuration, CAD/EDA integration, BOM, verification execution, lifecycle gates, manufacturing, certification, or quality/change-control functionality. The Phase 2 test procedure covers model validation, revision increments, JSON round-trip, workspace create/open/save/list, non-empty target protection, manifest validation and path traversal rejection. The full supported Python matrix passed.
+
+
+## 27. TACTO development record — Phase 3
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| TACTO Phase 3 | Product subsystems; hardware/software architecture components; component interfaces and metadata; requirement references; revision tracking; transactional validation of product updates | Commit `43e0ebd030b94e9fc89a3aecd0672088d30a3124`; Python 3.9–3.13 CI passed (run #47447541928) |
+
+Phase 3 validation procedure covers supported subsystem categories; hardware/software discipline validation; component-to-subsystem parent integrity; requirement reference integrity; duplicate-ID rejection; scalar attribute validation; JSON round-trip; revision history updates; and transactional rejection of invalid product updates without partial mutation. GitHub Actions run [#47447541928](https://github.com/purple-idiot/purpleidiot/actions/runs/47447541928) completed successfully on Python 3.9, 3.10, 3.11, 3.12 and 3.13. The run also compiled the package, built and audited wheel/source distributions, installed them in clean environments, and smoke-tested public imports. The records are descriptive architecture metadata only. No CAD/EDA editing, schematic generation, netlist validation, electrical simulation, RF/thermal simulation, software build, or compatibility verification is claimed.
+
+
+---
+
+## 28. TACTO development record — Phase 4
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| TACTO Phase 4 | Structured BOM items linked to architecture components; multiple supplier sources; alternate item references; lifecycle status; quantity/unit; designators; supplier cost/currency/lead-time metadata; independent BOM revision history | Validated on feature branch at commit `9f5df78c868a794f0f7019a917e6d222cdc0e6eb`; Python 3.9–3.13 CI passed (run [#47448876963](https://github.com/purple-idiot/purpleidiot/actions/runs/47448876963)) |
+
+Phase 4 validation procedure covers supplier cost/currency/lifecycle validation; rejection of string-valued supplier-source collections; positive finite quantities; architecture-component reference integrity; alternate reference integrity including batch additions and mutated self-references; transactional rejection without partial BOM or revision mutation; duplicate IDs and reference designator rejection; sequential BOM revision history; JSON round-trip; and workspace persistence. GitHub Actions run [#47448876963](https://github.com/purple-idiot/purpleidiot/actions/runs/47448876963) completed successfully for Python 3.9, 3.10, 3.11, 3.12 and 3.13 against the validated code commit above. The Developer User Guide was reviewed and synchronized with a concrete supplier/BOM usage example and the current validation boundaries. Supplier and costing records are descriptive metadata only. No live inventory/pricing lookup, purchase-order execution, ERP/MRP integration, landed-cost calculation, or supplier qualification is claimed.
+
+
+---
+
+## 29. TACTO development record — Phase 5
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| TACTO Phase 5 | Verification cases; supported methods; ordered procedure steps; acceptance criteria; requirement/subsystem/architecture-component/BOM traceability; verification-plan revision history; transactional batch validation; schema-version-1 backward compatibility | Implementation validated at commit `e2fa394308df6f98bdd90e3d5c2a1c31bee4c7bd`; Python 3.9–3.13 CI passed (run [#47450427575](https://github.com/purple-idiot/purpleidiot/actions/runs/47450427575)); documentation synchronized at commit `2e75b7addf96cb58b97427caa0ec1ce75bd6ca75` and its Python 3.9–3.13 CI passed (run [#47450598135](https://github.com/purple-idiot/purpleidiot/actions/runs/47450598135)) |
+
+Phase 5 test procedure covers supported verification methods; required requirement references, procedure steps and acceptance criteria; optional subsystem/component/BOM reference integrity; alignment with a requirement's declared verification method; transactional rejection of invalid cases; batch additions; duplicate IDs and revision sequencing; JSON round-trip; workspace persistence; and loading existing schema-version-1 product records without verification fields. The full Python 3.9–3.13 matrix completed successfully on the implementation commit. The initial CI run exposed two incorrect expected product-revision counts in the new tests; the assertions were corrected in the follow-up commit before the successful run. The test logs confirmed the corrected suite passed across all five Python versions.
+
+**Scope boundary:** Verification cases are plans only. No test execution, measurements, results, evidence attachment, requirement verification status transition, defect management, or product certification is implemented in this phase.
+
+
+
+---
+
+## 30. TACTO development record — Phase 6
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| TACTO Phase 6 | Append-only verification run records linked to a verification case and plan revision; outcomes passed/failed/blocked/inconclusive/not_run; expected and actual result; operator and environment metadata; external evidence references with type and optional SHA-256 format validation; repeat-run retention; workspace persistence and schema-version-1 backward compatibility | Implementation commit `c11880a421b53d930dda254840d9a5c46833e9bb`; Python 3.9–3.13 CI passed (run [#47466920534](https://github.com/purple-idiot/purpleidiot/actions/runs/47466920534)); developer/architecture documentation commit `e904cf491f48ec8673ed168ffeebba204d9ab3c9`; Python 3.9–3.13 CI passed (run [#47467095308](https://github.com/purple-idiot/purpleidiot/actions/runs/47467095308)) |
+
+Phase 6 test procedure covers valid failed and passing runs for the same case; retention of prior outcomes; rejection of unknown verification cases and plan revisions; duplicate run IDs; invalid evidence types and checksum formats; rejection of string-valued evidence collections; JSON round-trip; local workspace persistence; and loading legacy schema-version-1 product documents without verification-run fields. All five supported Python CI jobs passed on both implementation and documentation commits. The implementation also corrected the TACTO service import so the existing `create_verification_case` factory resolves its model correctly.
+
+The Developer User Guide and architecture documentation were reviewed and synchronized. The master register was reviewed against both documents; no further guide changes are needed for this register-only evidence update.
+
+**Scope boundary:** Verification runs are operator-reported records, not a test runner. TACTO does not execute procedures, control lab instruments, capture measurements, authenticate operator identity, inspect or hash referenced evidence bytes, transition requirements to `verified`, create defects, or certify products. Evidence URIs/paths are references only; files are not copied or managed. A recorded pass is not independent proof that a physical test occurred or passed. Requirement status remains unchanged by adding a run.
+
+
+---
+
+## 31. TACTO development record — Phase 7
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| TACTO Phase 7 | Lifecycle gate definitions for Concept, Feasibility, EVT, DVT, PVT and MP; stable required/optional entry and exit criteria; append-only review decisions; reviewer/rationale and criteria-met records; verification-run/evidence references; sequential approval enforcement; finality of approved gates; workspace persistence and schema-version-1 backward compatibility | Implementation commit e8f212c65001a2a6ad45f185f51b1feed5aa512e; Python 3.9–3.13 CI passed (run [#47469286923](https://github.com/purple-idiot/purpleidiot/actions/runs/47469286923)) |
+
+Phase 7 test procedure covers lifecycle stage and criterion validation; duplicate gate stages and IDs; review-to-gate and review-to-criterion integrity; verification-run and evidence-reference integrity; rejection of approval while required criteria remain unmet; sequential stage approval; rejection of later-stage approval before the preceding gate; finality of an approved gate; append-only review history; product revision updates; JSON round-trip; local workspace persistence; and loading schema-version-1 product records without lifecycle gate fields. The final implementation CI run completed successfully on Python 3.9, 3.10, 3.11, 3.12 and 3.13.
+
+The first Phase 7 CI attempt found a malformed serialization line; the follow-up exposed missing test imports. Both were corrected. A further hardening change made an approved gate final and added a regression test. The final code commit above passed all five supported Python jobs, including package compilation, unit tests, distribution checks, clean installation checks and public import smoke tests.
+
+The Developer User Guide and architecture documentation were synchronized in documentation commit `89b4ed333c0a7ead1dbefbca38671e1d0e2d1573`; Python 3.9–3.13 CI passed (run [#47469465977](https://github.com/purple-idiot/purpleidiot/actions/runs/47469465977)). The Developer User Guide was then reviewed against this final register evidence update; no further content change was necessary.
+
+**Scope boundary:** Gate decisions are human-supplied records, not automated proof of readiness. TACTO does not authenticate reviewers, determine whether criteria are truly met, enforce separation of duties, automatically change product status, authorize purchasing or manufacturing, control engineering builds, or certify products. Verification evidence references point to existing TACTO records; referenced external bytes are not independently inspected. No manufacturing execution, supplier qualification, quality/NCR/CAPA, or change-control workflow is implemented in this phase.
+
+
+---
+
+## 32. TACTO development record — Phase 8
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| TACTO Phase 8 | DFM/DFA findings and dispositions; ordered manufacturing operations linked to BOM items; per-operation versioned work instructions; tooling and fixture metadata; pilot lots pinned to product and BOM revisions; production-readiness checklists and append-only human decisions; JSON/workspace persistence and schema-version-1 backward compatibility | Final implementation/test commit `e8d11fca3de90d8c8119da2ded5878684fb9d5e6`; Python 3.9–3.13 CI passed (run [#47471737016](https://github.com/purple-idiot/purpleidiot/actions/runs/47471737016)); developer/architecture documentation commit `6c07ba8d6b46e578b768e418ada7f1c0566cdacb`; Python 3.9–3.13 CI passed (run [#47471605776](https://github.com/purple-idiot/purpleidiot/actions/runs/47471605776)) |
+
+**Test procedure:** Validate DFM/DFA discipline, severity, disposition and component/BOM references; validate manufacturing operation sequence uniqueness and BOM references; validate work-instruction operation references, non-empty steps and per-operation revision uniqueness; validate tooling identifiers and status; validate pilot lot quantity and references to existing product/BOM revisions; validate production-readiness review decisions, criterion references, assessment/lot/tooling references, mandatory criteria and critical-finding blocking; verify product revision increments; verify JSON round-trip, workspace save/load, and loading legacy schema-version-1 product records without manufacturing fields. The final test run completed successfully on Python 3.9, 3.10, 3.11, 3.12 and 3.13.
+
+**Findings and fixes:** The initial Phase 8 CI run found missing public exports for the new manufacturing records; the module import list was corrected and the public API suite passed. Further validation hardened uniqueness checks for operation sequences, instruction revisions, tooling identifiers and pilot lot numbers. Change-summary validation was moved ahead of collection mutation to preserve transactional behavior on invalid input. Production-readiness approval now requires at least one checklist criterion, every required criterion marked as met, and no open critical manufacturing finding anywhere in the product aggregate; a regression test verifies that an open critical finding cannot be omitted from the review's selected references. A workspace persistence test was added for the Phase 8 records.
+
+**Pros:** Manufacturing metadata is linked to the existing product architecture and BOM; process operations and work instructions have stable IDs and revision controls; pilot lots pin the exact product/BOM revisions they refer to; readiness decisions preserve human rationale and criteria; no mandatory database or third-party runtime dependency was added.
+
+**Cons / limitations:** Records and decisions are human-entered and are not independently verified. External work-instruction/tooling URIs are references only. The module does not author CAD/EDA, run DFM simulations, calculate process capability, execute factory instructions, schedule work centres, control equipment, manage inventory or supplier systems, verify physical pilot-lot results, or authorize mass production. Production-readiness approval is a recorded engineering workflow decision, not a certification or factory release.
+
+The Developer User Guide and architecture documentation were synchronized in commit `6c07ba8d6b46e578b768e418ada7f1c0566cdacb`. The master register is now synchronized to the same Phase 8 scope and validation evidence; no change to default module registration or the main branch was made.
+
+---
+
+## 33. TACTO development record — Phase 9 and initial Studio UI
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| TACTO Phase 9 | NCR records with requirement/component/BOM traceability; CAPA records linked to NCRs; closure checks; domain impact assessments; engineering change requests with optional references to requirements, components, BOM, verification cases and manufacturing operations; one-time reviewed approval/rejection; change orders restricted to approved requests; JSON/workspace persistence and legacy schema compatibility | Implementation/test commit `9eca608c83738f9f477bde71e48054a0abb68636`; Python 3.9–3.13 CI passed (run [#47504100068](https://github.com/purple-idiot/purpleidiot/actions/runs/47504100068)); subsequent change-decision hardening included in UI integration commit `8f268d0710ff3b4c9a22eb27abbf099a0cb5bace` |
+| TACTO Studio UI.1 | Local TACTO route and API; product creation/selection; product overview; requirement entry; read-only architecture/BOM/verification/manufacturing summaries; NCR/CAPA entry; change request submission, review decisions and change-order planning; integration and persistence tests; packaged static assets | UI integration commit `8f268d0710ff3b4c9a22eb27abbf099a0cb5bace`; subsequent UI hardening commit `a26e7de73ebf4bb4294378e366428176281a2de3`; Studio home-screen entry and regression-test commit `39f616d81738da4f046ce3bd4c05b1450f91f492`; final Python 3.9–3.13 CI passed (run [#47504985982](https://github.com/purple-idiot/purpleidiot/actions/runs/47504985982)); 722 tests passed on each supported Python version |
+
+**Test procedure:** Domain tests cover NCR/CAPA creation and traceability, closure requirements, invalid-reference transactional behavior, impact-analysis requirements, reviewer identity/rationale, single-use decisions, approved-request gating for change orders, duplicate IDs/orders, JSON round-trip and legacy product documents. Studio integration tests exercise `/tacto`, product creation, requirement entry, NCR/CAPA creation, change request review and change-order planning, persistence after reload, and controlled validation errors. The full repository test suite ran in GitHub Actions on Python 3.9, 3.10, 3.11, 3.12 and 3.13: **722 tests passed in each job**. Package validation also built and audited wheel/source distributions, installed the wheel, verified packaged TACTO static assets, and tested the Studio optional extra.
+
+**Findings and fixes:** Change requests now accept draft/submitted states at creation and only submitted requests can receive a single approval/rejection decision. A reviewer and non-empty rationale are required; decisions are rejected if repeated or if the request is not submitted. Change orders are blocked until the linked request is approved. Cross-domain references are checked against the product aggregate. The Studio HTTP layer returns controlled validation errors, uses the existing TactoWorkspace JSON persistence, and packages the static HTML/CSS/JS assets. The UI is reachable from the Studio home screen.
+
+**Pros:** Quality and change-control records connect to the existing product aggregate rather than creating a parallel database; traceability spans requirements, architecture, BOM, verification and manufacturing; no mandatory runtime dependency was added; the initial UI uses the existing local Studio host and persists through TactoWorkspace; CI confirms package contents and cross-version behavior.
+
+**Cons / limitations:** NCR/CAPA and impact/decision details remain human-entered; reviewer identity is not authenticated; effectiveness checks are recorded, not independently validated; no electronic signature, certified QMS, supplier portal, CAD/EDA execution, physical verification, factory execution or production authorization is provided. The initial UI is intentionally partial: architecture, BOM, verification, manufacturing, lifecycle-gate and production-readiness records are currently summary views rather than complete authoring workbenches. Studio is loopback/local single-user software and must not be exposed as a network service without authentication, authorization, CSRF protection and deployment hardening.
+
+**Next work:** TACTO UI.2 — editable architecture/subsystems/components, BOM/supplier/alternate management, verification plans/runs/evidence references, manufacturing/work-instruction/tooling/pilot-lot workflows, lifecycle gate review, and production-readiness review. Preserve the opt-in TACTO runtime module boundary and do not add it to default built-ins.
+
+
+---
+
+## 34. TACTO Studio UI.2 — architecture authoring slice
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| TACTO Studio UI.2-A | Editable subsystem and hardware/software architecture-component creation in Studio; requirement traceability; parent-subsystem selection; API validation; existing JSON workspace persistence | Implementation commits: `3a914f514a680063c69f41fc904bae61fbcfddb5`, `1a2abf29c82ad8734fd136e1cf318b5da72a30c0`, `3048a217c5fed81f24d6057f8f147e67c470f44a`, `441fa4798d82f225d0390de2dac04665e16aa347`; integration tests added in `0477c81063265d80572973df98c82a3a3c4228f8`; GitHub Actions run [#47507520229](https://github.com/purple-idiot/purpleidiot/actions/runs/47507520229) completed successfully on Python 3.9, 3.10, 3.11, 3.12 and 3.13 |
+
+**Test procedure:** Create a product and requirement through the Studio HTTP API; create a subsystem linked to that requirement; create a hardware/software component linked to the subsystem and requirement; reload the product and assert persisted traceability, interfaces and parent identity. Submit invalid requirement and subsystem references and assert controlled HTTP 400 responses and no partial aggregate mutation. Assert both authoring forms are served by `/tacto`.
+
+**Findings and fixes:** The existing TACTO domain already validates subsystem and component references and records product revisions. Studio now exposes those domain operations rather than duplicating validation in the HTTP layer. The forms support multiple requirement references and component interface lists. Invalid references are rejected by the domain before workspace persistence.
+
+**Pros:** Uses existing product aggregate, revision history and JSON persistence; preserves requirement-to-subsystem/component traceability; no new dependency or database; remains inside the opt-in TACTO Studio surface.
+
+**Cons / limitations:** This slice creates records but does not yet edit or retire existing architecture records, draw diagrams, validate electrical/software compatibility, import CAD/EDA, or synchronize external engineering systems. The remaining UI.2 areas (BOM, verification, manufacturing, lifecycle and production readiness) remain summary-only until their own authoring slices are implemented and tested.
+
+**Validation status:** The focused integration tests are committed. **Validation result:** GitHub Actions run #47507520229 completed successfully across all five supported Python versions. Package build, distribution audit, compile, complete unit-test step, clean wheel/source installations, optional integrations and packaged Studio asset checks passed. The architecture authoring slice is validated; remaining UI.2 areas stay open.
+
+
+---
+
+## 35. TACTO Studio UI.2 — BOM authoring slice
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| TACTO Studio UI.2-B | BOM line creation linked to architecture components; quantity/unit, designators and lifecycle metadata; optional supplier source and alternate-item references; product/BOM revision persistence; Studio form and HTTP API | Implementation commits: `15fa22387d10acb14e750c2cad1c50d8f7e36839`, `5106855a2f3208384835383a445761ce33527199`, `03a3eb68a3924d1853977a7a743b229371717b2f`, `783aa704f9a96a4565e0ca392d55c9ffcc8863b0`; tests added in `c741ab95d9ec0dd30a589dae10f75f04cd8ca6d3`; GitHub Actions run [#47507734150](https://github.com/purple-idiot/purpleidiot/actions/runs/47507734150) passed on Python 3.9–3.13, including focused BOM persistence/validation tests |
+
+**Test procedure:** Create a product, subsystem and architecture component; add a BOM line with supplier cost/currency/lead-time metadata and a reference designator; add a second line referencing the first as an alternate; reload and assert both BOM revision sequencing and metadata persistence. Submit an unknown component and a duplicate reference designator and assert controlled HTTP 400 responses and no partial persistence.
+
+**Findings / safeguards:** The existing domain enforces positive finite quantities, supplier cost/currency pairing, valid lifecycle status, valid alternate references and globally unique reference designators. Studio delegates to those validators and saves only after the aggregate accepts the new line.
+
+**Pros:** BOM lines remain tied to architecture components; alternate relationships and supplier metadata are persisted with BOM revision history; no external service or database is introduced.
+
+**Cons / limitations:** The initial form exposes one supplier source per line although the domain supports multiple sources. It creates lines but does not edit/delete existing lines, compare supplier offers, perform live price/availability lookup, calculate landed cost, import/export BOM files, synchronize ERP/MRP, or create purchase orders.
+
+**Validation status:** Focused integration tests are committed. Await the full Python 3.9–3.13 CI matrix before marking UI.2-B complete.
+

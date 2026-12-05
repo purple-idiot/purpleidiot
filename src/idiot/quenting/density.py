@@ -30,6 +30,8 @@ class DensityMatrixSimulator:
             StateVectorSimulator._apply_controlled(
                 vector, operation.targets[0], operation.targets[1], operation.name
             )
+        elif operation.name == "swap":
+            StateVectorSimulator._apply_swap(vector, operation.targets[0], operation.targets[1])
         else:
             raise ValueError("unsupported operation: {}".format(operation.name))
 

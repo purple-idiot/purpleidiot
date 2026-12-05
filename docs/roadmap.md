@@ -196,9 +196,10 @@ Quenting is an independent opt-in module, developed on `feature/quenting-quantum
 - QNT-01 — public namespace, circuit/gate model, pure-Python state-vector and dense density-matrix simulators, Kraus channels, matrix-free Pauli Hamiltonian dynamics, Bloch/fidelity/entanglement metrics, conservative circuit optimization and seeded shot sampling: implementation committed; CI validation pending.
 - QNT-02 — stochastic Pauli, amplitude-damping, phase-damping, depolarizing and readout-error experiments plus platform/device metadata for five validated platform-specific parameter schemas for quantum technology families: implementation committed; CI validation pending.
 - QNT-03 — structural design checks, parametric qubit/coupler layout with generic geometry validation, engineering-manifest export, fabrication traveler, virtual-lab/backend boundary, yield analysis production-evidence checklist, and local Studio simulator and chip-layout workbench: implementation committed; CI validation pending.
-- QNT-04 — density-matrix/noise-channel engine, pulse-level simulation and platform-specific physical models: planned.
-- QNT-05 — topology-aware placement, physical layout, EDA/PDK, DRC/LVS and foundry handoff: planned.
-- QNT-06 — calibration, hardware adapters, laboratory measurements and characterization: planned.
-- QNT-07 — yield, reliability, production engineering, Studio UI and release validation: planned.
+- QNT-04 — dense density-matrix engine with Kraus channels, generic Pauli Hamiltonian dynamics, Bloch/fidelity/entanglement metrics and conservative circuit optimization: implemented; pulse-level and calibrated platform-specific physics remain planned.
+- QNT-05 — parametric qubit/coupler layout, generic spacing/bounds checks and JSON/SVG preview: implemented; topology-aware routing, physical layout, EDA/PDK, DRC/LVS and foundry handoff remain planned.
+- QNT-06 — fabrication traveler drafts, virtual lab and host-supplied lab backend/measurement contract: implemented; instrument adapters, calibration and physical characterization remain planned.
+- QNT-07 — yield and reliability summaries plus production-evidence checklist: implemented; production qualification/certification remains planned.
+- QNT-08 — Studio simulator and layout-planner UI with local API endpoints: initial implementation committed; release validation pending.
 
 The initial state-vector engine is exponential and intended for small circuits. Platform metadata does not substitute for physical simulation. No fabrication-ready output, hardware measurement, yield result or production qualification is claimed.

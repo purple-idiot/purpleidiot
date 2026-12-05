@@ -1231,3 +1231,35 @@ The original profile assessor matched a requested inference backend against acce
 - Container resource-limit handling: follow-up required.
 - Remote ComfyUI transport: intentionally deferred pending security design.
 - PR #155 remains open and unmerged; no release or publication action.
+
+
+## M35.6.3 — Linux container resource limits (in progress)
+
+### Scope and implementation
+
+- Added best-effort Linux cgroup v2 discovery for process memory limit/current usage and CPU quota, with effective cpuset restriction where exposed.
+- Added conventional cgroup v1 memory and CPU controller discovery, including optional cpuset restriction.
+- Resolve the process membership path from `/proc/self/cgroup`; read only fixed control-file names beneath the configured cgroup root and reject path traversal.
+- Cap host physical/available RAM and CPU count by discovered cgroup limits. An unlimited, missing, unreadable, or malformed control remains unknown; no inference runtime is claimed.
+- Non-Linux behavior is unchanged. Disk free space continues to be measured on the caller-selected `data_path`; no disk quota is inferred.
+
+### Test procedure added (CI pending)
+
+- Parse cpuset expressions, including ranges and malformed input.
+- Simulate nested cgroup v2 membership with memory.max/current, cpu.max, and cpuset.cpus.effective.
+- Verify v2 unlimited/missing values remain unknown.
+- Simulate conventional v1 memory and CPU controller files.
+- Run the complete supported Python matrix and focused image-runtime suite before calling this phase validated.
+
+### Findings, benefits, trade-offs, and limitations
+
+- Host-wide `/proc/meminfo`, physical RAM, and `os.cpu_count()` can overstate resources available to a container; cgroup limits now cap those values when the common controller layout is visible.
+- This is advisory discovery, not a scheduler or guarantee of available resources at inference time. Memory availability is computed as limit minus current cgroup usage and can change immediately.
+- The implementation currently supports unified cgroup v2 and conventional v1 controller mount layouts. Unusual bind mounts or nonstandard mount roots are not resolved through `/proc/self/mountinfo`; those cases may remain undetected and require explicit host-supplied capabilities.
+- Disk quotas, nested ancestor constraints not reflected in the process's effective leaf files, swap accounting, and platform-specific container APIs are not claimed as supported by this phase.
+- No real provider/model acceptance is implied by unit tests.
+
+### Status
+
+- Implementation and focused tests committed; CI run #47475191508 was queued at the time of this record.
+- Do not mark complete until all CI jobs pass and logs confirm the new focused tests executed.

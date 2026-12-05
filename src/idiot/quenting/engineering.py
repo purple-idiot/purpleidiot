@@ -16,6 +16,21 @@ from .simulator import StateVectorSimulator
 
 
 @dataclass(frozen=True)
+class CompilationReport:
+    original_gate_count: int
+    compiled_gate_count: int
+    inserted_swaps: int
+    routed_gates: int
+    warnings: tuple
+
+
+@dataclass(frozen=True)
+class CompilationResult:
+    circuit: Circuit
+    report: CompilationReport
+
+
+@dataclass(frozen=True)
 class DesignReport:
     chip_name: str
     platform: str
@@ -183,6 +198,76 @@ class Chip:
         return self._simulator.run(
             circuit, shots=shots, noise=noise, seed=seed,
             readout_error=self.device.readout_error or 0.0,
+        )
+
+    def compile(self, circuit):
+        """Route two-qubit gates over the declared undirected chip connectivity."""
+        if not isinstance(circuit, Circuit):
+            raise TypeError("circuit must be a Circuit")
+        if circuit.qubits > self.device.qubits:
+            raise ValueError("circuit uses more qubits than the chip model")
+        graph = {index: set() for index in range(self.device.qubits)}
+        for first, second in self.device.connectivity:
+            graph[first].add(second)
+            graph[second].add(first)
+
+        def shortest_path(start, goal):
+            queue = [start]
+            parent = {start: None}
+            for current in queue:
+                if current == goal:
+                    break
+                for neighbor in sorted(graph[current]):
+                    if neighbor not in parent:
+                        parent[neighbor] = current
+                        queue.append(neighbor)
+            if goal not in parent:
+                raise ValueError("no declared connectivity path between qubits {} and {}".format(start, goal))
+            path = []
+            current = goal
+            while current is not None:
+                path.append(current)
+                current = parent[current]
+            return list(reversed(path))
+
+        compiled = Circuit(circuit.qubits)
+        inserted_swaps = routed_gates = 0
+        warnings = []
+        for operation in circuit.operations:
+            if len(operation.targets) != 2:
+                compiled.operations.append(operation)
+                continue
+            first, second = operation.targets
+            if not self.device.connectivity:
+                compiled.operations.append(operation)
+                warnings.append("No connectivity map declared; two-qubit routing was not checked.")
+                continue
+            if (min(first, second), max(first, second)) in self.device.connectivity:
+                compiled.operations.append(operation)
+                continue
+            path = shortest_path(first, second)
+            if operation.name == "swap":
+                forward = list(zip(path[:-1], path[1:]))
+                sequence = forward + list(reversed(forward[:-1]))
+                for a, b in sequence:
+                    compiled.swap(a, b)
+                inserted_swaps += len(sequence)
+            elif operation.name in Circuit._CONTROLLED:
+                forward = list(zip(path[:-2], path[1:-1]))
+                for a, b in forward:
+                    compiled.swap(a, b)
+                compiled._add(operation.name, (path[-2], path[-1]), operation.params)
+                for a, b in reversed(forward):
+                    compiled.swap(a, b)
+                inserted_swaps += 2 * len(forward)
+                routed_gates += 1
+            else:
+                compiled.operations.append(operation)
+                warnings.append("Unknown two-qubit operation '{}' was not routed.".format(operation.name))
+        return CompilationResult(
+            compiled,
+            CompilationReport(len(circuit.operations), len(compiled.operations),
+                              inserted_swaps, routed_gates, tuple(dict.fromkeys(warnings))),
         )
 
     def optimize(self, circuit=None):

@@ -169,9 +169,9 @@ class CoreRuntimeCharacterizationTests(unittest.TestCase):
         self.assertIs(result, runtime)
         self.assertEqual(runtime.state.value, "stopped")
 
-    def test_whitespace_only_runtime_environment_is_accepted(self):
-        config = RuntimeConfig(environment="   ")
-        self.assertEqual(config.environment, "   ")
+    def test_whitespace_only_runtime_environment_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "environment"):
+            RuntimeConfig(environment="   ")
 
     def test_repeated_unsubscribe_is_safe(self):
         bus = EventBus()
@@ -362,12 +362,12 @@ class CoreRuntimeBoundaryCharacterizationTests(unittest.TestCase):
         self.assertEqual(runtime.state.value, "stopped")
         self.assertEqual(events, ["initialize:bad", "shutdown"])
 
-    def test_module_metadata_accepts_duplicate_dependencies(self):
-        metadata = ModuleMetadata(
-            name="dependent",
-            dependencies=("base", "base"),
-        )
-        self.assertEqual(metadata.dependencies, ("base", "base"))
+    def test_module_metadata_rejects_duplicate_dependencies(self):
+        with self.assertRaisesRegex(ValueError, "duplicates"):
+            ModuleMetadata(
+                name="dependent",
+                dependencies=("base", "base"),
+            )
 
     def test_module_metadata_rejects_whitespace_name_and_version(self):
         with self.assertRaisesRegex(ValueError, "module name"):
@@ -381,15 +381,13 @@ class CoreRuntimeBoundaryCharacterizationTests(unittest.TestCase):
         with self.assertRaises(AttributeError):
             config.settings["features"].add("three")
 
-    def test_runtime_config_does_not_freeze_mutable_custom_objects(self):
+    def test_runtime_config_rejects_mutable_custom_objects(self):
         class MutableSetting:
             def __init__(self):
                 self.value = 1
 
-        setting = MutableSetting()
-        config = RuntimeConfig(settings={"custom": setting})
-        setting.value = 2
-        self.assertEqual(config.settings["custom"].value, 2)
+        with self.assertRaisesRegex(TypeError, "immutable scalar"):
+            RuntimeConfig(settings={"custom": MutableSetting()})
 
 
 class CoreRuntimeConcurrencyCharacterizationTests(unittest.TestCase):
@@ -474,16 +472,16 @@ class CoreRuntimeConcurrencyCharacterizationTests(unittest.TestCase):
 
 
 class CoreRegistryAndEventBoundaryCharacterizationTests(unittest.TestCase):
-    def test_provider_registry_accepts_whitespace_explicit_name(self):
+    def test_provider_registry_rejects_whitespace_explicit_name(self):
         from idiot.core import ProviderRegistry
 
         registry = ProviderRegistry()
         provider = type("Provider", (), {"name": "valid"})()
 
-        registry.register(provider, name="   ")
+        with self.assertRaisesRegex(ValueError, "provider name"):
+            registry.register(provider, name="   ")
 
-        self.assertEqual(registry.names(), ("   ",))
-        self.assertIs(registry.get("   "), provider)
+        self.assertEqual(registry.names(), ())
 
     def test_duplicate_handler_registration_requires_repeated_unsubscribe(self):
         bus = EventBus()
@@ -501,32 +499,55 @@ class CoreRegistryAndEventBoundaryCharacterizationTests(unittest.TestCase):
         bus.publish("sample")
         self.assertEqual(received, ["called"])
 
-    def test_string_module_dependencies_are_split_into_characters(self):
-        metadata = ModuleMetadata(name="dependent", dependencies="base")
-
-        self.assertEqual(metadata.dependencies, ("b", "a", "s", "e"))
+    def test_string_module_dependencies_are_rejected(self):
+        with self.assertRaisesRegex(TypeError, "not a string"):
+            ModuleMetadata(name="dependent", dependencies="base")
 
 
 
 class CoreRegistryValidationCharacterizationTests(unittest.TestCase):
-    def test_empty_explicit_provider_name_falls_back_to_provider_name(self):
+    def test_empty_explicit_provider_name_is_rejected(self):
         from idiot.core import ProviderRegistry
 
         registry = ProviderRegistry()
         provider = type("Provider", (), {"name": "provider-name"})()
 
-        registry.register(provider, name="")
+        with self.assertRaisesRegex(ValueError, "provider name"):
+            registry.register(provider, name="")
 
-        self.assertEqual(registry.names(), ("provider-name",))
+        self.assertEqual(registry.names(), ())
 
-    def test_non_string_dependency_fails_during_ordering(self):
-        from idiot.core import ModuleRegistry
+    def test_non_string_dependency_is_rejected_at_metadata_boundary(self):
+        with self.assertRaisesRegex(TypeError, "dependency names"):
+            ModuleMetadata(name="dependent", dependencies=(42,))
 
-        registry = ModuleRegistry()
-        registry.register(_Module("dependent", dependencies=(42,)))
 
-        with self.assertRaises(TypeError):
-            registry.ordered()
+
+    def test_module_metadata_rejects_non_string_dependency_and_name_fields(self):
+        with self.assertRaisesRegex(TypeError, "module name"):
+            ModuleMetadata(name=42)
+        with self.assertRaisesRegex(TypeError, "module version"):
+            ModuleMetadata(name="valid", version=1)
+        with self.assertRaisesRegex(ValueError, "dependency names"):
+            ModuleMetadata(name="valid", dependencies=(" ",))
+
+    def test_runtime_config_rejects_non_string_environment_and_keys(self):
+        with self.assertRaisesRegex(TypeError, "environment"):
+            RuntimeConfig(environment=7)
+        with self.assertRaisesRegex(TypeError, "setting keys"):
+            RuntimeConfig(settings={1: "invalid"})
+
+    def test_provider_registry_rejects_non_string_names(self):
+        from idiot.core import ProviderRegistry
+
+        registry = ProviderRegistry()
+        provider = type("Provider", (), {"name": 123})()
+        with self.assertRaisesRegex(TypeError, "provider name"):
+            registry.register(provider)
+
+    def test_runtime_rejects_non_string_name(self):
+        with self.assertRaisesRegex(TypeError, "runtime name"):
+            Runtime(name=123)
 
     def test_runtime_config_rejects_non_mapping_settings(self):
         with self.assertRaises((TypeError, ValueError)):

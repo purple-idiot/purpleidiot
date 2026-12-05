@@ -1078,7 +1078,7 @@ A register-only administrative change with no user-facing documentation impact s
 - Failure: `test_default_transport_disables_environment_proxies` expected one empty `urllib.request.ProxyHandler` object in `OpenerDirector.handlers`, but observed zero.
 - Inspection of CPython's `urllib.request.build_opener` behaviour confirmed that an explicitly supplied empty `ProxyHandler({})` suppresses the environment-aware default proxy handler, but is itself omitted from the final handler list because it has no protocol handler methods. Absence of a ProxyHandler in the resulting opener is therefore the correct assertion for this implementation.
 - The failing assertion was a test expectation defect; no production adapter code change was required.
-- The same unit-test step also failed on Python 3.10. Other matrix jobs were still running at the time of this record; final matrix status must be read from the rerun, not inferred.
+- The workflow's other matrix jobs also failed at the unit-test step; the Python 3.11 log provides the concrete assertion trace. Final status is recorded in section 26.
 
 ### Fix
 
@@ -1095,10 +1095,10 @@ A register-only administrative change with no user-facing documentation impact s
 ### Status
 
 - Test assertion corrected.
-- Fresh full-matrix CI after the fix: **pending**.
+- Fresh full-matrix CI after the fix: **passed in run #665** (see section 26).
 - Real ComfyUI server/model execution and reference-conditioning acceptance: **pending**.
 - Model-profile benchmark acceptance: **pending**.
-- M35.6.2 must not be marked fully accepted until the rerun is green and the controlled host acceptance is completed.
+- Repository-level M35.6.2 test gate: **passed** in run #665. Full provider acceptance still requires the controlled host acceptance in section 26.
 
 
 ## 26. M35.6.2 repository test rerun — passed

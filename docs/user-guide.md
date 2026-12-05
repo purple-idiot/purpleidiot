@@ -972,3 +972,26 @@ print(result.report())
 ```
 
 The first simulator supports state-vector execution and X/Y/Z/H/S/T/RX/RY/RZ/CNOT/CX/CZ gates. Noise experiments use a simple stochastic Pauli bit-/phase-flip approximation. Qubit 0 is the least-significant state index bit. The simulator is exponential and capped at 20 qubits by default. The five platform identifiers validate device metadata only; they do not claim full platform-specific physical solvers. Design checks validate declared metadata, and JSON export is an engineering manifest, not GDSII/OASIS or foundry-ready data. See [Quenting technical documentation](quenting.md) for limits and the test procedure.
+
+
+### Density-matrix simulation
+
+For small noisy circuits, use the density-matrix backend:
+
+```python
+from idiot import quenting
+
+circuit = quenting.Circuit(2).h(0).cnot(0, 1)
+noise = quenting.DensityNoiseModel(
+    amplitude_damping=0.01,
+    phase_damping=0.02,
+    depolarizing=0.005,
+)
+result = quenting.DensityMatrixSimulator().run(
+    circuit, shots=2048, noise=noise, seed=7
+)
+print(result.report())
+print("Purity:", result.purity)
+```
+
+The dense implementation is capped at five qubits by default and uses exact Kraus-channel evolution. It is suitable for small-system experiments, not large-device simulation. Channel parameters are explicit inputs and must not be mistaken for calibrated hardware properties.

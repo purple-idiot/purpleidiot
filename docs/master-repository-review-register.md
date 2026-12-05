@@ -10,6 +10,10 @@
 **Document status:** Settlement complete — post-settlement main CI passed for final review commit `18f4623eaca3b819ba98e6bae894446169b890fe` (run #47398010715)  
 **Purpose:** Consolidate repository review findings, resolve inconsistencies, establish a verified baseline, and authorize the next development stage only after review closure.
 
+### Current feature-development index
+
+TACTO is being developed as an opt-in Purple Idiot module on `feature/tacto-module-foundation`, tracked by [draft PR #157](https://github.com/purple-idiot/purpleidiot/pull/157). Phases 1–8 have implementation records and CI evidence in Sections 7–14 below. The current feature-branch head is documented in the PR; this work has not been merged into `main`. The next planned TACTO phase is quality/NCR/CAPA and engineering change control. For the public module overview, see the [README](../README.md#opt-in-modules), [Developer User Guide](user-guide.md#tacto-product-engineering-module), [Architecture](architecture.md#tacto), and [Public API](api.md#tacto-product-engineering-module).
+
 ---
 
 ## 1. Project execution policy

@@ -6,7 +6,7 @@
 **Python:** 3.9–3.13  
 **License:** MIT
 
-This guide is the practical entry point for developers building applications with Purple Idiot. It covers installation, runtime lifecycle, built-in modules, AI integrations, Creative workflows, FRS integration boundaries, and deployment responsibilities.
+This guide is the practical entry point for developers building applications with Purple Idiot. It covers installation, runtime lifecycle, built-in and opt-in modules (including TACTO), AI integrations, Creative workflows, FRS integration boundaries, and deployment responsibilities.
 
 > **Release maturity:** Purple Idiot 0.2.0 is an alpha development release. Treat the public API as an evolving 0.2 interface, pin the version used by your application, and validate upgrades in your own test suite.
 
@@ -200,7 +200,7 @@ Providers are registered before runtime startup when they are required during mo
 
 ### TACTO product-engineering module
 
-TACTO is an opt-in product-engineering module with staged workflows for product definition, hardware/software architecture records, BOM management, and verification planning. Lifecycle gates, defect/quality control, manufacturing planning, and quality/change control remain future milestones. Phase 6 adds operator-reported verification run records and evidence references; it does not execute tests or control instruments. TACTO records engineering metadata and references; it is not a CAD/EDA editor, simulator, physical test system, certification service, supplier portal, or factory execution system.
+TACTO is an opt-in product-engineering module with implemented Phases 1–8: product definition, hardware/software architecture, BOM management, verification planning and operator-reported runs/evidence, lifecycle gates, manufacturing planning, and production-readiness reviews. Quality/NCR/CAPA and engineering change control are the next planned phase. TACTO records engineering metadata and references; it is not a CAD/EDA editor, simulator, physical test system, certification service, supplier portal, or factory execution system.
 
 Register it explicitly before runtime startup:
 
@@ -636,7 +636,7 @@ finally:
 
 The workspace stores a versioned workspace manifest and one JSON document per product under products/. Product records have stable opaque IDs, typed requirement categories/priorities/statuses, scalar specifications with units, and revision history entries for supported mutations. Product JSON uses schema version 1. Workspace creation refuses a non-empty destination. The local workspace has no database or mandatory third-party dependency.
 
-**Current boundary:** Phase 2 covers product identity, requirements, specifications, local persistence, and revision history. Hardware/software architecture, BOM and verification planning are now covered by later delivered milestones. Verification execution/results/evidence, lifecycle gates, manufacturing records, and quality/change control remain future phases. TACTO records metadata and references; it does not edit CAD/EDA files, run physical tests, certify products, or control factories.
+**Current boundary:** Phase 2 introduced product identity, requirements, specifications, local persistence, and revision history. Later completed phases add architecture, BOM, verification planning and run/evidence records, lifecycle gates, and manufacturing planning. Quality/NCR/CAPA and engineering change control remain planned work. TACTO records metadata and references; it does not edit CAD/EDA files, run physical tests, certify products, or control factories.
 
 
 ### TACTO hardware and software architecture (Phase 3)
@@ -718,7 +718,7 @@ tacto.save_product(workspace, product)
 
 Supported methods are test, analysis, inspection, and demonstration. Each case must reference at least one known requirement and define at least one procedure step and acceptance criterion. Optional subsystem, architecture-component and BOM references are checked against the same product. If a requirement declares a verification method, a case linked to it must use that method; requirements with method `not_set` can be planned using any supported method. Batch additions are validated before mutation and create one verification-plan revision.
 
-**Current boundary:** These records define intended verification only. They do not execute tests or analysis, collect measurements, attach evidence, set a requirement to verified, create defects, or certify a product. Execution runs, results and evidence are a later milestone. Legacy product JSON without verification fields remains loadable.
+**Current boundary:** These records define intended verification only. They do not execute tests or analysis, collect measurements, attach evidence, set a requirement to verified, create defects, or certify a product. Operator-reported execution runs, results and evidence are implemented in Phase 6. Legacy product JSON without verification fields remains loadable.
 
 
 ### TACTO verification execution records (Phase 6)

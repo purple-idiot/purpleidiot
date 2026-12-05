@@ -15,6 +15,22 @@ The runtime exposes module, provider, and event registries. Module registration 
 
 The runtime also supports context-manager lifecycle management.
 
+## TACTO product-engineering module
+
+TACTO is a public, opt-in module exported from the top-level `idiot` package. Register it explicitly before starting the runtime:
+
+    from idiot import Tacto, create
+
+    runtime = create()
+    runtime.register_module(Tacto())
+    runtime.start()
+
+    tacto = runtime.modules.get("tacto").service
+
+The module is deliberately not included in the default built-in registration set, so existing `idiot.create()` applications retain their startup behaviour. TACTO exposes product-definition, architecture, BOM, verification, lifecycle-gate, and manufacturing-planning models and service factories through `idiot.tacto`. See the [TACTO developer workflow](user-guide.md#tacto-product-engineering-module) and [architecture boundary](architecture.md#tacto).
+
+The current TACTO implementation is on the feature branch for [draft PR #157](https://github.com/purple-idiot/purpleidiot/pull/157); it is not yet merged into `main`.
+
 ## AI provider
 
 AI providers implement the TextGenerationProvider protocol. A provider exposes a stable name and a generate_text method that accepts TextGenerationRequest and returns TextGenerationResponse.

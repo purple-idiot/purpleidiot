@@ -14,6 +14,12 @@ The framework is Python-first and multi-language by design. Its core provides ru
 
 The AI module supports hosted and local OpenAI-compatible inference endpoints. Agent tools must be explicitly registered by the application. No external model SDK or vector database is required by the core package. SQLite persistence uses Python's standard library; its exact-search backend is designed for local workloads.
 
+## Opt-in modules
+
+- **TACTO** provides end-to-end product-engineering records: product requirements and specifications, hardware/software architecture, BOM, verification plans and runs, lifecycle gates, manufacturing planning, and production-readiness reviews. It is an explicit opt-in module and is not registered by `idiot.create()` by default. The current implementation is being developed in [PR #157](https://github.com/purple-idiot/purpleidiot/pull/157); it is not yet merged into `main`.
+
+TACTO's public entry point is `from idiot import Tacto`. See the [TACTO developer guide](docs/user-guide.md#tacto-product-engineering-module), [architecture](docs/architecture.md#tacto), and [Phase 1–8 review evidence](docs/master-repository-review-register.md#14-tacto-development-record--phase-8).
+
 ## Package
 
 The distribution package is `purple-idiot`. The Python import namespace is `idiot`.
@@ -29,6 +35,7 @@ The core runtime, AI foundations, and Creative production foundations through M3
 - [Public API](docs/api.md)
 - [Roadmap](docs/roadmap.md)
 - [Creative Workspaces](docs/creative-workspaces.md)
+- [Master Repository Review & Resolution Register](docs/master-repository-review-register.md)
 
 ## License
 

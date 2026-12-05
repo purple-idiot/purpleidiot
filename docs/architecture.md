@@ -42,7 +42,7 @@ The FRS module defines provider-neutral camera configuration, normalized face de
 
 ### TACTO
 
-TACTO is an opt-in product-engineering module. Its delivered domain foundation includes product identity, requirements, specifications, revision history, local JSON workspace persistence, hardware/software subsystem and architecture-component records, structured BOM management, and verification planning. Future milestones cover verification execution/results/evidence, lifecycle gates, manufacturing planning, and quality/change control. TACTO records metadata and references; it does not author CAD/EDA artifacts, run simulations or physical tests, certify products, connect to live supplier systems, or control factories/ERP/MES.
+TACTO is an opt-in product-engineering module in the Purple Idiot source tree. Phases 1–8 implement product identity, requirements, specifications, revision history, local JSON workspace persistence, hardware/software subsystem and architecture-component records, structured BOM management, verification planning and operator-reported run/evidence records, lifecycle gates, DFM/DFA assessments, manufacturing operations, work instructions, tooling, pilot lots, and production-readiness reviews. Quality/NCR/CAPA and engineering change control remain planned work. TACTO is not registered by default, and the current implementation is on the unmerged feature branch associated with PR #157. It records engineering metadata and references; it does not author CAD/EDA artifacts, run simulations or physical tests, certify products, connect to live supplier systems, or control factories/ERP/MES.
 
 ### Creative
 
@@ -132,7 +132,7 @@ If the reviewed memory snapshot has changed, commit fails closed and the queue r
 
 ### TACTO product definition and workspace
 
-The Phase 2 TACTO domain layer introduces provider-neutral product, requirement, specification, and revision records. Product documents are schema-versioned JSON and persist in a local TactoWorkspace; writes use same-directory temporary files and atomic replacement. Product and child records use opaque IDs, and each supported product mutation appends a revision record with a summary and changed-field list. The workspace refuses non-empty initial targets and validates its manifest before writes. This layer has no database or mandatory third-party dependency. Subsystem design, BOM, verification planning, operator-reported run/evidence records, and lifecycle gate reviews are covered by later TACTO milestones; manufacturing and quality/change control remain separate milestones.
+The Phase 2 TACTO domain layer introduces provider-neutral product, requirement, specification, and revision records. Product documents are schema-versioned JSON and persist in a local TactoWorkspace; writes use same-directory temporary files and atomic replacement. Product and child records use opaque IDs, and each supported product mutation appends a revision record with a summary and changed-field list. The workspace refuses non-empty initial targets and validates its manifest before writes. This layer has no database or mandatory third-party dependency. Later completed phases add subsystem and architecture-component records, BOM, verification planning and operator-reported run/evidence records, lifecycle gate reviews, and manufacturing planning. Quality/NCR/CAPA and engineering change control remain separate planned work.
 
 
 ### TACTO hardware and software architecture records

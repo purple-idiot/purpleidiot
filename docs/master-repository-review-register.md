@@ -1816,4 +1816,63 @@ The sprint also added Studio authoring for product specifications and revisioned
 - Full validation run [#47514073962](https://github.com/purple-idiot/purpleidiot/actions/runs/47514073962) completed successfully on code head `4c29a5d44725801ce0b7adb20df4324740e38cca`.
 - All five supported Python versions (3.9–3.13) passed the unit suite, including the TACTO JavaScript `node --check` gate and the new CRM/ERP tests.
 - Wheel and source builds, distribution audit, clean installs, optional extras, image extra and packaged Studio UI asset validation passed across the matrix.
-- This supersedes the initial failed syntax run. The subsequent register-only head is undergoing its own final CI verification; PR #160 remains open and unmerged.
+- This supersedes the initial failed syntax run. The final PR #160 head was merged to main as `3a4fe57dea6f770a5f98d181ee48ab4876963e0b`; post-merge main CI run #47514496269 passed all five supported Python versions. The UI.3.5 procurement work below is a separate, unmerged follow-on.
+
+
+---
+
+## TACTO UI.3.5 procurement workflow — 2026-12-05
+
+**Baseline:** `main` at `3a4fe57dea6f770a5f98d181ee48ab4876963e0b` (PR #160 merged; post-merge main CI run #47514496269 passed).  
+**Work branch:** `feature/tacto-ui35-procurement`  
+**Status:** Implementation authored; full CI and review pending. No merge or release is authorized by this entry.
+
+### Findings
+
+- UI.3.1–UI.3.4 provided CRM contacts, BOM supplier links and a stock ledger, but quotations were only manual fields on supplier links.
+- There was no quotation history or comparison view, purchase-order lifecycle, or goods-receipt-to-stock workflow.
+- A PO must not compare prices across currencies, mix suppliers in one order, over-receive quantities, or leave incoming stock overstated after receipt/cancellation.
+- Procurement documents must remain separate from engineering BOM revisions and must not be represented as external supplier commitments.
+
+### Changes authored
+
+- Added workspace-local supplier quote records with supplier/BOM references, unit price, currency, lead time, minimum order quantity, supplier part number, reference, validity date and notes.
+- Added quote comparison grouped by currency; rank is based on price then lead time, with no implicit FX conversion.
+- Added purchase orders with draft, issued, partially_received, received and cancelled states. One PO is restricted to one supplier, one currency and at most one quote per BOM item.
+- Issuing a PO posts incoming quantities to the stock ledger. Cancelling an issued/partially received PO reverses only its outstanding incoming quantities.
+- Added partial and final goods receipts. Receipts are checked against PO-line outstanding quantities and post receipt plus incoming-reduction ledger movements.
+- Added Studio API routes and procurement forms for quotes, comparisons, POs, actions and goods receipts.
+- Updated the developer guide, roadmap and changelog. This register records the procedure and current validation state.
+
+### Benefits and trade-offs
+
+- Quotation history is retained as snapshots rather than overwriting BOM data.
+- Currency separation avoids misleading cross-currency price rankings.
+- PO and receipt quantities reconcile against the existing append-only stock ledger.
+- Partial receipts are supported and incoming stock is reduced as goods arrive or orders are cancelled.
+- This remains local, manually maintained procurement recordkeeping. It does not transmit supplier orders or implement invoices, taxes, freight, landed cost, accounting, stock valuation, multi-level MRP, approval permissions or external ERP integration.
+- The receipt workflow validates the requested receipt lines before posting; filesystem persistence is local JSON and does not provide multi-user transactional guarantees.
+
+### Test procedure and acceptance
+
+1. Create a product, subsystem, architecture component and BOM item.
+2. Create two supplier contacts and record at least two quotes in one currency plus a quote in a second currency.
+3. Verify comparison ranks offers only within each currency group and calculates extended unit cost using the BOM requirement.
+4. Create a PO from quotes belonging to one supplier and one currency; verify mixed-supplier/currency orders and duplicate BOM-item selections are rejected.
+5. Issue the PO and verify incoming quantities appear in the stock report.
+6. Post a partial goods receipt; verify on-hand increases, incoming decreases, and PO status becomes partially_received.
+7. Receive the remaining quantity; verify PO status becomes received and incoming reaches zero.
+8. Attempt to over-receive and verify the request is rejected without changing stock.
+9. Cancel an issued PO and verify outstanding incoming quantities are reversed without changing on-hand.
+10. Reopen the workspace and verify quotes, POs, receipts and ledger projections persist.
+11. Run focused procurement and supply-chain tests, Node syntax validation, then the full Python 3.9–3.13 workflow and package-install matrix.
+
+**Validation status:** Focused tests are authored in `tests/test_tacto_procurement.py`. The full GitHub Actions matrix has not yet been run for this branch; no test pass is claimed here. Record any failures, fixes, final branch SHA and passing run before requesting review.
+
+### Remaining limitations
+
+- Quotes are manually entered snapshots. Validity dates are stored but do not automatically expire quotes or trigger supplier revalidation.
+- No supplier portal, email dispatch, signed PO, invoice matching, tax/freight calculation, payment, or accounting integration.
+- No authenticated multi-user roles, approval chain, audit-signature identity or concurrent-write guarantees.
+- No stock valuation, multi-level MRP, replenishment planning, EDI, warehouse hardware or external ERP/PLM/MES integration.
+- PO and GRN records are local workspace records and do not create legal or external commitments.

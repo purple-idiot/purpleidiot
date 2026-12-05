@@ -186,3 +186,8 @@ The circuit model includes SWAP. `chip.compile(circuit)` routes non-adjacent CNO
 
 
 The idealized error-correction helpers include both three-qubit bit-flip and phase-flip repetition codes. Both operate on supplied normalized pure state vectors and require an explicit syndrome for correction. They do not implement ancilla-based syndrome circuits, measurement collapse, repeated rounds, correlated errors or fault-tolerance thresholds.
+
+
+## Rectangular pulse simulation
+
+`chip.pulse_sequence()` creates a pulse sequence and `chip.simulate_pulses(sequence)` executes sequential single-qubit rectangular pulses in a rotating-frame model. Each pulse declares target, drive amplitude, duration, phase and detuning. The simulator uses the exact two-level unitary for each constant pulse. Simultaneous drives, shaped envelopes, leakage levels, cross-resonance, crosstalk, hardware calibration and platform-specific pulse constraints are not included.

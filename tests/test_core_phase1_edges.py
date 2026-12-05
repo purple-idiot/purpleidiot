@@ -7,6 +7,34 @@ from idiot.core import Event, EventBus, ModuleMetadata, Runtime, RuntimeConfig
 from idiot.exceptions import DuplicateModuleError, MissingModuleDependencyError, RuntimeStartError
 
 
+class _ObservedRLock:
+    """RLock test double that exposes acquisition attempts without changing locking."""
+
+    def __init__(self):
+        from threading import Condition, RLock
+
+        self._lock = RLock()
+        self._condition = Condition()
+        self.attempts = 0
+
+    def __enter__(self):
+        with self._condition:
+            self.attempts += 1
+            self._condition.notify_all()
+        self._lock.acquire()
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self._lock.release()
+
+    def wait_for_attempts(self, expected, timeout=5):
+        with self._condition:
+            return self._condition.wait_for(
+                lambda: self.attempts >= expected,
+                timeout=timeout,
+            )
+
+
 class _Module:
     def __init__(self, name="sample", dependencies=(), events=None):
         self.metadata = ModuleMetadata(name=name, dependencies=dependencies)
@@ -395,6 +423,8 @@ class CoreRuntimeConcurrencyCharacterizationTests(unittest.TestCase):
         from threading import Event, Lock, Thread
 
         runtime = Runtime()
+        observed_lock = _ObservedRLock()
+        runtime._lifecycle_lock = observed_lock
         second_call_ready = Event()
         first_initialize_entered = Event()
         release_initialize = Event()
@@ -411,6 +441,7 @@ class CoreRuntimeConcurrencyCharacterizationTests(unittest.TestCase):
                     raise TimeoutError("test did not release initialization")
 
         runtime.register_module(BlockingModule("blocking"))
+        observed_lock.attempts = 0
         runtime.events.subscribe(
             "runtime.started",
             lambda _event: counts.__setitem__(
@@ -438,6 +469,7 @@ class CoreRuntimeConcurrencyCharacterizationTests(unittest.TestCase):
         second = Thread(target=second_start)
         second.start()
         self.assertTrue(second_call_ready.wait(timeout=5))
+        self.assertTrue(observed_lock.wait_for_attempts(2, timeout=5))
         release_initialize.set()
 
         first.join(timeout=10)
@@ -661,6 +693,8 @@ class CoreRuntimeLifecycleSynchronizationTests(unittest.TestCase):
         from threading import Event, Thread
 
         runtime = Runtime()
+        observed_lock = _ObservedRLock()
+        runtime._lifecycle_lock = observed_lock
         initialize_entered = Event()
         release_initialize = Event()
         shutdown_count = []
@@ -675,6 +709,7 @@ class CoreRuntimeLifecycleSynchronizationTests(unittest.TestCase):
                 shutdown_count.append("shutdown")
 
         runtime.register_module(BlockingModule("blocking"))
+        observed_lock.attempts = 0
 
         start_thread = Thread(target=runtime.start)
         start_thread.start()
@@ -683,6 +718,7 @@ class CoreRuntimeLifecycleSynchronizationTests(unittest.TestCase):
         stop_results = []
         stop_thread = Thread(target=lambda: stop_results.append(runtime.stop()))
         stop_thread.start()
+        self.assertTrue(observed_lock.wait_for_attempts(2, timeout=5))
         release_initialize.set()
 
         start_thread.join(timeout=10)

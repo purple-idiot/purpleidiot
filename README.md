@@ -20,6 +20,10 @@ The AI module supports hosted and local OpenAI-compatible inference endpoints. A
 
 TACTO's public entry point is `from idiot import Tacto`. See the [TACTO developer guide](docs/user-guide.md#tacto-product-engineering-module), [architecture](docs/architecture.md#tacto), and [Phase 1–9 review evidence](docs/master-repository-review-register.md#15-tacto-development-record--phase-9-and-initial-studio-ui).
 
+## Opt-in quantum engineering module
+
+- **Quenting** provides a dependency-free state-vector quantum circuit simulator, common gates, seeded shot sampling, stochastic Pauli-error experiments, and initial device/design metadata for superconducting, trapped-ion, neutral-atom, silicon-spin, and photonic platforms. It is independent of TACTO and imports only the shared Purple Idiot Core. Its initial design export is an engineering manifest, not a fabrication-ready layout; platform-specific physical solvers, EDA/PDK integration, lab control, measured characterization and production qualification remain future work. See [Quenting documentation](docs/quenting.md).
+
 ## Package
 
 The distribution package is `purple-idiot`. The Python import namespace is `idiot`.

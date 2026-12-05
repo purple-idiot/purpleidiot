@@ -479,6 +479,51 @@ class QuentingSimulatorTests(unittest.TestCase):
         self.assertFalse(bom.validate().passed)
         self.assertEqual(bom.validate().missing_materials, ("missing",))
 
+    def test_hardware_runner_requires_backend_and_validates_results(self):
+        circuit = quenting.Circuit(2).h(0).cx(0, 1)
+        with self.assertRaises(RuntimeError):
+            quenting.HardwareRunner().run(circuit, shots=32)
+
+        class FakeQPU:
+            def run(self, qasm, shots, options):
+                self.qasm = qasm
+                return quenting.HardwareExecutionResult(
+                    "job-01", "fake-qpu", shots, {"00": shots},
+                    "2026-12-05T00:00:00Z", "cal-01",
+                )
+        backend = FakeQPU()
+        result = quenting.HardwareRunner(backend).run(circuit, shots=32)
+        self.assertEqual(result.counts, {"00": 32})
+        self.assertIn("OPENQASM 2.0", backend.qasm)
+
+        class BadQPU:
+            def run(self, qasm, shots, options):
+                return quenting.HardwareExecutionResult(
+                    "job-02", "bad-qpu", shots, {"0": shots},
+                    "2026-12-05T00:00:00Z",
+                )
+        with self.assertRaises(ValueError):
+            quenting.HardwareRunner(BadQPU()).run(circuit, shots=32)
+
+    def test_foundry_handoff_requires_explicit_backend_and_bundle(self):
+        with tempfile.TemporaryDirectory() as directory:
+            chip = quenting.Chip("handoff", qubits=1)
+            bundle = Path(directory) / "handoff.zip"
+            chip.export_bundle(bundle)
+            with self.assertRaises(RuntimeError):
+                quenting.FoundryHandoff().submit(bundle, "Example Foundry")
+
+            class FakeFoundry:
+                def submit(self, bundle_path, foundry, options):
+                    return quenting.FoundrySubmission(
+                        "submission-01", foundry, "received",
+                        "2026-12-05T00:00:00Z", Path(bundle_path).name,
+                    )
+            submission = quenting.FoundryHandoff(FakeFoundry()).submit(
+                bundle, "Example Foundry"
+            )
+            self.assertEqual(submission.status, "received")
+
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile
         from pathlib import Path

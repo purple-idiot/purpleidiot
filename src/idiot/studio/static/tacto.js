@@ -42,10 +42,10 @@
       ["REQUIREMENTS",product.requirements.length],["ARCHITECTURE COMPONENTS",product.architecture_components.length],
       ["BOM ITEMS",product.bom_items.length],["VERIFICATION CASES",product.verification_cases.length],
       ["NCR RECORDS",product.nonconformance_reports.length],["CAPA RECORDS",product.capa_records.length],
-      ["CHANGE REQUESTS",product.change_requests.length],["CHANGE ORDERS",product.change_orders.length]
+      ["CHANGE REQUESTS",product.change_requests.length],["CHANGE ORDERS",product.change_orders.length],["VERIFICATION RUNS",product.verification_runs.length],["LIFECYCLE GATES",product.lifecycle_gates.length],["MANUFACTURING OPS",product.manufacturing_operations.length],["PILOT LOTS",product.pilot_lots.length]
     ];
     $("metrics").innerHTML = metrics.map((x)=>'<div class="metric"><strong>'+x[1]+'</strong><span>'+x[0]+'</span></div>').join("");
-    $("lifecycle").innerHTML = ["Concept","Feasibility","EVT","DVT","PVT","MP"].map((x,i)=>'<div class="life-step">'+x+'<small>GATE '+String(i+1).padStart(2,"0")+'</small></div>').join("");
+    $("lifecycle").innerHTML = ["concept","feasibility","evt","dvt","pvt","mp"].map((stage,i)=>{const gate=product.lifecycle_gates.find((x)=>x.stage===stage);const review=gate&&product.lifecycle_gate_reviews.find((x)=>x.gate_id===gate.gate_id);return '<div class="life-step">'+stage.toUpperCase()+'<small>'+(review?review.decision.toUpperCase():"GATE "+String(i+1).padStart(2,"0"))+'</small></div>';}).join("");
     $("requirement-count").textContent = product.requirements.length+" RECORDS";
     list("requirement-list",product.requirements,(x)=>record(x.title,x.statement,x.priority.toUpperCase()+" · "+x.status.toUpperCase()));
     $("component-count").textContent = product.architecture_components.length+" RECORDS";

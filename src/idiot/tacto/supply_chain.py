@@ -142,7 +142,7 @@ class StockMovement:
     def __post_init__(self):
         for name in ("product_id", "bom_item_id", "movement_id"):
             setattr(self, name, _id(getattr(self, name), name))
-        if self.movement_type not in {"receipt", "issue", "reserve", "release", "adjustment", "incoming"}:
+        if self.movement_type not in {"receipt", "issue", "reserve", "release", "adjustment", "incoming", "incoming_received", "incoming_cancelled"}:
             raise ValueError("unsupported movement_type")
         if isinstance(self.quantity, bool) or not isinstance(self.quantity, (int, float)):
             raise TypeError("quantity must be a number")
@@ -269,6 +269,8 @@ class TactoSupplyChainStore:
             raise ValueError("issue exceeds available stock")
         if kind == "release" and quantity > reserved:
             raise ValueError("release exceeds reserved stock")
+        if kind in {"incoming_received", "incoming_cancelled"} and quantity > balance["incoming"]:
+            raise ValueError("incoming reduction exceeds open incoming quantity")
         if kind == "adjustment" and on_hand + quantity < reserved:
             raise ValueError("adjustment would make on-hand stock lower than reserved stock")
         records = self._read(self.movements_path)
@@ -297,6 +299,8 @@ class TactoSupplyChainStore:
                 reserved -= q
             elif move.movement_type == "incoming":
                 incoming += q
+            elif move.movement_type in {"incoming_received", "incoming_cancelled"}:
+                incoming -= q
         return {"on_hand": on_hand, "reserved": reserved,
                 "available": on_hand - reserved, "incoming": incoming}
 

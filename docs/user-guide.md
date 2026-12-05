@@ -910,30 +910,38 @@ The Overview workspace also supports product-definition revisions (name, family,
 The UI.2 API is exposed under the local Studio routes `PUT /api/tacto/products/{product_id}`, `POST /api/tacto/products/{product_id}/specifications`, and the product-scoped `verification-cases`, `verification-runs`, `lifecycle-gates`, `lifecycle-gate-reviews`, `manufacturing-assessments`, `manufacturing-operations`, `work-instructions`, `tooling`, `pilot-lots`, and `production-readiness-reviews` endpoints. Studio remains a loopback/local single-user tool.
 
 
-### TACTO CRM and ERP foundation — UI.3.1 to UI.3.4
+### TACTO CRM, inventory and procurement — UI.3.1 to UI.3.5
 
-Open **CRM & ERP** in the TACTO Studio navigation. The current UI.3 slice adds a workspace-local contact directory, BOM supplier relationships and a stock ledger.
+Open **CRM & ERP** in TACTO Studio. This local workbench contains reusable contacts, BOM sourcing links, stock movements, supplier quotations, purchase orders and goods receipts.
 
-**Contacts**
-- Add a company and named contact, relationship type, email, phone, website, address and notes.
-- Contacts are stored separately from product documents so one supplier contact can be linked to BOM items across products in the same TACTO workspace.
-- Duplicate company/contact pairs for the same local owner are rejected. The current local Studio has no authenticated multi-user identity; the owner field is a local workspace scope, not an access-control boundary.
+**Contacts and BOM suppliers**
+- Add supplier, manufacturer, distributor, customer, service-provider or other contacts.
+- Link supplier/manufacturer/distributor contacts to existing BOM items. Supplier identity is reusable across products in the same workspace.
+- Supplier links are separate from engineering BOM revisions. Contact records and supplier details are manually maintained; there is no live supplier directory or feed.
 
-**BOM supplier relationships**
-- Create a BOM item first, then link a supplier, manufacturer or distributor contact to it.
-- Store supplier part number, manually entered quoted unit cost/currency, lead time and notes.
-- The relationship is a separate record and does not rewrite engineering BOM revisions. Quoted prices and lead times are user-entered snapshots, not live offers or guaranteed terms.
+**Supplier quotations and comparison**
+- Record one quotation against a product BOM item and an existing supplier contact, including part number, unit price, currency, lead time, minimum order quantity, quote reference, validity date and notes.
+- Compare active quotations for a BOM item. Offers are ranked by unit price, then lead time, within each currency group only. INR and USD (for example) are never ranked against one another; the application does not infer exchange rates, taxes, freight, or landed cost.
+- Quotation details are user-entered snapshots. The current workflow does not automatically expire quotes based on the validity date or contact suppliers.
 
-**Inventory movements and reports**
-- Record receipts, issues/consumption, reservations, reservation releases, signed adjustments and incoming quantities.
-- Movement records are append-only. The current balance is calculated from the ledger rather than directly edited.
-- The stock report shows on-hand, reserved, available, incoming and shortage for one product build using the BOM line quantity. Warehouses are reported separately.
-- Issue transactions cannot exceed available stock; reservation releases cannot exceed the reserved balance; adjustments cannot reduce on-hand below reserved stock. Movement units must match the BOM item's declared unit; TACTO does not silently convert units.
+**Purchase orders**
+- Create a draft purchase order from one or more active quotes.
+- One PO is restricted to one supplier and one currency, and may contain only one selected quote per BOM item. Order quantity defaults to the BOM requirement; the API accepts explicit quantities and enforces each quote's minimum order quantity.
+- Issue a draft PO to post incoming quantities to the stock ledger. Cancel a draft without inventory effects, or cancel an issued/partially received PO to reverse its outstanding incoming quantity.
+- PO statuses are draft, issued, partially_received, received and cancelled. A PO is a local record; it is not transmitted to a supplier and is not a legally signed purchasing commitment.
 
-The local Studio API is exposed through:
-- `GET/POST /api/tacto/contacts`
-- `GET/POST /api/tacto/products/{product_id}/supply-chain/suppliers`
-- `GET/POST /api/tacto/products/{product_id}/supply-chain/movements`
-- `GET /api/tacto/products/{product_id}/supply-chain/stock`
+**Goods receipt and inventory**
+- Receive against an issued or partially received PO by selecting its line and entering a unique receipt number and quantity.
+- A receipt cannot exceed the outstanding quantity on that PO line. Partial receipts are supported. Each accepted receipt posts both a receipt and an incoming-quantity reduction to the append-only stock ledger; completing all lines changes the PO status to received.
+- Stock reports derive on-hand, reserved, available and incoming balances from ledger entries. Incoming reductions are validated against the open incoming balance. Units must match the BOM line unit; TACTO does not silently convert units.
+- Manual inventory receipts remain available for opening balances or receipts not linked to a PO; use the goods-receipt workflow when receiving against a TACTO PO.
 
-**Current boundary:** This is a local CRM directory and inventory-control foundation, not a complete ERP. It does not yet implement purchase orders, goods-received workflows, invoices, accounting, supplier quote comparison, stock valuation, multi-level MRP, bulk import/export, multi-user authentication/permissions, live supplier feeds, warehouse hardware, or external ERP/PLM/MES synchronization. Studio remains loopback/local and single-user; do not expose it on a network without authentication, authorization, CSRF protection and deployment hardening.
+**API routes**
+- `GET/POST /api/tacto/products/{product_id}/procurement/quotes`
+- `GET /api/tacto/products/{product_id}/procurement/quote-comparison/{bom_item_id}`
+- `GET/POST /api/tacto/products/{product_id}/procurement/purchase-orders`
+- `POST /api/tacto/products/{product_id}/procurement/purchase-orders/{order_id}/action`
+- `POST /api/tacto/products/{product_id}/procurement/purchase-orders/{order_id}/receipts`
+- `GET /api/tacto/products/{product_id}/procurement/goods-receipts`
+
+**Current boundary:** TACTO procurement is local-workspace recordkeeping, not a complete ERP, accounting or supplier portal. It does not create invoices, manage tax/freight/landed cost, value inventory, perform multi-level MRP, schedule production, exchange EDI, send POs externally, reconcile supplier invoices, or integrate with external ERP/PLM/MES/warehouse systems. It has no authenticated multi-user identity, approval permissions or electronic signatures. Studio remains loopback/local and single-user; do not expose it on a network without authentication, authorization, CSRF protection and deployment hardening.

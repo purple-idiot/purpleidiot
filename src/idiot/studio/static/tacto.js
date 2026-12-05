@@ -111,9 +111,11 @@
   async function loadProduct(id) { product = await api("/api/tacto/products/"+encodeURIComponent(id)); render(); await refreshSupplyChain(); }
   async function refreshSupplyChain() {
     if (!product) return;
-    const base="/api/tacto/products/"+encodeURIComponent(product.product_id)+"/supply-chain";
-    const [contacts,links,stock,movements]=await Promise.all([
-      api("/api/tacto/contacts"),api(base+"/suppliers"),api(base+"/stock"),api(base+"/movements")
+    const base="/api/tacto/products/"+encodeURIComponent(product.product_id);
+    const supply=base+"/supply-chain", procurement=base+"/procurement";
+    const [contacts,links,stock,movements,quotes,orders,receipts]=await Promise.all([
+      api("/api/tacto/contacts"),api(supply+"/suppliers"),api(supply+"/stock"),api(supply+"/movements"),
+      api(procurement+"/quotes"),api(procurement+"/purchase-orders"),api(procurement+"/goods-receipts")
     ]);
     $("contact-count").textContent=contacts.length+" CONTACTS";
     list("contact-list",contacts,(x)=>record(x.company_name,x.contact_name+" · "+x.contact_type.toUpperCase(),[x.email,x.phone].filter(Boolean).join(" · ")));
@@ -123,12 +125,29 @@
     list("stock-report-list",stock,(x)=>record(x.component_name+" · "+x.warehouse,"On hand "+x.on_hand+" "+x.unit+" · Reserved "+x.reserved+" · Available "+x.available,"Incoming "+x.incoming+" · Shortage for one build "+Math.max(0,Number(x.required_per_product)-Number(x.available))));
     $("movement-count").textContent=movements.length+" MOVEMENTS";
     list("movement-list",movements.slice().reverse(),(x)=>record(x.movement_type.toUpperCase()+" · "+x.quantity+" "+x.unit,x.reference||x.notes,x.warehouse+" · "+x.recorded_at));
+    $("quote-count").textContent=quotes.length+" QUOTES";
+    list("quote-list",quotes.slice().reverse(),(x)=>record(x.supplier_company+" · "+x.unit_price+" "+x.currency,x.supplier_part_number||x.quote_reference,(x.lead_time_days==null?"Lead time n/a":x.lead_time_days+" days")+" · MOQ "+x.minimum_order_quantity));
+    $("po-count").textContent=orders.length+" ORDERS";
+    list("purchase-order-list",orders.slice().reverse(),(x)=>record(x.order_number+" · "+x.status.toUpperCase(),x.supplier_company,x.lines.length+" lines · "+x.currency+" · "+x.lines.reduce((n,line)=>n+Number(line.quantity)*Number(line.unit_price),0).toFixed(2)));
+    $("grn-count").textContent=receipts.length+" RECEIPTS";
+    list("goods-receipt-list",receipts.slice().reverse(),(x)=>record(x.receipt_number+" · "+x.supplier_company,"PO "+orders.find((o)=>o.purchase_order_id===x.purchase_order_id)?.order_number,x.lines.length+" lines · "+x.received_at));
     const bomOptions=product.bom_items.map((x)=>{const component=product.architecture_components.find((c)=>c.component_id===x.component_id);return '<option value="'+esc(x.bom_item_id)+'">'+esc((component?component.name:"Component")+" · "+x.quantity+" "+x.unit)+'</option>';}).join("");
-    $("supplier-bom-item").innerHTML=bomOptions;
-    $("stock-bom-item").innerHTML=bomOptions;
-    $("supplier-contact").innerHTML=contacts.filter((x)=>["supplier","manufacturer","distributor"].includes(x.contact_type)).map((x)=>'<option value="'+esc(x.contact_id)+'">'+esc(x.company_name+" — "+x.contact_name)+'</option>').join("");
+    ["supplier-bom-item","stock-bom-item","quote-bom-item","compare-bom-item"].forEach((id)=>$(id).innerHTML=bomOptions);
+    const supplierOptions=contacts.filter((x)=>["supplier","manufacturer","distributor"].includes(x.contact_type)).map((x)=>'<option value="'+esc(x.contact_id)+'">'+esc(x.company_name+" — "+x.contact_name)+'</option>').join("");
+    $("supplier-contact").innerHTML=supplierOptions;
+    $("quote-contact").innerHTML=supplierOptions;
+    $("po-quotes").innerHTML=quotes.filter((x)=>x.status==="active").map((x)=>'<option value="'+esc(x.quote_id)+'">'+esc(x.supplier_company+" · "+x.unit_price+" "+x.currency+" · "+x.supplier_part_number)+'</option>').join("");
+    const openOrders=orders.filter((x)=>["draft","issued","partially_received"].includes(x.status));
+    const orderOptions=openOrders.map((x)=>'<option value="'+esc(x.purchase_order_id)+'">'+esc(x.order_number+" · "+x.supplier_company+" · "+x.status)+'</option>').join("");
+    $("po-action-select").innerHTML=orderOptions;
+    const receivable=orders.filter((x)=>["issued","partially_received"].includes(x.status));
+    $("receipt-order-select").innerHTML=receivable.map((x)=>'<option value="'+esc(x.purchase_order_id)+'">'+esc(x.order_number+" · "+x.supplier_company)+'</option>').join("");
+    const selectedOrder=receivable.find((x)=>x.purchase_order_id===$("receipt-order-select").value)||receivable[0];
+    $("receipt-line-select").innerHTML=selectedOrder?selectedOrder.lines.filter((line)=>Number(line.quantity)>Number(line.received_quantity)).map((line)=>'<option value="'+esc(line.line_id)+'">'+esc(line.description+" · outstanding "+(Number(line.quantity)-Number(line.received_quantity))+" "+line.unit)+'</option>').join(""):"";
     $("supplier-link-form").querySelector("button").disabled=!product.bom_items.length||!contacts.some((x)=>["supplier","manufacturer","distributor"].includes(x.contact_type));
     $("stock-movement-form").querySelector("button").disabled=!product.bom_items.length;
+    $("quote-form").querySelector("button").disabled=!product.bom_items.length||!contacts.some((x)=>["supplier","manufacturer","distributor"].includes(x.contact_type));
+    $("purchase-order-form").querySelector("button").disabled=!quotes.some((x)=>x.status==="active");
   }
   function formData(form) {
     const data = Object.fromEntries(new FormData(form).entries());
@@ -197,6 +216,12 @@
   $("contact-form").addEventListener("submit",async(event)=>{event.preventDefault();try{await api("/api/tacto/contacts",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});event.currentTarget.reset();await refreshSupplyChain();notice("Developer contact saved.");}catch(e){notice(e.message,true);}});
   $("supplier-link-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const d=formData(event.currentTarget);d.quoted_unit_cost=d.quoted_unit_cost===""?null:Number(d.quoted_unit_cost);d.lead_time_days=d.lead_time_days===""?null:Number(d.lead_time_days);await api("/api/tacto/products/"+product.product_id+"/supply-chain/suppliers",{method:"POST",body:JSON.stringify(d)});event.currentTarget.reset();await refreshSupplyChain();notice("Supplier linked to BOM item.");}catch(e){notice(e.message,true);}});
   $("stock-movement-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const d=formData(event.currentTarget);d.quantity=Number(d.quantity);await api("/api/tacto/products/"+product.product_id+"/supply-chain/movements",{method:"POST",body:JSON.stringify(d)});event.currentTarget.reset();$("stock-movement-form").elements.unit.value="each";$("stock-movement-form").elements.warehouse.value="Main";await refreshSupplyChain();notice("Stock movement posted to the ledger.");}catch(e){notice(e.message,true);}});
+  $("quote-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const d=formData(event.currentTarget);d.unit_price=Number(d.unit_price);d.minimum_order_quantity=Number(d.minimum_order_quantity);d.lead_time_days=d.lead_time_days===""?null:Number(d.lead_time_days);await api("/api/tacto/products/"+product.product_id+"/procurement/quotes",{method:"POST",body:JSON.stringify(d)});event.currentTarget.reset();await refreshSupplyChain();notice("Supplier quotation recorded.");}catch(e){notice(e.message,true);}});
+  $("quote-compare-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const d=formData(event.currentTarget);const result=await api("/api/tacto/products/"+product.product_id+"/procurement/quote-comparison/"+d.bom_item_id);list("quote-comparison-list",result.comparisons,(x)=>record(x.currency+" #"+x.currency_rank+" · "+x.supplier_company,x.unit_price+" "+x.currency+" / "+x.unit,"Lead time "+(x.lead_time_days==null?"n/a":x.lead_time_days+" days")+" · MOQ "+x.minimum_order_quantity));if(!result.comparisons.length)notice("No active supplier quotations for this BOM item.");}catch(e){notice(e.message,true);}});
+  $("purchase-order-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const d=formData(event.currentTarget);d.quote_ids=Array.from(event.currentTarget.elements.quote_ids.selectedOptions).map((x)=>x.value);await api("/api/tacto/products/"+product.product_id+"/procurement/purchase-orders",{method:"POST",body:JSON.stringify(d)});event.currentTarget.reset();await refreshSupplyChain();notice("Draft purchase order created.");}catch(e){notice(e.message,true);}});
+  $("po-action-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const d=formData(event.currentTarget);await api("/api/tacto/products/"+product.product_id+"/procurement/purchase-orders/"+d.purchase_order_id+"/action",{method:"POST",body:JSON.stringify({action:d.action})});await refreshSupplyChain();notice("Purchase order "+d.action+" action recorded.");}catch(e){notice(e.message,true);}});
+  $("receipt-order-select").addEventListener("change",async()=>{try{const orders=await api("/api/tacto/products/"+product.product_id+"/procurement/purchase-orders");const order=orders.find((x)=>x.purchase_order_id===$("receipt-order-select").value);$("receipt-line-select").innerHTML=order?order.lines.filter((line)=>Number(line.quantity)>Number(line.received_quantity)).map((line)=>'<option value="'+esc(line.line_id)+'">'+esc(line.description+" · outstanding "+(Number(line.quantity)-Number(line.received_quantity))+" "+line.unit)+'</option>').join(""):"";}catch(e){notice(e.message,true);}});
+  $("goods-receipt-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const d=formData(event.currentTarget);const orderId=d.purchase_order_id;delete d.purchase_order_id;const lineId=d.line_id;const quantity=Number(d.quantity);delete d.line_id;delete d.quantity;d.lines=[{line_id:lineId,quantity}];await api("/api/tacto/products/"+product.product_id+"/procurement/purchase-orders/"+orderId+"/receipts",{method:"POST",body:JSON.stringify(d)});event.currentTarget.reset();await refreshSupplyChain();notice("Goods receipt posted; stock ledger updated.");}catch(e){notice(e.message,true);}});
   function lines(value) { return String(value||"").split("\n").map((x)=>x.trim()).filter(Boolean); }
   function submitRecord(formId, endpoint, transform, message) {
     $(formId).addEventListener("submit",async(event)=>{

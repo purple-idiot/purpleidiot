@@ -1151,3 +1151,23 @@ The built-in FRS module exposes validated RTSP camera configuration and a backen
     ))
 
 A concrete backend implementing `start(config, event_handler)` and `stop()` must be attached with `frs.use_backend(backend)` before calling `frs.start()`. The module currently supplies configuration, contracts, and lifecycle integration only; it does not itself decode streams or perform inference. Backends own camera reconnects, decoding, detection, recognition, tracking, and event delivery. Do not put credentials in camera URLs. Biometric enrollment, template storage, access control, retention, and audit policy must be designed explicitly before production deployment.
+
+
+## Quenting quantum engineering module
+
+Quenting is an independent package namespace and is not registered by default in `idiot.create()`.
+
+    from idiot import quenting
+
+    project = quenting.Project("QuantumProcessor")
+    chip = project.chip(
+        "QP-01", platform="superconducting", qubits=2,
+        connectivity=((0, 1),),
+    )
+    circuit = chip.circuit()
+    circuit.h(0).cnot(0, 1)
+    result = chip.simulate(circuit, shots=1024, seed=42)
+
+The `Circuit` API supports X/Y/Z/H/S/T, RX/RY/RZ, CNOT/CX and CZ. `StateVectorSimulator` executes small circuits and returns sampled counts, observed frequencies and the final state vector. Qubit 0 is the least-significant state-index bit. The default simulator limit is 20 qubits because state-vector memory grows exponentially. `NoiseModel` supplies stochastic Pauli bit-/phase-flip trajectories; it is an educational approximation, not a calibrated device channel.
+
+`DeviceModel` accepts superconducting, trapped-ion, neutral-atom, silicon-spin and photonic platform identifiers, connectivity and declared parameters. These identifiers do not activate platform-specific physical solvers. `Chip.design()` / `verify()` perform structural metadata checks. `export_design()` writes an engineering manifest only, not a fabrication-ready layout or foundry package. Physical simulation, EDA/PDK integration, DRC/LVS, lab control, measured characterization, yield and production qualification remain future work. See `docs/quenting.md`.

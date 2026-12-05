@@ -38,6 +38,12 @@
     $("revision-chip").textContent = "PRODUCT REV "+product.current_revision+" · BOM REV "+product.current_bom_revision;
     $("product-type").textContent = product.product_type.toUpperCase()+" / "+product.status.toUpperCase();
     $("product-description").textContent = product.description || "No product description has been added.";
+    $("product-name-edit").value = product.name;
+    $("product-family-edit").value = product.family || "";
+    $("product-status-edit").value = product.status;
+    $("product-description-edit").value = product.description || "";
+    $("specification-count").textContent = product.specifications.length+" RECORDS";
+    list("specification-list",product.specifications,(x)=>record(x.key,x.value+(x.unit?" "+x.unit:""),x.category.toUpperCase()+" · "+x.notes));
     const metrics = [
       ["REQUIREMENTS",product.requirements.length],["ARCHITECTURE COMPONENTS",product.architecture_components.length],
       ["BOM ITEMS",product.bom_items.length],["VERIFICATION CASES",product.verification_cases.length],
@@ -117,6 +123,8 @@
   $("empty-create").addEventListener("click",openDialog);
   $("close-dialog").addEventListener("click",()=>$("new-product-dialog").close());
   $("new-product-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const created=await api("/api/tacto/products",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});$("new-product-dialog").close();event.currentTarget.reset();await loadProducts(created.product_id);notice("Product workspace created.");}catch(e){notice(e.message,true);}});
+  $("product-details-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const data=formData(event.currentTarget);product=await api("/api/tacto/products/"+product.product_id,{method:"PUT",body:JSON.stringify(data)});render();notice("Product revision saved.");}catch(e){notice(e.message,true);}});
+  $("specification-form").addEventListener("submit",async(event)=>{event.preventDefault();try{product=await api("/api/tacto/products/"+product.product_id+"/specifications",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});event.currentTarget.reset();render();notice("Product specification saved.");}catch(e){notice(e.message,true);}});
   $("requirement-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const result=await api("/api/tacto/products/"+product.product_id+"/requirements",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});product=result;event.currentTarget.reset();render();notice("Requirement saved.");}catch(e){notice(e.message,true);}});
   $("bom-item-form").addEventListener("submit",async(event)=>{
     event.preventDefault();

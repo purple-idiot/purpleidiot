@@ -11,6 +11,7 @@ from .layout import QuantumChipLayout
 from .fabrication import FabricationPlan
 from .lab import VirtualLab
 from .production import ProductionReadiness, YieldAnalyzer
+from .physics import Hamiltonian
 from .simulator import StateVectorSimulator
 
 
@@ -114,6 +115,16 @@ class Chip:
 
     def circuit(self, qubits=None):
         return Circuit(self.device.qubits if qubits is None else qubits)
+
+    def hamiltonian(self):
+        return Hamiltonian(self.device.qubits)
+
+    def simulate_dynamics(self, hamiltonian, initial_state, duration, steps=100):
+        if not isinstance(hamiltonian, Hamiltonian):
+            raise TypeError("hamiltonian must be a Quenting Hamiltonian")
+        if hamiltonian.qubits > self.device.qubits:
+            raise ValueError("Hamiltonian uses more qubits than the chip model")
+        return hamiltonian.evolve(initial_state, duration, steps=steps)
 
     def simulator(self):
         return self._simulator

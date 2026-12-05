@@ -9,8 +9,8 @@ This document records the repeatable software validation for the Quenting module
 | Area | Procedure | Expected result | Test coverage |
 | --- | --- | --- | --- |
 | Import and isolation | Import `from idiot import quenting`; inspect default runtime module names and Quenting imports | Public namespace works; Quenting remains opt-in and imports no TACTO modules | `test_module_is_opt_in_and_has_no_tacto_import_dependency` |
-| State-vector simulation | Run Bell circuit with seeded shots and inspect state/probabilities | Correlated `00/11` outcomes; deterministic replay for fixed seed | `test_bell_state_and_seeded_sampling` |
-| Density-matrix simulation | Run Bell state and Kraus noise channels | Unit trace, expected purity/coherence and valid sampled counts | `test_density_matrix_bell_state_and_purity` |
+| State-vector simulation | Run Bell circuit with seeded shots and inspect state/probabilities | Correlated `00/11` outcomes; deterministic replay for fixed seed | `test_public_import_and_bell_state_simulation`, `test_single_qubit_gate_and_seeded_measurement` |
+| Density-matrix simulation | Run Bell state and Kraus noise channels | Unit trace, expected purity/coherence and valid sampled counts | `test_density_matrix_bell_state_and_purity`, `test_density_phase_damping_removes_bell_coherence`, `test_density_amplitude_damping_relaxes_excited_state` |
 | Device coherence | Convert T1/T2 and gate duration to amplitude/phase damping | Derived probabilities match exponential model; T2 respects 2*T1 bound | `test_device_t1_t2_generate_density_noise` |
 | Hamiltonian dynamics | Apply Pauli Z/X Hamiltonians to known states | Energy and evolved amplitudes match analytic one-qubit results within tolerance | `test_pauli_hamiltonian_energy_and_time_evolution` |
 | Pulse simulation | Apply a rectangular pi pulse | X-axis pi pulse matches X gate up to global phase; norm preserved | `test_rectangular_pi_pulse_matches_x_gate` |

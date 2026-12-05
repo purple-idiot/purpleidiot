@@ -1143,6 +1143,8 @@ class Product:
             if not set(review.tooling_ids).issubset(tooling):
                 raise ValueError("readiness review references unknown tooling")
             if review.decision == "approved":
+                if not review.criteria:
+                    raise ValueError("production readiness approval requires at least one criterion")
                 required = {x.criterion_id for x in review.criteria if x.required}
                 if not required.issubset(review.met_criterion_ids):
                     raise ValueError("production readiness cannot be approved with unmet required criteria")
@@ -1151,6 +1153,7 @@ class Product:
                     raise ValueError("production readiness cannot approve with open critical findings")
 
     def add_manufacturing_assessment(self, assessment, *, change_summary="Recorded manufacturing assessment"):
+        change_summary = _required(change_summary, "change_summary")
         if not isinstance(assessment, ManufacturingAssessment):
             raise TypeError("assessment must be a ManufacturingAssessment")
         if any(x.assessment_id == assessment.assessment_id for x in self.manufacturing_assessments):
@@ -1160,10 +1163,11 @@ class Product:
         if not set(assessment.bom_item_ids).issubset({x.bom_item_id for x in self.bom_items}):
             raise ValueError("assessment references an unknown BOM item")
         self.manufacturing_assessments.append(assessment)
-        self._revise(_required(change_summary, "change_summary"), ("manufacturing_assessments",))
+        self._revise(change_summary, ("manufacturing_assessments",))
         return assessment
 
     def add_manufacturing_operation(self, operation, *, change_summary="Added manufacturing operation"):
+        change_summary = _required(change_summary, "change_summary")
         if not isinstance(operation, ManufacturingOperation):
             raise TypeError("operation must be a ManufacturingOperation")
         if any(x.operation_id == operation.operation_id for x in self.manufacturing_operations):
@@ -1174,10 +1178,11 @@ class Product:
             raise ValueError("operation references an unknown BOM item")
         self.manufacturing_operations.append(operation)
         self.manufacturing_operations.sort(key=lambda x: x.sequence)
-        self._revise(_required(change_summary, "change_summary"), ("manufacturing_operations",))
+        self._revise(change_summary, ("manufacturing_operations",))
         return operation
 
     def add_work_instruction(self, instruction, *, change_summary="Added work instruction"):
+        change_summary = _required(change_summary, "change_summary")
         if not isinstance(instruction, WorkInstruction):
             raise TypeError("instruction must be a WorkInstruction")
         if any(x.instruction_id == instruction.instruction_id for x in self.work_instructions):
@@ -1188,20 +1193,22 @@ class Product:
                for x in self.work_instructions):
             raise ValueError("work instruction revision already exists for operation")
         self.work_instructions.append(instruction)
-        self._revise(_required(change_summary, "change_summary"), ("work_instructions",))
+        self._revise(change_summary, ("work_instructions",))
         return instruction
 
     def add_tooling_record(self, tooling, *, change_summary="Recorded manufacturing tooling"):
+        change_summary = _required(change_summary, "change_summary")
         if not isinstance(tooling, ToolingRecord):
             raise TypeError("tooling must be a ToolingRecord")
         if any(x.tooling_id == tooling.tooling_id or x.identifier == tooling.identifier
                for x in self.tooling_records):
             raise ValueError("tooling ID or identifier already exists")
         self.tooling_records.append(tooling)
-        self._revise(_required(change_summary, "change_summary"), ("tooling_records",))
+        self._revise(change_summary, ("tooling_records",))
         return tooling
 
     def add_pilot_lot(self, lot, *, change_summary="Recorded pilot lot"):
+        change_summary = _required(change_summary, "change_summary")
         if not isinstance(lot, PilotLot):
             raise TypeError("lot must be a PilotLot")
         if any(x.lot_id == lot.lot_id or x.lot_number == lot.lot_number for x in self.pilot_lots):
@@ -1211,10 +1218,11 @@ class Product:
         if lot.product_revision not in {x.revision for x in self.revisions}:
             raise ValueError("pilot lot references an unknown product revision")
         self.pilot_lots.append(lot)
-        self._revise(_required(change_summary, "change_summary"), ("pilot_lots",))
+        self._revise(change_summary, ("pilot_lots",))
         return lot
 
     def add_production_readiness_review(self, review, *, change_summary="Recorded production readiness review"):
+        change_summary = _required(change_summary, "change_summary")
         if not isinstance(review, ProductionReadinessReview):
             raise TypeError("review must be a ProductionReadinessReview")
         if any(x.review_id == review.review_id for x in self.production_readiness_reviews):
@@ -1229,6 +1237,8 @@ class Product:
         if not set(review.met_criterion_ids).issubset(criteria):
             raise ValueError("readiness review references an unknown criterion")
         if review.decision == "approved":
+            if not review.criteria:
+                raise ValueError("production readiness approval requires at least one criterion")
             required = {x.criterion_id for x in review.criteria if x.required}
             if not required.issubset(review.met_criterion_ids):
                 raise ValueError("production readiness cannot be approved with unmet required criteria")
@@ -1236,7 +1246,7 @@ class Product:
                    for x in self.manufacturing_assessments if x.assessment_id in review.assessment_ids):
                 raise ValueError("production readiness cannot approve with open critical findings")
         self.production_readiness_reviews.append(review)
-        self._revise(_required(change_summary, "change_summary"), ("production_readiness_reviews",))
+        self._revise(change_summary, ("production_readiness_reviews",))
         return review
 
     def reviews_for_production_readiness(self):

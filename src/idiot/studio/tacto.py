@@ -3,7 +3,7 @@ from pathlib import Path
 
 from ..tacto import (
     CAPARecord, ChangeImpact, EngineeringChangeOrder, EngineeringChangeRequest,
-    NonconformanceReport, Product, ProductRequirement, TactoWorkspace,
+    NonconformanceReport, Product, ProductRequirement, ProductSpecification, TactoWorkspace,
 )
 from ..tacto.models import (ArchitectureComponent, BOMItem, ProductSubsystem, VerificationCase, VerificationEvidence, VerificationRun, LifecycleCriterion, LifecycleGate, LifecycleGateReview, ManufacturingAssessment, ManufacturingOperation, WorkInstruction, ToolingRecord, PilotLot, ManufacturingReadinessCriterion, ProductionReadinessReview)
 
@@ -345,5 +345,27 @@ class TactoStudioWorkspace:
             tooling_ids=tuple(payload.get("tooling_ids", ())),
         )
         product.add_production_readiness_review(record)
+        self.workspace.save_product(product)
+        return self.get_product(product_id)
+
+
+    def add_specification(self, product_id, payload):
+        product = self.workspace.load_product(product_id)
+        specification = ProductSpecification(
+            key=payload.get("key", ""), value=payload.get("value", ""),
+            unit=payload.get("unit", ""), category=payload.get("category", "general"),
+            notes=payload.get("notes", ""),
+        )
+        product.add_specification(specification)
+        self.workspace.save_product(product)
+        return self.get_product(product_id)
+
+    def update_product_details(self, product_id, payload):
+        product = self.workspace.load_product(product_id)
+        product.update_details(
+            change_summary=payload.get("change_summary", ""),
+            name=payload.get("name"), description=payload.get("description"),
+            family=payload.get("family"), status=payload.get("status"),
+        )
         self.workspace.save_product(product)
         return self.get_product(product_id)

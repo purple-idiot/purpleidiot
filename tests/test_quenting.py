@@ -385,6 +385,25 @@ class QuentingSimulatorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             code.syndrome_distribution((1 + 0j, 0j))
 
+    def test_rectangular_pi_pulse_matches_x_gate(self):
+        chip = quenting.Chip("pulse-chip", qubits=1)
+        sequence = chip.pulse_sequence().add(
+            quenting.Pulse(target=0, amplitude_rad_per_us=math.pi,
+                           duration_us=1.0, phase_rad=0.0)
+        )
+        result = chip.simulate_pulses(sequence)
+        target = quenting.StateVectorSimulator().statevector(
+            quenting.Circuit(1).x(0)
+        )
+        self.assertTrue(math.isclose(quenting.state_fidelity(result.statevector, target), 1.0, abs_tol=1e-8))
+        self.assertEqual(result.pulse_count, 1)
+        self.assertTrue(math.isclose(result.duration_us, 1.0))
+
+    def test_pulse_simulator_rejects_invalid_target(self):
+        sequence = quenting.PulseSequence(1)
+        with self.assertRaises(ValueError):
+            sequence.add(quenting.Pulse(1, 1.0, 1.0))
+
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile
         from pathlib import Path

@@ -48,8 +48,13 @@
   - M35.1 image-generation request/response and provider capability contract: complete
   - M35.2 provider-neutral image request/response contracts, explicit image-provider registry, bounded service, and fake-provider tests: complete
   - M35.3 generated-image decoding/validation, byte and dimension limits, Creative storage, and character asset association: complete
-  - M35.4 Character Studio preview, variation, and approval workflow: planned
-  - M35.5 fake-provider regression tests, documentation, and Python 3.9–3.13 CI review: in progress
+  - M35.4 Character Studio preview, variation, and approval workflow: complete
+  - M35.5 fake-provider regression tests, documentation, and Python 3.9–3.13 CI review: complete
+  - M35.6 real image-provider adapter integration and operational acceptance:
+    - M35.6.1 repository inventory, adapter boundary, security requirements, and acceptance plan: complete
+    - M35.6.2 self-hosted ComfyUI adapter design and local API integration: selected; implementation in progress
+    - M35.6.3 two-tier end-user hardware-aware model profiles and reference-conditioning acceptance: pending representative hardware benchmarks
+    - M35.6.4 Character Studio end-to-end and Python 3.9–3.13 CI closeout: pending M35.6.3
 
 ## Product engineering module — TACTO (opt-in development)
 
@@ -158,3 +163,11 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
 - Module compatibility and version policies
 - JavaScript, Dart, C/C++, and Rust integration paths
 - Developer tooling and project scaffolding
+
+
+## M35.6 local image-runtime integration
+
+- M35.6.2a cross-vendor hardware inventory (NVIDIA, AMD, Intel, Apple) and explicit host-verified backend profile assessment: implementation, focused tests, and Python 3.9–3.13 CI complete.
+- M35.6.2b validated lightweight/quality ComfyUI workflow profiles and accelerator coverage: pending representative PC benchmarks; no model is automatically selected without validated profile evidence.
+- M35.6.2c loopback ComfyUI provider adapter and hardware-profile registration helper: implementation, 20 deterministic transport/workflow tests, and Python 3.9–3.13 CI complete; live ComfyUI/model/reference-conditioning acceptance remains pending.
+- M35.6.3 Linux container resource limits: cgroup v1/v2 memory and CPU discovery, path confinement, focused tests, and Python 3.9–3.13 CI complete. Nonstandard mount layouts, disk quotas, and real inference acceptance remain outside the verified scope.

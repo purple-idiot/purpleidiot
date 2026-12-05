@@ -7,7 +7,7 @@ from idiot.ai import (
     ImageGenerationResponse,
     ImageGenerationService,
 )
-from idiot.exceptions import ProviderNotConfiguredError
+from idiot.exceptions import ProviderCapabilityError, ProviderNotConfiguredError
 
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"test-image"
@@ -15,6 +15,8 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"test-image"
 
 class FakeImageProvider:
     name = "fake-images"
+
+    supports_reference_images = True
 
     def __init__(self, response=None):
         self.response = response
@@ -95,6 +97,32 @@ class ImageGenerationContractTests(unittest.TestCase):
         service.register_provider(FakeImageProvider())
         with self.assertRaisesRegex(ValueError, "byte limit"):
             service.generate("portrait")
+
+    def test_reference_images_are_bounded_and_immutable(self):
+        from idiot.ai import ImageGenerationReference
+        reference = ImageGenerationReference(PNG, "image/png")
+        request = ImageGenerationRequest(prompt="variation", reference_images=[reference])
+        self.assertEqual(request.reference_images, (reference,))
+        with self.assertRaises(ValueError):
+            ImageGenerationRequest(
+                prompt="variation",
+                reference_images=[reference] * 5,
+            )
+        with self.assertRaises(ValueError):
+            ImageGenerationReference(b"not-png", "image/png")
+
+    def test_service_requires_explicit_reference_image_capability(self):
+        class NoReferenceProvider(FakeImageProvider):
+            supports_reference_images = False
+        service = ImageGenerationService()
+        service.register_provider(NoReferenceProvider())
+        from idiot.ai import ImageGenerationReference
+        with self.assertRaisesRegex(ProviderCapabilityError, "does not support reference-image conditioning"):
+            service.generate(
+                "variation",
+                reference_images=[ImageGenerationReference(PNG, "image/png")],
+            )
+        self.assertIsNone(service._providers.get("fake-images").last_request)
 
     def test_service_rejects_non_response(self):
         class InvalidProvider:

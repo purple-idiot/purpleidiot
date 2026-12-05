@@ -34,8 +34,15 @@ from .contracts import (
 )
 from .document_catalog import DocumentCatalog, DocumentCatalogEntry
 from .embeddings import EmbeddingProvider, EmbeddingRequest, EmbeddingResponse, EmbeddingService
+from .image_runtime import (AcceleratorInfo, HardwareCapabilities, ImageModelProfile,
+    ProfileAssessment, ModelProfileSelection, detect_hardware, assess_model_profile, select_model_profile,
+)
+from .comfyui_provider import (
+    ComfyUIProviderError, ComfyUIProviderTimeout, ComfyUIWorkflowProfile,
+    ComfyUIImageProvider, WorkflowInputBinding, register_selected_comfyui_provider,
+)
 from .image_generation import (
-    GeneratedImage, ImageGenerationProvider, ImageGenerationRequest,
+    GeneratedImage, ImageGenerationReference, ImageGenerationProvider, ImageGenerationRequest,
     ImageGenerationResponse, ImageGenerationService,
 )
 from .module import AIModule
@@ -87,7 +94,11 @@ __all__ = [
     "MemoryCandidateExtractor", "MemoryDecision", "MemoryIntelligence", "MemoryExtractionResult",
     "MemoryExtractionService", "ModelBackedMemoryCandidateExtractor", "MemoryReviewItem",
     "MemoryReviewService", "MemoryReviewEvent", "MemoryReviewRecord", "SQLiteMemoryReviewStore",
-    "AIService", "GeneratedImage", "ImageGenerationProvider", "ImageGenerationRequest",
+    "AIService", "AcceleratorInfo", "HardwareCapabilities", "ImageModelProfile",
+    "ProfileAssessment", "ModelProfileSelection", "detect_hardware", "assess_model_profile",
+    "select_model_profile", "ComfyUIProviderError", "ComfyUIProviderTimeout",
+    "ComfyUIWorkflowProfile", "ComfyUIImageProvider", "WorkflowInputBinding",
+    "register_selected_comfyui_provider", "GeneratedImage", "ImageGenerationReference", "ImageGenerationProvider", "ImageGenerationRequest",
     "ImageGenerationResponse", "ImageGenerationService", "Agent", "AgentMemory", "AgentProtocolError", "AgentResult", "AgentStep",
     "AgentStepLimitError", "AgentToolError", "AnthropicProvider", "OpenAICompatibleProvider",
     "OpenAICompatibleEmbeddingProvider", "EmbeddingProvider", "EmbeddingRequest",

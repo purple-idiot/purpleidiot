@@ -10,7 +10,7 @@ from pathlib import Path
 
 try:
     from fastapi import FastAPI
-    from fastapi.responses import FileResponse, JSONResponse
+    from fastapi.responses import FileResponse, JSONResponse, Response
     from fastapi.staticfiles import StaticFiles
 except ImportError as exc:  # pragma: no cover
     raise ImportError(
@@ -36,13 +36,16 @@ def _error_payload(exc: Exception) -> dict:
     }
 
 
-def create_app(data_dir=None) -> FastAPI:
+def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_seconds=7 * 24 * 60 * 60) -> FastAPI:
     """Create the local Studio API and UI without starting a server."""
     root = Path(data_dir).expanduser() if data_dir is not None else (
         Path.home() / ".purpleidiot" / "studio" / "default"
     )
     try:
-        workspace = StudioWorkspace(root)
+        workspace = StudioWorkspace(
+            root, ai_service=ai_service,
+            visual_candidate_retention_seconds=visual_candidate_retention_seconds,
+        )
     except (OSError, ValueError) as exc:
         raise RuntimeError(
             "Could not open the local Purple Idiot Studio workspace: {}".format(exc)
@@ -96,6 +99,38 @@ def create_app(data_dir=None) -> FastAPI:
     @app.post("/api/characters/{character_id}/proposals")
     async def create_proposal(character_id: str, payload: dict):
         return workspace.propose(character_id, payload)
+
+    @app.post("/api/characters/{character_id}/visual-proposals")
+    def create_visual_proposal(character_id: str, payload: dict):
+        return workspace.create_visual_proposal(character_id, payload)
+
+    @app.get("/api/characters/{character_id}/visual-proposals")
+    async def list_visual_proposals(character_id: str):
+        return workspace.list_visual_proposals(character_id)
+
+    @app.get("/api/visual-candidates/{candidate_id}/preview")
+    async def preview_visual_candidate(candidate_id: str):
+        content, mime_type = workspace.visual_preview(candidate_id)
+        return Response(
+            content=content, media_type=mime_type,
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+        )
+
+    @app.post("/api/visual-proposals/{proposal_id}/candidates/{candidate_id}/approve")
+    def approve_visual_candidate(proposal_id: str, candidate_id: str):
+        return workspace.approve_visual_candidate(proposal_id, candidate_id)
+
+    @app.post("/api/visual-proposals/{proposal_id}/candidates/{candidate_id}/reject")
+    def reject_visual_candidate(proposal_id: str, candidate_id: str):
+        return workspace.reject_visual_candidate(proposal_id, candidate_id)
+
+    @app.post("/api/visual-proposals/{proposal_id}/reject")
+    def reject_visual_proposal(proposal_id: str):
+        return workspace.reject_visual_candidate(proposal_id)
+
+    @app.post("/api/visual-proposals/cleanup")
+    def cleanup_visual_proposals():
+        return {"expired_candidate_ids": workspace.cleanup_visual_proposals()}
 
     @app.get("/api/proposals/{proposal_id}/preview")
     async def preview_proposal(proposal_id: str):

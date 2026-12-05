@@ -29,7 +29,7 @@ The work will follow three distinct stages:
 - No finding is considered resolved until its correction has been verified.
 - Do not mark a feature complete based solely on its design documentation.
 - This register is the single source of truth for review findings; add new findings here rather than maintaining disconnected lists.
-- Developer documentation, including `docs/user-guide.md`, must be reconciled whenever this register is updated. The register governs implementation status, finding status, and settlement evidence; user-facing documentation must describe the verified developer-facing behaviour and clearly label incomplete or deferred capabilities.
+- Developer-facing documentation in `docs/user-guide.md` must be reviewed whenever this register changes; implementation status and setup claims must be verified against code and tests.
 - The requested register commit is documentation-only. It does not authorize implementation changes, branch cleanup, release actions or other repository mutations.
 
 ---
@@ -949,7 +949,86 @@ AUD-006 is closed. No production FFmpeg implementation was changed.
 
 ---
 
-## 23. Developer documentation synchronization control
+## 23. M35.6.1 — Real image provider integration inventory
+
+**Pull request:** [PR #155](https://github.com/purple-idiot/purpleidiot/pull/155)  
+**Plan:** [M35.6 provider acceptance plan](character-studio-m35.6-provider-acceptance-plan.md)
+
+### Review findings
+
+- Confirmed the provider-neutral image-generation request/response contract and explicit image-provider registry are already implemented in `idiot.ai`.
+- Confirmed the Studio visual proposal workflow uses the provider-neutral service and requires explicit reference-image capability before variation requests.
+- Confirmed existing image-generation tests use a fake provider; no concrete image provider adapter is bundled or claimed.
+- Confirmed the existing OpenAI-compatible text provider is not an image provider and must not be assumed to support image generation.
+- Recorded concrete adapter requirements for credentials, timeouts, concurrency, rate limits, safe remote image retrieval, response validation, redaction, reference conditioning, and opt-in real-provider tests.
+
+### Phase status
+
+- M35.6.1 repository inventory and acceptance plan: complete.
+- M35.6.2 selected provider adapter: blocked on provider selection and host configuration.
+- M35.6.3 real-provider smoke/reference-conditioning acceptance: pending adapter implementation.
+- M35.6.4 Character Studio end-to-end and Python 3.9–3.13 CI closeout: pending.
+
+### Scope and preservation
+
+- Documentation and roadmap status only; no provider code, SDK dependency, credentials, or network behavior added.
+- PR #155 remains open and unmerged.
+- No release, schema migration, or canonical character-profile change.
+
+
+### M35.6.2 — Self-hosted runtime decision
+
+- Project owner confirmed self-hosting as the required operating model.
+- Selected ComfyUI as the local inference runtime, accessed through its documented HTTP/WebSocket API.
+- Adapter design uses named/versioned workflow profiles; reference-image capability must be declared and tested per workflow.
+- No personal workstation is a framework-wide target or acceptance requirement. The consuming application/deployment operator supplies and manages the ComfyUI host, model weights, custom nodes, workflow profiles, and lifecycle.
+- No provider SDK, model weights, credentials, custom nodes, or generated images are added to the repository at this stage.
+- Local endpoint defaults to loopback. Non-loopback exposure requires a separate security review.
+- Hardware capability discovery and profile assessment are framework utilities for host policy; they do not make Purple Idiot a desktop installer or autonomous model manager.
+
+
+### M35.6.2 — Host-controlled runtime and hardware boundary
+
+- Purple Idiot is a reusable developer framework, not a desktop image-generation application or model installer configured around one person's PC.
+- The consuming application/deployment operator supplies and manages the ComfyUI service, model weights, custom nodes, versioned workflows, storage, and runtime lifecycle.
+- Optional hardware inventory and profile assessment expose local capability facts to host policy; they do not install, download, launch, or silently switch models.
+- Lightweight and quality are host-defined profile labels, not hardcoded framework tiers or guaranteed model choices.
+- Hardware discovery is local and privacy-preserving. Do not transmit hardware inventory or device identifiers.
+- Exact model/workflow requirements remain uncommitted until representative host-environment benchmarks establish reliable requirements.
+- A profile is not marked compatible solely from GPU model name; use explicit requirements and measured backend/workflow behavior.
+
+
+### M35.6.2a — Local hardware discovery implementation
+
+- Added `src/idiot/ai/image_runtime.py` with local hardware facts, NVIDIA CUDA discovery, profile validation/assessment, and priority-based selection.
+- Added `tests/test_image_runtime.py` covering resource thresholds, missing/unknown GPU, free versus total VRAM, benchmark gating, CPU profiles, duplicate IDs, privacy-safe report shape, and detector fallback.
+- The profile selector fails closed: pending/unbenchmarked profiles cannot be auto-selected.
+- The model candidates are FLUX.1 Schnell (lightweight) and Qwen-Image (quality); minimum requirements and reference-image support remain unverified until measured against pinned ComfyUI workflows.
+- Detector currently has an NVIDIA `nvidia-smi` probe only. AMD ROCm, Apple Metal, Intel and CPU inference are not yet declared supported.
+- Local focused test run: 14 tests passed. Added multi-GPU and available-system-RAM regression checks. Added a multi-GPU regression check so VRAM requirements must be met by the same accelerator. This is not a substitute for full repository CI.
+
+
+### M35.6.2a — Cross-vendor local hardware inventory
+
+- Extended `idiot.ai.image_runtime` with optional AMD ROCm, Intel XPU-SMI and macOS System Profiler probes, preserving the NVIDIA CUDA probe.
+- AMD VRAM is accepted only from explicit byte-valued fields. Intel/Apple/Windows inventory memory is intentionally unknown; Apple unified memory and Windows WMI AdapterRAM are not labelled as reliable dedicated VRAM.
+- Vendor probes use fixed command arguments, no shell, finite timeouts and bounded output parsing. Unknown schemas do not produce guessed hardware values.
+- Added parser tests for AMD byte fields, invalid memory units, Intel device names/duplicate rows, macOS Apple/AMD model names and malformed JSON.
+- The module still does not certify model runtime compatibility. Each ComfyUI model/workflow profile needs pinned dependencies and real benchmark evidence before it can be auto-selected.
+- Twenty-five focused hardware/profile tests are present; full repository CI is required to validate the complete supported Python matrix.
+
+
+### M35.6.2c — ComfyUI adapter implementation
+
+- Added `src/idiot/ai/comfyui_provider.py` implementing the existing image-provider protocol through ComfyUI API-format workflows.
+- Workflow profile binds only declared node inputs and a declared output node. Reference-image support requires explicit LoadImage input bindings.
+- Hardware selection helper requires a benchmark-validated profile and exact profile/model/backend/reference-capability agreement before registering the provider.
+- Loopback-only HTTP boundary; no redirects; no arbitrary output URLs/paths; finite timeouts; bounded concurrency; no generation retries; image/JSON byte limits; safe descriptor and signature validation.
+- Reference uploads are stored in ComfyUI's input area and persist until host/operator cleanup. No hidden deletion is attempted.
+- Added 20 deterministic fake-transport tests for prompt mapping, reference upload, history polling, output retrieval, timeout interruption, malformed responses, byte limits, redirect policy and hardware-profile registration. Together with 25 hardware/profile tests, all 45 focused tests passed in the 726-test full suite and Python 3.9–3.13 matrix in CI run #665 (see sections 25–26).
+- No live ComfyUI instance or model was run. Model loading, performance, image quality and real reference conditioning remain unaccepted until a controlled PC test.
+
+## 24. Developer documentation synchronization control
 
 **Controlled document:** `docs/user-guide.md`  
 **Authority:** This master register, together with verified implementation, public API contracts, tests, and the current roadmap.
@@ -961,22 +1040,22 @@ Whenever this register is changed, the Developer User Guide must be reviewed in 
 The synchronization review must:
 
 1. Compare new and changed register entries with the current user guide.
-2. Check any affected claims against the implementation and public API; a register entry alone is not proof that a capability shipped.
-3. Add newly verified developer-facing capabilities and the required setup instructions.
+2. Check affected claims against implementation and public API; a register entry alone is not proof that a capability shipped.
+3. Add newly verified developer-facing capabilities and required setup instructions.
 4. Correct or qualify statements affected by regressions, deferred work, changed interfaces, or newly discovered limitations.
-5. Preserve explicit distinctions between implemented foundations, optional integrations, host-supplied backends, planned work, and release authorization.
-6. Keep installation commands, package extras, import paths, Python support, and code examples aligned with repository metadata and tested public APIs.
+5. Preserve distinctions between implemented foundations, optional integrations, host-supplied backends, planned work, and release authorization.
+6. Keep installation commands, package extras, import paths, Python support, and examples aligned with repository metadata and tested public APIs.
 7. Verify the updated guide and its README link after committing.
 
-A register-only administrative change that has no user-facing documentation impact still requires the synchronization review; in that case, record that the guide was checked and no content change was necessary. Do not mechanically copy internal audit findings into the user guide.
+A register-only administrative change with no user-facing documentation impact still requires the synchronization review; record that the guide was checked and no content change was necessary. Do not mechanically copy internal audit findings into the user guide.
 
 ### Current synchronization baseline
 
-- The Developer User Guide is available at `docs/user-guide.md`.
-- The README links to the guide.
-- The guide must not be treated as completing the remaining M35.5 documentation and final acceptance gate by itself.
-- The current release-readiness assessment remains conditional. No version bump, tag, public release, or PyPI publication is authorized by this documentation work.
-- The M35.4 Character Studio preview/variation/approval workflow remains planned; no concrete image-generation provider is bundled.
+- The Developer User Guide is available at `docs/user-guide.md`, and the README links to it.
+- M35.4 Character Studio visual proposals and approval workflow are implemented; M35.5 regression hardening is documented.
+- M35.6.2a hardware inventory and M35.6.2c ComfyUI adapter are implemented. The original 45 focused tests passed in the 726-test full suite in CI run #665. The follow-up host-verified backend gate and 3 new tests passed in CI run #680: 48 focused tests within 729 total tests on each Python 3.9–3.13 matrix job, with package builds, clean installs, optional extras, and Studio asset checks also passing. Live ComfyUI/model/reference-conditioning and benchmark acceptance remain outstanding.
+- No live ComfyUI server/model run or real reference-conditioning acceptance is recorded. Model profiles remain benchmark-gated; the adapter's loopback and host-supplied workflow constraints remain in force.
+- The release-readiness assessment remains conditional. No version bump, tag, public release, or PyPI publication is authorized by this documentation work.
 - FRS remains a provider-neutral integration boundary and is not a complete live recognition engine.
 
 **Operating rule:** Update register → review documentation impact → reconcile the Developer User Guide → verify both documents and links. This is a continuing maintenance requirement, not a one-time task.
@@ -1404,3 +1483,207 @@ The Developer User Guide and architecture documentation were synchronized in com
 
 **Validation status:** Focused integration tests are committed. Await the full Python 3.9–3.13 CI matrix before marking UI.2-B complete.
 
+
+
+## 25. M35.6.2 current-head verification — first execution and correction
+
+**Feature branch head before this documentation update:** `12727f96f5e1071f0f56ec65d43ec0dc3fcee63f`  
+**CI run:** [#663](https://github.com/purple-idiot/purpleidiot/actions/runs/47472731530)  
+**Verification scope:** M35.6.2a local hardware inventory, M35.6.2c loopback ComfyUI adapter, and complete repository unit suite.
+
+### Test procedure
+
+1. Run the repository's configured `python -m unittest discover -s tests -v` workflow on the supported Python matrix.
+2. Inspect the ComfyUI transport tests, especially the assertion that the default opener does not consult environment-configured HTTP proxies.
+3. Verify the ComfyUI and hardware-inventory tests are part of the complete test suite, not merely counted from source.
+4. Inspect all matrix job results and package/build checks before recording acceptance.
+
+### First execution findings
+
+- Python 3.11 executed the complete suite: **726 tests**, with **one failure**.
+- Failure: `test_default_transport_disables_environment_proxies` expected one empty `urllib.request.ProxyHandler` object in `OpenerDirector.handlers`, but observed zero.
+- Inspection of CPython's `urllib.request.build_opener` behaviour confirmed that an explicitly supplied empty `ProxyHandler({})` suppresses the environment-aware default proxy handler, but is itself omitted from the final handler list because it has no protocol handler methods. Absence of a ProxyHandler in the resulting opener is therefore the correct assertion for this implementation.
+- The failing assertion was a test expectation defect; no production adapter code change was required.
+- The workflow's other matrix jobs also failed at the unit-test step; the Python 3.11 log provides the concrete assertion trace. Final status is recorded in section 26.
+
+### Fix
+
+- Updated `tests/test_comfyui_provider.py` to assert that no ProxyHandler remains in the opener's handler list and documented why this is the expected urllib behaviour.
+- Fix commit: `12727f96f5e1071f0f56ec65d43ec0dc3fcee63f`.
+- The test fix preserves the security requirement: environment proxy variables must not route local ComfyUI requests.
+
+### Benefits and trade-offs
+
+- Benefit: the test now checks the actual security property rather than an implementation detail that urllib does not guarantee.
+- Benefit: no unnecessary production code change or extra dependency was introduced.
+- Trade-off: the test intentionally relies on CPython's documented opener construction behaviour; supported-version CI must confirm this across Python 3.9–3.13.
+
+### Status
+
+- Test assertion corrected.
+- Fresh full-matrix CI after the fix: **passed in run #665** (see section 26).
+- Real ComfyUI server/model execution and reference-conditioning acceptance: **pending**.
+- Model-profile benchmark acceptance: **pending**.
+- Repository-level M35.6.2 test gate: **passed** in run #665. Full provider acceptance still requires the controlled host acceptance in section 26.
+
+
+## 26. M35.6.2 repository test rerun — passed
+
+**CI run:** [#665](https://github.com/purple-idiot/purpleidiot/actions/runs/47472816191)  
+**Code/test commit:** `12727f96f5e1071f0f56ec65d43ec0dc3fcee63f`  
+**Subsequent documentation-only branch head:** `d65f5de2894f37417cb87687d0dd80000dfa19ee`
+
+### Test procedure executed
+
+1. Ran `python -m unittest discover -s tests -v` on the supported Python matrix.
+2. Executed the complete test suite, including the 25 hardware/profile tests and 20 ComfyUI adapter tests.
+3. Built and audited wheel and source distributions.
+4. Installed the built wheel and source distribution in clean environments.
+5. Verified optional OpenTimelineIO, image, and Studio extras and packaged Studio UI assets.
+6. Checked all five matrix jobs and their final conclusions.
+
+### Findings
+
+- The complete suite ran **726 tests** and passed on Python 3.11 (2.270 seconds in the recorded job log).
+- All **45 focused M35.6.2 tests** were present in the executed log and passed.
+- All five supported-Python matrix jobs (3.9, 3.10, 3.11, 3.12, 3.13) completed successfully.
+- Package build, distribution audit, clean installation, optional extras, and Studio packaged-asset checks passed.
+- The initial run #663 failed because the test expected an empty `ProxyHandler` instance to appear in the final opener's handler list. The corrected test now verifies the actual security property: no environment-aware proxy handler remains.
+- No production ComfyUI adapter change was needed for this test issue.
+
+### Benefits and trade-offs
+
+- The transport's no-environment-proxy security property is now tested against actual urllib behaviour.
+- The complete repository regression suite and package checks have been executed on the supported Python matrix.
+- The full suite is a broad regression signal; it does not replace a real ComfyUI server/model test or model benchmark.
+
+### Status
+
+- Repository-level M35.6.2 test gate: **passed**.
+- Live ComfyUI server/model run: **pending**.
+- Real reference-conditioned generation acceptance: **pending**.
+- Benchmark validation of model profiles: **pending**.
+- PR #155 remains open and unmerged pending explicit user approval.
+
+## 27. M35.6.2 — Framework scope correction
+
+**Correction recorded:** The project owner clarified that Purple Idiot is being designed as a reusable framework tool, not as a desktop application tailored to the developer's personal PC.
+
+### Required interpretation
+
+- The framework's public contracts and adapters must remain hardware-, OS-, and model-neutral.
+- ComfyUI is an optional host-managed inference runtime. Purple Idiot supplies an adapter; the consuming application/operator supplies the server, workflow profiles, model weights, custom nodes, configuration, and lifecycle.
+- Hardware inventory/profile assessment is optional framework support for host-side policy. It is not an installer, model downloader, desktop launcher, or automatic model manager.
+- Lightweight/quality are host-defined profile labels. Exact model choices and compatibility claims require representative benchmark evidence and must not be inferred from one developer workstation.
+- Live acceptance validates framework interoperability with a controlled host environment. Environment details are recorded as test evidence, not as framework-wide hardware requirements.
+- Privacy rule remains: local capability facts and device identifiers are not uploaded by the framework.
+
+### Documentation reconciliation
+
+- Updated docs/character-studio-m35.6-provider-acceptance-plan.md to define the framework/host boundary and replace the personal-PC deployment assumption.
+- Synchronized docs/user-guide.md in the same documentation task to explain the host-managed runtime boundary and framework responsibilities.
+- No production code, provider contract, model weights, runtime dependency, release, or publication change is authorized by this scope correction.
+
+### Status
+
+- Scope correction: recorded.
+- Framework/host documentation alignment: complete; acceptance plan, master register, and Developer User Guide are synchronized.
+- M35.6.2 repository test gate: passed (section 26).
+- Real ComfyUI interoperability, model/workflow benchmarks, reference conditioning, and Character Studio end-to-end acceptance: pending.
+- PR #155 remains open and unmerged.
+
+## 28. M35.6.2d — Framework integration boundary and runtime capability audit
+
+**Scope:** Audit of `idiot.ai.image_runtime`, `idiot.ai.comfyui_provider`, the provider-neutral image service, and focused tests after the project owner's framework-scope clarification.
+
+### Confirmed architecture
+
+- `ImageGenerationProvider` and `AIService.images.register_provider()` remain provider-neutral. A ComfyUI provider can be registered directly; hardware discovery and profile selection are not mandatory for ordinary provider registration or image generation.
+- `ComfyUIImageProvider` consumes a host-supplied immutable workflow profile. The framework does not install ComfyUI, download model weights, or own the host runtime lifecycle.
+- The ComfyUI adapter enforces its current loopback-only endpoint boundary, disables environment proxies and redirects, uses fixed API paths, validates output descriptors and image signatures, bounds timeouts/concurrency/response sizes, and does not automatically retry generation.
+- Reference-image support is explicitly bound to declared LoadImage workflow inputs and is rejected before network invocation when unsupported.
+
+### Finding and correction — inventory is not runtime availability
+
+The original profile assessor matched a requested inference backend against accelerator inventory labels. An NVIDIA `nvidia-smi` result can identify a GPU but cannot prove that CUDA or the selected inference runtime is installed, initialized, and usable. The documentation stated this limitation, but the selection gate did not enforce it.
+
+- Added `HardwareCapabilities.verified_inference_backends`, a host-supplied declaration of independently verified inference backends.
+- Profile assessment now requires both suitable accelerator/resource inventory and an explicit verified backend declaration. CPU profiles also require the host to declare `cpu` as available.
+- `detect_hardware()` remains an inventory-only function and does not invent or certify inference runtime availability.
+- The ComfyUI helper uses the supplied host capability record; direct provider registration remains available without invoking local hardware detection.
+
+### Portability limitations identified
+
+- Built-in Linux resource discovery currently reads host `/proc/meminfo` and physical memory values and does not account for cgroup/container CPU or memory limits. Container deployments must not treat these values as effective workload limits. A dedicated cgroup-aware follow-up is required before claiming authoritative container resource assessment.
+- The ComfyUI adapter intentionally permits loopback endpoints only. It does not yet support authenticated non-loopback or remote/container-network deployments. This is a deliberate security boundary, not something applications should bypass; widening it requires a separate transport/authentication/SSRF security design.
+- The hardware profile selector is optional host policy. Its capability record must describe the inference host, not automatically be assumed to describe a remote ComfyUI server.
+
+### Executed test procedure
+
+1. Built a host capability record with sufficient resources and a detected NVIDIA accelerator but no verified backend declaration; confirmed a CUDA profile is rejected.
+2. Added a host-verified `cuda` declaration and confirmed the profile becomes eligible when the other requirements pass.
+3. Confirmed CPU profiles require an explicit `cpu` declaration without requiring a GPU.
+4. Confirmed backend declarations normalize case/whitespace and reject empty or duplicate values.
+5. Registered a ComfyUI provider directly through `AIService.images.register_provider()` and confirmed no hardware discovery is required.
+6. Ran the complete unit suite, package build/audit, clean installs, optional extras, and Studio asset checks on Python 3.9–3.13.
+
+### Benefits and trade-offs
+
+- Benefit: prevents a hardware inventory label from being mistaken for a working inference runtime.
+- Benefit: keeps direct provider registration independent from optional local hardware inventory and host profile-selection policy.
+- Benefit: fails closed when runtime availability is unknown.
+- Trade-off: host applications must verify their own runtime and supply the declaration; inventory alone no longer selects a profile.
+- Trade-off: built-in container/cgroup limits and remote ComfyUI runtime discovery remain unsupported and are explicitly deferred.
+
+### Tests and validation status
+
+- Added 2 hardware/profile tests for explicit runtime backend verification and backend declaration validation.
+- Added 1 ComfyUI test proving direct provider registration does not require hardware discovery.
+- Focused tests: 27 hardware/profile + 21 ComfyUI adapter = 48. All 48 executed and passed within the 729-test full suite on Python 3.9–3.13 in CI run [#680](https://github.com/purple-idiot/purpleidiot/actions/runs/47474412399). All five matrix jobs also passed package builds, distribution audits, clean wheel/source installs, optional extras, and Studio asset checks.
+- No live ComfyUI server, model, benchmark, or reference-conditioned variation was run as part of this audit.
+
+### Documentation synchronization
+
+- Updated the M35.6 provider acceptance plan with the framework/host boundary, runtime verification gate, and portability limitations.
+- Updated `docs/image-generation.md` to correct the stale statement that no concrete adapter is bundled and to explain the host-verified backend declaration.
+- Synchronized `docs/user-guide.md` with the ComfyUI host boundary, verified-backend requirement, and container resource limitation.
+
+### Status
+
+- Framework-scope correction: recorded.
+- Runtime backend verification correction: implemented and validated in CI run #680.
+- Container resource-limit handling: follow-up required.
+- Remote ComfyUI transport: intentionally deferred pending security design.
+- PR #155 remains open and unmerged; no release or publication action.
+
+
+## M35.6.3 — Linux container resource limits (validated)
+
+### Scope and implementation
+
+- Added best-effort Linux cgroup v2 discovery for process memory limit/current usage and CPU quota, with effective cpuset restriction where exposed.
+- Added conventional cgroup v1 memory and CPU controller discovery, including optional cpuset restriction.
+- Resolve the process membership path from `/proc/self/cgroup`; read only fixed control-file names beneath the configured cgroup root and reject path traversal.
+- Cap host physical/available RAM and CPU count by discovered cgroup limits. An unlimited, missing, unreadable, or malformed control remains unknown; no inference runtime is claimed.
+- Non-Linux behavior is unchanged. Disk free space continues to be measured on the caller-selected `data_path`; no disk quota is inferred.
+
+### Test procedure executed and validation
+
+- Parse cpuset expressions, including ranges and malformed input.
+- Simulate nested cgroup v2 membership with memory.max/current, cpu.max, and cpuset.cpus.effective.
+- Verify v2 unlimited/missing values remain unknown.
+- Simulate conventional v1 memory and CPU controller files.
+- Run the complete supported Python 3.9–3.13 matrix and focused image-runtime suite; all five jobs passed.
+
+### Findings, benefits, trade-offs, and limitations
+
+- Host-wide `/proc/meminfo`, physical RAM, and `os.cpu_count()` can overstate resources available to a container; cgroup limits now cap those values when the common controller layout is visible.
+- This is advisory discovery, not a scheduler or guarantee of available resources at inference time. Memory availability is computed as limit minus current cgroup usage and can change immediately.
+- The implementation currently supports unified cgroup v2 and conventional v1 controller mount layouts. Unusual bind mounts or nonstandard mount roots are not resolved through `/proc/self/mountinfo`; those cases may remain undetected and require explicit host-supplied capabilities.
+- Disk quotas, nested ancestor constraints not reflected in the process's effective leaf files, swap accounting, and platform-specific container APIs are not claimed as supported by this phase.
+- No real provider/model acceptance is implied by unit tests.
+
+### Status
+
+- Initial CI run #47508036456 exposed two cgroup membership-path failures after the compile syntax defect was corrected. Root cause: the parser retained newline terminators from `/proc/self/cgroup`, so fixed cgroup control-file paths could not be resolved. The parser now strips newline terminators before path resolution.
+- Follow-up full CI run [#47508501798](https://github.com/purple-idiot/purpleidiot/actions/runs/47508501798) passed on Python 3.9, 3.10, 3.11, 3.12 and 3.13. Each job ran 841 tests successfully; package compilation, build/audit, clean wheel/source installs, optional extras and packaged Studio assets also passed.

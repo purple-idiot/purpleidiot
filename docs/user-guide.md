@@ -10,7 +10,7 @@ This guide is the practical entry point for developers building applications wit
 
 > **Release maturity:** Purple Idiot 0.2.0 is an alpha development release. Treat the public API as an evolving 0.2 interface, pin the version used by your application, and validate upgrades in your own test suite.
 
-> **Implementation status:** This guide is maintained against `docs/master-repository-review-register.md`. The current register records M35.1–M35.3 image-generation foundations as implemented, while M35.4 Character Studio preview/variation/approval remains planned and M35.5 documentation/final acceptance remains open. No concrete image-generation provider is bundled. FRS is a provider-neutral backend boundary, not a live recognition engine. Public release readiness remains conditional; this guide does not authorize a version change, tag, release, or PyPI publication.
+> **Implementation status:** M35.4 Character Studio visual proposals and approval workflow are implemented. M35.5 regression hardening is documented. M35.6.2a local hardware inventory and M35.6.2c ComfyUI adapter are implemented. The original 45 focused M35.6.2 tests passed within the 726-test full suite in CI run #665. A follow-up correction now requires host-verified inference backend declarations; all 48 focused tests passed within the 729-test suite on Python 3.9–3.13 in CI run #680, including package builds, clean installs, optional extras, and packaged Studio asset checks. No live ComfyUI server, model, or reference-conditioned generation has been accepted yet; model profiles remain benchmark-gated. FRS is a provider-neutral backend boundary, not a live recognition engine. Public release readiness remains conditional; this guide does not authorize a version change, tag, release, or PyPI publication.
 
 ## 1. What is Purple Idiot?
 
@@ -386,9 +386,9 @@ Memory and review databases may contain source-derived information. They are not
 
 ### 5.8 Image generation
 
-Image generation is exposed separately as `ai.images`. Register a provider implementing `generate_image(request)`. No concrete image-generation provider is bundled. The service validates output count, dimensions, response size, and supported PNG, JPEG, or WebP signatures.
+Image generation is exposed separately as `ai.images`. Register a provider implementing `generate_image(request)`. The repository includes an optional self-hosted ComfyUI adapter (`ComfyUIImageProvider`) that consumes a host-supplied ComfyUI API-format workflow profile. Purple Idiot remains a reusable developer framework: the consuming application or deployment operator supplies and manages the ComfyUI service, model weights, custom nodes, workflow profiles, storage, and runtime lifecycle. The framework does not install models, download weights, launch a desktop inference stack, or tailor model choices to the framework developer's PC. The adapter currently accepts loopback endpoints only, disables environment proxies and redirects, bounds requests and image responses, and does not retry generation automatically. The service validates output count, dimensions, response size, and supported PNG, JPEG, or WebP signatures.
 
-For validated handoff of generated images into Creative character assets, install the `images` extra and use `GeneratedImageAssetService`. This handoff fully decodes and validates images before storing them. It does not provide a complete Character Studio image variation, preview, and approval workflow.
+For validated handoff of generated images into Creative character assets, install the `images` extra and use `GeneratedImageAssetService`. This handoff fully decodes and validates images before storing them. Character Studio also provides visual proposals: generate candidates, preview them, explicitly approve or reject them, and create variations from staged or approved source images when the selected provider/workflow advertises reference-image support. See [Character Studio visual proposals](character-studio-visual-proposals.md) and [image generation](image-generation.md) for setup, lifecycle, and provider-profile details. The ComfyUI adapter's deterministic tests do not replace live acceptance: a real workflow/model and reference-conditioned variation still need controlled validation in a host environment selected for that integration test. Optional hardware inventory/profile assessment can inform consuming-application policy, but it is advisory framework support—not an installer or automatic model manager. Accelerator inventory does not prove that an inference backend is installed or usable: profile selection also requires the host to explicitly declare independently verified inference backends. The built-in detector does not account for container/cgroup limits, so container hosts must supply effective resource facts rather than treating host-level readings as container capacity. Hardware and model compatibility claims require explicit host-supplied profiles and representative benchmark evidence; unknown hardware facts must not be guessed.
 
 ## 6. Creative module
 
@@ -574,12 +574,12 @@ Purple Idiot 0.2.0 is an alpha release. Public contracts may evolve before a sta
 The following boundaries are especially important:
 
 - AI provider interfaces are implemented, but provider credentials and external inference services are host-configured.
-- Image-generation contracts and service are implemented; no concrete image provider is bundled.
+- Image-generation contracts, service, Character Studio proposal workflow, and a loopback ComfyUI adapter are implemented. ComfyUI installation, model weights, custom nodes, workflow profiles, storage, and runtime lifecycle are host-managed. Purple Idiot is not a desktop model installer or a framework configured around one personal PC. Optional hardware discovery/profile assessment informs host policy only; accelerator inventory must be supplemented by host-verified inference backend declarations before profile auto-selection. Linux container resource-limit handling is implemented and CI-verified on Python 3.9–3.13, including cgroup v1/v2 tests. Live ComfyUI model/reference-conditioning acceptance remains pending.
 - AI memory extraction can propose candidates, but controlled persistence requires review and explicit approval.
 - SQLite vector search is exact and linear, not an ANN service.
 - FRS configuration and backend contracts are implemented; live capture and inference require a separate backend.
 - Creative includes substantial project, asset, timeline, and interchange foundations; optional integrations require their extras or host executables.
-- Studio is a local authoring host, not a production multi-user deployment.
+- Studio is a local authoring host, not a production multi-user deployment. Keep ComfyUI bound to loopback and do not expose its API to an untrusted network.
 
 ## 12. Further reading
 

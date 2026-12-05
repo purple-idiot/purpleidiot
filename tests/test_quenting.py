@@ -324,6 +324,31 @@ class QuentingSimulatorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             chip.compile(chip.circuit().cnot(0, 2))
 
+    def test_t1_t2_characterization_and_calibration_records(self):
+        samples = tuple(
+            quenting.DecaySample(time, math.exp(-time / 50.0))
+            for time in (0, 10, 20, 30, 40)
+        )
+        chip = quenting.Chip("characterization")
+        fit = chip.characterize_t1(samples)
+        self.assertTrue(math.isclose(fit.time_constant_us, 50.0, rel_tol=1e-8))
+        self.assertTrue(math.isclose(fit.r_squared, 1.0, abs_tol=1e-8))
+        record = quenting.CalibrationRecord(
+            "T1", fit.time_constant_us, "us", 0.1,
+            "single_exponential_fit", "measurement-set-01", "2026-12-05T00:00:00Z",
+        )
+        chip.add_calibration(record)
+        self.assertEqual(chip.calibrations.latest("T1"), record)
+        self.assertEqual(chip.calibrations.records(), (record,))
+
+    def test_decay_fit_rejects_non_decaying_and_insufficient_samples(self):
+        analyzer = quenting.CharacterizationAnalyzer()
+        with self.assertRaises(ValueError):
+            analyzer.fit_t1((quenting.DecaySample(0, 0.5), quenting.DecaySample(1, 0.6),
+                             quenting.DecaySample(2, 0.7)))
+        with self.assertRaises(ValueError):
+            analyzer.fit_t2((quenting.DecaySample(0, 1.0),))
+
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile
         from pathlib import Path

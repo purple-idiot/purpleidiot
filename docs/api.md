@@ -1204,3 +1204,6 @@ Call `optimized = circuit.optimize()` to receive a non-mutating `OptimizationRes
 
 
 The Studio layout planner submits qubit placements and couplers to `POST /api/quenting/layout`. The response includes generic layout/design checks, an engineering manifest and an SVG preview; no PDK or mask sign-off is performed.
+
+
+`Circuit.swap(a, b)` adds a SWAP operation. `chip.compile(circuit)` performs shortest-path routing for non-adjacent CNOT/CX/CZ and SWAP operations using declared device connectivity, returning a non-mutating `CompilationResult` and `CompilationReport`. Disconnected endpoints raise an error. With no connectivity map, the compiler preserves gates and adds a warning rather than inventing topology.

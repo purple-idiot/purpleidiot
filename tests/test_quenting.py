@@ -472,6 +472,8 @@ class QuentingSimulatorTests(unittest.TestCase):
                 self.assertIn("materials/bill-of-materials.json", archive.namelist())
 
     def test_bom_rejects_missing_material_references(self):
+        empty = quenting.BillOfMaterials("empty-bom")
+        self.assertFalse(empty.validate().passed)
         bom = quenting.BillOfMaterials("bad-bom")
         bom.add_line(quenting.BOMLine("R1", "missing", 1, "piece"))
         self.assertFalse(bom.validate().passed)

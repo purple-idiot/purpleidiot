@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from ..tacto.supply_chain import TactoSupplyChainStore
+from ..tacto.procurement import TactoProcurementStore
 from ..tacto import (
     CAPARecord, ChangeImpact, EngineeringChangeOrder, EngineeringChangeRequest,
     NonconformanceReport, Product, ProductRequirement, ProductSpecification, TactoWorkspace,
@@ -19,6 +20,7 @@ class TactoStudioWorkspace:
         else:
             self.workspace = TactoWorkspace.create(self.root_path)
         self.supply_chain = TactoSupplyChainStore(self.root_path, self.workspace)
+        self.procurement = TactoProcurementStore(self.root_path, self.workspace, self.supply_chain)
 
     def products(self):
         return [self.summary(product) for product in self.workspace.list_products()]
@@ -392,3 +394,27 @@ class TactoStudioWorkspace:
 
     def add_stock_movement(self, product_id, payload):
         return self.supply_chain.add_movement(product_id, payload)
+
+    def supplier_quotes(self, product_id, bom_item_id=None):
+        return self.procurement.quotes(product_id, bom_item_id)
+
+    def compare_supplier_quotes(self, product_id, bom_item_id):
+        return self.procurement.compare_quotes(product_id, bom_item_id)
+
+    def add_supplier_quote(self, product_id, payload):
+        return self.procurement.add_quote(product_id, payload)
+
+    def purchase_orders(self, product_id):
+        return self.procurement.purchase_orders(product_id)
+
+    def create_purchase_order(self, product_id, payload):
+        return self.procurement.create_purchase_order(product_id, payload)
+
+    def update_purchase_order(self, product_id, order_id, payload):
+        return self.procurement.update_purchase_order(product_id, order_id, payload)
+
+    def receive_goods(self, product_id, order_id, payload):
+        return self.procurement.receive_goods(product_id, order_id, payload)
+
+    def goods_receipts(self, product_id):
+        return self.procurement.goods_receipts(product_id)

@@ -8,6 +8,9 @@ from .models import DeviceModel, SUPPORTED_PLATFORMS
 from .density import DensityMatrixSimulator
 from .platforms import platform_parameters as build_platform_parameters
 from .layout import QuantumChipLayout
+from .fabrication import FabricationPlan
+from .lab import VirtualLab
+from .production import ProductionReadiness, YieldAnalyzer
 from .simulator import StateVectorSimulator
 
 
@@ -65,6 +68,7 @@ class Chip:
         self.device = device
         self.platform_parameters = None
         self._layout = None
+        self._fabrication_plan = None
         self._simulator = StateVectorSimulator(max_qubits=min(20, max(1, device.qubits)))
         self._density_simulator = DensityMatrixSimulator(max_qubits=min(5, max(1, device.qubits)))
 
@@ -88,6 +92,19 @@ class Chip:
         if self._layout is None:
             raise ValueError("chip layout has not been created")
         return self._layout.check()
+
+    def fabrication_plan(self, process_name="custom-process"):
+        self._fabrication_plan = FabricationPlan(self.name, process_name)
+        return self._fabrication_plan
+
+    def virtual_lab(self):
+        return VirtualLab(self)
+
+    def yield_analyzer(self):
+        return YieldAnalyzer()
+
+    def production_readiness(self, evidence):
+        return ProductionReadiness().evaluate(evidence)
 
     def configure_platform(self, **parameters):
         """Attach a validated platform-specific parameter record."""
@@ -159,6 +176,9 @@ class Chip:
                 self.platform_parameters.as_dict() if self.platform_parameters is not None else None
             ),
             "layout": self._layout.as_dict() if self._layout is not None else None,
+            "fabrication_plan": (
+                self._fabrication_plan.as_dict() if self._fabrication_plan is not None else None
+            ),
             "scope": "engineering_manifest_only_not_fabrication_ready",
         }
         rendered = json.dumps(payload, indent=2, sort_keys=True)

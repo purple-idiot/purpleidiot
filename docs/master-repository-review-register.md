@@ -1741,4 +1741,4 @@ The original profile assessor matched a requested inference backend against acce
 
 ### Additional UI.2 product-definition coverage
 
-The sprint also added Studio authoring for product specifications and revisioned product-definition updates (name, family, status and description with a required change summary). Integration coverage verifies revision increments and workspace persistence. These additions are part of PR #159; the final Python 3.9–3.13 run must include the exact latest head before the finding is closed.
+The sprint also added Studio authoring for product specifications and revisioned product-definition updates (name, family, status and description with a required change summary). Integration coverage verifies revision increments and workspace persistence. These additions are part of PR #159 and are covered by passing Python 3.9–3.13 runs #47509754157 and #47509803412.

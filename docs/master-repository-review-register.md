@@ -29,6 +29,7 @@ The work will follow three distinct stages:
 - No finding is considered resolved until its correction has been verified.
 - Do not mark a feature complete based solely on its design documentation.
 - This register is the single source of truth for review findings; add new findings here rather than maintaining disconnected lists.
+- Developer-facing documentation in `docs/user-guide.md` must be reviewed whenever this register changes; implementation status and setup claims must be verified against code and tests.
 - The requested register commit is documentation-only. It does not authorize implementation changes, branch cleanup, release actions or other repository mutations.
 
 ---
@@ -1024,3 +1025,35 @@ AUD-006 is closed. No production FFmpeg implementation was changed.
 - Reference uploads are stored in ComfyUI's input area and persist until host/operator cleanup. No hidden deletion is attempted.
 - Added 20 deterministic fake-transport tests for prompt mapping, reference upload, history polling, output retrieval, timeout interruption, malformed responses, byte limits, redirect policy and hardware-profile registration. Together with 25 hardware/profile tests, 45 focused tests are present; they have not yet been executed in a fresh CI run.
 - No live ComfyUI instance or model was run. Model loading, performance, image quality and real reference conditioning remain unaccepted until a controlled PC test.
+
+## 24. Developer documentation synchronization control
+
+**Controlled document:** `docs/user-guide.md`  
+**Authority:** This master register, together with verified implementation, public API contracts, tests, and the current roadmap.
+
+### Mandatory update rule
+
+Whenever this register is changed, the Developer User Guide must be reviewed in the same documentation-maintenance task and updated when the register change affects developer-facing behaviour, availability, maturity, setup, limitations, security responsibilities, or examples.
+
+The synchronization review must:
+
+1. Compare new and changed register entries with the current user guide.
+2. Check affected claims against implementation and public API; a register entry alone is not proof that a capability shipped.
+3. Add newly verified developer-facing capabilities and required setup instructions.
+4. Correct or qualify statements affected by regressions, deferred work, changed interfaces, or newly discovered limitations.
+5. Preserve distinctions between implemented foundations, optional integrations, host-supplied backends, planned work, and release authorization.
+6. Keep installation commands, package extras, import paths, Python support, and examples aligned with repository metadata and tested public APIs.
+7. Verify the updated guide and its README link after committing.
+
+A register-only administrative change with no user-facing documentation impact still requires the synchronization review; record that the guide was checked and no content change was necessary. Do not mechanically copy internal audit findings into the user guide.
+
+### Current synchronization baseline
+
+- The Developer User Guide is available at `docs/user-guide.md`, and the README links to it.
+- M35.4 Character Studio visual proposals and approval workflow are implemented; M35.5 regression hardening is documented.
+- M35.6.2a hardware inventory and M35.6.2c ComfyUI adapter are implemented. Forty-five focused tests are present but have not yet been executed in a fresh CI run.
+- No live ComfyUI server/model run or real reference-conditioning acceptance is recorded. Model profiles remain benchmark-gated; the adapter's loopback and host-supplied workflow constraints remain in force.
+- The release-readiness assessment remains conditional. No version bump, tag, public release, or PyPI publication is authorized by this documentation work.
+- FRS remains a provider-neutral integration boundary and is not a complete live recognition engine.
+
+**Operating rule:** Update register → review documentation impact → reconcile the Developer User Guide → verify both documents and links. This is a continuing maintenance requirement, not a one-time task.

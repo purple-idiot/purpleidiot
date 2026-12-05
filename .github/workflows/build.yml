@@ -74,6 +74,24 @@ jobs:
               "idiot/tacto/service.py",
               "idiot/tacto/models.py",
               "idiot/tacto/workspace.py",
+              "idiot/quenting/__init__.py",
+              "idiot/quenting/models.py",
+              "idiot/quenting/circuit.py",
+              "idiot/quenting/simulator.py",
+              "idiot/quenting/density.py",
+              "idiot/quenting/platforms.py",
+              "idiot/quenting/layout.py",
+              "idiot/quenting/fabrication.py",
+              "idiot/quenting/lab.py",
+              "idiot/quenting/production.py",
+              "idiot/quenting/physics.py",
+              "idiot/quenting/analysis.py",
+              "idiot/quenting/characterization.py",
+              "idiot/quenting/error_correction.py",
+              "idiot/quenting/pulse.py",
+              "idiot/quenting/materials.py",
+              "idiot/quenting/hardware.py",
+              "idiot/quenting/engineering.py",
               "idiot/tacto/models.py",
               "idiot/studio/__init__.py",
               "idiot/studio/server.py",
@@ -143,11 +161,17 @@ jobs:
       - name: Compile package
         run: python -m compileall -q src
 
+      - name: Check Studio JavaScript syntax
+        run: |
+          node --check src/idiot/studio/static/studio.js
+          node --check src/idiot/studio/static/canvas.js
+          node --check src/idiot/studio/static/quenting.js
+
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
 
       - name: Smoke-test public import
-        run: python -c "import idiot; print(idiot.__version__); idiot.hello()"
+        run: python -c "import idiot; import idiot.quenting; print(idiot.__version__); idiot.hello()"
 
       - name: Validate clean wheel installation
         shell: bash
@@ -155,7 +179,7 @@ jobs:
           wheel="$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
           python -m venv .venv-wheel
           .venv-wheel/bin/python -m pip install "$wheel"
-          .venv-wheel/bin/python -c "import importlib.metadata as m, idiot; assert m.metadata('purple-idiot')['Name'] == 'purple-idiot'; assert idiot.__version__ == m.version('purple-idiot'); import idiot.core, idiot.ai, idiot.creative, idiot.frs, idiot.tacto, idiot.studio"
+          .venv-wheel/bin/python -c "import importlib.metadata as m, idiot; assert m.metadata('purple-idiot')['Name'] == 'purple-idiot'; assert idiot.__version__ == m.version('purple-idiot'); import idiot.core, idiot.ai, idiot.creative, idiot.frs, idiot.tacto, idiot.quenting, idiot.studio"
 
       - name: Validate clean source distribution installation
         shell: bash
@@ -163,7 +187,7 @@ jobs:
           sdist="$(find dist -maxdepth 1 -name '*.tar.gz' -print -quit)"
           python -m venv .venv-sdist
           .venv-sdist/bin/python -m pip install "$sdist"
-          .venv-sdist/bin/python -c "import importlib.metadata as m, idiot; assert m.metadata('purple-idiot')['Name'] == 'purple-idiot'; assert idiot.__version__ == m.version('purple-idiot'); import idiot.core, idiot.ai, idiot.creative, idiot.frs, idiot.tacto, idiot.studio"
+          .venv-sdist/bin/python -c "import importlib.metadata as m, idiot; assert m.metadata('purple-idiot')['Name'] == 'purple-idiot'; assert idiot.__version__ == m.version('purple-idiot'); import idiot.core, idiot.ai, idiot.creative, idiot.frs, idiot.tacto, idiot.quenting, idiot.studio"
 
       - name: Validate optional extra from built wheel
         shell: bash
@@ -203,6 +227,8 @@ jobs:
               "studio.js",
               "canvas.html",
               "canvas.js",
+              "quenting.html",
+              "quenting.js",
           )
           missing = [name for name in expected if not static.joinpath(name).is_file()]
           assert not missing, f"Studio wheel is missing static assets: {missing}"

@@ -1,0 +1,46 @@
+"""Quenting quantum engineering toolkit.
+
+Provides small-system circuit, density-matrix, Hamiltonian and pulse simulation;
+quantum-state analysis and repetition-code examples; platform parameter schemas;
+and explicit layout, fabrication, laboratory and production-evidence workflows.
+Physical-device and foundry workflows are not claims of hardware validation.
+"""
+from .circuit import Circuit, GateOperation, OptimizationReport, OptimizationResult
+from .density import DensityMatrixSimulator
+from .engineering import (Chip, CompilationReport, CompilationResult, DesignReport, Project, SUPPORTED_PLATFORMS)
+from .models import (DensityMatrixResult, DensityNoiseModel, DeviceModel, NoiseModel, SimulationResult)
+from .simulator import StateVectorSimulator
+from .platforms import (NeutralAtomParameters, PhotonicParameters, SiliconSpinParameters, SuperconductingParameters, TrappedIonParameters, platform_parameters)
+from .layout import (CouplerPlacement, LayoutReport, LayoutViolation, QubitPlacement, QuantumChipLayout)
+from .fabrication import FabricationPlan, FabricationPlanReport, ProcessStep
+from .lab import ExperimentPlan, ExperimentRunner, ExperimentSpec, LabBackend, MeasurementRecord, VirtualLab
+from .production import (DieOutcome, ProductionEvidence, ProductionReadiness, ProductionReadinessReport, ReliabilityAnalyzer, ReliabilityObservation, ReliabilityReport, YieldAnalyzer, YieldReport)
+from .physics import Hamiltonian, PauliTerm, PhysicsResult
+from .analysis import BlochVector, bloch_vector, density_bloch_vector, entanglement_entropy, state_fidelity
+from .characterization import CalibrationRecord, CalibrationSet, CharacterizationAnalyzer, DecayFit, DecaySample
+from .error_correction import BitFlipRepetitionCode, PhaseFlipRepetitionCode, SyndromeReport
+from .pulse import Pulse, PulseResult, PulseSequence, PulseSimulator
+from .materials import BOMLine, BOMReport, BillOfMaterials, MaterialSpec
+from .hardware import FoundryBackend, FoundryHandoff, FoundrySubmission, HardwareExecutionResult, HardwareRunner, QuantumHardwareBackend
+
+Quantum = Project
+
+__all__ = [
+    "Chip", "Circuit", "CompilationReport", "CompilationResult", "CouplerPlacement", "DesignReport", "DensityMatrixResult", "DensityMatrixSimulator",
+    "OptimizationReport", "OptimizationResult",
+    "FabricationPlan", "FabricationPlanReport", "ProcessStep", "ExperimentPlan", "ExperimentRunner",
+    "Hamiltonian", "PauliTerm", "PhysicsResult", "BlochVector", "bloch_vector",
+    "CalibrationRecord", "CalibrationSet", "CharacterizationAnalyzer", "DecayFit", "DecaySample",
+    "BitFlipRepetitionCode", "PhaseFlipRepetitionCode", "SyndromeReport",
+    "Pulse", "PulseResult", "PulseSequence", "PulseSimulator",
+    "BOMLine", "BOMReport", "BillOfMaterials", "MaterialSpec",
+    "FoundryBackend", "FoundryHandoff", "FoundrySubmission", "HardwareExecutionResult", "HardwareRunner", "QuantumHardwareBackend",
+    "density_bloch_vector", "entanglement_entropy", "state_fidelity",
+    "ExperimentSpec", "LabBackend", "MeasurementRecord", "VirtualLab", "DieOutcome",
+    "ProductionEvidence", "ProductionReadiness", "ProductionReadinessReport", "ReliabilityAnalyzer", "ReliabilityObservation", "ReliabilityReport", "YieldAnalyzer", "YieldReport",
+    "DensityNoiseModel", "DeviceModel", "GateOperation",
+    "NeutralAtomParameters", "NoiseModel", "PhotonicParameters", "Project", "Quantum", "SUPPORTED_PLATFORMS",
+    "SiliconSpinParameters", "SuperconductingParameters", "TrappedIonParameters", "platform_parameters",
+    "LayoutReport", "LayoutViolation", "QubitPlacement", "QuantumChipLayout",
+    "SimulationResult", "StateVectorSimulator",
+]

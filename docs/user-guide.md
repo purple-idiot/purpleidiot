@@ -953,3 +953,55 @@ The initial TACTO product-engineering workflow is implemented and merged into th
 **Not part of this completed baseline:** general editing/deletion of historical records, bulk workspace import/export, CRM contact editing/deletion, multi-user identity and authorization, supplier-facing PO transmission, accounting/invoice matching, stock valuation, multi-level MRP, and external PLM/ERP/MES integrations. Append-only records such as verification runs, lifecycle decisions, inventory movements and goods receipts must not be silently rewritten or deleted; future maintenance workflows must preserve their audit semantics and validate dependent references.
 
 TACTO remains an opt-in, offline-first, local single-user engineering workspace. Its records and human-entered reviews support engineering coordination; they do not execute physical tests, operate factory equipment, authenticate signatures, certify products, or replace specialist CAD/EDA, QMS, ERP or MES systems.
+
+
+## Quenting quantum engineering module
+
+Quenting is an independent Python namespace for quantum circuit simulation and staged chip engineering. It is not registered as a default runtime module.
+
+```python
+from idiot import quenting
+
+project = quenting.Project("QuantumProcessor")
+chip = project.chip("QP-01", platform="superconducting", qubits=2,
+                    connectivity=((0, 1),))
+circuit = chip.circuit()
+circuit.h(0).cnot(0, 1)
+result = chip.simulate(circuit, shots=1024, seed=7)
+print(result.report())
+```
+
+The first simulator supports state-vector execution and X/Y/Z/H/S/T/RX/RY/RZ/CNOT/CX/CZ gates. Noise experiments use a simple stochastic Pauli bit-/phase-flip approximation. Qubit 0 is the least-significant state index bit. The simulator is exponential and capped at 20 qubits by default. The five platform identifiers validate device metadata only; they do not claim full platform-specific physical solvers. Design checks validate declared metadata, and JSON export is an engineering manifest, not GDSII/OASIS or foundry-ready data. See [Quenting technical documentation](quenting.md) for limits and the test procedure.
+
+
+### Density-matrix simulation
+
+For small noisy circuits, use the density-matrix backend:
+
+```python
+from idiot import quenting
+
+circuit = quenting.Circuit(2).h(0).cnot(0, 1)
+noise = quenting.DensityNoiseModel(
+    amplitude_damping=0.01,
+    phase_damping=0.02,
+    depolarizing=0.005,
+)
+result = quenting.DensityMatrixSimulator().run(
+    circuit, shots=2048, noise=noise, seed=7
+)
+print(result.report())
+print("Purity:", result.purity)
+```
+
+The dense implementation is capped at five qubits by default and uses exact Kraus-channel evolution. It is suitable for small-system experiments, not large-device simulation. Channel parameters are explicit inputs and must not be mistaken for calibrated hardware properties.
+
+
+### Fabrication, laboratory and production evidence
+
+Quenting keeps these workflows explicit and evidence-based. A fabrication traveler is a reviewed process-plan draft, not equipment control. The virtual lab runs the circuit simulator; physical experiments require an application-supplied `LabBackend` and return validated measurement records. Yield reports are calculated from supplied die outcomes. Production readiness is an evidence checklist, not an automated certificate or release authorization. See [Quenting technical documentation](quenting.md).
+
+
+### Quenting Studio workbench
+
+With the optional Studio dependencies installed and the local Studio server running, open `/quenting` for the quantum circuit workbench. Select a platform label, qubit count and simulator, enter gates line-by-line, and inspect the circuit diagram and shot counts. The workbench runs the same local simulator APIs and is not a hardware control console.

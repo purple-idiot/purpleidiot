@@ -1228,3 +1228,6 @@ For supplied decay measurements, `chip.characterize_t1(samples)` and `chip.chara
 
 
 When `DeviceModel` includes T1/T2, `chip.device_noise(gate_time_us)` derives amplitude- and pure-dephasing probabilities for a constant per-gate duration. Pass `gate_time_us` to `chip.simulate_density()` to apply the derived model, or pass an explicit `DensityNoiseModel`; the two inputs are mutually exclusive. The conversion assumes Markovian exponential decay and is an approximation.
+
+
+The independent BOM API consists of `MaterialSpec`, `BOMLine`, `BillOfMaterials` and `BOMReport`. Attach it with `chip.bill_of_materials()`; add materials and lines, then call `validate()` or `export()`. The BOM is included in the chip manifest and engineering ZIP when attached. It is not connected to TACTO or procurement systems.

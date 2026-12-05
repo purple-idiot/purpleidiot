@@ -1225,3 +1225,6 @@ For supplied decay measurements, `chip.characterize_t1(samples)` and `chip.chara
 
 
 `Chip.export_bundle(path, circuits=...)` writes a ZIP engineering bundle with manifest, available layout/process artifacts, calibration records and optional OpenQASM circuits. The bundle is explicitly marked as non-fabrication-ready.
+
+
+When `DeviceModel` includes T1/T2, `chip.device_noise(gate_time_us)` derives amplitude- and pure-dephasing probabilities for a constant per-gate duration. Pass `gate_time_us` to `chip.simulate_density()` to apply the derived model, or pass an explicit `DensityNoiseModel`; the two inputs are mutually exclusive. The conversion assumes Markovian exponential decay and is an approximation.

@@ -14,7 +14,12 @@ class DieOutcome:
             raise ValueError("die_id must be a non-empty string")
         if not isinstance(self.passed, bool):
             raise TypeError("passed must be boolean")
-        object.__setattr__(self, "failure_codes", tuple(self.failure_codes))
+        if isinstance(self.failure_codes, (str, bytes)):
+            raise TypeError("failure_codes must be a sequence of code strings")
+        codes = tuple(self.failure_codes)
+        if any(not isinstance(code, str) or not code.strip() for code in codes):
+            raise ValueError("failure codes must be non-empty strings")
+        object.__setattr__(self, "failure_codes", codes)
         if self.passed and self.failure_codes:
             raise ValueError("passing die cannot contain failure codes")
 
@@ -73,6 +78,15 @@ class ProductionEvidence:
     quality_system_reviewed: bool = False
     foundry_process_qualified: bool = False
     independent_approval: bool = False
+
+    def __post_init__(self):
+        for name in (
+            "process_flow_reviewed", "physical_characterization_complete",
+            "reliability_assessment_complete", "quality_system_reviewed",
+            "foundry_process_qualified", "independent_approval",
+        ):
+            if not isinstance(getattr(self, name), bool):
+                raise TypeError("{} must be boolean".format(name))
 
 
 @dataclass(frozen=True)

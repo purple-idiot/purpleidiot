@@ -622,6 +622,255 @@ class LifecycleGateReview:
         return cls(**values)
 
 
+
+@dataclass
+class ManufacturingAssessment:
+    """A recorded design-for-manufacture or design-for-assembly finding."""
+    discipline: str
+    title: str
+    finding: str
+    recommendation: str
+    severity: str = "medium"
+    disposition: str = "open"
+    component_ids: tuple = ()
+    bom_item_ids: tuple = ()
+    assessment_id: str = field(default_factory=lambda: uuid4().hex)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.assessment_id = _valid_id(self.assessment_id, "assessment_id")
+        if self.discipline not in {"dfm", "dfa"}:
+            raise ValueError("discipline must be dfm or dfa")
+        if self.severity not in {"low", "medium", "high", "critical"}:
+            raise ValueError("unsupported manufacturing finding severity")
+        if self.disposition not in {"open", "accepted", "mitigated", "deferred"}:
+            raise ValueError("unsupported manufacturing finding disposition")
+        self.title = _required(self.title, "assessment title")
+        self.finding = _required(self.finding, "finding")
+        self.recommendation = _required(self.recommendation, "recommendation")
+        for key in ("component_ids", "bom_item_ids"):
+            values = tuple(_valid_id(x, key[:-1] + "_id") for x in getattr(self, key))
+            if len(values) != len(set(values)):
+                raise ValueError("duplicate reference in " + key)
+            setattr(self, key, values)
+
+    def to_dict(self):
+        return {"assessment_id": self.assessment_id, "discipline": self.discipline,
+            "title": self.title, "finding": self.finding, "recommendation": self.recommendation,
+            "severity": self.severity, "disposition": self.disposition,
+            "component_ids": list(self.component_ids), "bom_item_ids": list(self.bom_item_ids),
+            "created_at": self.created_at}
+
+    @classmethod
+    def from_dict(cls, data):
+        values = dict(data)
+        values["component_ids"] = tuple(values.get("component_ids", ()))
+        values["bom_item_ids"] = tuple(values.get("bom_item_ids", ()))
+        return cls(**values)
+
+
+@dataclass
+class ManufacturingOperation:
+    """An ordered, descriptive manufacturing process step."""
+    sequence: int
+    name: str
+    work_center: str
+    description: str = ""
+    bom_item_ids: tuple = ()
+    operation_id: str = field(default_factory=lambda: uuid4().hex)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.operation_id = _valid_id(self.operation_id, "operation_id")
+        if isinstance(self.sequence, bool) or not isinstance(self.sequence, int) or self.sequence < 1:
+            raise ValueError("operation sequence must be a positive integer")
+        self.name = _required(self.name, "operation name")
+        self.work_center = _required(self.work_center, "work_center")
+        self.description = _required(self.description, "operation description", True)
+        self.bom_item_ids = tuple(_valid_id(x, "bom_item_id") for x in self.bom_item_ids)
+        if len(self.bom_item_ids) != len(set(self.bom_item_ids)):
+            raise ValueError("duplicate BOM item reference in operation")
+
+    def to_dict(self):
+        return {"operation_id": self.operation_id, "sequence": self.sequence,
+            "name": self.name, "work_center": self.work_center, "description": self.description,
+            "bom_item_ids": list(self.bom_item_ids), "created_at": self.created_at}
+
+    @classmethod
+    def from_dict(cls, data):
+        values = dict(data)
+        values["bom_item_ids"] = tuple(values.get("bom_item_ids", ()))
+        return cls(**values)
+
+
+@dataclass
+class WorkInstruction:
+    """A versioned work-instruction reference linked to a process operation."""
+    operation_id: str
+    title: str
+    revision: int
+    steps: tuple
+    document_uri: str = ""
+    status: str = "draft"
+    instruction_id: str = field(default_factory=lambda: uuid4().hex)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.instruction_id = _valid_id(self.instruction_id, "instruction_id")
+        self.operation_id = _valid_id(self.operation_id, "operation_id")
+        self.title = _required(self.title, "work instruction title")
+        if isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 1:
+            raise ValueError("work instruction revision must be a positive integer")
+        if self.status not in {"draft", "released", "obsolete"}:
+            raise ValueError("unsupported work instruction status")
+        self.document_uri = _required(self.document_uri, "document_uri", True)
+        if isinstance(self.steps, (str, bytes)):
+            raise TypeError("work instruction steps must be an iterable of strings")
+        self.steps = tuple(_required(x, "work instruction step") for x in self.steps)
+        if not self.steps:
+            raise ValueError("work instruction must contain at least one step")
+
+    def to_dict(self):
+        return {"instruction_id": self.instruction_id, "operation_id": self.operation_id,
+            "title": self.title, "revision": self.revision, "steps": list(self.steps),
+            "document_uri": self.document_uri, "status": self.status, "created_at": self.created_at}
+
+    @classmethod
+    def from_dict(cls, data):
+        values = dict(data)
+        values["steps"] = tuple(values.get("steps", ()))
+        return cls(**values)
+
+
+@dataclass
+class ToolingRecord:
+    """A descriptive tooling, fixture, gauge, or test-equipment record."""
+    name: str
+    tooling_type: str
+    identifier: str
+    revision: str = ""
+    status: str = "planned"
+    external_uri: str = ""
+    tooling_id: str = field(default_factory=lambda: uuid4().hex)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.tooling_id = _valid_id(self.tooling_id, "tooling_id")
+        self.name = _required(self.name, "tooling name")
+        self.identifier = _required(self.identifier, "tooling identifier")
+        self.revision = _required(self.revision, "tooling revision", True)
+        self.external_uri = _required(self.external_uri, "external_uri", True)
+        if self.tooling_type not in {"tool", "fixture", "gauge", "mold", "test_equipment", "other"}:
+            raise ValueError("unsupported tooling type")
+        if self.status not in {"planned", "available", "maintenance", "retired"}:
+            raise ValueError("unsupported tooling status")
+
+    def to_dict(self):
+        return dict(self.__dict__)
+
+    @classmethod
+    def from_dict(cls, data):
+        return cls(**data)
+
+
+@dataclass
+class PilotLot:
+    """A planned or reported pilot build lot; no factory execution is implied."""
+    lot_number: str
+    quantity: int
+    product_revision: int
+    bom_revision: int
+    status: str = "planned"
+    outcome: str = ""
+    notes: str = ""
+    lot_id: str = field(default_factory=lambda: uuid4().hex)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.lot_id = _valid_id(self.lot_id, "lot_id")
+        self.lot_number = _required(self.lot_number, "lot_number")
+        for key in ("quantity", "product_revision", "bom_revision"):
+            value = getattr(self, key)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ValueError(key + " must be a positive integer")
+        if self.status not in {"planned", "in_progress", "completed", "held", "cancelled"}:
+            raise ValueError("unsupported pilot lot status")
+        self.outcome = _required(self.outcome, "pilot lot outcome", True)
+        self.notes = _required(self.notes, "pilot lot notes", True)
+
+    def to_dict(self):
+        return dict(self.__dict__)
+
+    @classmethod
+    def from_dict(cls, data):
+        return cls(**data)
+
+
+@dataclass
+class ManufacturingReadinessCriterion:
+    description: str
+    required: bool = True
+    criterion_id: str = field(default_factory=lambda: uuid4().hex)
+
+    def __post_init__(self):
+        self.criterion_id = _valid_id(self.criterion_id, "manufacturing criterion_id")
+        self.description = _required(self.description, "manufacturing criterion")
+        if not isinstance(self.required, bool):
+            raise TypeError("required must be a boolean")
+
+    def to_dict(self):
+        return dict(self.__dict__)
+
+    @classmethod
+    def from_dict(cls, data):
+        return cls(**data)
+
+
+@dataclass
+class ProductionReadinessReview:
+    decision: str
+    reviewed_by: str
+    rationale: str
+    criteria: tuple = ()
+    met_criterion_ids: tuple = ()
+    assessment_ids: tuple = ()
+    pilot_lot_ids: tuple = ()
+    tooling_ids: tuple = ()
+    review_id: str = field(default_factory=lambda: uuid4().hex)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.review_id = _valid_id(self.review_id, "review_id")
+        if self.decision not in {"approved", "rejected", "conditional", "blocked"}:
+            raise ValueError("unsupported production readiness decision")
+        self.reviewed_by = _required(self.reviewed_by, "reviewed_by")
+        self.rationale = _required(self.rationale, "rationale")
+        self.criteria = tuple(x if isinstance(x, ManufacturingReadinessCriterion)
+                              else ManufacturingReadinessCriterion.from_dict(x) for x in self.criteria)
+        ids = [x.criterion_id for x in self.criteria]
+        if len(ids) != len(set(ids)):
+            raise ValueError("duplicate manufacturing readiness criterion ID")
+        for key in ("met_criterion_ids", "assessment_ids", "pilot_lot_ids", "tooling_ids"):
+            values = tuple(_valid_id(x, key[:-1] + "_id") for x in getattr(self, key))
+            if len(values) != len(set(values)):
+                raise ValueError("duplicate reference in " + key)
+            setattr(self, key, values)
+
+    def to_dict(self):
+        return {"review_id": self.review_id, "decision": self.decision,
+            "reviewed_by": self.reviewed_by, "rationale": self.rationale,
+            "criteria": [x.to_dict() for x in self.criteria],
+            "met_criterion_ids": list(self.met_criterion_ids),
+            "assessment_ids": list(self.assessment_ids), "pilot_lot_ids": list(self.pilot_lot_ids),
+            "tooling_ids": list(self.tooling_ids), "created_at": self.created_at}
+
+    @classmethod
+    def from_dict(cls, data):
+        values = dict(data)
+        for key in ("criteria", "met_criterion_ids", "assessment_ids", "pilot_lot_ids", "tooling_ids"):
+            values[key] = tuple(values.get(key, ()))
+        return cls(**values)
+
 @dataclass
 class Product:
     name: str
@@ -644,6 +893,12 @@ class Product:
     verification_runs: list = field(default_factory=list)
     lifecycle_gates: list = field(default_factory=list)
     lifecycle_gate_reviews: list = field(default_factory=list)
+    manufacturing_assessments: list = field(default_factory=list)
+    manufacturing_operations: list = field(default_factory=list)
+    work_instructions: list = field(default_factory=list)
+    tooling_records: list = field(default_factory=list)
+    pilot_lots: list = field(default_factory=list)
+    production_readiness_reviews: list = field(default_factory=list)
 
     def __post_init__(self):
         self.product_id = _valid_id(self.product_id, "product_id")
@@ -666,6 +921,12 @@ class Product:
         self.verification_runs = [x if isinstance(x, VerificationRun) else VerificationRun.from_dict(x) for x in self.verification_runs]
         self.lifecycle_gates = [x if isinstance(x, LifecycleGate) else LifecycleGate.from_dict(x) for x in self.lifecycle_gates]
         self.lifecycle_gate_reviews = [x if isinstance(x, LifecycleGateReview) else LifecycleGateReview.from_dict(x) for x in self.lifecycle_gate_reviews]
+        self.manufacturing_assessments = [x if isinstance(x, ManufacturingAssessment) else ManufacturingAssessment.from_dict(x) for x in self.manufacturing_assessments]
+        self.manufacturing_operations = [x if isinstance(x, ManufacturingOperation) else ManufacturingOperation.from_dict(x) for x in self.manufacturing_operations]
+        self.work_instructions = [x if isinstance(x, WorkInstruction) else WorkInstruction.from_dict(x) for x in self.work_instructions]
+        self.tooling_records = [x if isinstance(x, ToolingRecord) else ToolingRecord.from_dict(x) for x in self.tooling_records]
+        self.pilot_lots = [x if isinstance(x, PilotLot) else PilotLot.from_dict(x) for x in self.pilot_lots]
+        self.production_readiness_reviews = [x if isinstance(x, ProductionReadinessReview) else ProductionReadinessReview.from_dict(x) for x in self.production_readiness_reviews]
         for records, attr in ((self.requirements, "requirement_id"), (self.specifications, "specification_id"), (self.revisions, "revision_id")):
             ids = [getattr(x, attr) for x in records]
             if len(ids) != len(set(ids)):
@@ -688,6 +949,7 @@ class Product:
         self._validate_bom()
         self._validate_verification()
         self._validate_lifecycle_gates()
+        self._validate_manufacturing()
 
     def _validate_architecture(self):
         requirement_ids = {item.requirement_id for item in self.requirements}
@@ -835,6 +1097,150 @@ class Product:
         return tuple(item for item in self.verification_runs
                      if item.verification_case_id == verification_case_id)
 
+
+
+    def _validate_manufacturing(self):
+        component_ids = {x.component_id for x in self.architecture_components}
+        bom_ids = {x.bom_item_id for x in self.bom_items}
+        operation_ids = {x.operation_id for x in self.manufacturing_operations}
+        id_sets = (
+            [x.assessment_id for x in self.manufacturing_assessments],
+            [x.instruction_id for x in self.work_instructions],
+            [x.tooling_id for x in self.tooling_records],
+            [x.lot_id for x in self.pilot_lots],
+            [x.review_id for x in self.production_readiness_reviews],
+        )
+        if any(len(ids) != len(set(ids)) for ids in id_sets):
+            raise ValueError("duplicate manufacturing record ID")
+        sequences = [x.sequence for x in self.manufacturing_operations]
+        if len(sequences) != len(set(sequences)):
+            raise ValueError("duplicate manufacturing operation sequence")
+        for item in self.manufacturing_assessments:
+            if not set(item.component_ids).issubset(component_ids) or not set(item.bom_item_ids).issubset(bom_ids):
+                raise ValueError("manufacturing assessment references an unknown component or BOM item")
+        for item in self.manufacturing_operations:
+            if not set(item.bom_item_ids).issubset(bom_ids):
+                raise ValueError("manufacturing operation references an unknown BOM item")
+        for item in self.work_instructions:
+            if item.operation_id not in operation_ids:
+                raise ValueError("work instruction references an unknown operation")
+        bom_revisions = {x.revision for x in self.bom_revisions}
+        product_revisions = {x.revision for x in self.revisions}
+        for lot in self.pilot_lots:
+            if lot.bom_revision not in bom_revisions or lot.product_revision not in product_revisions:
+                raise ValueError("pilot lot references an unknown product or BOM revision")
+        assessments = {x.assessment_id for x in self.manufacturing_assessments}
+        lots = {x.lot_id for x in self.pilot_lots}
+        tooling = {x.tooling_id for x in self.tooling_records}
+        for review in self.production_readiness_reviews:
+            criteria = {x.criterion_id for x in review.criteria}
+            if not set(review.met_criterion_ids).issubset(criteria):
+                raise ValueError("readiness review references an unknown criterion")
+            if not set(review.assessment_ids).issubset(assessments):
+                raise ValueError("readiness review references an unknown assessment")
+            if not set(review.pilot_lot_ids).issubset(lots):
+                raise ValueError("readiness review references an unknown pilot lot")
+            if not set(review.tooling_ids).issubset(tooling):
+                raise ValueError("readiness review references unknown tooling")
+            if review.decision == "approved":
+                required = {x.criterion_id for x in review.criteria if x.required}
+                if not required.issubset(review.met_criterion_ids):
+                    raise ValueError("production readiness cannot be approved with unmet required criteria")
+                if any(x.severity == "critical" and x.disposition == "open"
+                       for x in self.manufacturing_assessments if x.assessment_id in review.assessment_ids):
+                    raise ValueError("production readiness cannot approve with open critical findings")
+
+    def add_manufacturing_assessment(self, assessment, *, change_summary="Recorded manufacturing assessment"):
+        if not isinstance(assessment, ManufacturingAssessment):
+            raise TypeError("assessment must be a ManufacturingAssessment")
+        if any(x.assessment_id == assessment.assessment_id for x in self.manufacturing_assessments):
+            raise ValueError("manufacturing assessment ID already exists")
+        if not set(assessment.component_ids).issubset({x.component_id for x in self.architecture_components}):
+            raise ValueError("assessment references an unknown architecture component")
+        if not set(assessment.bom_item_ids).issubset({x.bom_item_id for x in self.bom_items}):
+            raise ValueError("assessment references an unknown BOM item")
+        self.manufacturing_assessments.append(assessment)
+        self._revise(_required(change_summary, "change_summary"), ("manufacturing_assessments",))
+        return assessment
+
+    def add_manufacturing_operation(self, operation, *, change_summary="Added manufacturing operation"):
+        if not isinstance(operation, ManufacturingOperation):
+            raise TypeError("operation must be a ManufacturingOperation")
+        if any(x.operation_id == operation.operation_id for x in self.manufacturing_operations):
+            raise ValueError("manufacturing operation ID already exists")
+        if any(x.sequence == operation.sequence for x in self.manufacturing_operations):
+            raise ValueError("manufacturing operation sequence already exists")
+        if not set(operation.bom_item_ids).issubset({x.bom_item_id for x in self.bom_items}):
+            raise ValueError("operation references an unknown BOM item")
+        self.manufacturing_operations.append(operation)
+        self.manufacturing_operations.sort(key=lambda x: x.sequence)
+        self._revise(_required(change_summary, "change_summary"), ("manufacturing_operations",))
+        return operation
+
+    def add_work_instruction(self, instruction, *, change_summary="Added work instruction"):
+        if not isinstance(instruction, WorkInstruction):
+            raise TypeError("instruction must be a WorkInstruction")
+        if any(x.instruction_id == instruction.instruction_id for x in self.work_instructions):
+            raise ValueError("work instruction ID already exists")
+        if not any(x.operation_id == instruction.operation_id for x in self.manufacturing_operations):
+            raise ValueError("work instruction references an unknown operation")
+        if any(x.operation_id == instruction.operation_id and x.revision == instruction.revision
+               for x in self.work_instructions):
+            raise ValueError("work instruction revision already exists for operation")
+        self.work_instructions.append(instruction)
+        self._revise(_required(change_summary, "change_summary"), ("work_instructions",))
+        return instruction
+
+    def add_tooling_record(self, tooling, *, change_summary="Recorded manufacturing tooling"):
+        if not isinstance(tooling, ToolingRecord):
+            raise TypeError("tooling must be a ToolingRecord")
+        if any(x.tooling_id == tooling.tooling_id or x.identifier == tooling.identifier
+               for x in self.tooling_records):
+            raise ValueError("tooling ID or identifier already exists")
+        self.tooling_records.append(tooling)
+        self._revise(_required(change_summary, "change_summary"), ("tooling_records",))
+        return tooling
+
+    def add_pilot_lot(self, lot, *, change_summary="Recorded pilot lot"):
+        if not isinstance(lot, PilotLot):
+            raise TypeError("lot must be a PilotLot")
+        if any(x.lot_id == lot.lot_id or x.lot_number == lot.lot_number for x in self.pilot_lots):
+            raise ValueError("pilot lot ID or lot number already exists")
+        if lot.bom_revision not in {x.revision for x in self.bom_revisions}:
+            raise ValueError("pilot lot references an unknown BOM revision")
+        if lot.product_revision not in {x.revision for x in self.revisions}:
+            raise ValueError("pilot lot references an unknown product revision")
+        self.pilot_lots.append(lot)
+        self._revise(_required(change_summary, "change_summary"), ("pilot_lots",))
+        return lot
+
+    def add_production_readiness_review(self, review, *, change_summary="Recorded production readiness review"):
+        if not isinstance(review, ProductionReadinessReview):
+            raise TypeError("review must be a ProductionReadinessReview")
+        if any(x.review_id == review.review_id for x in self.production_readiness_reviews):
+            raise ValueError("production readiness review ID already exists")
+        if not set(review.assessment_ids).issubset({x.assessment_id for x in self.manufacturing_assessments}):
+            raise ValueError("readiness review references an unknown assessment")
+        if not set(review.pilot_lot_ids).issubset({x.lot_id for x in self.pilot_lots}):
+            raise ValueError("readiness review references an unknown pilot lot")
+        if not set(review.tooling_ids).issubset({x.tooling_id for x in self.tooling_records}):
+            raise ValueError("readiness review references unknown tooling")
+        criteria = {x.criterion_id for x in review.criteria}
+        if not set(review.met_criterion_ids).issubset(criteria):
+            raise ValueError("readiness review references an unknown criterion")
+        if review.decision == "approved":
+            required = {x.criterion_id for x in review.criteria if x.required}
+            if not required.issubset(review.met_criterion_ids):
+                raise ValueError("production readiness cannot be approved with unmet required criteria")
+            if any(x.severity == "critical" and x.disposition == "open"
+                   for x in self.manufacturing_assessments if x.assessment_id in review.assessment_ids):
+                raise ValueError("production readiness cannot approve with open critical findings")
+        self.production_readiness_reviews.append(review)
+        self._revise(_required(change_summary, "change_summary"), ("production_readiness_reviews",))
+        return review
+
+    def reviews_for_production_readiness(self):
+        return tuple(self.production_readiness_reviews)
 
     def _validate_lifecycle_gates(self):
         gate_ids = [gate.gate_id for gate in self.lifecycle_gates]
@@ -1015,6 +1421,7 @@ class Product:
         self._validate_bom()
         self._validate_verification()
         self._validate_lifecycle_gates()
+        self._validate_manufacturing()
         return {"schema_version": 1, "product_id": self.product_id, "name": self.name,
                 "product_type": self.product_type, "description": self.description,
                 "family": self.family, "status": self.status, "created_at": self.created_at,
@@ -1030,7 +1437,13 @@ class Product:
                 "verification_revisions": [x.to_dict() for x in self.verification_revisions],
                 "verification_runs": [x.to_dict() for x in self.verification_runs],
                 "lifecycle_gates": [x.to_dict() for x in self.lifecycle_gates],
-                "lifecycle_gate_reviews": [x.to_dict() for x in self.lifecycle_gate_reviews]}
+                "lifecycle_gate_reviews": [x.to_dict() for x in self.lifecycle_gate_reviews],
+                "manufacturing_assessments": [x.to_dict() for x in self.manufacturing_assessments],
+                "manufacturing_operations": [x.to_dict() for x in self.manufacturing_operations],
+                "work_instructions": [x.to_dict() for x in self.work_instructions],
+                "tooling_records": [x.to_dict() for x in self.tooling_records],
+                "pilot_lots": [x.to_dict() for x in self.pilot_lots],
+                "production_readiness_reviews": [x.to_dict() for x in self.production_readiness_reviews]}
 
     @classmethod
     def from_dict(cls, data):

@@ -1,5 +1,5 @@
 """Application-facing TACTO product-definition service."""
-from .models import (ArchitectureComponent, BOMItem, BOMSupplier, Product, ProductRequirement, ProductSpecification, ProductSubsystem, VerificationCase, VerificationEvidence, VerificationRun)
+from .models import (ArchitectureComponent, BOMItem, BOMSupplier, ManufacturingAssessment, ManufacturingOperation, WorkInstruction, ToolingRecord, PilotLot, ManufacturingReadinessCriterion, ProductionReadinessReview, Product, ProductRequirement, ProductSpecification, ProductSubsystem, VerificationCase, VerificationEvidence, VerificationRun)
 from .workspace import TactoWorkspace
 
 
@@ -100,6 +100,49 @@ class TactoService:
         return LifecycleGateReview(gate_id=gate_id, decision=decision, reviewed_by=reviewed_by,
             rationale=rationale, met_criterion_ids=tuple(met_criterion_ids),
             verification_run_ids=tuple(verification_run_ids), evidence_ids=tuple(evidence_ids))
+
+
+    @staticmethod
+    def create_manufacturing_assessment(discipline, title, finding, recommendation, *,
+                                        severity="medium", disposition="open",
+                                        component_ids=(), bom_item_ids=()):
+        return ManufacturingAssessment(discipline=discipline, title=title, finding=finding,
+            recommendation=recommendation, severity=severity, disposition=disposition,
+            component_ids=tuple(component_ids), bom_item_ids=tuple(bom_item_ids))
+
+    @staticmethod
+    def create_manufacturing_operation(sequence, name, work_center, *, description="", bom_item_ids=()):
+        return ManufacturingOperation(sequence=sequence, name=name, work_center=work_center,
+            description=description, bom_item_ids=tuple(bom_item_ids))
+
+    @staticmethod
+    def create_work_instruction(operation_id, title, revision, steps, *, document_uri="", status="draft"):
+        return WorkInstruction(operation_id=operation_id, title=title, revision=revision,
+            steps=tuple(steps), document_uri=document_uri, status=status)
+
+    @staticmethod
+    def create_tooling_record(name, tooling_type, identifier, *, revision="", status="planned", external_uri=""):
+        return ToolingRecord(name=name, tooling_type=tooling_type, identifier=identifier,
+            revision=revision, status=status, external_uri=external_uri)
+
+    @staticmethod
+    def create_pilot_lot(lot_number, quantity, product_revision, bom_revision, *,
+                         status="planned", outcome="", notes=""):
+        return PilotLot(lot_number=lot_number, quantity=quantity, product_revision=product_revision,
+            bom_revision=bom_revision, status=status, outcome=outcome, notes=notes)
+
+    @staticmethod
+    def create_manufacturing_readiness_criterion(description, *, required=True):
+        return ManufacturingReadinessCriterion(description=description, required=required)
+
+    @staticmethod
+    def create_production_readiness_review(decision, reviewed_by, rationale, *,
+                                           criteria=(), met_criterion_ids=(), assessment_ids=(),
+                                           pilot_lot_ids=(), tooling_ids=()):
+        return ProductionReadinessReview(decision=decision, reviewed_by=reviewed_by,
+            rationale=rationale, criteria=tuple(criteria), met_criterion_ids=tuple(met_criterion_ids),
+            assessment_ids=tuple(assessment_ids), pilot_lot_ids=tuple(pilot_lot_ids),
+            tooling_ids=tuple(tooling_ids))
 
     @staticmethod
     def create_workspace(root_path):

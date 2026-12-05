@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from idiot.tacto.models import (ArchitectureComponent, BOMItem, BOMSupplier, LifecycleCriterion, LifecycleGate, LifecycleGateReview, Product, ProductRequirement, ProductSpecification, ProductSubsystem, VerificationCase, VerificationEvidence, VerificationPlanRevision, VerificationRun)
+from idiot.tacto.models import (ArchitectureComponent, BOMItem, BOMSupplier, LifecycleCriterion, LifecycleGate, LifecycleGateReview, ManufacturingAssessment, ManufacturingOperation, WorkInstruction, ToolingRecord, PilotLot, ManufacturingReadinessCriterion, ProductionReadinessReview, Product, ProductRequirement, ProductSpecification, ProductSubsystem, VerificationCase, VerificationEvidence, VerificationPlanRevision, VerificationRun)
 from idiot.tacto.workspace import TactoWorkspace
 
 
@@ -532,6 +532,103 @@ class TactoProductDefinitionTests(unittest.TestCase):
             self.assertEqual(restored_legacy.lifecycle_gates, [])
             self.assertEqual(restored_legacy.lifecycle_gate_reviews, [])
 
+
+
+    def _manufacturing_product(self):
+        product = Product("Manufacturing device", "embedded")
+        product.add_requirement(ProductRequirement("Assembly", "The device shall be assemblable."))
+        subsystem = ProductSubsystem("Power", "power")
+        product.add_subsystem(subsystem)
+        component = ArchitectureComponent("Controller", "hardware", "controller", subsystem.subsystem_id)
+        product.add_architecture_component(component)
+        bom = BOMItem(component.component_id, quantity=1)
+        product.add_bom_item(bom)
+        return product, component, bom
+
+    def test_manufacturing_assessment_process_and_work_instruction_traceability(self):
+        product, component, bom = self._manufacturing_product()
+        assessment = ManufacturingAssessment("dfm", "Connector access", "Connector is difficult to reach.",
+            "Move connector to board edge.", component_ids=(component.component_id,), bom_item_ids=(bom.bom_item_id,))
+        product.add_manufacturing_assessment(assessment)
+        op = ManufacturingOperation(10, "PCB assembly", "SMT line", bom_item_ids=(bom.bom_item_id,))
+        product.add_manufacturing_operation(op)
+        instruction = WorkInstruction(op.operation_id, "PCB assembly work instruction", 1,
+            ("Load PCB", "Place components", "Inspect joints"), document_uri="docs/wi-001.pdf")
+        product.add_work_instruction(instruction)
+        self.assertEqual(product.manufacturing_operations[0].sequence, 10)
+        self.assertEqual(product.work_instructions[0].operation_id, op.operation_id)
+        self.assertEqual(product.current_revision, 7)
+
+    def test_manufacturing_rejects_invalid_refs_duplicate_sequences_and_instruction_revisions(self):
+        product, component, bom = self._manufacturing_product()
+        with self.assertRaises(ValueError):
+            product.add_manufacturing_assessment(ManufacturingAssessment(
+                "dfa", "Bad ref", "Finding", "Fix it", component_ids=("f" * 32,)))
+        op = ManufacturingOperation(1, "Assembly", "Line A")
+        product.add_manufacturing_operation(op)
+        with self.assertRaises(ValueError):
+            product.add_manufacturing_operation(ManufacturingOperation(1, "Inspect", "QA"))
+        with self.assertRaises(ValueError):
+            product.add_work_instruction(WorkInstruction("f" * 32, "Unknown op", 1, ("Step",)))
+        wi = WorkInstruction(op.operation_id, "WI", 1, ("Step",))
+        product.add_work_instruction(wi)
+        with self.assertRaises(ValueError):
+            product.add_work_instruction(WorkInstruction(op.operation_id, "WI duplicate", 1, ("Step",)))
+
+    def test_tooling_and_pilot_lot_revision_traceability(self):
+        product, component, bom = self._manufacturing_product()
+        tooling = ToolingRecord("Assembly fixture", "fixture", "FIX-001", status="available")
+        product.add_tooling_record(tooling)
+        lot = PilotLot("PILOT-001", 10, product.current_revision, product.current_bom_revision,
+            status="completed", outcome="10 units assembled")
+        product.add_pilot_lot(lot)
+        with self.assertRaises(ValueError):
+            product.add_pilot_lot(PilotLot("PILOT-BAD", 2, 999, 999))
+        self.assertEqual(product.pilot_lots[0].bom_revision, 1)
+
+    def test_production_readiness_requires_all_mandatory_criteria_and_blocks_open_critical_findings(self):
+        product, component, bom = self._manufacturing_product()
+        critical = ManufacturingAssessment("dfm", "Thermal clearance", "Critical interference.",
+            "Redesign bracket.", severity="critical", disposition="open",
+            component_ids=(component.component_id,))
+        product.add_manufacturing_assessment(critical)
+        criterion = ManufacturingReadinessCriterion("Pilot build reviewed")
+        review = ProductionReadinessReview("approved", "reviewer", "Ready",
+            criteria=(criterion,), met_criterion_ids=(criterion.criterion_id,),
+            assessment_ids=(critical.assessment_id,))
+        with self.assertRaises(ValueError):
+            product.add_production_readiness_review(review)
+        critical.disposition = "mitigated"
+        product.add_production_readiness_review(ProductionReadinessReview(
+            "approved", "reviewer", "Critical finding mitigated.",
+            criteria=(criterion,), met_criterion_ids=(criterion.criterion_id,),
+            assessment_ids=(critical.assessment_id,)))
+        with self.assertRaises(ValueError):
+            product.add_production_readiness_review(ProductionReadinessReview(
+                "approved", "reviewer", "Missing criteria.",
+                criteria=(ManufacturingReadinessCriterion("Required check"),)))
+
+    def test_manufacturing_records_round_trip_and_legacy_compatibility(self):
+        product, component, bom = self._manufacturing_product()
+        operation = ManufacturingOperation(1, "Final assembly", "Assembly line")
+        product.add_manufacturing_operation(operation)
+        product.add_work_instruction(WorkInstruction(operation.operation_id, "Final assembly WI", 1, ("Assemble",)))
+        tooling = ToolingRecord("Torque fixture", "fixture", "FIX-002")
+        product.add_tooling_record(tooling)
+        lot = PilotLot("PILOT-002", 5, product.current_revision, product.current_bom_revision)
+        product.add_pilot_lot(lot)
+        criterion = ManufacturingReadinessCriterion("Process documented")
+        product.add_production_readiness_review(ProductionReadinessReview(
+            "conditional", "reviewer", "Pending pilot completion.", criteria=(criterion,)))
+        restored = Product.from_dict(json.loads(json.dumps(product.to_dict())))
+        self.assertEqual(restored.to_dict(), product.to_dict())
+        legacy = product.to_dict()
+        for key in ("manufacturing_assessments", "manufacturing_operations", "work_instructions",
+                    "tooling_records", "pilot_lots", "production_readiness_reviews"):
+            legacy.pop(key)
+        restored_legacy = Product.from_dict(legacy)
+        self.assertEqual(restored_legacy.manufacturing_operations, [])
+        self.assertEqual(restored_legacy.production_readiness_reviews, [])
 
 
 if __name__ == "__main__":

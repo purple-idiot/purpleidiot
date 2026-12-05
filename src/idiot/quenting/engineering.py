@@ -185,9 +185,12 @@ class Chip:
             readout_error=self.device.readout_error or 0.0,
         )
 
-    def optimize(self):
-        return {"optimized": 0, "status": "no_rewrite_rules_applied",
-                "note": "Optimization remains conservative; no unverified rewrite is performed."}
+    def optimize(self, circuit=None):
+        if circuit is None:
+            return {"optimized": 0, "status": "no_circuit_supplied"}
+        if not isinstance(circuit, Circuit):
+            raise TypeError("circuit must be a Circuit")
+        return circuit.optimize()
 
     def verify(self):
         return self.design()

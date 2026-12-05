@@ -122,6 +122,8 @@ class Chip:
         return self._density_simulator
 
     def simulate_density(self, circuit, shots=1024, noise=None, seed=None):
+        if not isinstance(circuit, Circuit):
+            raise TypeError("circuit must be a Circuit")
         if circuit.qubits > self.device.qubits:
             raise ValueError("circuit uses more qubits than the chip model")
         return self._density_simulator.run(
@@ -137,10 +139,18 @@ class Chip:
                                        for a, b in self.device.connectivity), "declared edges are in range"),
         ]
         warnings = ["No foundry-specific design-rule deck is evaluated."]
+        if self.platform_parameters is not None:
+            checks.append(("platform_parameters_match",
+                           self.platform_parameters.platform == self.device.platform,
+                           self.platform_parameters.platform))
+        else:
+            warnings.append("No platform-specific parameter record has been configured.")
         if self._layout is not None:
             layout_report = self._layout.check()
             checks.append(("layout_geometry", layout_report.passed,
                            "{} geometric violations".format(len(layout_report.violations))))
+            checks.append(("layout_qubit_count", len(self._layout.qubits) == self.device.qubits,
+                           "{} placed for {} declared".format(len(self._layout.qubits), self.device.qubits)))
             warnings.extend(layout_report.warnings)
         else:
             warnings.append("No parametric physical layout has been attached.")
@@ -155,6 +165,8 @@ class Chip:
                             len(self.device.connectivity), tuple(checks), tuple(warnings))
 
     def simulate(self, circuit, shots=1024, noise=None, seed=None):
+        if not isinstance(circuit, Circuit):
+            raise TypeError("circuit must be a Circuit")
         if circuit.qubits > self.device.qubits:
             raise ValueError("circuit uses more qubits than the chip model")
         return self._simulator.run(

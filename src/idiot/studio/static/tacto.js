@@ -57,8 +57,16 @@
     $("component-requirements").innerHTML = requirementOptions;
     $("component-subsystem").innerHTML = product.subsystems.map((x)=>'<option value="'+esc(x.subsystem_id)+'">'+esc(x.name)+'</option>').join("");
     $("component-form").querySelector("button").disabled = product.subsystems.length === 0;
-    $("bom-count").textContent = product.bom_items.length+" ITEMS";
-    list("bom-list",product.bom_items,(x)=>record(x.component_id,x.quantity+" "+x.unit,x.lifecycle_status.toUpperCase()));
+    $("bom-count").textContent = product.bom_items.length+" ITEMS · REV "+product.current_bom_revision;
+    list("bom-list",product.bom_items,(x)=>{
+      const component=product.architecture_components.find((item)=>item.component_id===x.component_id)||{};
+      const supplierSummary=x.supplier_sources.map((s)=>s.name+(s.supplier_part_number?" · "+s.supplier_part_number:"")).join(", ");
+      return record(component.name||x.component_id,x.quantity+" "+x.unit,
+        x.lifecycle_status.toUpperCase()+(supplierSummary?" · "+supplierSummary:""));
+    });
+    $("bom-component").innerHTML = product.architecture_components.map((x)=>'<option value="'+esc(x.component_id)+'">'+esc(x.name+" · "+x.component_type)+'</option>').join("");
+    $("bom-alternates").innerHTML = product.bom_items.map((x)=>'<option value="'+esc(x.bom_item_id)+'">'+esc((product.architecture_components.find((item)=>item.component_id===x.component_id)||{}).name||x.component_id)+'</option>').join("");
+    $("bom-item-form").querySelector("button").disabled = product.architecture_components.length === 0;
     list("verification-list",product.verification_cases,(x)=>record(x.title,x.objective,x.method.toUpperCase()));
     list("manufacturing-list",product.manufacturing_assessments.concat(product.manufacturing_operations),(x)=>record(x.title||x.name,x.finding||x.description||x.work_center,x.severity||("SEQUENCE "+x.sequence)));
     $("ncr-count").textContent = product.nonconformance_reports.length+" NCR";
@@ -98,6 +106,28 @@
   $("close-dialog").addEventListener("click",()=>$("new-product-dialog").close());
   $("new-product-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const created=await api("/api/tacto/products",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});$("new-product-dialog").close();event.currentTarget.reset();await loadProducts(created.product_id);notice("Product workspace created.");}catch(e){notice(e.message,true);}});
   $("requirement-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const result=await api("/api/tacto/products/"+product.product_id+"/requirements",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});product=result;event.currentTarget.reset();render();notice("Requirement saved.");}catch(e){notice(e.message,true);}});
+  $("bom-item-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    try {
+      const data=formData(event.currentTarget);
+      const supplierName=String(data.supplier_name||"").trim();
+      data.supplier_sources=supplierName?[{
+        name:supplierName,
+        supplier_part_number:data.supplier_part_number||"",
+        lifecycle_status:data.supplier_lifecycle_status||"active",
+        unit_cost:data.unit_cost===""?null:Number(data.unit_cost),
+        currency:data.currency||"",
+        lead_time_days:data.lead_time_days===""?null:Number(data.lead_time_days)
+      }]:[];
+      data.quantity=Number(data.quantity);
+      data.lead_time_days=data.lead_time_days===""?null:Number(data.lead_time_days);
+      data.reference_designators=String(data.reference_designators||"").split(",").map((x)=>x.trim()).filter(Boolean);
+      delete data.supplier_name; delete data.supplier_part_number; delete data.supplier_lifecycle_status;
+      delete data.unit_cost; delete data.currency; delete data.lead_time_days;
+      product=await api("/api/tacto/products/"+product.product_id+"/bom-items",{method:"POST",body:JSON.stringify(data)});
+      event.currentTarget.reset(); render(); notice("BOM item saved.");
+    } catch(e) { notice(e.message,true); }
+  });
   $("subsystem-form").addEventListener("submit",async(event)=>{
     event.preventDefault();
     try {

@@ -14,12 +14,14 @@ from .layout import (CouplerPlacement, LayoutReport, LayoutViolation, QubitPlace
 from .fabrication import FabricationPlan, FabricationPlanReport, ProcessStep
 from .lab import ExperimentPlan, ExperimentRunner, ExperimentSpec, LabBackend, MeasurementRecord, VirtualLab
 from .production import (DieOutcome, ProductionEvidence, ProductionReadiness, ProductionReadinessReport, ReliabilityAnalyzer, ReliabilityObservation, ReliabilityReport, YieldAnalyzer, YieldReport)
+from .physics import Hamiltonian, PauliTerm, PhysicsResult
 
 Quantum = Project
 
 __all__ = [
     "Chip", "Circuit", "CouplerPlacement", "DesignReport", "DensityMatrixResult", "DensityMatrixSimulator",
     "FabricationPlan", "FabricationPlanReport", "ProcessStep", "ExperimentPlan", "ExperimentRunner",
+    "Hamiltonian", "PauliTerm", "PhysicsResult",
     "ExperimentSpec", "LabBackend", "MeasurementRecord", "VirtualLab", "DieOutcome",
     "ProductionEvidence", "ProductionReadiness", "ProductionReadinessReport", "ReliabilityAnalyzer", "ReliabilityObservation", "ReliabilityReport", "YieldAnalyzer", "YieldReport",
     "DensityNoiseModel", "DeviceModel", "GateOperation",

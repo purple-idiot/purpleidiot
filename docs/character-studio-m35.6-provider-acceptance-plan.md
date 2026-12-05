@@ -210,6 +210,24 @@ The first profile assessor compared `ImageModelProfile.backend` directly with ac
 - Direct `ai.images.register_provider(ComfyUIImageProvider(...))` remains supported without a hardware inventory or profile-selection step.
 - Added regression tests proving a detected GPU alone cannot qualify a profile, verified backend names are normalized/validated, and ComfyUI can be registered directly without hardware discovery.
 
+### Test procedure executed
+
+1. Construct a capability record with sufficient RAM/disk and an NVIDIA accelerator inventory entry, but no verified inference backend; assess a CUDA profile and require rejection.
+2. Add an explicit host-verified `cuda` declaration and confirm that the otherwise compatible profile becomes eligible.
+3. Verify CPU profiles also require an explicit `cpu` declaration and do not require a GPU inventory entry.
+4. Verify backend declarations are normalized and reject blank or duplicate names.
+5. Register a `ComfyUIImageProvider` directly through `AIService.images.register_provider()` and confirm registration succeeds without hardware discovery.
+6. Execute the complete repository unit suite and package checks across Python 3.9–3.13; inspect all five matrix jobs and the focused test log.
+
+### Findings, benefits, and trade-offs
+
+- Finding: a GPU inventory label is not proof of a usable inference runtime; the old selector could overstate compatibility.
+- Fix: profile selection now fails closed unless the host explicitly declares the required inference backend as verified.
+- Benefit: keeps device inventory, runtime availability, and host policy as separate concepts.
+- Benefit: provider registration remains independent; applications that already know which provider/runtime they want can register it directly.
+- Trade-off: `detect_hardware()` alone will not auto-select GPU or CPU profiles. The consuming application must independently verify its runtime and supply that declaration.
+- Trade-off: the framework does not automatically verify a remote ComfyUI server's runtime or account for container/cgroup resource limits. Those remain host responsibilities and documented follow-ups.
+
 ### Test scope and status
 
 - Hardware/profile tests: 27 defined (25 previously passed in run #665; 2 added in this correction).

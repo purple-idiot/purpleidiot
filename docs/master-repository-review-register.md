@@ -1731,3 +1731,8 @@ The original profile assessor matched a requested inference backend against acce
 - Supplier data remains manually entered; no live sourcing, purchasing, ERP/MRP, PLM or MES synchronization.
 - Work instructions, tooling and pilot lots are human-entered planning/recordkeeping data, not factory execution.
 - Lifecycle and production-readiness decisions do not authenticate reviewers or provide electronic signatures, regulatory certification, or production authorization.
+
+
+### Additional UI.2 product-definition coverage
+
+The sprint also added Studio authoring for product specifications and revisioned product-definition updates (name, family, status and description with a required change summary). Integration coverage verifies revision increments and workspace persistence. These additions are part of PR #159; the final Python 3.9–3.13 run must include the exact latest head before the finding is closed.

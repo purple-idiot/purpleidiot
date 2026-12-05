@@ -196,3 +196,8 @@ Invalid references are rejected by the product aggregate before save and returne
 The local Studio host exposes `POST /api/tacto/products/{product_id}/bom-items`. The `TactoStudioWorkspace` facade constructs the existing `BOMItem` record, including optional supplier-source and alternate-item references, then calls `Product.add_bom_item` and persists through `TactoWorkspace`. Domain validation covers component references, positive finite quantity, supplier lifecycle/cost/currency/lead-time metadata, alternate references, and unique reference designators. Each accepted line increments product revision and BOM revision history.
 
 The static BOM editor selects an existing architecture component, captures quantity/unit/designators/lifecycle metadata, optionally records one supplier source and selects existing alternate lines. The form remains disabled until the product has at least one architecture component. The domain model supports multiple supplier sources even though this first UI form exposes one source at a time. No live supplier, inventory, ERP/MRP, purchasing, or landed-cost integration is implied.
+
+
+## Quenting quantum engineering module
+
+Quenting is a separate package under `idiot.quenting`. It depends on the shared Purple Idiot Core only and has no TACTO import, runtime dependency, inheritance or workflow coupling. Its first implementation slice contains circuit descriptions, a pure-Python state-vector simulator, stochastic Pauli noise trajectories, platform/device metadata and structural design checks. The module is opt-in and is not added to `idiot.create()` built-ins. Platform labels are architecture metadata, not validated physical solvers. The design manifest is not a fabrication artifact. See [Quenting documentation](quenting.md).

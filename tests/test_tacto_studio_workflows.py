@@ -1,4 +1,6 @@
 """Studio API tests for TACTO verification, lifecycle, and manufacturing workflows."""
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -38,6 +40,14 @@ class TactoWorkflowAuthoringTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()
+
+    def test_tacto_javascript_syntax_when_node_is_available(self):
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("Node.js is not installed")
+        script = Path(__file__).resolve().parents[1] / "src" / "idiot" / "studio" / "static" / "tacto.js"
+        result = subprocess.run([node, "--check", str(script)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_verification_and_manufacturing_workbench_forms_are_present(self):
         page = self.client.get("/tacto")

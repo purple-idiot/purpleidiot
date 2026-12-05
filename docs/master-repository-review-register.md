@@ -1051,7 +1051,7 @@ A register-only administrative change with no user-facing documentation impact s
 
 - The Developer User Guide is available at `docs/user-guide.md`, and the README links to it.
 - M35.4 Character Studio visual proposals and approval workflow are implemented; M35.5 regression hardening is documented.
-- M35.6.2a hardware inventory and M35.6.2c ComfyUI adapter are implemented. All 45 focused hardware/ComfyUI tests are included in the full suite. Current-head CI run #663 executed 726 tests on Python 3.11 and exposed one failing assertion in the proxy-handler test; the adapter's no-environment-proxy construction is correct, but the test expected an empty `ProxyHandler` instance to remain in `OpenerDirector.handlers`, which CPython intentionally omits. The test expectation was corrected; full matrix rerun is pending.
+- M35.6.2a hardware inventory and M35.6.2c ComfyUI adapter are implemented. All 45 focused hardware/ComfyUI tests executed and passed in the 726-test full suite in CI run #665; the complete Python 3.9–3.13 matrix, package builds, clean installs, optional extras, and Studio asset checks passed. The initial run #663 failure was an incorrect test expectation about CPython omitting an empty `ProxyHandler` from `OpenerDirector.handlers`; the assertion was corrected without changing production adapter code. Live ComfyUI/model/reference-conditioning and benchmark acceptance remain outstanding.
 - No live ComfyUI server/model run or real reference-conditioning acceptance is recorded. Model profiles remain benchmark-gated; the adapter's loopback and host-supplied workflow constraints remain in force.
 - The release-readiness assessment remains conditional. No version bump, tag, public release, or PyPI publication is authorized by this documentation work.
 - FRS remains a provider-neutral integration boundary and is not a complete live recognition engine.
@@ -1099,3 +1099,42 @@ A register-only administrative change with no user-facing documentation impact s
 - Real ComfyUI server/model execution and reference-conditioning acceptance: **pending**.
 - Model-profile benchmark acceptance: **pending**.
 - M35.6.2 must not be marked fully accepted until the rerun is green and the controlled host acceptance is completed.
+
+
+## 26. M35.6.2 repository test rerun — passed
+
+**CI run:** [#665](https://github.com/purple-idiot/purpleidiot/actions/runs/47472816191)  
+**Code/test commit:** `12727f96f5e1071f0f56ec65d43ec0dc3fcee63f`  
+**Subsequent documentation-only branch head:** `d65f5de2894f37417cb87687d0dd80000dfa19ee`
+
+### Test procedure executed
+
+1. Ran `python -m unittest discover -s tests -v` on the supported Python matrix.
+2. Executed the complete test suite, including the 25 hardware/profile tests and 20 ComfyUI adapter tests.
+3. Built and audited wheel and source distributions.
+4. Installed the built wheel and source distribution in clean environments.
+5. Verified optional OpenTimelineIO, image, and Studio extras and packaged Studio UI assets.
+6. Checked all five matrix jobs and their final conclusions.
+
+### Findings
+
+- The complete suite ran **726 tests** and passed on Python 3.11 (2.270 seconds in the recorded job log).
+- All **45 focused M35.6.2 tests** were present in the executed log and passed.
+- All five supported-Python matrix jobs (3.9, 3.10, 3.11, 3.12, 3.13) completed successfully.
+- Package build, distribution audit, clean installation, optional extras, and Studio packaged-asset checks passed.
+- The initial run #663 failed because the test expected an empty `ProxyHandler` instance to appear in the final opener's handler list. The corrected test now verifies the actual security property: no environment-aware proxy handler remains.
+- No production ComfyUI adapter change was needed for this test issue.
+
+### Benefits and trade-offs
+
+- The transport's no-environment-proxy security property is now tested against actual urllib behaviour.
+- The complete repository regression suite and package checks have been executed on the supported Python matrix.
+- The full suite is a broad regression signal; it does not replace a real ComfyUI server/model test or model benchmark.
+
+### Status
+
+- Repository-level M35.6.2 test gate: **passed**.
+- Live ComfyUI server/model run: **pending**.
+- Real reference-conditioned generation acceptance: **pending**.
+- Benchmark validation of model profiles: **pending**.
+- PR #155 remains open and unmerged pending explicit user approval.

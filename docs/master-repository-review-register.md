@@ -1867,7 +1867,7 @@ The sprint also added Studio authoring for product specifications and revisioned
 10. Reopen the workspace and verify quotes, POs, receipts and ledger projections persist.
 11. Run focused procurement and supply-chain tests, Node syntax validation, then the full Python 3.9–3.13 workflow and package-install matrix.
 
-**Validation status:** Focused tests are authored in `tests/test_tacto_procurement.py`. Initial full CI run #47515116438 exposed one UI regression: the procurement-section HTML replacement had dropped the existing stock movement history container, causing `test_crm_erp_navigation_and_forms_are_present` to fail. The movement-history panel was restored in the follow-up commit; the exact corrected head must pass a new full matrix before review.
+**Validation status:** Final code/test head `344b666573b2bef2748064b6dcaaf1afe04c753c` passed the full Python 3.9–3.13 workflow in [run #47515314509](https://github.com/purple-idiot/purpleidiot/actions/runs/47515314509). All five jobs passed unit tests, wheel/source builds and audits, clean installs, optional extras, and packaged Studio asset checks. Python 3.13 reported 855 tests passing. The TACTO JavaScript syntax regression test passed. PR #161 is open for review; it is not merged.
 
 ### Remaining limitations
 
@@ -1884,3 +1884,14 @@ The sprint also added Studio authoring for product specifications and revisioned
 - The same run exposed one existing Studio regression in `test_crm_erp_navigation_and_forms_are_present`: the procurement UI insertion had replaced the stock movement history panel rather than preserving it.
 - Correction: restored the original `movement-count` and `movement-list` panel before the procurement workbench in `tacto.html`.
 - The corrected branch head is undergoing a new full Python 3.9–3.13 CI run. Do not mark UI.3.5 verified until every job, Node syntax validation, package build/audit and clean-install check passes.
+
+
+### Final UI.3.5 validation
+
+- Corrected code/test head: `344b666573b2bef2748064b6dcaaf1afe04c753c`.
+- Full GitHub Actions run [#47515314509](https://github.com/purple-idiot/purpleidiot/actions/runs/47515314509) passed all five supported Python versions (3.9–3.13).
+- Each matrix job passed unit tests, wheel and source-distribution build/audit, clean wheel and source installs, optional dependency checks, and Studio extra/packaged UI asset validation.
+- Python 3.13 reported 855 tests passing. The procurement integration cases passed, including quote comparison, UI form presence, PO issue/partial/final receipt, currency/supplier restrictions, duplicate BOM-line rejection, over-receipt rejection and cancellation reconciliation.
+- The TACTO JavaScript syntax regression test passed in the same workflow.
+- The first UI regression was corrected by restoring the stock movement-history panel. A subsequent validation-order correction ensures mixed supplier/currency PO attempts are rejected by the intended rule before duplicate BOM-line validation.
+- UI.3.5 is implementation- and CI-verified on PR #161. It is not merged; merge remains subject to explicit user approval. No release, tag, version bump or branch deletion was performed.

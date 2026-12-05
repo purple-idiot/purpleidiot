@@ -1,112 +1,170 @@
 # Quenting — Quantum Engineering Toolkit
 
-Quenting is an independent Purple Idiot module for quantum-circuit simulation and staged quantum-chip engineering. Its only framework dependency is the shared Purple Idiot Core; it does not import or depend on TACTO.
+Quenting is an independent, opt-in quantum engineering module in Purple Idiot. Its public entry point is `from idiot import quenting`. It has no TACTO imports, runtime dependency, inheritance or workflow coupling.
 
-## Public entry point
+Quenting currently provides small-system quantum circuit simulation, mathematical state analysis, validated hardware-family parameter schemas, parametric layout planning, fabrication traveler drafts, virtual-lab and host-supplied measurement interfaces, yield/reliability analysis, production-evidence checks, and a local Studio workbench.
+
+## Quick start
 
 ```python
 from idiot import quenting
 
 project = quenting.Project("QuantumProcessor")
 chip = project.chip(
-    name="QP-01",
+    "QP-01",
     platform="superconducting",
     qubits=2,
     connectivity=((0, 1),),
 )
+
 circuit = chip.circuit()
 circuit.h(0).cnot(0, 1)
+
 result = chip.simulate(circuit, shots=2048, seed=42)
 print(result.report())
+print(result.histogram())
+print(circuit.draw())
 ```
 
-`from idiot import quenting` is the stable namespace. `quenting.Quantum` is currently an alias for `Project`.
+Qubit 0 is the least-significant bit in the simulator's internal state index. Displayed bitstrings are zero-padded with the most-significant qubit at the left. `quenting.Quantum()` is an alias for `Project()`; `Chip("name")` is also available for direct single-chip use.
 
-## Implemented in the initial engineering slice
+## Circuit model and state-vector simulator
 
-- Dependency-free state-vector simulation for small circuits.
-- X, Y, Z, H, S, T, RX, RY, RZ, CNOT/CX and CZ gates.
-- Seeded shot sampling and simple stochastic Pauli bit-/phase-flip trajectories.
-- Device metadata and connectivity validation for superconducting, trapped-ion, neutral-atom, silicon-spin and photonic platform labels.
-- Design checks and JSON engineering-manifest export.
-- Public Python API and automated tests.
+Supported gates:
 
-Qubit 0 is the least-significant bit in the simulator's internal state index. Displayed bitstrings are zero-padded with the most-significant qubit at the left.
+- Single-qubit: X, Y, Z, H, S, T, RX, RY, RZ.
+- Two-qubit: CNOT/CX and CZ.
+- Circuit inspection: `depth`, `count_ops()`, `draw()`.
+- Shot sampling: seeded execution, observed counts/frequencies and final state vector.
+- Gate noise: stochastic Pauli bit-flip and phase-flip trajectories.
+- Readout noise: optional per-bit classical readout-flip probability from `DeviceModel.readout_error`.
 
-## Simulator limits
-
-The state-vector simulator has exponential memory/time growth and defaults to a 20-qubit upper bound. The stochastic noise model applies simple Pauli trajectories; it is not a calibrated physical noise channel. The first release does not yet implement density-matrix evolution, pulse-level simulation, stabilizer simulation, tensor networks, hardware calibration, or vendor backend execution.
-
-## Hardware-platform limits
-
-The five platform names are validated architecture identifiers and device metadata containers. They do not imply complete platform-specific Hamiltonian, electromagnetic, optical, ion-trap, cryogenic, or fabrication-process solvers. Such models require separately validated physical equations, parameter provenance, and experimental calibration.
-
-## Chip engineering limits
-
-`design()` and `verify()` currently perform structural checks on declared metadata. `export_design()` emits an engineering manifest, not GDSII/OASIS, mask data, a foundry PDK design, or a fabrication-ready package. `optimize()` is deliberately conservative and currently performs no rewrite. Physical layout, EDA integration, DRC/LVS, process simulation, fabrication, laboratory instrument control, measured characterization, yield qualification and production release remain future milestones.
-
-## Development and testing
-
-Run the focused tests with:
-
-```bash
-python -m pytest tests/test_quenting.py
-```
-
-The package targets the repository's Python 3.9–3.13 compatibility matrix and keeps NumPy/Qiskit/Cirq and hardware-vendor SDKs out of the mandatory dependency set.
-
-
-## Circuit inspection and readout effects
-
-`Circuit.depth` reports a greedy layer depth, `count_ops()` summarizes gate counts, and `draw()` returns a compact terminal diagram. `SimulationResult.histogram()` renders observed shot frequencies. A device model's optional `readout_error` is applied as an independent classical bit-flip probability per measured bit. This is a simple measurement-error model, not a detector calibration.
-
+The state-vector simulator defaults to a 20-qubit cap because its memory and execution cost grow exponentially. It is intended for small circuits, education and algorithm prototyping.
 
 ## Density-matrix simulator
 
-`DensityMatrixSimulator` provides exact dense density-operator evolution for small circuits. It supports amplitude damping, phase damping and depolarizing channels through Kraus operators, plus classical readout flips during shot sampling. The default limit is five qubits because a dense density matrix requires O(4^n) storage. Results expose the final density matrix and purity. These are mathematical channel models; their parameters must be supplied and calibrated by the application and are not inferred from a physical chip.
+Use the density-matrix backend for small noisy systems:
 
+```python
+from idiot import quenting
 
-## Platform parameter schemas
+circuit = quenting.Circuit(2).h(0).cnot(0, 1)
+noise = quenting.DensityNoiseModel(
+    amplitude_damping=0.01,
+    phase_damping=0.02,
+    depolarizing=0.005,
+)
+result = quenting.DensityMatrixSimulator().run(
+    circuit, shots=2048, noise=noise, seed=7
+)
+print(result.report())
+print("Purity:", result.purity)
+```
 
-`chip.configure_platform(**parameters)` attaches a validated parameter record for the chip's selected architecture. The schemas cover transmon energy/coupling/coherence inputs, trapped-ion species/trap/Rabi/heating inputs, neutral-atom species/wavelength/Rabi/detuning/blockade inputs, silicon-spin material/valley/exchange/field inputs, and photonic wavelength/transmission/indistinguishability/detector/loss inputs. The superconducting schema exposes the common approximate transmon transition-frequency expression `sqrt(8 * EJ * EC) - EC` when EJ and EC are supplied in GHz. Other parameters are stored as declared engineering inputs; none of these schemas constitutes a calibrated platform solver.
+The dense simulator applies local trace-preserving Kraus channels for amplitude damping, phase damping and depolarizing noise. It defaults to a five-qubit cap because dense density matrices require O(4^n) storage. Noise parameters are explicit user inputs, not automatically calibrated hardware properties. The chip facade exposes `chip.density_simulator()` and `chip.simulate_density(...)`.
 
+## Hamiltonian dynamics and state analysis
+
+```python
+from idiot import quenting
+
+chip = quenting.Chip("SpinModel", qubits=1)
+hamiltonian = chip.hamiltonian().add_term(1.0, ((0, "Z"),))
+initial_state = (1 + 0j, 0j)
+evolved = chip.simulate_dynamics(
+    hamiltonian, initial_state, duration=0.5, steps=200
+)
+print(evolved.initial_energy, evolved.final_energy)
+```
+
+The matrix-free Hamiltonian supports real-coefficient Pauli sums and fourth-order Runge–Kutta integration of the Schrödinger equation. Users should perform integration-step convergence checks.
+
+State-analysis helpers:
+
+- `bloch_vector(statevector)` and `density_bloch_vector(density_matrix)`.
+- `state_fidelity(first, second)` for normalized pure states.
+- `entanglement_entropy(statevector, qubit=0)` for one selected qubit reduced from a pure multi-qubit state.
+
+The entropy helper is not a general mixed-state entanglement measure.
+
+## Circuit optimization
+
+`circuit.optimize()` returns a new circuit and an `OptimizationReport`; the source circuit is not mutated. The initial rewrite set cancels adjacent self-inverse X/Y/Z/H/CNOT/CZ gates, combines adjacent same-axis rotations, and simplifies adjacent T/T and S/S pairs. This is a conservative local pass, not a globally optimal compiler or topology-aware transpiler.
+
+## Hardware-family parameter schemas
+
+`chip.configure_platform(**parameters)` validates and stores a parameter record for the chip's selected architecture. The supported schemas are:
+
+| Platform | Example declared parameters |
+| --- | --- |
+| Superconducting | EJ/EC, resonator frequency, coupling, T1/T2 |
+| Trapped ion | Ion species, trap frequency, Rabi rate, heating rate |
+| Neutral atom | Atom species, wavelength, Rabi frequency, detuning, blockade radius |
+| Silicon spin | Material, valley splitting, exchange coupling, magnetic field |
+| Photonic | Wavelength, transmission, indistinguishability, detector efficiency, propagation loss |
+
+The superconducting schema exposes the approximate transmon transition-frequency expression `sqrt(8 * EJ * EC) - EC` for GHz-valued EJ/EC inputs. These schemas validate and preserve declared engineering parameters; they are not full platform Hamiltonians, electromagnetic/optical solvers or calibrated device models.
 
 ## Parametric chip layout
 
-`chip.layout(width_um, height_um, min_spacing_um=...)` creates a technology-neutral layout workspace. Add circular qubit-site footprints with `place_qubit()`, connect placed sites with `connect()`, and inspect `chip.layout_report()` for outline and minimum-spacing violations. `export_json()` and `export_svg()` create reviewable planning artifacts. `chip.design()` includes layout geometry checks when a layout is attached. These checks use generic circular footprints and user-supplied spacing; they are not PDK-aware DRC/LVS or mask sign-off.
+```python
+from idiot import quenting
 
+chip = quenting.Chip("QP-02", qubits=2)
+layout = chip.layout(width_um=400, height_um=240, min_spacing_um=10)
+layout.place_qubit("q0", 80, 120, diameter_um=24)
+layout.place_qubit("q1", 180, 120, diameter_um=24)
+layout.connect("c01", "q0", "q1", width_um=3)
 
-## Fabrication planning, laboratory and production evidence
+print(chip.layout_report().as_dict())
+layout.export_json("layout.json")
+layout.export_svg("layout.svg")
+```
 
-- `chip.fabrication_plan()` creates a process traveler draft with ordered, validated process-step records. It does not connect to fab equipment or produce masks.
-- `chip.virtual_lab()` runs software circuit simulations. `ExperimentRunner` requires an explicitly supplied `LabBackend` to record real instrument measurements; without one it fails rather than inventing results.
-- `YieldAnalyzer` computes observed die yield, failure-code counts and a Wilson 95% confidence interval from supplied die outcomes.
-- `ProductionReadiness` evaluates a human-supplied evidence checklist covering process review, physical characterization, reliability, quality-system review, foundry qualification and independent approval.
+Generic checks cover circular-footprint bounds and minimum spacing. `chip.design()` includes layout geometry and declared qubit-count checks when a layout is attached. This is a technology-neutral planning aid, not a mask editor, GDSII/OASIS generator, foundry PDK or DRC/LVS sign-off.
 
-These are engineering records and evidence checks. They do not perform fabrication, operate instruments, certify reliability, qualify a foundry, or authorize mass production.
+## Fabrication, laboratory and production workflows
 
+- `chip.fabrication_plan()` creates a process-traveler draft with ordered, validated process-step records. It does not control fabrication equipment.
+- `chip.virtual_lab()` runs software circuit simulations.
+- `ExperimentRunner` requires an explicitly supplied `LabBackend` for real measurements. Without a backend, it fails rather than inventing physical measurements.
+- `YieldAnalyzer` computes observed die yield, failure-code counts and Wilson 95% confidence bounds from supplied `DieOutcome` records.
+- `ReliabilityAnalyzer` summarizes supplied exposure hours, failures and observed MTBF. With zero observed failures, MTBF is reported as unavailable rather than infinite.
+- `ProductionReadiness` evaluates a human-supplied evidence checklist for process review, physical characterization, reliability, quality-system review, foundry qualification and independent approval.
+
+These are engineering records and evidence checks. They do not fabricate chips, operate instruments, certify reliability, qualify a foundry or authorize mass production.
 
 ## Studio workbench
 
-When the optional local Studio host is running, Quenting is available at `/quenting`. The workbench supports circuit entry, platform selection, state-vector or density-matrix execution, shot sampling, circuit diagrams and result summaries through `POST /api/quenting/simulate`. It is a local simulation interface and never connects to physical quantum hardware. The endpoint validates the gate allowlist and simulator limits.
+When the optional local Studio host is running:
 
+- Open `/quenting` for circuit entry, platform selection, state-vector/density-matrix simulation, shot counts and state summaries.
+- The layout planner accepts qubit placements and couplers and returns generic geometry/design reports plus an SVG preview.
+- `GET /api/quenting/platforms` lists supported architecture identifiers.
+- `POST /api/quenting/simulate` executes a validated local circuit simulation.
+- `POST /api/quenting/layout` validates a parametric layout and returns an SVG planning preview.
 
-`ReliabilityAnalyzer` summarizes supplied device exposure hours, failure counts, observed MTBF and failure conditions. A zero-failure sample reports MTBF as unavailable rather than infinite. The calculation is descriptive only and does not constitute accelerated-life testing, reliability prediction or qualification.
+The workbench never connects to physical quantum hardware.
 
+## Development and testing
 
-## Matrix-free quantum dynamics
+Run focused tests:
 
-`Hamiltonian` represents a Hermitian Pauli-sum operator and applies it without materializing a dense matrix. It computes state expectation values and evolves small state vectors with fourth-order Runge–Kutta integration of the Schrödinger equation. Use `chip.hamiltonian()` and `chip.simulate_dynamics(...)`. Choose integration steps to check convergence; this is a generic mathematical Hamiltonian engine, not a calibrated platform Hamiltonian or pulse-level device solver.
+```bash
+python -m unittest tests.test_quenting -v
+python -m unittest tests.test_studio_server -v
+```
 
+Run the complete repository suite:
 
-## Quantum-state analysis
+```bash
+python -m unittest discover -s tests -v
+```
 
-The analysis helpers expose pure-state and density-matrix Bloch coordinates, pure-state fidelity, and one-qubit reduced-state von Neumann entanglement entropy. They validate state dimensions and normalization. Entanglement entropy currently targets one selected qubit against the remainder of a pure state; it is not a general mixed-state entanglement measure.
+The package is dependency-free for core simulation and targets Python 3.9–3.13. Studio requires the optional `studio` extra.
 
+## Explicit limitations and future work
 
-## Conservative circuit optimization
+Not yet implemented: calibrated platform Hamiltonians, pulse-level control, full superconducting/ion-trap/neutral-atom/silicon-spin/photonic physical solvers, topology-aware routing, foundry PDK integration, GDSII/OASIS generation, process-specific DRC/LVS, actual fabrication integration, vendor instrument adapters, hardware calibration, measured physical characterization, accelerated-life qualification and production certification.
 
-`circuit.optimize()` returns a new optimized circuit and an `OptimizationReport`; the original circuit is not mutated. The initial rewrite set cancels adjacent self-inverse X/Y/Z/H/CNOT/CZ gates, combines adjacent same-axis rotations, and simplifies adjacent T/T and S/S pairs. This is a local rewrite pass, not a globally optimal compiler or topology-aware transpiler.
-
-
-The Studio workbench also includes a parametric layout form backed by `POST /api/quenting/layout`. It accepts qubit placements and coupler links, returns generic geometry/design reports, and supplies an SVG preview. It does not generate foundry masks or apply process-specific DRC.
+A passing software simulation or generic design check does not establish that a physical quantum chip will work. Such claims require validated models, process-specific design rules, measured calibration data, real laboratory results and external qualification.

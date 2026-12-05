@@ -550,8 +550,8 @@ class CoreRegistryValidationCharacterizationTests(unittest.TestCase):
             Runtime(name=123)
 
     def test_runtime_config_rejects_non_mapping_settings(self):
-        with self.assertRaises((TypeError, ValueError)):
-            RuntimeConfig(settings=["not", "a", "mapping"])
+        with self.assertRaisesRegex(TypeError, "settings must be a mapping"):
+            RuntimeConfig(settings=[("valid", "but-not-a-mapping")])
 
 
 

@@ -1174,3 +1174,6 @@ The `Circuit` API supports X/Y/Z/H/S/T, RX/RY/RZ, CNOT/CX and CZ. `StateVectorSi
 
 
 Circuit inspection is available through `circuit.depth`, `circuit.count_ops()` and `circuit.draw()`. Simulation results provide `result.histogram()`. When a device declares `readout_error`, `Chip.simulate()` applies that per-bit classical readout-flip probability during sampling; it is not a calibrated detector model.
+
+
+For small noisy circuits, `DensityMatrixSimulator` evolves a dense density operator and supports `DensityNoiseModel(amplitude_damping=..., phase_damping=..., depolarizing=...)` through trace-preserving Kraus channels. Its default bound is five qubits due to O(4^n) memory growth. `DensityMatrixResult` exposes the density matrix and purity. Noise values are user-supplied model parameters, not device-calibrated measurements.

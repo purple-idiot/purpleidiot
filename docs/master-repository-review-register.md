@@ -1867,7 +1867,7 @@ The sprint also added Studio authoring for product specifications and revisioned
 10. Reopen the workspace and verify quotes, POs, receipts and ledger projections persist.
 11. Run focused procurement and supply-chain tests, Node syntax validation, then the full Python 3.9–3.13 workflow and package-install matrix.
 
-**Validation status:** Focused tests are authored in `tests/test_tacto_procurement.py`. The full GitHub Actions matrix has not yet been run for this branch; no test pass is claimed here. Record any failures, fixes, final branch SHA and passing run before requesting review.
+**Validation status:** Focused tests are authored in `tests/test_tacto_procurement.py`. Initial full CI run #47515116438 exposed one UI regression: the procurement-section HTML replacement had dropped the existing stock movement history container, causing `test_crm_erp_navigation_and_forms_are_present` to fail. The movement-history panel was restored in the follow-up commit; the exact corrected head must pass a new full matrix before review.
 
 ### Remaining limitations
 
@@ -1876,3 +1876,11 @@ The sprint also added Studio authoring for product specifications and revisioned
 - No authenticated multi-user roles, approval chain, audit-signature identity or concurrent-write guarantees.
 - No stock valuation, multi-level MRP, replenishment planning, EDI, warehouse hardware or external ERP/PLM/MES integration.
 - PO and GRN records are local workspace records and do not create legal or external commitments.
+
+
+### First UI.3.5 CI findings and corrective action
+
+- Initial PR validation [#47515116438](https://github.com/purple-idiot/purpleidiot/actions/runs/47515116438) ran the new procurement tests successfully on the reported Python 3.12 job: quote comparison, purchase-order issue/partial receipt/completion, mixed-supplier rejection, over-receipt rejection and cancellation reconciliation all passed.
+- The same run exposed one existing Studio regression in `test_crm_erp_navigation_and_forms_are_present`: the procurement UI insertion had replaced the stock movement history panel rather than preserving it.
+- Correction: restored the original `movement-count` and `movement-list` panel before the procurement workbench in `tacto.html`.
+- The corrected branch head is undergoing a new full Python 3.9–3.13 CI run. Do not mark UI.3.5 verified until every job, Node syntax validation, package build/audit and clean-install check passes.

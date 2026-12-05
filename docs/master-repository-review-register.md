@@ -1979,3 +1979,18 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Studio layout extension:** Added a layout-planner UI and `POST /api/quenting/layout` endpoint, with API tests for qubit/coupler placement, geometry/design checks and SVG preview generation. These remain generic planning checks, not PDK-aware DRC or fabrication sign-off.
+
+
+### Additional Quenting milestones
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| QNT-04 | Density-matrix simulator, amplitude/phase damping and depolarizing Kraus channels, matrix-free Pauli Hamiltonian/RK4 dynamics, Bloch/fidelity/entanglement metrics, conservative circuit optimizer | Implemented and covered by focused tests; final branch CI validation pending |
+| QNT-05 | Five platform parameter schemas, parametric qubit/coupler layout, generic bounds/spacing checks, JSON/SVG planning exports | Implemented; not a PDK-aware physical solver or DRC/LVS |
+| QNT-06 | Fabrication traveler drafts, virtual lab, host-supplied lab backend contract and validated measurement records | Implemented; no physical equipment or instrument is controlled |
+| QNT-07 | Die-yield analysis with Wilson interval, reliability/MTBF summaries and production-evidence checklist | Implemented; no qualification or certification is claimed |
+| QNT-08 | Studio simulator/layout workbench, state-vector and density-matrix simulation API, SVG layout preview API | Implemented; full CI and human UI review pending |
+
+**Expanded validation procedure:** Run the complete python -m unittest discover -s tests -v suite and the Python 3.9–3.13 CI matrix. Check state-vector Bell correlations and seeded shot sampling; density-matrix Bell coherence/purity and amplitude-/phase-damping; Pauli Hamiltonian expectation/evolution; Bloch coordinates, fidelity and entanglement entropy; optimizer state-fidelity equivalence and original-circuit immutability; platform-schema validation; layout bounds/spacing and SVG export; fabrication traveler validation; virtual-lab and explicit hardware-backend failure boundary; yield confidence interval and reliability MTBF calculations; production evidence checks; Studio simulator and layout API tests; JavaScript syntax; wheel/sdist content; clean installation and import smoke tests.
+
+**Current release boundary:** Quenting is an engineering software foundation and simulator workbench. It is not a calibrated quantum-device simulator, a foundry design kit, a mask/GDSII/OASIS generator, a hardware controller, a measured test laboratory, or a production certification system. Those integrations require platform-specific validated models, foundry PDKs, instrument adapters, measured calibration data and external qualification evidence.

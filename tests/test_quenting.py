@@ -235,6 +235,25 @@ class QuentingSimulatorTests(unittest.TestCase):
         ))
         self.assertIsNone(no_failures.observed_mtbf_hours)
 
+    def test_pauli_hamiltonian_energy_and_time_evolution(self):
+        chip = quenting.Chip("dynamics", qubits=1)
+        hamiltonian = chip.hamiltonian().add_term(1.0, ((0, "Z"),))
+        initial = (1 + 0j, 0j)
+        result = chip.simulate_dynamics(hamiltonian, initial, duration=0.5, steps=100)
+        self.assertTrue(math.isclose(result.initial_energy, 1.0, abs_tol=1e-8))
+        self.assertTrue(math.isclose(result.final_energy, 1.0, abs_tol=1e-7))
+        self.assertTrue(math.isclose(sum(abs(value) ** 2 for value in result.statevector), 1.0))
+
+        x_hamiltonian = quenting.Hamiltonian(1).add_term(1.0, ((0, "X"),))
+        evolved = x_hamiltonian.evolve(initial, duration=0.5, steps=200)
+        self.assertTrue(math.isclose(abs(evolved.statevector[1]), math.sin(0.5), rel_tol=1e-5))
+
+    def test_hamiltonian_rejects_invalid_terms(self):
+        with self.assertRaises(ValueError):
+            quenting.Hamiltonian(1).add_term(1.0, ((1, "X"),))
+        with self.assertRaises(ValueError):
+            quenting.Hamiltonian(1).add_term(float("nan"), ((0, "Z"),))
+
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile
         from pathlib import Path

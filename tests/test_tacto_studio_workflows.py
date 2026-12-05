@@ -39,6 +39,18 @@ class TactoWorkflowAuthoringTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()
 
+    def test_verification_and_manufacturing_workbench_forms_are_present(self):
+        page = self.client.get("/tacto")
+        self.assertEqual(page.status_code, 200)
+        for form_id in (
+            "verification-case-form", "verification-run-form",
+            "lifecycle-gate-form", "lifecycle-gate-review-form",
+            "manufacturing-assessment-form", "manufacturing-operation-form",
+            "work-instruction-form", "tooling-form", "pilot-lot-form",
+            "readiness-review-form",
+        ):
+            self.assertIn('id="{}"'.format(form_id), page.text)
+
     def test_verification_plan_run_and_gate_review_persist(self):
         product = self.post("verification-cases", {
             "title": "Battery endurance", "method": "test",

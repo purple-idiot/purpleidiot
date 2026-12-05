@@ -499,7 +499,7 @@ def register_selected_comfyui_provider(
     default=False,
     **provider_options
 ):
-    """Select a benchmarked hardware profile and register its matching workflow.
+    """Select a host-validated runtime profile and register its matching workflow.
 
     Model/profile identity, execution backend, and reference-image capability
     must agree exactly. No provider is registered when selection is ambiguous
@@ -519,7 +519,7 @@ def register_selected_comfyui_provider(
         raise ValueError("ComfyUI workflow profile IDs must be unique")
     selection = select_model_profile(capabilities, model_profiles)
     if selection.selected_profile_id is None:
-        raise ComfyUIProviderError("no benchmark-validated ComfyUI model profile matches this PC")
+        raise ComfyUIProviderError("no benchmark-validated ComfyUI model profile matches the supplied host capabilities")
     model_profile = next(
         item for item in model_profiles if item.profile_id == selection.selected_profile_id
     )

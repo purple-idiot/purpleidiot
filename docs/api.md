@@ -1180,3 +1180,6 @@ For small noisy circuits, `DensityMatrixSimulator` evolves a dense density opera
 
 
 `chip.configure_platform(**parameters)` validates and stores a platform-specific parameter record. Public schemas are `SuperconductingParameters`, `TrappedIonParameters`, `NeutralAtomParameters`, `SiliconSpinParameters` and `PhotonicParameters`; `platform_parameters(platform, **values)` constructs one directly. These are validated engineering inputs, not full physical models. The transmon helper estimate uses `sqrt(8 * EJ * EC) - EC` for GHz-valued EJ/EC inputs.
+
+
+The chip-layout API is `chip.layout(width_um, height_um, min_spacing_um=5.0)`, returning a `QuantumChipLayout`. Add qubit sites with `place_qubit(id, x_um, y_um, diameter_um=...)`, couplers with `connect(id, source, target, width_um=...)`, then call `chip.layout_report()`. `export_json()` and `export_svg()` emit planning artifacts. Generic spacing/bounds checks are included in `chip.design()`; no foundry PDK or fabrication sign-off is implied.

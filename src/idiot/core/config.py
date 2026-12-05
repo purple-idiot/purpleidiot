@@ -33,4 +33,6 @@ class RuntimeConfig:
             raise TypeError("environment must be a string")
         if not self.environment.strip():
             raise ValueError("environment must not be empty")
+        if not isinstance(self.settings, MappingABC):
+            raise TypeError("settings must be a mapping")
         object.__setattr__(self, "settings", _freeze(dict(self.settings)))

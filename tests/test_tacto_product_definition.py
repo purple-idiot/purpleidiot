@@ -626,6 +626,11 @@ class TactoProductDefinitionTests(unittest.TestCase):
             "conditional", "reviewer", "Pending pilot completion.", criteria=(criterion,)))
         restored = Product.from_dict(json.loads(json.dumps(product.to_dict())))
         self.assertEqual(restored.to_dict(), product.to_dict())
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = TactoWorkspace.create(Path(temporary) / "manufacturing-workspace")
+            workspace.save_product(product)
+            persisted = workspace.load_product(product.product_id)
+            self.assertEqual(persisted.to_dict(), product.to_dict())
         legacy = product.to_dict()
         for key in ("manufacturing_assessments", "manufacturing_operations", "work_instructions",
                     "tooling_records", "pilot_lots", "production_readiness_reviews"):

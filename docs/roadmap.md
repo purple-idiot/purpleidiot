@@ -196,7 +196,7 @@ Quenting is an independent opt-in module, developed on `feature/quenting-quantum
 - QNT-01 — public Python namespace, Project/Chip facade, circuit/gate model, state-vector simulator, seeded shot sampling and stochastic Pauli/readout noise: implemented; full CI passed on Python 3.9–3.13 (run 47554025922).
 - QNT-02 — density-matrix simulator with Kraus channels, matrix-free Pauli Hamiltonian dynamics, Bloch/fidelity/entanglement metrics and conservative circuit optimization and connectivity-aware SWAP routing: implemented.
 - QNT-03 — validated parameter schemas for five hardware families, parametric qubit/coupler layout, generic bounds/spacing checks and JSON/SVG planning exports: implemented.
-- QNT-04 — fabrication traveler drafts, virtual lab, explicit hardware-lab backend contract, measurement records, yield/reliability analysis and production-evidence checklist: implemented.
+- QNT-04 — fabrication traveler drafts, virtual lab, explicit hardware-lab backend contract, measurement records, T1/T2 characterization/calibration, yield/reliability analysis and production-evidence checklist: implemented.
 - QNT-05 — Studio simulator and layout-planner UI with local API endpoints: implemented; full CI and human UI review pending.
 - QNT-06 — calibrated platform Hamiltonians, pulse-level simulation and full electromagnetic/optical/ion-trap physical models: planned.
 - QNT-07 — technology-specific EDA, PDK integration, GDSII/OASIS generation, DRC/LVS and foundry handoff: planned.

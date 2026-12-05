@@ -193,7 +193,7 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
 
 Quenting is an independent opt-in module, developed on `feature/quenting-quantum-engineering-mainline`.
 
-- QNT-01 — public namespace, circuit/gate model, pure-Python state-vector and dense density-matrix simulators, Kraus channels, matrix-free Pauli Hamiltonian dynamics and seeded shot sampling: implementation committed; CI validation pending.
+- QNT-01 — public namespace, circuit/gate model, pure-Python state-vector and dense density-matrix simulators, Kraus channels, matrix-free Pauli Hamiltonian dynamics, Bloch/fidelity/entanglement metrics and seeded shot sampling: implementation committed; CI validation pending.
 - QNT-02 — stochastic Pauli, amplitude-damping, phase-damping, depolarizing and readout-error experiments plus platform/device metadata for five validated platform-specific parameter schemas for quantum technology families: implementation committed; CI validation pending.
 - QNT-03 — structural design checks, parametric qubit/coupler layout with generic geometry validation, engineering-manifest export, fabrication traveler, virtual-lab/backend boundary, yield analysis production-evidence checklist, and local Studio simulator workbench: implementation committed; CI validation pending.
 - QNT-04 — density-matrix/noise-channel engine, pulse-level simulation and platform-specific physical models: planned.

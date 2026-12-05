@@ -1219,3 +1219,6 @@ For supplied decay measurements, `chip.characterize_t1(samples)` and `chip.chara
 
 
 `Pulse`, `PulseSequence` and `PulseSimulator` provide sequential single-qubit rectangular pulse evolution with drive amplitude, duration, phase and detuning. Use `chip.pulse_sequence()` and `chip.simulate_pulses(sequence)`. This is a two-level rotating-frame model, not a calibrated pulse-control stack.
+
+
+`Circuit.to_qasm(measure_all=True)`, `Circuit.export_qasm(path=...)` and `Chip.export_qasm(circuit, ...)` serialize the supported gate subset as OpenQASM 2.0. The export is quantum-circuit interchange, not a chip-layout or fabrication file.

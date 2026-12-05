@@ -1976,3 +1976,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Circuit optimization extension:** Added non-mutating local rewrites for adjacent self-inverse gates, same-axis rotation merging, T/T and S/S simplification. Tests compare pre/post state fidelity and verify original-circuit preservation. This is not a topology-aware compiler or globally optimal optimizer.
+
+
+**Studio layout extension:** Added a layout-planner UI and `POST /api/quenting/layout` endpoint, with API tests for qubit/coupler placement, geometry/design checks and SVG preview generation. These remain generic planning checks, not PDK-aware DRC or fabrication sign-off.

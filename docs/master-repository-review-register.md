@@ -1146,28 +1146,28 @@ The baseline implementation registered each discovered entry point immediately. 
 **Validation:** [CI run #47451311468](https://github.com/purple-idiot/purpleidiot/actions/runs/47451311468) passed across Python 3.9–3.13; Python 3.9 reports 700 tests and `OK`.
 
 
-### CORE-006 — Event dispatch and payload semantics need explicit documentation
+### CORE-006 — Event dispatch and payload semantics
 
 **Priority:** Low / Medium  
-**Status:** Characterized; resolution not implemented.
+**Status:** Dispatch contract documented and unsubscribe registration bug corrected on PR #156; not yet merged to `main`.
 
-Event dispatch snapshots subscribers before invoking them; handlers added during publication run on the next publication, and handlers removed during publication remain in the current snapshot. Nested publication is depth-first. A handler exception aborts later handlers. The outer payload mapping is read-only, but nested mutable values remain mutable. Define the intended guarantees and test them.
+**Defined contract and correction**
 
-### Verified positive behaviour
+- Each publication takes a snapshot of the current subscriptions. Subscriptions added during dispatch begin on the next publication; subscriptions removed during dispatch still run if present in the current snapshot.
+- Handlers run in subscription order. A handler exception stops delivery to later handlers and propagates to the publisher.
+- Nested publication is synchronous and depth-first.
+- Duplicate subscriptions are permitted. Each unsubscribe closure now owns a unique registration token and removes only that registration; repeated calls to the same closure do not remove other duplicate registrations.
+- Event payloads are shallow read-only: the outer mapping cannot be changed, but nested values are not recursively frozen. This is an explicit API boundary, not a deep-immutability guarantee.
 
-- Dependency-resolution failure occurs before initialization and leaves the runtime in `CREATED`, allowing missing dependencies to be registered and startup retried.
-- Event handler snapshots remain stable during an active publication.
-- Rollback continues attempting earlier modules after an individual rollback shutdown raises.
-- The latest characterization CI run passed on Python 3.9–3.13.
+**Regression evidence**
 
-### Phase 1 decision
+- `test_unsubscribe_closure_removes_only_its_own_duplicate_registration`
+- `test_repeated_unsubscribe_is_safe`
+- `test_unsubscribing_later_handler_during_publish_keeps_current_snapshot`
+- `test_handler_subscribed_during_publish_starts_on_next_publish`
+- `test_nested_event_publish_dispatches_depth_first`
+- `test_event_handler_exception_stops_dispatch_to_later_handlers`
+- `test_event_payload_outer_mapping_is_read_only_but_nested_list_is_mutable`
 
-**Not accepted.** CORE-001 is a release blocker. CORE-002 through CORE-006 require disposition in the Phase 1 final report. No Phase 2 work is authorized by this record.
+**Validation:** pending the event-subscription correction CI run. The prior core input validation run [#47451311468](https://github.com/purple-idiot/purpleidiot/actions/runs/47451311468) passed with 700 tests per Python version.
 
-### Scope and preservation
-
-- PR #156 is draft and unmerged.
-- The branch is based on the recorded `main` baseline; `main` is untouched.
-- PR #156 now contains the runtime lifecycle correction, characterization/regression tests, the master register update, and synchronized architecture/API/developer documentation.
-- No dependency, version, tag, release or publication has been changed.
-- Characterization tests record existing behaviour; passing tests do not mean the identified behaviour is accepted.

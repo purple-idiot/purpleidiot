@@ -2,6 +2,7 @@ import ast
 import math
 import unittest
 from pathlib import Path
+import zipfile
 
 import idiot
 from idiot import quenting
@@ -414,6 +415,27 @@ class QuentingSimulatorTests(unittest.TestCase):
         self.assertIn("rz(0.25) q[1];", qasm)
         self.assertIn("swap q[0],q[1];", qasm)
         self.assertIn("measure q[1] -> c[1];", qasm)
+
+    def test_engineering_bundle_contains_reviewable_artifacts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            chip = quenting.Chip("bundle-chip", qubits=2)
+            layout = chip.layout(200, 100)
+            layout.place_qubit("q0", 40, 50, diameter_um=20)
+            layout.place_qubit("q1", 120, 50, diameter_um=20)
+            layout.connect("c01", "q0", "q1")
+            plan = chip.fabrication_plan("demo")
+            plan.add_step(quenting.ProcessStep("s1", "clean", "surface_clean"))
+            circuit = chip.circuit().h(0).cx(0, 1)
+            bundle = Path(directory) / "quenting.zip"
+            result = chip.export_bundle(bundle, circuits=(circuit,))
+            self.assertEqual(result["scope"], "engineering_bundle_not_fabrication_ready")
+            with zipfile.ZipFile(bundle) as archive:
+                names = set(archive.namelist())
+                self.assertIn("design/engineering-manifest.json", names)
+                self.assertIn("layout/layout.svg", names)
+                self.assertIn("fabrication/process-traveler.json", names)
+                self.assertIn("circuits/circuit-001.qasm", names)
+                self.assertIn("not a foundry-ready package", archive.read("README.txt").decode())
 
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile

@@ -134,7 +134,7 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
                 raise ValueError("noise must be an object")
             noise = NoiseModel(**noise_payload)
             result = chip.simulate(circuit, shots=shots, noise=noise, seed=payload.get("seed"))
-            summary = "\\n".join(
+            summary = "\n".join(
                 "{}: amplitude={:.6f}{:+.6f}j, probability={:.6f}".format(
                     format(index, "0{}b".format(qubits)), amplitude.real,
                     amplitude.imag, abs(amplitude) ** 2
@@ -148,9 +148,9 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
                 raise ValueError("density_noise must be an object")
             noise = DensityNoiseModel(**noise_payload)
             result = chip.simulate_density(circuit, shots=shots, noise=noise, seed=payload.get("seed"))
-            summary = "Density matrix purity: {:.6f}\\nNon-zero basis populations:\\n{}".format(
+            summary = "Density matrix purity: {:.6f}\nNon-zero basis populations:\n{}".format(
                 result.purity,
-                "\\n".join(
+                "\n".join(
                     "{}: {:.6f}".format(format(index, "0{}b".format(qubits)), result.density_matrix[index][index].real)
                     for index in range(len(result.density_matrix))
                     if abs(result.density_matrix[index][index]) > 1e-10

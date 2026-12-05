@@ -88,6 +88,7 @@ jobs:
               "idiot/quenting/analysis.py",
               "idiot/quenting/characterization.py",
               "idiot/quenting/error_correction.py",
+              "idiot/quenting/pulse.py",
               "idiot/quenting/engineering.py",
               "idiot/tacto/models.py",
               "idiot/studio/__init__.py",

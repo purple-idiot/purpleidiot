@@ -59,6 +59,16 @@ class StateVectorSimulator:
                 else:
                     state[other] = -state[other]
 
+    @staticmethod
+    def _apply_swap(state, first, second):
+        first_mask, second_mask = 1 << first, 1 << second
+        for index in range(len(state)):
+            first_bit, second_bit = bool(index & first_mask), bool(index & second_mask)
+            if first_bit != second_bit:
+                other = index ^ first_mask ^ second_mask
+                if index < other:
+                    state[index], state[other] = state[other], state[index]
+
     def statevector(self, circuit, noise=None, seed=None):
         if not isinstance(circuit, Circuit):
             raise TypeError("circuit must be a Circuit")
@@ -82,6 +92,8 @@ class StateVectorSimulator:
                 self._apply_controlled(state, operation.targets[0], operation.targets[1], operation.name)
                 if noise.bit_flip and rng.random() < noise.bit_flip:
                     self._apply_single(state, operation.targets[1], self._single_matrix("x", ()))
+            elif operation.name == "swap":
+                self._apply_swap(state, operation.targets[0], operation.targets[1])
             else:
                 raise ValueError("unsupported operation: {}".format(operation.name))
         norm = sum(abs(amplitude) ** 2 for amplitude in state)

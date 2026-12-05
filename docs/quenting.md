@@ -74,3 +74,13 @@ The package targets the repository's Python 3.9–3.13 compatibility matrix and 
 ## Parametric chip layout
 
 `chip.layout(width_um, height_um, min_spacing_um=...)` creates a technology-neutral layout workspace. Add circular qubit-site footprints with `place_qubit()`, connect placed sites with `connect()`, and inspect `chip.layout_report()` for outline and minimum-spacing violations. `export_json()` and `export_svg()` create reviewable planning artifacts. `chip.design()` includes layout geometry checks when a layout is attached. These checks use generic circular footprints and user-supplied spacing; they are not PDK-aware DRC/LVS or mask sign-off.
+
+
+## Fabrication planning, laboratory and production evidence
+
+- `chip.fabrication_plan()` creates a process traveler draft with ordered, validated process-step records. It does not connect to fab equipment or produce masks.
+- `chip.virtual_lab()` runs software circuit simulations. `ExperimentRunner` requires an explicitly supplied `LabBackend` to record real instrument measurements; without one it fails rather than inventing results.
+- `YieldAnalyzer` computes observed die yield, failure-code counts and a Wilson 95% confidence interval from supplied die outcomes.
+- `ProductionReadiness` evaluates a human-supplied evidence checklist covering process review, physical characterization, reliability, quality-system review, foundry qualification and independent approval.
+
+These are engineering records and evidence checks. They do not perform fabrication, operate instruments, certify reliability, qualify a foundry, or authorize mass production.

@@ -1809,3 +1809,11 @@ The sprint also added Studio authoring for product specifications and revisioned
 
 
 - Additional review during the corrective pass identified a unit-integrity risk: a user could otherwise post stock against a BOM item using a different unit. The movement API now requires an exact match with the BOM unit, the Studio form preselects that unit, and a regression test rejects mismatches. This is an intentional no-implicit-conversion policy; explicit unit conversion is future work.
+
+
+### Corrected implementation validation
+
+- Full validation run [#47514073962](https://github.com/purple-idiot/purpleidiot/actions/runs/47514073962) completed successfully on code head `4c29a5d44725801ce0b7adb20df4324740e38cca`.
+- All five supported Python versions (3.9–3.13) passed the unit suite, including the TACTO JavaScript `node --check` gate and the new CRM/ERP tests.
+- Wheel and source builds, distribution audit, clean installs, optional extras, image extra and packaged Studio UI asset validation passed across the matrix.
+- This supersedes the initial failed syntax run. The subsequent register-only head is undergoing its own final CI verification; PR #160 remains open and unmerged.

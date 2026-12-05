@@ -314,6 +314,7 @@ class TactoSupplyChainStore:
                     "component_name": components[item.component_id].name,
                     "part_number": components[item.component_id].part_number,
                     "required_per_product": item.quantity, "unit": item.unit,
+                    "shortage_for_one_build": max(0.0, float(item.quantity) - balance["available"]),
                     "warehouse": warehouse, **balance,
                 })
         return report

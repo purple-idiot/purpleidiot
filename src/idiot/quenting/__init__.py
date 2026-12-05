@@ -4,7 +4,7 @@ The initial release provides a dependency-free state-vector simulator and
 platform-neutral engineering records. Physical-device and foundry workflows
 are explicit models/interfaces, not claims of hardware validation.
 """
-from .circuit import Circuit, GateOperation
+from .circuit import Circuit, GateOperation, OptimizationReport, OptimizationResult
 from .density import DensityMatrixSimulator
 from .engineering import Chip, DesignReport, Project, SUPPORTED_PLATFORMS
 from .models import (DensityMatrixResult, DensityNoiseModel, DeviceModel, NoiseModel, SimulationResult)
@@ -21,6 +21,7 @@ Quantum = Project
 
 __all__ = [
     "Chip", "Circuit", "CouplerPlacement", "DesignReport", "DensityMatrixResult", "DensityMatrixSimulator",
+    "OptimizationReport", "OptimizationResult",
     "FabricationPlan", "FabricationPlanReport", "ProcessStep", "ExperimentPlan", "ExperimentRunner",
     "Hamiltonian", "PauliTerm", "PhysicsResult", "BlochVector", "bloch_vector",
     "density_bloch_vector", "entanglement_entropy", "state_fidelity",

@@ -1210,3 +1210,6 @@ The Studio layout planner submits qubit placements and couplers to `POST /api/qu
 
 
 For supplied decay measurements, `chip.characterize_t1(samples)` and `chip.characterize_t2(samples)` return a `DecayFit` with time constant, amplitude and R-squared. Store traceable calibration evidence with `chip.add_calibration(CalibrationRecord(...))`; inspect `chip.calibrations.latest(parameter)`. The fit assumes a zero-offset single exponential and is not a hardware acquisition/calibration system.
+
+
+`BitFlipRepetitionCode` supports three-qubit encoding, syndrome distribution/analysis and explicit bit-flip correction of a supplied normalized state vector. It is an educational ideal-code helper, not a full fault-tolerant QEC stack.

@@ -105,6 +105,30 @@ class QuentingSimulatorTests(unittest.TestCase):
         self.assertEqual(result.counts, {"0": 16})
         self.assertTrue(math.isclose(result.purity, 1.0, abs_tol=1e-8))
 
+    def test_platform_parameter_models_and_transmon_estimate(self):
+        chip = quenting.Chip("transmon", qubits=1)
+        model = chip.configure_platform(ej_ghz=20.0, ec_ghz=0.3, coupling_mhz=12.0)
+        self.assertIsInstance(model, quenting.SuperconductingParameters)
+        self.assertGreater(model.approximate_transmon_frequency_ghz, 0.0)
+        manifest = chip.export_design()
+        self.assertEqual(manifest["platform_parameters"]["ej_ghz"], 20.0)
+
+    def test_all_platform_parameter_families_validate(self):
+        samples = (
+            ("trapped_ion", {"ion_species": "Yb171", "trap_frequency_mhz": 1.0, "rabi_rate_khz": 20.0}),
+            ("neutral_atom", {"atom_species": "Rb87", "wavelength_nm": 780.0, "rabi_frequency_mhz": 2.0}),
+            ("silicon_spin", {"material": "Si/SiGe", "valley_splitting_uev": 100.0, "exchange_coupling_mhz": 10.0, "magnetic_field_t": 0.5}),
+            ("photonic", {"wavelength_nm": 1550.0, "transmission": 0.9, "indistinguishability": 0.95, "detector_efficiency": 0.8}),
+        )
+        for platform, values in samples:
+            with self.subTest(platform=platform):
+                self.assertEqual(quenting.platform_parameters(platform, **values).platform, platform)
+
+    def test_platform_parameter_validation_fails_closed(self):
+        with self.assertRaises(ValueError):
+            quenting.platform_parameters("photonic", wavelength_nm=1550, transmission=1.1,
+                                         indistinguishability=0.9, detector_efficiency=0.8)
+
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile
         from pathlib import Path

@@ -1026,3 +1026,19 @@ Phase 4 validation procedure covers supplier cost/currency/lifecycle validation;
 Phase 5 test procedure covers supported verification methods; required requirement references, procedure steps and acceptance criteria; optional subsystem/component/BOM reference integrity; alignment with a requirement's declared verification method; transactional rejection of invalid cases; batch additions; duplicate IDs and revision sequencing; JSON round-trip; workspace persistence; and loading existing schema-version-1 product records without verification fields. The full Python 3.9–3.13 matrix completed successfully on the implementation commit. The initial CI run exposed two incorrect expected product-revision counts in the new tests; the assertions were corrected in the follow-up commit before the successful run. The test logs confirmed the corrected suite passed across all five Python versions.
 
 **Scope boundary:** Verification cases are plans only. No test execution, measurements, results, evidence attachment, requirement verification status transition, defect management, or product certification is implemented in this phase.
+
+
+
+---
+
+## 12. TACTO development record — Phase 6
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| TACTO Phase 6 | Append-only verification run records linked to a verification case and plan revision; outcomes passed/failed/blocked/inconclusive/not_run; expected and actual result; operator and environment metadata; external evidence references with type and optional SHA-256 format validation; repeat-run retention; workspace persistence and schema-version-1 backward compatibility | Implementation commit `c11880a421b53d930dda254840d9a5c46833e9bb`; Python 3.9–3.13 CI passed (run [#47466920534](https://github.com/purple-idiot/purpleidiot/actions/runs/47466920534)); developer/architecture documentation commit `e904cf491f48ec8673ed168ffeebba204d9ab3c9`; Python 3.9–3.13 CI passed (run [#47467095308](https://github.com/purple-idiot/purpleidiot/actions/runs/47467095308)) |
+
+Phase 6 test procedure covers valid failed and passing runs for the same case; retention of prior outcomes; rejection of unknown verification cases and plan revisions; duplicate run IDs; invalid evidence types and checksum formats; rejection of string-valued evidence collections; JSON round-trip; local workspace persistence; and loading legacy schema-version-1 product documents without verification-run fields. All five supported Python CI jobs passed on both implementation and documentation commits. The implementation also corrected the TACTO service import so the existing `create_verification_case` factory resolves its model correctly.
+
+The Developer User Guide and architecture documentation were reviewed and synchronized. The master register was reviewed against both documents; no further guide changes are needed for this register-only evidence update.
+
+**Scope boundary:** Verification runs are operator-reported records, not a test runner. TACTO does not execute procedures, control lab instruments, capture measurements, authenticate operator identity, inspect or hash referenced evidence bytes, transition requirements to `verified`, create defects, or certify products. Evidence URIs/paths are references only; files are not copied or managed. A recorded pass is not independent proof that a physical test occurred or passed. Requirement status remains unchanged by adding a run.

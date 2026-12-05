@@ -178,3 +178,8 @@ The circuit model includes SWAP. `chip.compile(circuit)` routes non-adjacent CNO
 ## Characterization and calibration records
 
 `chip.characterize_t1(samples)` and `chip.characterize_t2(samples)` fit a zero-offset single-exponential decay to supplied positive measurement samples using log-linear least squares. The result includes a fitted time constant, amplitude and R-squared value. `CalibrationRecord` and `CalibrationSet` preserve parameter values, uncertainty, method, source and timestamp. This simple fit assumes a single exponential and zero baseline; real data may require offsets, multiple channels, weighting and uncertainty analysis. It analyzes supplied measurements and does not acquire or calibrate hardware.
+
+
+## Bit-flip error correction example
+
+`BitFlipRepetitionCode` provides a three-qubit repetition-code encoder, syndrome-probability analysis and explicit single-bit-flip correction of a supplied pure state vector. It is an idealized helper for understanding the code. It does not implement noisy ancilla circuits, measurement back-action, repeated correction rounds, phase-flip correction or fault-tolerant thresholds.

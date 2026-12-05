@@ -1,5 +1,6 @@
 """Quantum chip project and engineering workflow primitives."""
 import json
+import zipfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -309,6 +310,40 @@ class Chip:
 
     def verify(self):
         return self.design()
+
+    def export_bundle(self, path, circuits=()):
+        """Create a reviewable ZIP engineering bundle, never a fabrication package."""
+        if path is None:
+            raise ValueError("bundle path is required")
+        files = {
+            "design/engineering-manifest.json": json.dumps(
+                self.export_design(), indent=2, sort_keys=True
+            ) + "\\n",
+            "README.txt": (
+                "Quenting engineering bundle\\n"
+                "This archive contains design metadata and planning/interchange artifacts only.\\n"
+                "It is not a foundry-ready package, mask set, GDSII/OASIS output or fabrication authorization.\\n"
+            ),
+        }
+        if self._layout is not None:
+            files["layout/layout.json"] = json.dumps(
+                self._layout.as_dict(), indent=2, sort_keys=True
+            ) + "\\n"
+            files["layout/layout.svg"] = self._layout.export_svg()
+        if self._fabrication_plan is not None:
+            files["fabrication/process-traveler.json"] = json.dumps(
+                self._fabrication_plan.as_dict(), indent=2, sort_keys=True
+            ) + "\\n"
+        for index, circuit in enumerate(tuple(circuits), start=1):
+            if not isinstance(circuit, Circuit):
+                raise TypeError("bundle circuits must contain Circuit instances")
+            if circuit.qubits > self.device.qubits:
+                raise ValueError("bundle circuit uses more qubits than the chip model")
+            files["circuits/circuit-{:03d}.qasm".format(index)] = circuit.to_qasm()
+        with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for name, content in files.items():
+                archive.writestr(name, content)
+        return {"path": str(path), "files": tuple(files), "scope": "engineering_bundle_not_fabrication_ready"}
 
     def export_design(self, path=None):
         payload = {

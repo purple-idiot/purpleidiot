@@ -1,6 +1,6 @@
 """Quantum chip project and engineering workflow primitives."""
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from .circuit import Circuit
@@ -327,6 +327,7 @@ class Chip:
             "fabrication_plan": (
                 self._fabrication_plan.as_dict() if self._fabrication_plan is not None else None
             ),
+            "calibrations": [asdict(record) for record in self.calibrations.records()],
             "scope": "engineering_manifest_only_not_fabrication_ready",
         }
         rendered = json.dumps(payload, indent=2, sort_keys=True)

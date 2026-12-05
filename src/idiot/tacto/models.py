@@ -1022,7 +1022,9 @@ class Product:
                 "bom_revisions": [x.to_dict() for x in self.bom_revisions],
                 "verification_cases": [x.to_dict() for x in self.verification_cases],
                 "verification_revisions": [x.to_dict() for x in self.verification_revisions],
-                "verification_runs": [x.to_dict() for x in self.verification_runs],\n                "lifecycle_gates": [x.to_dict() for x in self.lifecycle_gates],\n                "lifecycle_gate_reviews": [x.to_dict() for x in self.lifecycle_gate_reviews]}
+                "verification_runs": [x.to_dict() for x in self.verification_runs],
+                "lifecycle_gates": [x.to_dict() for x in self.lifecycle_gates],
+                "lifecycle_gate_reviews": [x.to_dict() for x in self.lifecycle_gate_reviews]}
 
     @classmethod
     def from_dict(cls, data):

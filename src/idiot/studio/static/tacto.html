@@ -19,6 +19,7 @@
         <button class="nav-item" data-section="requirements"><span>≡</span> Requirements</button>
         <button class="nav-item" data-section="architecture"><span>⌘</span> Architecture</button>
         <button class="nav-item" data-section="bom"><span>▦</span> Bill of materials</button>
+        <button class="nav-item" data-section="supply-chain"><span>⇄</span> CRM &amp; ERP</button>
         <button class="nav-item" data-section="verification"><span>✓</span> Verification</button>
         <button class="nav-item" data-section="manufacturing"><span>⚙</span> Manufacturing</button>
         <button class="nav-item" data-section="quality"><span>◇</span> Quality / NCR / CAPA</button>
@@ -101,6 +102,48 @@
                 <p class="muted">Supplier cost and lead time are descriptive records, not live quotes.</p>
               </form>
             </div>
+          </section>
+
+          <section id="supply-chain-section" class="data-section hidden">
+            <div class="section-heading"><div><div class="eyebrow">CONTACTS · SOURCING · STOCK LEDGER</div><h2>CRM &amp; ERP</h2><p class="muted">Developer-owned contacts, BOM supplier relationships and traceable inventory.</p></div></div>
+            <div class="split">
+              <div class="panel"><div class="panel-heading"><h3>Developer contacts</h3><span id="contact-count"></span></div><div id="contact-list" class="record-list"></div></div>
+              <form id="contact-form" class="panel form-panel"><h3>Add a company contact</h3>
+                <label>Company<input name="company_name" required maxlength="160"></label>
+                <label>Contact person<input name="contact_name" required maxlength="120"></label>
+                <label>Relationship<select name="contact_type"><option value="supplier">Supplier</option><option value="manufacturer">Manufacturer</option><option value="distributor">Distributor</option><option value="customer">Customer</option><option value="service_provider">Service provider</option><option value="other">Other</option></select></label>
+                <div class="form-row"><label>Email<input name="email" type="email"></label><label>Phone<input name="phone"></label></div>
+                <label>Website<input name="website" type="url" placeholder="https://"></label>
+                <label>Address<textarea name="address" rows="2"></textarea></label>
+                <label>Notes<textarea name="notes" rows="2"></textarea></label>
+                <button class="primary">Save contact</button>
+              </form>
+            </div>
+            <div class="split">
+              <div class="panel"><div class="panel-heading"><h3>BOM supplier relationships</h3><span id="supplier-link-count"></span></div><div id="supplier-link-list" class="record-list"></div></div>
+              <form id="supplier-link-form" class="panel form-panel"><h3>Link supplier to BOM item</h3>
+                <label>BOM item<select name="bom_item_id" id="supplier-bom-item" required></select></label>
+                <label>Supplier / manufacturer<select name="contact_id" id="supplier-contact" required></select></label>
+                <label>Supplier part number<input name="supplier_part_number"></label>
+                <div class="form-row"><label>Quoted unit cost<input name="quoted_unit_cost" type="number" min="0" step="any"></label><label>Currency<input name="currency" maxlength="3" placeholder="USD"></label></div>
+                <label>Lead time (days)<input name="lead_time_days" type="number" min="0" step="1"></label>
+                <label>Notes<textarea name="notes" rows="2"></textarea></label>
+                <button class="primary">Link supplier</button>
+              </form>
+            </div>
+            <div class="split">
+              <div class="panel"><div class="panel-heading"><h3>Stock position</h3><span id="stock-count"></span></div><div id="stock-report-list" class="record-list"></div><p class="muted">Available = on-hand − reserved. Incoming is shown separately.</p></div>
+              <form id="stock-movement-form" class="panel form-panel"><h3>Record stock movement</h3>
+                <label>BOM item<select name="bom_item_id" id="stock-bom-item" required></select></label>
+                <label>Movement<select name="movement_type"><option value="receipt">Receipt</option><option value="issue">Issue / consumption</option><option value="reserve">Reserve</option><option value="release">Release reservation</option><option value="adjustment">Adjustment (signed quantity)</option><option value="incoming">Incoming / on order</option></select></label>
+                <div class="form-row"><label>Quantity<input name="quantity" type="number" step="any" required></label><label>Unit<input name="unit" value="each" required></label></div>
+                <label>Warehouse<input name="warehouse" value="Main" required></label>
+                <label>Reference<input name="reference" placeholder="GRN, issue slip, PO number"></label>
+                <label>Notes<textarea name="notes" rows="2"></textarea></label>
+                <button class="primary">Post stock movement</button>
+              </form>
+            </div>
+            <div class="panel"><div class="panel-heading"><h3>Stock movement history</h3><span id="movement-count"></span></div><div id="movement-list" class="record-list"></div></div>
           </section>
           <section id="verification-section" class="data-section hidden">
             <div class="split"><div class="panel"><div class="panel-heading"><h3>Verification plans and runs</h3><span>OPERATOR-RECORDED</span></div><div id="verification-list" class="record-list"></div></div>

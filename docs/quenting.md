@@ -64,3 +64,8 @@ The package targets the repository's Python 3.9–3.13 compatibility matrix and 
 ## Density-matrix simulator
 
 `DensityMatrixSimulator` provides exact dense density-operator evolution for small circuits. It supports amplitude damping, phase damping and depolarizing channels through Kraus operators, plus classical readout flips during shot sampling. The default limit is five qubits because a dense density matrix requires O(4^n) storage. Results expose the final density matrix and purity. These are mathematical channel models; their parameters must be supplied and calibrated by the application and are not inferred from a physical chip.
+
+
+## Platform parameter schemas
+
+`chip.configure_platform(**parameters)` attaches a validated parameter record for the chip's selected architecture. The schemas cover transmon energy/coupling/coherence inputs, trapped-ion species/trap/Rabi/heating inputs, neutral-atom species/wavelength/Rabi/detuning/blockade inputs, silicon-spin material/valley/exchange/field inputs, and photonic wavelength/transmission/indistinguishability/detector/loss inputs. The superconducting schema exposes the common approximate transmon transition-frequency expression `sqrt(8 * EJ * EC) - EC` when EJ and EC are supplied in GHz. Other parameters are stored as declared engineering inputs; none of these schemas constitutes a calibrated platform solver.

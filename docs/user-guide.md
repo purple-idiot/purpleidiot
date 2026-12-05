@@ -896,3 +896,22 @@ Phase 9 adds the following records to each product aggregate:
 The product aggregate validates all cross-references and record identifiers before mutation. Records are included in the existing JSON workspace document; older schema-version-1 product documents without Phase 9 fields remain loadable. Change orders cannot be created against unapproved requests.
 
 **Scope boundary:** These are quality and engineering workflow records, not a QMS certification, automated root-cause engine, supplier corrective-action portal, electronic-signature system, or regulatory approval. TACTO does not authenticate reviewer identities, independently verify containment or effectiveness, execute changes in CAD/EDA, run verification tests, or authorize production. Those actions remain with the responsible host systems and human reviewers.
+
+
+### TACTO Studio architecture authoring — UI.2-A
+
+Open **TACTO** from the local Studio home screen, select a product, and choose **Architecture** in the module navigation. The Architecture page now supports creating both subsystem records and architecture components.
+
+1. Add a subsystem with a name, supported category, optional description, and any product requirements it supports. The requirement selector allows multiple references.
+2. Add a component with its name, hardware/software discipline, component type, parent subsystem, optional manufacturer/part number/version, interface names, and requirement traceability.
+3. The component's parent subsystem is selected from the current product's subsystem records. The component form stays disabled until at least one subsystem exists.
+4. After saving, the architecture lists and product revision indicator refresh. The records are saved through the existing local TACTO JSON workspace.
+
+The corresponding local Studio API endpoints are:
+
+- `POST /api/tacto/products/{product_id}/subsystems`
+- `POST /api/tacto/products/{product_id}/architecture-components`
+
+Both endpoints use the existing TACTO domain validators. Unknown requirement or subsystem references return a controlled HTTP 400 response and are not persisted. Creating a subsystem or component appends product revision history.
+
+**Current boundary:** UI.2-A supports creation and traceability, not editing/deleting existing records, diagram drawing, CAD/EDA authoring, interface compatibility analysis, or external PLM/ERP synchronization. Studio remains a loopback/local single-user tool; do not expose it as a network service without the security hardening described in the architecture documentation.

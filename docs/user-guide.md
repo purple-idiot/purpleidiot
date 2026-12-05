@@ -200,7 +200,7 @@ Providers are registered before runtime startup when they are required during mo
 
 ### TACTO product-engineering module
 
-TACTO is an opt-in product-engineering module with staged workflows for product definition, hardware/software architecture records, BOM management, and verification planning. Lifecycle gates, verification execution/results/evidence, manufacturing planning, and quality/change control remain future milestones. TACTO records engineering metadata and references; it is not a CAD/EDA editor, simulator, physical test system, certification service, supplier portal, or factory execution system.
+TACTO is an opt-in product-engineering module with staged workflows for product definition, hardware/software architecture records, BOM management, and verification planning. Lifecycle gates, defect/quality control, manufacturing planning, and quality/change control remain future milestones. Phase 6 adds operator-reported verification run records and evidence references; it does not execute tests or control instruments. TACTO records engineering metadata and references; it is not a CAD/EDA editor, simulator, physical test system, certification service, supplier portal, or factory execution system.
 
 Register it explicitly before runtime startup:
 
@@ -719,3 +719,34 @@ tacto.save_product(workspace, product)
 Supported methods are test, analysis, inspection, and demonstration. Each case must reference at least one known requirement and define at least one procedure step and acceptance criterion. Optional subsystem, architecture-component and BOM references are checked against the same product. If a requirement declares a verification method, a case linked to it must use that method; requirements with method `not_set` can be planned using any supported method. Batch additions are validated before mutation and create one verification-plan revision.
 
 **Current boundary:** These records define intended verification only. They do not execute tests or analysis, collect measurements, attach evidence, set a requirement to verified, create defects, or certify a product. Execution runs, results and evidence are a later milestone. Legacy product JSON without verification fields remains loadable.
+
+
+### TACTO verification execution records (Phase 6)
+
+Phase 6 adds append-only verification run records linked to a planned verification case and the plan revision used. Each run records an outcome (passed, failed, blocked, inconclusive, or not_run), expected and actual results, the operator, execution environment, notes, and optional evidence references.
+
+```python
+evidence = tacto.create_verification_evidence(
+    "Battery bench log",
+    "artifacts/battery-run-001.log",
+    evidence_type="log",
+    checksum_sha256="a" * 64,
+)
+run = tacto.create_verification_run(
+    case.verification_case_id,
+    "failed",
+    "Measured runtime is at least 12 hours.",
+    "Measured runtime was 10.5 hours.",
+    "operator-001",
+    product.current_verification_revision,
+    environment="Bench A / ambient 23 C",
+    notes="Run stopped after the agreed discharge profile.",
+    evidence=(evidence,),
+)
+product.add_verification_run(run)
+tacto.save_product(workspace, product)
+```
+
+Evidence records are references to externally stored files or artifacts. TACTO stores the label, URI/path, evidence type, and optional SHA-256 string; it does not copy, open, inspect, or verify the referenced bytes. Run records preserve repeated attempts so a later pass does not erase an earlier failure. Each run must reference an existing verification case and a known plan revision.
+
+**Current boundary:** These are operator-supplied execution records, not a test runner or instrument integration. TACTO does not execute procedures, collect measurements, validate evidence contents/checksums, authenticate the named operator, change requirement status to verified, create defects, or certify a product. A recorded outcome is not independent proof that the physical test occurred or passed.

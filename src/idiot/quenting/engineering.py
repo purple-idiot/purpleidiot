@@ -222,6 +222,13 @@ class Chip:
             readout_error=self.device.readout_error or 0.0,
         )
 
+    def export_qasm(self, circuit, path=None, measure_all=True):
+        if not isinstance(circuit, Circuit):
+            raise TypeError("circuit must be a Circuit")
+        if circuit.qubits > self.device.qubits:
+            raise ValueError("circuit uses more qubits than the chip model")
+        return circuit.export_qasm(path=path, measure_all=measure_all)
+
     def compile(self, circuit):
         """Route two-qubit gates over the declared undirected chip connectivity."""
         if not isinstance(circuit, Circuit):

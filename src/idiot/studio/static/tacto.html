@@ -80,7 +80,26 @@
               </form>
             </div>
           </section>
-          <section id="bom-section" class="data-section hidden"><div class="panel"><div class="panel-heading"><h3>Bill of materials</h3><span id="bom-count"></span></div><div id="bom-list" class="record-list"></div></div></section>
+          <section id="bom-section" class="data-section hidden">
+            <div class="split">
+              <div class="panel"><div class="panel-heading"><h3>Bill of materials</h3><span id="bom-count"></span></div><div id="bom-list" class="record-list"></div></div>
+              <form id="bom-item-form" class="panel form-panel"><h3>Add BOM item</h3>
+                <label>Architecture component<select name="component_id" id="bom-component" required></select></label>
+                <div class="form-row"><label>Quantity<input name="quantity" type="number" min="0.000001" step="any" value="1" required></label><label>Unit<input name="unit" value="each" required></label></div>
+                <label>Reference designators<input name="reference_designators" placeholder="U1, R12, C8"></label>
+                <label>Lifecycle status<select name="lifecycle_status"><option value="active">Active</option><option value="nrnd">NRND</option><option value="obsolete">Obsolete</option><option value="unknown">Unknown</option></select></label>
+                <div class="form-divider"></div><div class="eyebrow">OPTIONAL SUPPLIER SOURCE</div>
+                <label>Supplier name<input name="supplier_name"></label>
+                <div class="form-row"><label>Supplier part number<input name="supplier_part_number"></label><label>Supplier status<select name="supplier_lifecycle_status"><option value="active">Active</option><option value="nrnd">NRND</option><option value="obsolete">Obsolete</option><option value="unknown">Unknown</option></select></label></div>
+                <div class="form-row"><label>Unit cost<input name="unit_cost" type="number" min="0" step="any"></label><label>Currency<input name="currency" maxlength="3" placeholder="USD"></label></div>
+                <label>Lead time (days)<input name="lead_time_days" type="number" min="0" step="1"></label>
+                <label>Alternate BOM items<select name="alternate_item_ids" id="bom-alternates" multiple size="3"></select></label>
+                <label>Notes<textarea name="notes" rows="2"></textarea></label>
+                <button class="primary">Save BOM item</button>
+                <p class="muted">Supplier cost and lead time are descriptive records, not live quotes.</p>
+              </form>
+            </div>
+          </section>
           <section id="verification-section" class="data-section hidden"><div class="panel"><div class="panel-heading"><h3>Verification plans and runs</h3><span>OPERATOR-RECORDED</span></div><div id="verification-list" class="record-list"></div></div></section>
           <section id="manufacturing-section" class="data-section hidden"><div class="panel"><div class="panel-heading"><h3>Manufacturing readiness</h3><span>PHASE 8</span></div><div id="manufacturing-list" class="record-list"></div></div></section>
           <section id="quality-section" class="data-section hidden">

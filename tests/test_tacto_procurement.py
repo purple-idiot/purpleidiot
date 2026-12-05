@@ -120,6 +120,16 @@ class TactoProcurementTests(unittest.TestCase):
             "order_number": "PO-MIX", "quote_ids": [quote_a["quote_id"], quote_b["quote_id"]],
         })
         self.assertEqual(mixed.status_code, 400)
+        quote_fx = self.add_quote(self.supplier_ids[0], 0.2, "USD").json()
+        mixed_currency = self.client.post(self.base + "/purchase-orders", json={
+            "order_number": "PO-FX", "quote_ids": [quote_a["quote_id"], quote_fx["quote_id"]],
+        })
+        self.assertEqual(mixed_currency.status_code, 400)
+        duplicate_line = self.add_quote(self.supplier_ids[0], 9, "INR").json()
+        duplicate_item = self.client.post(self.base + "/purchase-orders", json={
+            "order_number": "PO-DUP", "quote_ids": [quote_a["quote_id"], duplicate_line["quote_id"]],
+        })
+        self.assertEqual(duplicate_item.status_code, 400)
         created = self.client.post(self.base + "/purchase-orders", json={
             "order_number": "PO-002", "quote_ids": [quote_a["quote_id"]],
             "quantities": {quote_a["quote_id"]: 4},

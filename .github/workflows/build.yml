@@ -80,6 +80,7 @@ jobs:
               "idiot/quenting/simulator.py",
               "idiot/quenting/density.py",
               "idiot/quenting/platforms.py",
+              "idiot/quenting/layout.py",
               "idiot/quenting/engineering.py",
               "idiot/tacto/models.py",
               "idiot/studio/__init__.py",

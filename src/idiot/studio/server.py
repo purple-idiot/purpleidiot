@@ -286,6 +286,39 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     async def tacto_add_stock_movement(product_id: str, payload: dict):
         return tacto_workspace.add_stock_movement(product_id, payload)
 
+
+    @app.get("/api/tacto/products/{product_id}/procurement/quotes")
+    async def tacto_supplier_quotes(product_id: str, bom_item_id: str = None):
+        return tacto_workspace.supplier_quotes(product_id, bom_item_id)
+
+    @app.post("/api/tacto/products/{product_id}/procurement/quotes")
+    async def tacto_add_supplier_quote(product_id: str, payload: dict):
+        return tacto_workspace.add_supplier_quote(product_id, payload)
+
+    @app.get("/api/tacto/products/{product_id}/procurement/quote-comparison/{bom_item_id}")
+    async def tacto_compare_supplier_quotes(product_id: str, bom_item_id: str):
+        return tacto_workspace.compare_supplier_quotes(product_id, bom_item_id)
+
+    @app.get("/api/tacto/products/{product_id}/procurement/purchase-orders")
+    async def tacto_purchase_orders(product_id: str):
+        return tacto_workspace.purchase_orders(product_id)
+
+    @app.post("/api/tacto/products/{product_id}/procurement/purchase-orders")
+    async def tacto_create_purchase_order(product_id: str, payload: dict):
+        return tacto_workspace.create_purchase_order(product_id, payload)
+
+    @app.post("/api/tacto/products/{product_id}/procurement/purchase-orders/{order_id}/action")
+    async def tacto_update_purchase_order(product_id: str, order_id: str, payload: dict):
+        return tacto_workspace.update_purchase_order(product_id, order_id, payload)
+
+    @app.post("/api/tacto/products/{product_id}/procurement/purchase-orders/{order_id}/receipts")
+    async def tacto_receive_goods(product_id: str, order_id: str, payload: dict):
+        return tacto_workspace.receive_goods(product_id, order_id, payload)
+
+    @app.get("/api/tacto/products/{product_id}/procurement/goods-receipts")
+    async def tacto_goods_receipts(product_id: str):
+        return tacto_workspace.goods_receipts(product_id)
+
     app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
     return app
 

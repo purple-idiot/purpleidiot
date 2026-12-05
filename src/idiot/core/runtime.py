@@ -19,7 +19,9 @@ class RuntimeState(str, Enum):
 
 class Runtime:
     def __init__(self, name="purple-idiot", config: Optional[RuntimeConfig] = None):
-        if not name or not name.strip():
+        if not isinstance(name, str):
+            raise TypeError("runtime name must be a string")
+        if not name.strip():
             raise ValueError("runtime name must not be empty")
         self.name = name
         self.config = config or RuntimeConfig()

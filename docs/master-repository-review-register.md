@@ -1939,7 +1939,7 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 | Milestone | Delivered scope | Evidence / status |
 | --- | --- | --- |
-| QNT-01 | Public `from idiot import quenting` namespace; Project/Chip facade; circuit model; X/Y/Z/H/S/T/RX/RY/RZ/CNOT/CX/CZ; dependency-free state-vector and dense density-matrix simulators; seeded shot sampling | Implementation committed on the independent Quenting branch; focused and full CI validation pending |
+| QNT-01 | Public `from idiot import quenting` namespace; Project/Chip facade; circuit model; X/Y/Z/H/S/T/RX/RY/RZ/CNOT/CX/CZ; dependency-free state-vector and dense density-matrix simulators; seeded shot sampling | Implementation committed on the independent Quenting branch; full CI passed on code revision b035bc3 (run 47554025922, Python 3.9–3.13) |
 | QNT-02 | Stochastic Pauli bit-/phase-flip trajectories, amplitude/phase damping and depolarizing Kraus channels, readout-error sampling; validated device metadata and connectivity for superconducting, trapped-ion, neutral-atom, silicon-spin and photonic platform labels | Implementation committed; physical platform solvers are not included |
 | QNT-03 | Structural design checks, verification summary and JSON engineering-manifest export | Implementation committed; manifest is explicitly not fabrication-ready |
 
@@ -1985,12 +1985,15 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 | Milestone | Delivered scope | Evidence / status |
 | --- | --- | --- |
-| QNT-04 | Density-matrix simulator, amplitude/phase damping and depolarizing Kraus channels, matrix-free Pauli Hamiltonian/RK4 dynamics, Bloch/fidelity/entanglement metrics, conservative circuit optimizer | Implemented and covered by focused tests; final branch CI validation pending |
+| QNT-04 | Density-matrix simulator, amplitude/phase damping and depolarizing Kraus channels, matrix-free Pauli Hamiltonian/RK4 dynamics, Bloch/fidelity/entanglement metrics, conservative circuit optimizer | Implemented and covered by focused tests; full CI passed on code revision b035bc3 (run 47554025922, Python 3.9–3.13) |
 | QNT-05 | Five platform parameter schemas, parametric qubit/coupler layout, generic bounds/spacing checks, JSON/SVG planning exports | Implemented; not a PDK-aware physical solver or DRC/LVS |
 | QNT-06 | Fabrication traveler drafts, virtual lab, host-supplied lab backend contract and validated measurement records | Implemented; no physical equipment or instrument is controlled |
 | QNT-07 | Die-yield analysis with Wilson interval, reliability/MTBF summaries and production-evidence checklist | Implemented; no qualification or certification is claimed |
-| QNT-08 | Studio simulator/layout workbench, state-vector and density-matrix simulation API, SVG layout preview API | Implemented; full CI and human UI review pending |
+| QNT-08 | Studio simulator/layout workbench, state-vector and density-matrix simulation API, SVG layout preview API | Implemented; full CI passed on code revision b035bc3 (run 47554025922, Python 3.9–3.13); human UI review pending |
 
 **Expanded validation procedure:** Run the complete python -m unittest discover -s tests -v suite and the Python 3.9–3.13 CI matrix. Check state-vector Bell correlations and seeded shot sampling; density-matrix Bell coherence/purity and amplitude-/phase-damping; Pauli Hamiltonian expectation/evolution; Bloch coordinates, fidelity and entanglement entropy; optimizer state-fidelity equivalence and original-circuit immutability; platform-schema validation; layout bounds/spacing and SVG export; fabrication traveler validation; virtual-lab and explicit hardware-backend failure boundary; yield confidence interval and reliability MTBF calculations; production evidence checks; Studio simulator and layout API tests; JavaScript syntax; wheel/sdist content; clean installation and import smoke tests.
 
 **Current release boundary:** Quenting is an engineering software foundation and simulator workbench. It is not a calibrated quantum-device simulator, a foundry design kit, a mask/GDSII/OASIS generator, a hardware controller, a measured test laboratory, or a production certification system. Those integrations require platform-specific validated models, foundry PDKs, instrument adapters, measured calibration data and external qualification evidence.
+
+
+**CI verification result:** GitHub Actions run 47554025922 completed successfully for Python 3.9, 3.10, 3.11, 3.12 and 3.13 on code revision b035bc3af272cdd882447f79394bfa84ad6c0aee. All five matrix jobs passed, including package build/audit, compile checks, JavaScript syntax, unit and Studio API tests, clean wheel/source installs and import smoke tests. Subsequent branch changes through 29ba831e3a30814f92594525565ddfd64327d65d are documentation-only. The newer docs-only CI runs are also queued/in progress; no code changes were introduced after the passing code revision.

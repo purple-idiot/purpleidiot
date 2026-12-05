@@ -191,3 +191,8 @@ The idealized error-correction helpers include both three-qubit bit-flip and pha
 ## Rectangular pulse simulation
 
 `chip.pulse_sequence()` creates a pulse sequence and `chip.simulate_pulses(sequence)` executes sequential single-qubit rectangular pulses in a rotating-frame model. Each pulse declares target, drive amplitude, duration, phase and detuning. The simulator uses the exact two-level unitary for each constant pulse. Simultaneous drives, shaped envelopes, leakage levels, cross-resonance, crosstalk, hardware calibration and platform-specific pulse constraints are not included.
+
+
+## OpenQASM circuit export
+
+`circuit.to_qasm()` and `chip.export_qasm(circuit, path=...)` export the supported gate subset as OpenQASM 2.0 with optional all-qubit measurements. This is a circuit interchange format only; it is not a physical chip layout, calibration bundle or foundry fabrication package.

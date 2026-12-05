@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from idiot.tacto.models import (ArchitectureComponent, BOMItem, BOMSupplier, Product, ProductRequirement, ProductSpecification, ProductSubsystem, VerificationCase, VerificationEvidence, VerificationPlanRevision, VerificationRun)
+from idiot.tacto.models import (ArchitectureComponent, BOMItem, BOMSupplier, LifecycleCriterion, LifecycleGate, LifecycleGateReview, Product, ProductRequirement, ProductSpecification, ProductSubsystem, VerificationCase, VerificationEvidence, VerificationPlanRevision, VerificationRun)
 from idiot.tacto.workspace import TactoWorkspace
 
 

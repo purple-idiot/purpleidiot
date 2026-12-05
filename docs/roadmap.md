@@ -205,4 +205,4 @@ Quenting is an independent opt-in module, developed on `feature/quenting-quantum
 The state-vector and dense density-matrix engines are small-system simulators. Platform parameter schemas are validated inputs, not calibrated physical solvers. Layout and fabrication records are planning artifacts only. No actual hardware measurement, fabrication, yield qualification or production certification is claimed.
 
 
-**Validation checkpoint:** All five Python CI matrix jobs passed on Quenting code revision b035bc3. The tests include simulator, Hamiltonian, state metrics, optimization, platform schemas, parametric layout, fabrication/lab/production workflows and Studio simulator/layout endpoints. The branch's later changes are documentation-only.
+**Validation checkpoint:** The initial full Python 3.9–3.13 matrix passed on revision b035bc3. Later checkpoints passed for QEC, pulse simulation, OpenQASM, characterization, BOM and bundle additions. The latest design-review/BOM validation refinements at branch head 5742914 are being checked by a fresh five-version matrix (run 47555907116); wait for that run before marking the newest code fully validated.

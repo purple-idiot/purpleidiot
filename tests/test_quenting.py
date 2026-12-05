@@ -454,6 +454,28 @@ class QuentingSimulatorTests(unittest.TestCase):
                 self.assertIn("circuits/circuit-001.qasm", names)
                 self.assertIn("not a foundry-ready package", archive.read("README.txt").decode())
 
+    def test_chip_bill_of_materials_and_bundle_export(self):
+        chip = quenting.Chip("materials-chip", qubits=1)
+        bom = chip.bill_of_materials()
+        bom.add_material(quenting.MaterialSpec(
+            "substrate-si", "Silicon substrate", "high-resistivity", "wafer",
+            supplier="Foundry A", specification="100 mm",
+        ))
+        bom.add_line(quenting.BOMLine("MAT-001", "substrate-si", 1, "wafer", "critical"))
+        self.assertTrue(bom.validate().passed)
+        self.assertEqual(chip.export_design()["bill_of_materials"]["lines"][0]["reference"], "MAT-001")
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = Path(directory) / "materials.zip"
+            chip.export_bundle(bundle)
+            with zipfile.ZipFile(bundle) as archive:
+                self.assertIn("materials/bill-of-materials.json", archive.namelist())
+
+    def test_bom_rejects_missing_material_references(self):
+        bom = quenting.BillOfMaterials("bad-bom")
+        bom.add_line(quenting.BOMLine("R1", "missing", 1, "piece"))
+        self.assertFalse(bom.validate().passed)
+        self.assertEqual(bom.validate().missing_materials, ("missing",))
+
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile
         from pathlib import Path

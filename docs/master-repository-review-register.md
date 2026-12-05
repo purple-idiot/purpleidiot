@@ -1724,6 +1724,12 @@ The original profile assessor matched a requested inference backend against acce
 
 **Status:** Implementation committed to the feature branch. CI and acceptance test execution are pending; no finding is closed until the matrix passes. No merge, release, tag, or branch deletion is authorized by this entry.
 
+### Verification findings during the sprint
+
+- The first production-readiness integration fixture attempted an approval without marking the required criterion met. The fixture was corrected to submit the explicit met-criterion description; the corrected workflow matrix passed.
+- A Node syntax check subsequently identified a literal escaped newline token before the final `loadProducts()` call in `tacto.js`. The token was removed and the exact corrected head is being revalidated with the Node check enabled.
+- Earlier complete Python 3.9–3.13 matrices passed on commits `dfa3063a69caaae815a968310670e7a5dd903aa0` (product definition/specification APIs and tests) and `b7282ba11ebd52c7c376e14d9b689786ce8a6070` (verification/manufacturing UI forms and API tests). Final acceptance remains gated on run #47509754157 for the current head.
+
 ### Known limitations retained
 
 - Existing-record editing/deletion and full audit-corrective workflows are not implemented by this slice.

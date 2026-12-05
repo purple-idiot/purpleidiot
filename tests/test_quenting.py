@@ -46,7 +46,7 @@ class QuentingSimulatorTests(unittest.TestCase):
     def test_noise_validation_and_simulation(self):
         noise = quenting.NoiseModel(bit_flip=1.0)
         result = quenting.StateVectorSimulator().run(
-            quenting.Circuit(1), shots=8, noise=noise, seed=3
+            quenting.Circuit(1).z(0), shots=8, noise=noise, seed=3
         )
         self.assertEqual(result.counts, {"1": 8})
 

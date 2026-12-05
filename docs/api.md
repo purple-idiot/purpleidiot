@@ -1192,3 +1192,6 @@ The local Studio host serves the Quenting workbench at `GET /quenting`, lists pl
 
 
 `ReliabilityAnalyzer` accepts `ReliabilityObservation` records and returns exposure, failures, observed MTBF and failure-condition counts. A sample with zero failures reports MTBF as unavailable. This is descriptive analysis, not reliability qualification.
+
+
+`chip.hamiltonian()` creates a matrix-free `Hamiltonian` for the chip's qubit count. Add real-coefficient Pauli terms with `add_term(coefficient, ((qubit, axis), ...))`, calculate `energy(statevector)`, or call `chip.simulate_dynamics(hamiltonian, initial_state, duration, steps=...)`. Dynamics use fourth-order Runge–Kutta integration; users should perform step-size convergence checks. This is a generic Pauli-sum simulator, not a calibrated physical-device model.

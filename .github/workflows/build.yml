@@ -174,7 +174,7 @@ jobs:
           sdist="$(find dist -maxdepth 1 -name '*.tar.gz' -print -quit)"
           python -m venv .venv-sdist
           .venv-sdist/bin/python -m pip install "$sdist"
-          .venv-sdist/bin/python -c "import importlib.metadata as m, idiot; assert m.metadata('purple-idiot')['Name'] == 'purple-idiot'; assert idiot.__version__ == m.version('purple-idiot'); import idiot.core, idiot.ai, idiot.creative, idiot.frs, idiot.tacto, idiot.studio"
+          .venv-sdist/bin/python -c "import importlib.metadata as m, idiot; assert m.metadata('purple-idiot')['Name'] == 'purple-idiot'; assert idiot.__version__ == m.version('purple-idiot'); import idiot.core, idiot.ai, idiot.creative, idiot.frs, idiot.tacto, idiot.quenting, idiot.studio"
 
       - name: Validate optional extra from built wheel
         shell: bash
@@ -214,6 +214,8 @@ jobs:
               "studio.js",
               "canvas.html",
               "canvas.js",
+              "quenting.html",
+              "quenting.js",
           )
           missing = [name for name in expected if not static.joinpath(name).is_file()]
           assert not missing, f"Studio wheel is missing static assets: {missing}"

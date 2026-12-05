@@ -61,6 +61,27 @@ cx 0 1</textarea>
       <label>STATE / DENSITY SUMMARY</label><pre id="state">No result yet.</pre>
     </section>
   </div>
+  <section class="panel" style="margin-top:20px">
+    <p class="eyebrow">03 / CHIP LAYOUT PLANNER</p>
+    <p>Place qubit footprints and couplers, then run generic bounds and spacing checks. This is a planning preview, not foundry DRC.</p>
+    <label for="layout-json">LAYOUT DEFINITION (JSON)</label>
+    <textarea id="layout-json" spellcheck="false" style="min-height:190px">{
+  "width_um": 400,
+  "height_um": 240,
+  "min_spacing_um": 10,
+  "qubits": [
+    {"id": "q0", "x_um": 80, "y_um": 120, "diameter_um": 24},
+    {"id": "q1", "x_um": 180, "y_um": 120, "diameter_um": 24}
+  ],
+  "couplers": [
+    {"id": "c01", "source": "q0", "target": "q1", "width_um": 3}
+  ]
+}</textarea>
+    <button id="validate-layout">VALIDATE LAYOUT</button>
+    <p id="layout-status" class="muted" role="status">Generic geometry checks only.</p>
+    <pre id="layout-report">No layout checked.</pre>
+    <img id="layout-preview" alt="Parametric chip layout preview" style="display:none;width:100%;max-height:420px;object-fit:contain;background:#fff;border-radius:10px;padding:12px">
+  </section>
 </main>
 <script src="/static/quenting.js"></script>
 </body>

@@ -205,5 +205,6 @@
     const met=new Set(lines(d.met_criteria)); d.criteria=lines(d.criteria).map((description)=>({description,required:true,met:met.has(description)}));
     delete d.met_criteria; return d;
   },"Production-readiness review recorded.");
-\n  loadProducts().catch((e)=>notice(e.message,true));
+
+  loadProducts().catch((e)=>notice(e.message,true));
 })();

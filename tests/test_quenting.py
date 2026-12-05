@@ -404,6 +404,16 @@ class QuentingSimulatorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             sequence.add(quenting.Pulse(1, 1.0, 1.0))
 
+    def test_openqasm_export_contains_gates_and_measurements(self):
+        chip = quenting.Chip("qasm", qubits=2)
+        circuit = chip.circuit().h(0).cx(0, 1).rz(1, 0.25).swap(0, 1)
+        qasm = chip.export_qasm(circuit)
+        self.assertIn("OPENQASM 2.0;", qasm)
+        self.assertIn("cx q[0],q[1];", qasm)
+        self.assertIn("rz(0.25) q[1];", qasm)
+        self.assertIn("swap q[0],q[1];", qasm)
+        self.assertIn("measure q[1] -> c[1];", qasm)
+
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile
         from pathlib import Path

@@ -1896,3 +1896,34 @@ The sprint also added Studio authoring for product specifications and revisioned
 - Final documentation/register head `4666359c1d4725878db9291ef65d68dd0dc97ac1` also passed the full five-version workflow in [run #47515472494](https://github.com/purple-idiot/purpleidiot/actions/runs/47515472494), confirming the synchronized roadmap, changelog, user guide and review register are included in a green build.
 - The first UI regression was corrected by restoring the stock movement-history panel. A subsequent validation-order correction ensures mixed supplier/currency PO attempts are rejected by the intended rule before duplicate BOM-line validation.
 - UI.3.5 is implementation- and CI-verified on PR #161. It is not merged; merge remains subject to explicit user approval. No release, tag, version bump or branch deletion was performed.
+
+
+---
+
+## TACTO baseline closeout — 2026-12-05
+
+**Final baseline:** `main` at `27852c7b783a878a00dc056336197ac4604830a1`.  
+**Status:** Initial TACTO product-engineering baseline complete and merged; post-merge validation passed.
+
+### Merged implementation
+
+- [PR #157 — TACTO product-engineering architecture foundation](https://github.com/purple-idiot/purpleidiot/pull/157): opt-in module lifecycle, domain model, workspace persistence and Phases 1–9 foundation.
+- [PR #159 — TACTO UI.2 verification and manufacturing workbenches](https://github.com/purple-idiot/purpleidiot/pull/159): product definition, architecture/BOM, verification, lifecycle and manufacturing Studio workflows.
+- [PR #160 — TACTO UI.3 CRM, BOM supplier links and inventory ledger](https://github.com/purple-idiot/purpleidiot/pull/160): CRM, sourcing links, append-only inventory movements and stock reports.
+- [PR #161 — TACTO UI.3.5 supplier quotes, purchase orders and goods receipt](https://github.com/purple-idiot/purpleidiot/pull/161): quote comparison, purchase-order lifecycle and goods-receipt posting.
+
+### Final integration verification
+
+- PR #161 squash merge commit: `27852c7b783a878a00dc056336197ac4604830a1`.
+- Live `main` branch SHA was verified to equal that merge commit.
+- Post-merge GitHub Actions run [#47536612643](https://github.com/purple-idiot/purpleidiot/actions/runs/47536612643) completed successfully on the exact main SHA.
+- All five jobs passed: Python 3.9, 3.10, 3.11, 3.12 and 3.13. The workflow includes the unit suite, Node syntax gate, wheel/source builds and audits, clean installs, optional extras and packaged Studio assets.
+- No release, version bump, tag, PyPI publication or branch deletion was performed.
+
+### Completion boundary and deferred enhancements
+
+The delivered baseline is a local, opt-in, single-user product-engineering workflow. The following are explicitly deferred and are not represented as delivered: general edit/delete for existing domain records, bulk workspace import/export, contact maintenance, authenticated multi-user roles/approval permissions, external supplier PO transmission, invoices/accounting, tax/freight/landed-cost calculations, stock valuation, multi-level MRP and external PLM/ERP/MES/warehouse integrations. Append-only verification runs, gate decisions, NCR/CAPA/change-control decisions, inventory movements and goods receipts require audit-preserving correction/supersession semantics rather than destructive editing.
+
+### Documentation reconciliation
+
+This entry supersedes earlier in-progress statements in the UI.3.5 work log that PR #161 was open or merge-pending. Those statements remain as historical execution notes; the final state is the merged commit and green post-merge run recorded above.

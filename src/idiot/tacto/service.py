@@ -81,6 +81,26 @@ class TactoService:
             executed_by=executed_by, plan_revision=plan_revision, environment=environment,
             notes=notes, evidence=tuple(evidence))
 
+
+    @staticmethod
+    def create_lifecycle_criterion(description, kind, *, required=True):
+        from .models import LifecycleCriterion
+        return LifecycleCriterion(description=description, kind=kind, required=required)
+
+    @staticmethod
+    def create_lifecycle_gate(stage, title, *, entry_criteria=(), exit_criteria=(), description=""):
+        from .models import LifecycleGate
+        return LifecycleGate(stage=stage, title=title, entry_criteria=tuple(entry_criteria),
+            exit_criteria=tuple(exit_criteria), description=description)
+
+    @staticmethod
+    def create_lifecycle_gate_review(gate_id, decision, reviewed_by, rationale, *,
+                                     met_criterion_ids=(), verification_run_ids=(), evidence_ids=()):
+        from .models import LifecycleGateReview
+        return LifecycleGateReview(gate_id=gate_id, decision=decision, reviewed_by=reviewed_by,
+            rationale=rationale, met_criterion_ids=tuple(met_criterion_ids),
+            verification_run_ids=tuple(verification_run_ids), evidence_ids=tuple(evidence_ids))
+
     @staticmethod
     def create_workspace(root_path):
         return TactoWorkspace.create(root_path)

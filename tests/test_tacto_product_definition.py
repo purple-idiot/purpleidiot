@@ -436,5 +436,93 @@ class TactoProductDefinitionTests(unittest.TestCase):
             self.assertEqual(Product.from_dict(legacy).verification_runs, [])
 
 
+    def _lifecycle_product(self):
+        product = Product("Lifecycle device", "embedded")
+        entry = LifecycleCriterion("Approved product brief", "entry")
+        exit_criterion = LifecycleCriterion("Feasibility risks reviewed", "exit")
+        gate = LifecycleGate("concept", "Concept review", (entry,), (exit_criterion,))
+        product.add_lifecycle_gate(gate)
+        return product, gate, entry, exit_criterion
+
+    def test_lifecycle_gate_definition_and_approval(self):
+        product, gate, entry, exit_criterion = self._lifecycle_product()
+        review = LifecycleGateReview(gate.gate_id, "approved", "reviewer-1",
+            "All concept criteria satisfied.", (entry.criterion_id, exit_criterion.criterion_id))
+        product.add_lifecycle_gate_review(review)
+        self.assertEqual(product.reviews_for_gate(gate.gate_id), (review,))
+        self.assertEqual(product.current_revision, 2)
+
+    def test_lifecycle_gate_rejects_approval_with_unmet_required_criteria(self):
+        product, gate, entry, exit_criterion = self._lifecycle_product()
+        review = LifecycleGateReview(gate.gate_id, "approved", "reviewer-1",
+            "Incomplete review.", (entry.criterion_id,))
+        with self.assertRaises(ValueError):
+            product.add_lifecycle_gate_review(review)
+        self.assertEqual(product.lifecycle_gate_reviews, [])
+
+    def test_lifecycle_gate_requires_previous_stage_approval(self):
+        product, gate, entry, exit_criterion = self._lifecycle_product()
+        feasibility = LifecycleGate("feasibility", "Feasibility review")
+        product.add_lifecycle_gate(feasibility)
+        with self.assertRaises(ValueError):
+            product.add_lifecycle_gate_review(LifecycleGateReview(
+                feasibility.gate_id, "approved", "reviewer", "Premature approval."))
+        product.add_lifecycle_gate_review(LifecycleGateReview(
+            gate.gate_id, "approved", "reviewer", "Concept accepted.",
+            (entry.criterion_id, exit_criterion.criterion_id)))
+        product.add_lifecycle_gate_review(LifecycleGateReview(
+            feasibility.gate_id, "approved", "reviewer", "Feasibility accepted."))
+
+    def test_lifecycle_gate_rejects_unknown_refs_duplicate_stages_and_ids(self):
+        product, gate, entry, exit_criterion = self._lifecycle_product()
+        with self.assertRaises(ValueError):
+            product.add_lifecycle_gate(LifecycleGate("concept", "Duplicate concept"))
+        with self.assertRaises(ValueError):
+            product.add_lifecycle_gate_review(LifecycleGateReview(
+                gate.gate_id, "conditional", "reviewer", "Review.",
+                ("f" * 32,)))
+        with self.assertRaises(ValueError):
+            product.add_lifecycle_gate_review(LifecycleGateReview(
+                "f" * 32, "blocked", "reviewer", "Unknown gate."))
+
+    def test_lifecycle_gate_review_validates_verification_and_evidence_refs(self):
+        product, requirement, subsystem, component, item = self._verification_product()
+        case = VerificationCase("Battery test", "test", "Confirm runtime.",
+            (requirement.requirement_id,), procedure_steps=("Run",),
+            acceptance_criteria=("At least 12 hours",))
+        product.add_verification_case(case)
+        evidence = VerificationEvidence("Bench log", "artifacts/run.log", evidence_type="log")
+        run = VerificationRun(case.verification_case_id, "passed", "12 hours",
+            "12.5 hours", "operator", 1, evidence=(evidence,))
+        product.add_verification_run(run)
+        gate = LifecycleGate("concept", "Concept gate")
+        product.add_lifecycle_gate(gate)
+        with self.assertRaises(ValueError):
+            product.add_lifecycle_gate_review(LifecycleGateReview(
+                gate.gate_id, "conditional", "reviewer", "Bad run reference.",
+                verification_run_ids=("f" * 32,)))
+        product.add_lifecycle_gate_review(LifecycleGateReview(
+            gate.gate_id, "approved", "reviewer", "Supported by run.",
+            verification_run_ids=(run.run_id,), evidence_ids=(evidence.evidence_id,)))
+
+    def test_lifecycle_gate_records_persist_and_legacy_documents_load(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = TactoWorkspace.create(Path(temporary) / "workspace")
+            product, gate, entry, exit_criterion = self._lifecycle_product()
+            product.add_lifecycle_gate_review(LifecycleGateReview(
+                gate.gate_id, "approved", "reviewer", "Accepted.",
+                (entry.criterion_id, exit_criterion.criterion_id)))
+            workspace.save_product(product)
+            restored = workspace.load_product(product.product_id)
+            self.assertEqual(restored.to_dict(), product.to_dict())
+            legacy = product.to_dict()
+            legacy.pop("lifecycle_gates")
+            legacy.pop("lifecycle_gate_reviews")
+            restored_legacy = Product.from_dict(legacy)
+            self.assertEqual(restored_legacy.lifecycle_gates, [])
+            self.assertEqual(restored_legacy.lifecycle_gate_reviews, [])
+
+
+
 if __name__ == "__main__":
     unittest.main()

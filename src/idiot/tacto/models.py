@@ -503,6 +503,125 @@ class VerificationRun:
         return cls(**values)
 
 
+
+
+@dataclass
+class LifecycleCriterion:
+    """A gate entry/exit criterion with a stable identity."""
+    description: str
+    kind: str
+    required: bool = True
+    criterion_id: str = field(default_factory=lambda: uuid4().hex)
+
+    def __post_init__(self):
+        self.criterion_id = _valid_id(self.criterion_id, "criterion_id")
+        self.description = _required(self.description, "criterion description")
+        if self.kind not in {"entry", "exit"}:
+            raise ValueError("criterion kind must be entry or exit")
+        if not isinstance(self.required, bool):
+            raise TypeError("criterion required must be a boolean")
+
+    def to_dict(self):
+        return dict(self.__dict__)
+
+    @classmethod
+    def from_dict(cls, data):
+        return cls(**data)
+
+
+@dataclass
+class LifecycleGate:
+    """Definition of a product lifecycle gate; decisions are recorded separately."""
+    stage: str
+    title: str
+    entry_criteria: tuple = ()
+    exit_criteria: tuple = ()
+    description: str = ""
+    gate_id: str = field(default_factory=lambda: uuid4().hex)
+    created_at: str = field(default_factory=_now)
+
+    STAGES = ("concept", "feasibility", "evt", "dvt", "pvt", "mp")
+
+    def __post_init__(self):
+        self.gate_id = _valid_id(self.gate_id, "gate_id")
+        if self.stage not in self.STAGES:
+            raise ValueError("unsupported lifecycle gate stage")
+        self.title = _required(self.title, "gate title")
+        self.description = _required(self.description, "gate description", True)
+        for field_name, kind in (("entry_criteria", "entry"), ("exit_criteria", "exit")):
+            raw = getattr(self, field_name)
+            if isinstance(raw, (str, bytes)):
+                raise TypeError(field_name + " must be an iterable of LifecycleCriterion records")
+            criteria = tuple(x if isinstance(x, LifecycleCriterion) else LifecycleCriterion.from_dict(x) for x in raw)
+            if any(x.kind != kind for x in criteria):
+                raise ValueError(field_name + " contains a criterion of the wrong kind")
+            ids = [x.criterion_id for x in criteria]
+            if len(ids) != len(set(ids)):
+                raise ValueError("duplicate criterion ID in " + field_name)
+            setattr(self, field_name, criteria)
+        all_ids = [x.criterion_id for x in self.entry_criteria + self.exit_criteria]
+        if len(all_ids) != len(set(all_ids)):
+            raise ValueError("criterion IDs must be unique within a lifecycle gate")
+
+    def to_dict(self):
+        return {"gate_id": self.gate_id, "stage": self.stage, "title": self.title,
+            "description": self.description,
+            "entry_criteria": [x.to_dict() for x in self.entry_criteria],
+            "exit_criteria": [x.to_dict() for x in self.exit_criteria],
+            "created_at": self.created_at}
+
+    @classmethod
+    def from_dict(cls, data):
+        values = dict(data)
+        values["entry_criteria"] = tuple(values.get("entry_criteria", ()))
+        values["exit_criteria"] = tuple(values.get("exit_criteria", ()))
+        return cls(**values)
+
+
+@dataclass
+class LifecycleGateReview:
+    """Append-only review decision against one lifecycle gate definition."""
+    gate_id: str
+    decision: str
+    reviewed_by: str
+    rationale: str
+    met_criterion_ids: tuple = ()
+    verification_run_ids: tuple = ()
+    evidence_ids: tuple = ()
+    review_id: str = field(default_factory=lambda: uuid4().hex)
+    reviewed_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.review_id = _valid_id(self.review_id, "gate review_id")
+        self.gate_id = _valid_id(self.gate_id, "gate_id")
+        self.reviewed_by = _required(self.reviewed_by, "reviewed_by")
+        self.rationale = _required(self.rationale, "review rationale")
+        if self.decision not in {"approved", "rejected", "conditional", "blocked"}:
+            raise ValueError("unsupported lifecycle gate decision")
+        for field_name in ("met_criterion_ids", "verification_run_ids", "evidence_ids"):
+            raw = getattr(self, field_name)
+            if isinstance(raw, (str, bytes)):
+                raise TypeError(field_name + " must be an iterable of IDs")
+            values = tuple(_valid_id(x, field_name[:-1] + "_id") for x in raw)
+            if len(values) != len(set(values)):
+                raise ValueError("duplicate ID in " + field_name)
+            setattr(self, field_name, values)
+
+    def to_dict(self):
+        return {"review_id": self.review_id, "gate_id": self.gate_id,
+            "decision": self.decision, "reviewed_by": self.reviewed_by,
+            "rationale": self.rationale, "met_criterion_ids": list(self.met_criterion_ids),
+            "verification_run_ids": list(self.verification_run_ids),
+            "evidence_ids": list(self.evidence_ids), "reviewed_at": self.reviewed_at}
+
+    @classmethod
+    def from_dict(cls, data):
+        values = dict(data)
+        for key in ("met_criterion_ids", "verification_run_ids", "evidence_ids"):
+            values[key] = tuple(values.get(key, ()))
+        return cls(**values)
+
+
 @dataclass
 class Product:
     name: str
@@ -523,6 +642,8 @@ class Product:
     verification_cases: list = field(default_factory=list)
     verification_revisions: list = field(default_factory=list)
     verification_runs: list = field(default_factory=list)
+    lifecycle_gates: list = field(default_factory=list)
+    lifecycle_gate_reviews: list = field(default_factory=list)
 
     def __post_init__(self):
         self.product_id = _valid_id(self.product_id, "product_id")
@@ -543,6 +664,8 @@ class Product:
         self.verification_cases = [x if isinstance(x, VerificationCase) else VerificationCase.from_dict(x) for x in self.verification_cases]
         self.verification_revisions = [x if isinstance(x, VerificationPlanRevision) else VerificationPlanRevision.from_dict(x) for x in self.verification_revisions]
         self.verification_runs = [x if isinstance(x, VerificationRun) else VerificationRun.from_dict(x) for x in self.verification_runs]
+        self.lifecycle_gates = [x if isinstance(x, LifecycleGate) else LifecycleGate.from_dict(x) for x in self.lifecycle_gates]
+        self.lifecycle_gate_reviews = [x if isinstance(x, LifecycleGateReview) else LifecycleGateReview.from_dict(x) for x in self.lifecycle_gate_reviews]
         for records, attr in ((self.requirements, "requirement_id"), (self.specifications, "specification_id"), (self.revisions, "revision_id")):
             ids = [getattr(x, attr) for x in records]
             if len(ids) != len(set(ids)):
@@ -564,6 +687,7 @@ class Product:
         self._validate_architecture()
         self._validate_bom()
         self._validate_verification()
+        self._validate_lifecycle_gates()
 
     def _validate_architecture(self):
         requirement_ids = {item.requirement_id for item in self.requirements}
@@ -711,6 +835,92 @@ class Product:
         return tuple(item for item in self.verification_runs
                      if item.verification_case_id == verification_case_id)
 
+
+    def _validate_lifecycle_gates(self):
+        gate_ids = [gate.gate_id for gate in self.lifecycle_gates]
+        stages = [gate.stage for gate in self.lifecycle_gates]
+        review_ids = [review.review_id for review in self.lifecycle_gate_reviews]
+        if len(gate_ids) != len(set(gate_ids)) or len(stages) != len(set(stages)):
+            raise ValueError("duplicate lifecycle gate ID or stage")
+        if len(review_ids) != len(set(review_ids)):
+            raise ValueError("duplicate lifecycle gate review ID")
+        gates = {gate.gate_id: gate for gate in self.lifecycle_gates}
+        runs = {run.run_id for run in self.verification_runs}
+        evidence = {item.evidence_id for run in self.verification_runs for item in run.evidence}
+        latest = {}
+        for review in self.lifecycle_gate_reviews:
+            gate = gates.get(review.gate_id)
+            if gate is None:
+                raise ValueError("lifecycle review references an unknown gate")
+            criteria = {item.criterion_id: item for item in gate.entry_criteria + gate.exit_criteria}
+            if not set(review.met_criterion_ids).issubset(criteria):
+                raise ValueError("lifecycle review references an unknown criterion")
+            if not set(review.verification_run_ids).issubset(runs):
+                raise ValueError("lifecycle review references an unknown verification run")
+            if not set(review.evidence_ids).issubset(evidence):
+                raise ValueError("lifecycle review references unknown verification evidence")
+            if review.decision == "approved":
+                required_ids = {item.criterion_id for item in criteria.values() if item.required}
+                if not required_ids.issubset(review.met_criterion_ids):
+                    raise ValueError("lifecycle gate cannot be approved with unmet required criteria")
+                stage_index = LifecycleGate.STAGES.index(gate.stage)
+                if stage_index:
+                    previous_stage = LifecycleGate.STAGES[stage_index - 1]
+                    previous_gate = next((item for item in self.lifecycle_gates if item.stage == previous_stage), None)
+                    if previous_gate is None or latest.get(previous_gate.gate_id) != "approved":
+                        raise ValueError("previous lifecycle gate must be approved first")
+            latest[gate.gate_id] = review.decision
+
+    def add_lifecycle_gate(self, gate, *, change_summary="Defined lifecycle gate"):
+        change_summary = _required(change_summary, "change_summary")
+        if not isinstance(gate, LifecycleGate):
+            raise TypeError("gate must be a LifecycleGate")
+        if any(item.gate_id == gate.gate_id for item in self.lifecycle_gates):
+            raise ValueError("lifecycle gate ID already exists")
+        if any(item.stage == gate.stage for item in self.lifecycle_gates):
+            raise ValueError("lifecycle gate stage already exists")
+        self.lifecycle_gates.append(gate)
+        self._revise(change_summary, ("lifecycle_gates",))
+        return gate
+
+    def add_lifecycle_gate_review(self, review, *, change_summary="Recorded lifecycle gate review"):
+        change_summary = _required(change_summary, "change_summary")
+        if not isinstance(review, LifecycleGateReview):
+            raise TypeError("review must be a LifecycleGateReview")
+        if any(item.review_id == review.review_id for item in self.lifecycle_gate_reviews):
+            raise ValueError("lifecycle gate review ID already exists")
+        gate = next((item for item in self.lifecycle_gates if item.gate_id == review.gate_id), None)
+        if gate is None:
+            raise ValueError("lifecycle review references an unknown gate")
+        criteria = {item.criterion_id: item for item in gate.entry_criteria + gate.exit_criteria}
+        if not set(review.met_criterion_ids).issubset(criteria):
+            raise ValueError("lifecycle review references an unknown criterion")
+        run_ids = {item.run_id for item in self.verification_runs}
+        if not set(review.verification_run_ids).issubset(run_ids):
+            raise ValueError("lifecycle review references an unknown verification run")
+        evidence_ids = {item.evidence_id for run in self.verification_runs for item in run.evidence}
+        if not set(review.evidence_ids).issubset(evidence_ids):
+            raise ValueError("lifecycle review references unknown verification evidence")
+        if review.decision == "approved":
+            required_ids = {item.criterion_id for item in criteria.values() if item.required}
+            if not required_ids.issubset(review.met_criterion_ids):
+                raise ValueError("lifecycle gate cannot be approved with unmet required criteria")
+            stage_index = LifecycleGate.STAGES.index(gate.stage)
+            if stage_index:
+                previous_stage = LifecycleGate.STAGES[stage_index - 1]
+                previous_gate = next((item for item in self.lifecycle_gates if item.stage == previous_stage), None)
+                latest = next((item.decision for item in reversed(self.lifecycle_gate_reviews)
+                    if previous_gate is not None and item.gate_id == previous_gate.gate_id), None)
+                if previous_gate is None or latest != "approved":
+                    raise ValueError("previous lifecycle gate must be approved first")
+        self.lifecycle_gate_reviews.append(review)
+        self._revise(change_summary, ("lifecycle_gate_reviews",))
+        return review
+
+    def reviews_for_gate(self, gate_id):
+        gate_id = _valid_id(gate_id, "gate_id")
+        return tuple(item for item in self.lifecycle_gate_reviews if item.gate_id == gate_id)
+
     def add_bom_items(self, items, *, change_summary="Added BOM items"):
         change_summary = _required(change_summary, "change_summary")
         if isinstance(items, (str, bytes)):
@@ -798,6 +1008,7 @@ class Product:
         self._validate_architecture()
         self._validate_bom()
         self._validate_verification()
+        self._validate_lifecycle_gates()
         return {"schema_version": 1, "product_id": self.product_id, "name": self.name,
                 "product_type": self.product_type, "description": self.description,
                 "family": self.family, "status": self.status, "created_at": self.created_at,
@@ -811,7 +1022,7 @@ class Product:
                 "bom_revisions": [x.to_dict() for x in self.bom_revisions],
                 "verification_cases": [x.to_dict() for x in self.verification_cases],
                 "verification_revisions": [x.to_dict() for x in self.verification_revisions],
-                "verification_runs": [x.to_dict() for x in self.verification_runs]}
+                "verification_runs": [x.to_dict() for x in self.verification_runs],\n                "lifecycle_gates": [x.to_dict() for x in self.lifecycle_gates],\n                "lifecycle_gate_reviews": [x.to_dict() for x in self.lifecycle_gate_reviews]}
 
     @classmethod
     def from_dict(cls, data):

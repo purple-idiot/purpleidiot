@@ -32,7 +32,7 @@ class ProcessStep:
         if any(not isinstance(key, str) or not key.strip() for key in parameters):
             raise ValueError("parameter names must be non-empty strings")
         try:
-            json.dumps(parameters)
+            json.dumps(parameters, allow_nan=False)
         except (TypeError, ValueError) as exc:
             raise ValueError("process parameters must be JSON serializable") from exc
         object.__setattr__(self, "parameters", parameters)

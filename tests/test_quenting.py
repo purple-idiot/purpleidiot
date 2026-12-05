@@ -71,6 +71,13 @@ class QuentingSimulatorTests(unittest.TestCase):
         self.assertIn("q0:", circuit.draw())
         self.assertIn("q1:", circuit.draw())
 
+    def test_chip_facade_exposes_density_simulator(self):
+        chip = quenting.Chip("density-chip", qubits=2, readout_error=0.0)
+        circuit = chip.circuit().h(0).cnot(0, 1)
+        result = chip.simulate_density(circuit, shots=64, seed=4)
+        self.assertTrue(math.isclose(result.purity, 1.0, abs_tol=1e-8))
+        self.assertIsInstance(chip.density_simulator(), quenting.DensityMatrixSimulator)
+
     def test_density_matrix_bell_state_and_purity(self):
         circuit = quenting.Circuit(2).h(0).cnot(0, 1)
         result = quenting.DensityMatrixSimulator().run(circuit, shots=128, seed=5)

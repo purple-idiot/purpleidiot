@@ -1115,12 +1115,36 @@ The baseline implementation registered each discovered entry point immediately. 
 **Validation:** [CI run #47451012729](https://github.com/purple-idiot/purpleidiot/actions/runs/47451012729) passed across Python 3.9–3.13; Python 3.9 reports 696 tests and `OK`.
 
 
-### CORE-005 — Core input validation and immutability boundaries need a defined contract
+### CORE-005 — Core input validation and immutability boundaries
 
 **Priority:** Medium  
-**Status:** Characterized; resolution not implemented.
+**Status:** Corrected and regression-verified on PR #156; not yet merged to `main`.
 
-Characterization found that string dependencies are converted into individual characters, non-string dependency elements fail later during ordering, duplicate dependencies are accepted, whitespace-only provider names can be accepted, whitespace-only runtime environments are accepted, and arbitrary mutable custom objects inside configuration settings remain mutable. Decide which are supported inputs and validate/document them at public API boundaries.
+**Implemented corrections**
+
+- `ModuleMetadata` requires string name/version fields, a non-string iterable of dependency names, and unique non-empty string dependency values. Duplicate, whitespace-only, non-string, and self-dependency values are rejected at metadata construction.
+- `ProviderRegistry` requires a non-empty string name. An explicit `None` selects the provider object's name; an explicit empty string is rejected rather than falling back.
+- `Runtime` requires a non-empty string name.
+- `RuntimeConfig.environment` must be a non-empty string, and `settings` must be a mapping with non-empty string keys.
+- Runtime configuration recursively freezes mappings, lists, tuples, sets and frozensets. Unsupported custom objects and mutable values are rejected rather than silently retained by reference.
+
+**Regression evidence**
+
+- `test_module_metadata_rejects_duplicate_dependencies`
+- `test_string_module_dependencies_are_rejected`
+- `test_non_string_dependency_is_rejected_at_metadata_boundary`
+- `test_module_metadata_rejects_non_string_dependency_and_name_fields`
+- `test_provider_registry_rejects_whitespace_explicit_name`
+- `test_empty_explicit_provider_name_is_rejected`
+- `test_provider_registry_rejects_non_string_names`
+- `test_whitespace_only_runtime_environment_is_rejected`
+- `test_runtime_config_rejects_mutable_custom_objects`
+- `test_runtime_config_rejects_non_string_environment_and_keys`
+- `test_runtime_config_rejects_non_mapping_settings`
+- `test_runtime_rejects_non_string_name`
+
+**Validation:** [CI run #47451311468](https://github.com/purple-idiot/purpleidiot/actions/runs/47451311468) passed across Python 3.9–3.13; Python 3.9 reports 700 tests and `OK`.
+
 
 ### CORE-006 — Event dispatch and payload semantics need explicit documentation
 

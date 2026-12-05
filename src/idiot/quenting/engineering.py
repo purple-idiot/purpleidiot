@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .circuit import Circuit
 from .models import DeviceModel, SUPPORTED_PLATFORMS
+from .density import DensityMatrixSimulator
 from .simulator import StateVectorSimulator
 
 
@@ -61,6 +62,7 @@ class Chip:
         self.name = name.strip()
         self.device = device
         self._simulator = StateVectorSimulator(max_qubits=min(20, max(1, device.qubits)))
+        self._density_simulator = DensityMatrixSimulator(max_qubits=min(5, max(1, device.qubits)))
 
     def architecture(self, platform):
         """Select a supported platform while retaining the declared device size."""
@@ -77,6 +79,17 @@ class Chip:
 
     def simulator(self):
         return self._simulator
+
+    def density_simulator(self):
+        return self._density_simulator
+
+    def simulate_density(self, circuit, shots=1024, noise=None, seed=None):
+        if circuit.qubits > self.device.qubits:
+            raise ValueError("circuit uses more qubits than the chip model")
+        return self._density_simulator.run(
+            circuit, shots=shots, noise=noise, seed=seed,
+            readout_error=self.device.readout_error or 0.0,
+        )
 
     def design(self):
         checks = (

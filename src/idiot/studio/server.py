@@ -93,6 +93,39 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
         from ..quenting import SUPPORTED_PLATFORMS
         return {"platforms": list(SUPPORTED_PLATFORMS)}
 
+    @app.post("/api/quenting/layout")
+    async def quenting_layout(payload: dict):
+        from ..quenting import Chip
+        placements = payload.get("qubits", payload.get("placements", []))
+        couplers = payload.get("couplers", [])
+        if not isinstance(placements, list) or not isinstance(couplers, list):
+            raise ValueError("qubits and couplers must be lists")
+        qubit_count = payload.get("qubit_count", len(placements))
+        chip = Chip("Studio Layout", platform=payload.get("platform", "superconducting"),
+                    qubits=qubit_count)
+        layout = chip.layout(payload.get("width_um"), payload.get("height_um"),
+                             payload.get("min_spacing_um", 5.0))
+        for item in placements:
+            if not isinstance(item, dict):
+                raise ValueError("each qubit placement must be an object")
+            layout.place_qubit(
+                item.get("id"), item.get("x_um"), item.get("y_um"),
+                item.get("diameter_um", 20.0), item.get("kind", "qubit"),
+            )
+        for item in couplers:
+            if not isinstance(item, dict):
+                raise ValueError("each coupler must be an object")
+            layout.connect(
+                item.get("id"), item.get("source"), item.get("target"),
+                item.get("width_um", 2.0),
+            )
+        return {
+            "layout_report": layout.check().as_dict(),
+            "design_report": chip.verify().as_dict(),
+            "manifest": chip.export_design(),
+            "svg": layout.export_svg(),
+        }
+
     @app.post("/api/quenting/simulate")
     async def quenting_simulate(payload: dict):
         from ..quenting import Chip, DensityNoiseModel, NoiseModel

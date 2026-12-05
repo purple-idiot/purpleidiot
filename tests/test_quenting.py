@@ -312,6 +312,13 @@ class QuentingSimulatorTests(unittest.TestCase):
         )
         self.assertEqual(swap_result.counts, {"10": 12})
 
+    def test_stochastic_gate_noise_applies_to_both_swap_targets(self):
+        result = quenting.StateVectorSimulator().run(
+            quenting.Circuit(2).swap(0, 1), shots=12,
+            noise=quenting.NoiseModel(bit_flip=1.0), seed=9,
+        )
+        self.assertEqual(result.counts, {"11": 12})
+
     def test_compiler_rejects_disconnected_qubits(self):
         chip = quenting.Chip("disconnected", qubits=3, connectivity=((0, 1),))
         with self.assertRaises(ValueError):

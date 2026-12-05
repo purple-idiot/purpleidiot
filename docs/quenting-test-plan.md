@@ -82,4 +82,4 @@ The GitHub Actions build matrix runs Python 3.9–3.13 and checks package conten
 
 ## CI checkpoint
 
-The complete five-version matrix passed on code revision `5742914bc5a28296c0f4c8cf84f65fe281e20d5f` (run `47555907116`). The subsequent QPU/foundry adapter additions are being checked in a fresh matrix; update this section when that run completes.
+The complete five-version matrix passed on code revision `ff158badc6fa8ea357e92de94f745daa48b25832` (run `47556360182`). This includes the QPU/foundry adapter contracts and fake-backend boundary tests. Subsequent changes to the test plan, roadmap and register are documentation-only.

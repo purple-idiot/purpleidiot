@@ -1222,3 +1222,6 @@ For supplied decay measurements, `chip.characterize_t1(samples)` and `chip.chara
 
 
 `Circuit.to_qasm(measure_all=True)`, `Circuit.export_qasm(path=...)` and `Chip.export_qasm(circuit, ...)` serialize the supported gate subset as OpenQASM 2.0. The export is quantum-circuit interchange, not a chip-layout or fabrication file.
+
+
+`Chip.export_bundle(path, circuits=...)` writes a ZIP engineering bundle with manifest, available layout/process artifacts, calibration records and optional OpenQASM circuits. The bundle is explicitly marked as non-fabrication-ready.

@@ -1000,3 +1000,8 @@ The dense implementation is capped at five qubits by default and uses exact Krau
 ### Fabrication, laboratory and production evidence
 
 Quenting keeps these workflows explicit and evidence-based. A fabrication traveler is a reviewed process-plan draft, not equipment control. The virtual lab runs the circuit simulator; physical experiments require an application-supplied `LabBackend` and return validated measurement records. Yield reports are calculated from supplied die outcomes. Production readiness is an evidence checklist, not an automated certificate or release authorization. See [Quenting technical documentation](quenting.md).
+
+
+### Quenting Studio workbench
+
+With the optional Studio dependencies installed and the local Studio server running, open `/quenting` for the quantum circuit workbench. Select a platform label, qubit count and simulator, enter gates line-by-line, and inspect the circuit diagram and shot counts. The workbench runs the same local simulator APIs and is not a hardware control console.

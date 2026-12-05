@@ -463,6 +463,7 @@ class QuentingSimulatorTests(unittest.TestCase):
         ))
         bom.add_line(quenting.BOMLine("MAT-001", "substrate-si", 1, "wafer", "critical"))
         self.assertTrue(bom.validate().passed)
+        self.assertTrue(chip.verify().passed)
         self.assertEqual(chip.export_design()["bill_of_materials"]["lines"][0]["reference"], "MAT-001")
         with tempfile.TemporaryDirectory() as directory:
             bundle = Path(directory) / "materials.zip"

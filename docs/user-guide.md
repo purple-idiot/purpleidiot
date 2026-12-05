@@ -908,3 +908,32 @@ The Verification workspace supports authoring verification cases, recording oper
 The Overview workspace also supports product-definition revisions (name, family, status, description with a required change summary), and Requirements includes product-specification authoring. These operations append the product revision history; specifications remain structured key/value/unit/category records.
 
 The UI.2 API is exposed under the local Studio routes `PUT /api/tacto/products/{product_id}`, `POST /api/tacto/products/{product_id}/specifications`, and the product-scoped `verification-cases`, `verification-runs`, `lifecycle-gates`, `lifecycle-gate-reviews`, `manufacturing-assessments`, `manufacturing-operations`, `work-instructions`, `tooling`, `pilot-lots`, and `production-readiness-reviews` endpoints. Studio remains a loopback/local single-user tool.
+
+
+### TACTO CRM and ERP foundation — UI.3.1 to UI.3.4
+
+Open **CRM & ERP** in the TACTO Studio navigation. The current UI.3 slice adds a workspace-local contact directory, BOM supplier relationships and a stock ledger.
+
+**Contacts**
+- Add a company and named contact, relationship type, email, phone, website, address and notes.
+- Contacts are stored separately from product documents so one supplier contact can be linked to BOM items across products in the same TACTO workspace.
+- Duplicate company/contact pairs for the same local owner are rejected. The current local Studio has no authenticated multi-user identity; the owner field is a local workspace scope, not an access-control boundary.
+
+**BOM supplier relationships**
+- Create a BOM item first, then link a supplier, manufacturer or distributor contact to it.
+- Store supplier part number, manually entered quoted unit cost/currency, lead time and notes.
+- The relationship is a separate record and does not rewrite engineering BOM revisions. Quoted prices and lead times are user-entered snapshots, not live offers or guaranteed terms.
+
+**Inventory movements and reports**
+- Record receipts, issues/consumption, reservations, reservation releases, signed adjustments and incoming quantities.
+- Movement records are append-only. The current balance is calculated from the ledger rather than directly edited.
+- The stock report shows on-hand, reserved, available, incoming and shortage for one product build using the BOM line quantity. Warehouses are reported separately.
+- Issue transactions cannot exceed available stock; reservation releases cannot exceed the reserved balance; adjustments cannot reduce on-hand below reserved stock.
+
+The local Studio API is exposed through:
+- `GET/POST /api/tacto/contacts`
+- `GET/POST /api/tacto/products/{product_id}/supply-chain/suppliers`
+- `GET/POST /api/tacto/products/{product_id}/supply-chain/movements`
+- `GET /api/tacto/products/{product_id}/supply-chain/stock`
+
+**Current boundary:** This is a local CRM directory and inventory-control foundation, not a complete ERP. It does not yet implement purchase orders, goods-received workflows, invoices, accounting, supplier quote comparison, stock valuation, multi-level MRP, bulk import/export, multi-user authentication/permissions, live supplier feeds, warehouse hardware, or external ERP/PLM/MES synchronization. Studio remains loopback/local and single-user; do not expose it on a network without authentication, authorization, CSRF protection and deployment hardening.

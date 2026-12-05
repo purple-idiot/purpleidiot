@@ -165,11 +165,9 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
 - Developer tooling and project scaffolding
 
 
-    - M35.6.2a local hardware discovery and profile-assessment primitives: implemented; focused tests pass
-    - M35.6.2b validated lightweight/quality ComfyUI workflow profiles and accelerator coverage: pending representative PC benchmarks
+## M35.6 local image-runtime integration
 
-    - M35.6.2a cross-vendor hardware inventory (NVIDIA, AMD, Intel, Apple): implementation and focused tests added; full CI validation pending
-    - M35.6.2b ComfyUI backend/model compatibility and measured lightweight/quality profiles: pending representative PC benchmarks
-    - M35.6.2c ComfyUI provider adapter and deterministic transport/workflow tests: pending
-
-    - M35.6.2c loopback ComfyUI provider adapter and hardware-profile registration helper: implementation and 20 deterministic tests added; full CI and live ComfyUI acceptance pending
+- M35.6.2a cross-vendor hardware inventory (NVIDIA, AMD, Intel, Apple) and explicit host-verified backend profile assessment: implementation, focused tests, and Python 3.9–3.13 CI complete.
+- M35.6.2b validated lightweight/quality ComfyUI workflow profiles and accelerator coverage: pending representative PC benchmarks; no model is automatically selected without validated profile evidence.
+- M35.6.2c loopback ComfyUI provider adapter and hardware-profile registration helper: implementation, 20 deterministic transport/workflow tests, and Python 3.9–3.13 CI complete; live ComfyUI/model/reference-conditioning acceptance remains pending.
+- M35.6.3 Linux container resource limits: cgroup v1/v2 memory and CPU discovery, path confinement, focused tests, and Python 3.9–3.13 CI complete. Nonstandard mount layouts, disk quotas, and real inference acceptance remain outside the verified scope.

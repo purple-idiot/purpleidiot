@@ -205,4 +205,4 @@ Quenting is an independent opt-in module, developed on `feature/quenting-quantum
 The state-vector and dense density-matrix engines are small-system simulators. Platform parameter schemas are validated inputs, not calibrated physical solvers. Layout and fabrication records are planning artifacts only. No actual hardware measurement, fabrication, yield qualification or production certification is claimed.
 
 
-**Validation checkpoint:** The latest complete code revision 5742914bc5a28296c0f4c8cf84f65fe281e20d5f passed GitHub Actions run 47555907116 across Python 3.9, 3.10, 3.11, 3.12 and 3.13. This includes QEC, pulse simulation, OpenQASM, characterization, BOM/bundle, design review and Studio endpoints. Subsequent branch updates are documentation-only.
+**Validation checkpoint:** The latest complete code revision ff158badc6fa8ea357e92de94f745daa48b25832 passed GitHub Actions run 47556360182 across Python 3.9, 3.10, 3.11, 3.12 and 3.13. This includes QEC, pulse simulation, OpenQASM, characterization, BOM/bundle, QPU/foundry adapter contracts, design review and Studio endpoints. Subsequent branch updates are documentation-only.

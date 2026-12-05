@@ -196,6 +196,47 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     async def tacto_add_change_order(product_id: str, payload: dict):
         return tacto_workspace.add_change_order(product_id, payload)
 
+
+    @app.post("/api/tacto/products/{product_id}/verification-cases")
+    async def tacto_add_verification_case(product_id: str, payload: dict):
+        return tacto_workspace.add_verification_case(product_id, payload)
+
+    @app.post("/api/tacto/products/{product_id}/verification-runs")
+    async def tacto_add_verification_run(product_id: str, payload: dict):
+        return tacto_workspace.add_verification_run(product_id, payload)
+
+    @app.post("/api/tacto/products/{product_id}/lifecycle-gates")
+    async def tacto_add_lifecycle_gate(product_id: str, payload: dict):
+        return tacto_workspace.add_lifecycle_gate(product_id, payload)
+
+    @app.post("/api/tacto/products/{product_id}/lifecycle-gate-reviews")
+    async def tacto_review_lifecycle_gate(product_id: str, payload: dict):
+        return tacto_workspace.review_lifecycle_gate(product_id, payload)
+
+    @app.post("/api/tacto/products/{product_id}/manufacturing-assessments")
+    async def tacto_add_manufacturing_assessment(product_id: str, payload: dict):
+        return tacto_workspace.add_manufacturing_assessment(product_id, payload)
+
+    @app.post("/api/tacto/products/{product_id}/manufacturing-operations")
+    async def tacto_add_manufacturing_operation(product_id: str, payload: dict):
+        return tacto_workspace.add_manufacturing_operation(product_id, payload)
+
+    @app.post("/api/tacto/products/{product_id}/work-instructions")
+    async def tacto_add_work_instruction(product_id: str, payload: dict):
+        return tacto_workspace.add_work_instruction(product_id, payload)
+
+    @app.post("/api/tacto/products/{product_id}/tooling")
+    async def tacto_add_tooling_record(product_id: str, payload: dict):
+        return tacto_workspace.add_tooling_record(product_id, payload)
+
+    @app.post("/api/tacto/products/{product_id}/pilot-lots")
+    async def tacto_add_pilot_lot(product_id: str, payload: dict):
+        return tacto_workspace.add_pilot_lot(product_id, payload)
+
+    @app.post("/api/tacto/products/{product_id}/production-readiness-reviews")
+    async def tacto_add_production_readiness_review(product_id: str, payload: dict):
+        return tacto_workspace.add_production_readiness_review(product_id, payload)
+
     @app.get("/tacto", include_in_schema=False)
     async def tacto_index():
         return FileResponse(_STATIC_DIR / "tacto.html")

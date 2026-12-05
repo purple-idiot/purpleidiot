@@ -6,7 +6,7 @@ All notable changes to Purple Idiot are documented here.
 
 ### TACTO
 - Added local CRM contacts, reusable BOM supplier links and append-only inventory movement reporting (UI.3.1–UI.3.4).
-- Added supplier quotation records and same-currency quote comparisons, plus draft/issue/cancel purchase-order workflows and partial/final goods receipts (UI.3.5 implementation; CI/review pending).
+- Added supplier quotation records and same-currency quote comparisons, plus draft/issue/cancel purchase-order workflows and partial/final goods receipts (UI.3.5 implementation and Python 3.9–3.13 CI verified in run #47515314509; PR #161 is open and not yet merged).
 - Purchase orders and receipts update derived incoming/on-hand stock ledger balances. These are local records, not external supplier commitments or ERP integrations.
 - Procurement remains single-user and manually maintained; no tax/freight, invoice/accounting, stock valuation, multi-level MRP or external ERP synchronization is included.
 

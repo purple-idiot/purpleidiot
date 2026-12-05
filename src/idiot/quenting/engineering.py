@@ -12,6 +12,7 @@ from .fabrication import FabricationPlan
 from .lab import VirtualLab
 from .production import ProductionReadiness, YieldAnalyzer
 from .physics import Hamiltonian
+from .characterization import CalibrationSet, CalibrationRecord, CharacterizationAnalyzer
 from .simulator import StateVectorSimulator
 
 
@@ -85,6 +86,7 @@ class Chip:
         self.platform_parameters = None
         self._layout = None
         self._fabrication_plan = None
+        self.calibrations = CalibrationSet()
         self._simulator = StateVectorSimulator(max_qubits=min(20, max(1, device.qubits)))
         self._density_simulator = DensityMatrixSimulator(max_qubits=min(5, max(1, device.qubits)))
 
@@ -121,6 +123,15 @@ class Chip:
 
     def production_readiness(self, evidence):
         return ProductionReadiness().evaluate(evidence)
+
+    def characterize_t1(self, samples):
+        return CharacterizationAnalyzer().fit_t1(samples)
+
+    def characterize_t2(self, samples):
+        return CharacterizationAnalyzer().fit_t2(samples)
+
+    def add_calibration(self, record):
+        return self.calibrations.add(record)
 
     def configure_platform(self, **parameters):
         """Attach a validated platform-specific parameter record."""

@@ -39,6 +39,22 @@ class HardwareCapabilities:
     available_system_memory_bytes: Optional[int] = None
     accelerators: Tuple[AcceleratorInfo, ...] = field(default_factory=tuple)
     warnings: Tuple[str, ...] = field(default_factory=tuple)
+    verified_inference_backends: Tuple[str, ...] = field(default_factory=tuple)
+
+    def __post_init__(self):
+        backends = self.verified_inference_backends
+        if isinstance(backends, str):
+            raise TypeError("verified_inference_backends must be an iterable of backend names")
+        try:
+            normalized = tuple(sorted(set(
+                item.strip().lower() for item in backends
+                if isinstance(item, str) and item.strip()
+            )))
+        except TypeError:
+            raise TypeError("verified_inference_backends must be an iterable of backend names")
+        if len(normalized) != len(tuple(backends)):
+            raise ValueError("verified_inference_backends must contain unique non-empty strings")
+        object.__setattr__(self, "verified_inference_backends", normalized)
 
     def to_dict(self):
         """Return a JSON-friendly report without serial numbers or device IDs."""
@@ -58,6 +74,7 @@ class HardwareCapabilities:
                 }
                 for item in self.accelerators
             ],
+            "verified_inference_backends": list(self.verified_inference_backends),
             "warnings": list(self.warnings),
         }
 
@@ -524,11 +541,14 @@ def assess_model_profile(capabilities, profile):
     elif capabilities.free_disk_bytes < profile.minimum_free_disk_bytes:
         reasons.append("free disk space is below the profile minimum")
 
-    if profile.backend.lower() == "windows-gpu":
+    backend = profile.backend.lower()
+    if backend not in capabilities.verified_inference_backends:
+        reasons.append("required inference backend has not been verified by the host")
+    if backend == "windows-gpu":
         reasons.append("Windows display inventory is not an executable inference backend")
-    elif profile.backend.lower() != "cpu":
+    elif backend != "cpu":
         matches = [item for item in capabilities.accelerators
-                   if item.backend.lower() == profile.backend.lower()]
+                   if item.backend.lower() == backend]
         if not matches:
             reasons.append("required {} accelerator was not detected".format(profile.backend))
         else:

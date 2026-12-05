@@ -70,7 +70,9 @@ TACTO is an opt-in product-engineering module in the Purple Idiot source tree an
 - Phase 8 — DFM/DFA findings, manufacturing operations, work instructions, tooling, pilot lots, and production-readiness reviews: complete
 - Phase 9 — NCR/CAPA quality records, cross-domain engineering change-impact analysis, reviewed change requests, and controlled change orders: complete
 - TACTO UI.1 — local Studio workspace shell, product selection/creation, requirements, quality and change-control workflows: complete
-- TACTO UI.2 — product-definition revisions and specifications; architecture/BOM authoring; verification-plan/run/evidence-reference authoring; lifecycle gate definition/review; DFM/DFA assessments; manufacturing operations, work instructions, tooling, pilot lots, and production-readiness review forms: complete and validated in [PR #159](https://github.com/purple-idiot/purpleidiot/pull/159) (846 tests per Python 3.9–3.13 job, Node syntax check, packaging and clean-install checks passed). Merge is pending explicit approval. Existing-record edit/delete, bulk import/export, supplier comparison, and external PLM/ERP/MES integrations remain outside this slice.
+- TACTO UI.2 — product-definition revisions and specifications; architecture/BOM authoring; verification-plan/run/evidence-reference authoring; lifecycle gate definition/review; DFM/DFA assessments; manufacturing operations, work instructions, tooling, pilot lots, and production-readiness review forms: complete and merged in [PR #159](https://github.com/purple-idiot/purpleidiot/pull/159).
+
+**TACTO baseline closeout (2026-12-05):** Phases 1–9 and Studio UI.1–UI.3.5 are implemented and merged into `main`. The initial local product-engineering workflow is complete for requirements, architecture, BOM, verification records, lifecycle reviews, manufacturing planning, quality/change control, CRM/sourcing, inventory, quotes, purchase orders and goods receipts. Post-merge CI passed across Python 3.9–3.13 in run #47536612643. Existing-record edit/delete beyond product details and PO actions, bulk workspace import/export, contact maintenance, multi-user authorization, and external PLM/ERP/MES integrations are follow-on enhancements, not claimed as delivered.
 
 TACTO is provider-neutral and offline-first. It records engineering metadata, references, revisions, and human decisions; it does not replace CAD/EDA, simulation, physical testing, supplier/ERP/MES systems, factory execution, or product certification. See the [TACTO developer guide](user-guide.md#tacto-product-engineering-module), [architecture](architecture.md#tacto), [public API](api.md#tacto-product-engineering-module), and [master review register](master-repository-review-register.md).
 
@@ -175,7 +177,7 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
 
 ## TACTO UI.3 — CRM, sourcing, inventory and procurement
 
-**Status:** UI.3.1–UI.3.4 merged in PR #160 and post-merge CI verified. UI.3.5 procurement implementation is on `feature/tacto-ui35-procurement`; final Python 3.9–3.13 CI passed in run #47515314509 on code/test head `344b666573b2bef2748064b6dcaaf1afe04c753c`; PR #161 is open for review and not merged.
+**Status:** UI.3.1–UI.3.4 merged in [PR #160](https://github.com/purple-idiot/purpleidiot/pull/160). UI.3.5 merged in [PR #161](https://github.com/purple-idiot/purpleidiot/pull/161) as commit `27852c7b783a878a00dc056336197ac4604830a1`. Post-merge main CI run [#47536612643](https://github.com/purple-idiot/purpleidiot/actions/runs/47536612643) passed all five Python versions (3.9–3.13), packaging, clean-install and Studio asset checks.
 
 - UI.3.1 Developer-owned CRM contact directory for suppliers, manufacturers, distributors, customers and service providers: complete.
 - UI.3.2 Reusable CRM-to-BOM supplier relationships with manual sourcing metadata: complete.

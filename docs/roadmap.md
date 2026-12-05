@@ -58,7 +58,7 @@
 
 ## Product engineering module — TACTO (opt-in development)
 
-TACTO is an opt-in product-engineering module in the Purple Idiot source tree. Its current implementation is developed on `feature/tacto-module-foundation` under [draft PR #157](https://github.com/purple-idiot/purpleidiot/pull/157); it is not yet merged into `main` and is not part of the default built-in registration set.
+TACTO is an opt-in product-engineering module in the Purple Idiot source tree and is merged into `main` via [PR #157](https://github.com/purple-idiot/purpleidiot/pull/157). It is intentionally not part of the default built-in registration set; hosts opt in by registering and configuring the module.
 
 - Phase 1 — module lifecycle, public export, and opt-in registration: complete
 - Phase 2 — product identity, requirements, specifications, revision history, and local JSON workspace: complete

@@ -1955,3 +1955,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Platform parameter extension:** Validated platform-specific schemas are now included for superconducting/transmon, trapped-ion, neutral-atom, silicon-spin and photonic devices. The transmon schema exposes an approximate transition-frequency calculation from declared EJ/EC inputs. These schemas validate and preserve parameters; they do not replace platform-specific physics solvers or hardware calibration.
+
+
+**Parametric layout extension:** Added qubit-site and coupler placement, chip-outline and minimum-spacing checks, JSON/SVG planning exports, and integration of layout findings into chip design verification. These are generic geometry checks, not a foundry PDK, DRC/LVS, mask editor or fabrication sign-off.

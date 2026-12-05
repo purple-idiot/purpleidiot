@@ -995,3 +995,8 @@ print("Purity:", result.purity)
 ```
 
 The dense implementation is capped at five qubits by default and uses exact Kraus-channel evolution. It is suitable for small-system experiments, not large-device simulation. Channel parameters are explicit inputs and must not be mistaken for calibrated hardware properties.
+
+
+### Fabrication, laboratory and production evidence
+
+Quenting keeps these workflows explicit and evidence-based. A fabrication traveler is a reviewed process-plan draft, not equipment control. The virtual lab runs the circuit simulator; physical experiments require an application-supplied `LabBackend` and return validated measurement records. Yield reports are calculated from supplied die outcomes. Production readiness is an evidence checklist, not an automated certificate or release authorization. See [Quenting technical documentation](quenting.md).

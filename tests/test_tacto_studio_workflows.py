@@ -126,7 +126,8 @@ class TactoWorkflowAuthoringTests(unittest.TestCase):
         product = self.post("production-readiness-reviews", {
             "decision": "approved", "reviewed_by": "Manufacturing lead",
             "rationale": "Pilot build and tooling reviewed.",
-            "criteria": [{"description": "Pilot build reviewed"}],\n            "met_criteria": ["Pilot build reviewed"],
+            "criteria": [{"description": "Pilot build reviewed"}],
+            "met_criteria": ["Pilot build reviewed"],
             "assessment_ids": [assessment_id], "pilot_lot_ids": [lot_id],
             "tooling_ids": [tooling_id],
         })

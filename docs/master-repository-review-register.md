@@ -2015,3 +2015,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Circuit interchange extension:** Added OpenQASM 2.0 serialization for supported one- and two-qubit gates with optional all-qubit measurement statements, exposed through the chip facade and covered by export tests. This is circuit interchange, not physical layout or foundry output.
+
+
+**Engineering bundle extension:** Added a ZIP export containing the engineering manifest, optional layout JSON/SVG, process traveler, calibration records and supplied OpenQASM circuits, with an explicit non-fabrication-ready scope notice. A bundle-content regression test verifies expected archive entries.

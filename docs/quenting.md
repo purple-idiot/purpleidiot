@@ -168,3 +168,8 @@ The package is dependency-free for core simulation and targets Python 3.9–3.13
 Not yet implemented: calibrated platform Hamiltonians, pulse-level control, full superconducting/ion-trap/neutral-atom/silicon-spin/photonic physical solvers, topology-aware routing, foundry PDK integration, GDSII/OASIS generation, process-specific DRC/LVS, actual fabrication integration, vendor instrument adapters, hardware calibration, measured physical characterization, accelerated-life qualification and production certification.
 
 A passing software simulation or generic design check does not establish that a physical quantum chip will work. Such claims require validated models, process-specific design rules, measured calibration data, real laboratory results and external qualification.
+
+
+## Connectivity-aware compilation
+
+The circuit model includes SWAP. `chip.compile(circuit)` routes non-adjacent CNOT/CX/CZ and SWAP operations over the declared undirected device connectivity graph, inserting adjacent SWAP gates and returning a new circuit with a `CompilationReport`. It fails when no path exists. When no connectivity is declared, it preserves two-qubit gates and reports that routing could not be checked. This initial router restores logical qubit positions after each routed controlled gate; it is not a globally optimized mapper or hardware-native pulse compiler.

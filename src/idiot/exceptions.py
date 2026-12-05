@@ -84,13 +84,15 @@ class RuntimeStateError(RuntimeErrorBase):
 
 
 class RuntimeStartError(RuntimeErrorBase):
-    pass
+    def __init__(self, message, cleanup_errors=()):
+        self.cleanup_errors = tuple(cleanup_errors)
+        super().__init__(message)
 
 
 class RuntimeShutdownError(RuntimeErrorBase):
     def __init__(self, errors):
         self.errors = tuple(errors)
-        super().__init__("{} module shutdown operation(s) failed".format(len(self.errors)))
+        super().__init__("{} runtime shutdown operation(s) failed".format(len(self.errors)))
 
 
 class ProviderFailureError(ProviderRequestError):

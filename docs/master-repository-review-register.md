@@ -980,3 +980,270 @@ A register-only administrative change that has no user-facing documentation impa
 - FRS remains a provider-neutral integration boundary and is not a complete live recognition engine.
 
 **Operating rule:** Update register → review documentation impact → reconcile the Developer User Guide → verify both documents and links. This is a continuing maintenance requirement, not a one-time task.
+
+
+---
+
+## 24. Phase 1 — Core runtime characterization and release-blocking findings
+
+**Audit branch:** `test/phase1-core-runtime-characterization`  
+**Pull request:** [PR #156 — Phase 1 core runtime characterization](https://github.com/purple-idiot/purpleidiot/pull/156)  
+**Review baseline:** `69c619129e6880218202ae5e996d09f8504fee7a`  
+**Latest characterization commit at record update:** `ea8e48ffcd4873ecd494504e91b303bf253c99af`  
+**Latest characterization CI:** [run #47452183325](https://github.com/purple-idiot/purpleidiot/actions/runs/47452183325) — successful across Python 3.9–3.13; 701 tests passed per version (3,505 matrix executions).  
+**Status:** Audit in progress; Phase 1 not accepted. CORE-001 has a CI-verified correction on the draft audit branch; not merged to main.
+
+### CORE-001 — Runtime lifecycle is unsafe under concurrent and re-entrant calls
+
+**Priority:** Critical / Phase 1 release blocker  
+**Area:** `src/idiot/core/runtime.py` — `Runtime.start()`, `Runtime.stop()`, module registration and lifecycle event publication  
+**Status:** Implemented and regression-verified on PR #156; not yet merged to `main`.
+
+**Original finding**
+
+The baseline implementation had no transitional states or lifecycle synchronization. Two concurrent `start()` calls could initialize a module twice and publish duplicate `runtime.started` events. Re-entrant startup could initialize a module twice while retaining only one shutdown entry. A module could register another module or call `stop()` during initialization, creating an incomplete startup sequence or contradictory lifecycle events.
+
+**Impact**
+
+Duplicate module initialization could duplicate background workers, camera sessions, model loads, open handles, subscriptions, or other external resources. Incomplete lifecycle tracking could leave resources unclosed or produce contradictory lifecycle observations. This was correctly classified as a core reliability release blocker.
+
+**Implemented correction**
+
+- Added explicit `STARTING` and `STOPPING` states.
+- Added a runtime lifecycle `RLock` to serialize concurrent lifecycle operations.
+- Added a transition guard so recursive lifecycle calls from module hooks or lifecycle observers are rejected with `RuntimeStateError` instead of re-entering the transition.
+- Concurrent `start()` calls serialize; after the first successful startup, subsequent calls observe `RUNNING` and return idempotently.
+- A concurrent `stop()` waits for startup to finish, then performs shutdown.
+- The runtime-owned `ModuleRegistry` holds the runtime lifecycle lock across registration and discovery and rejects mutations after startup begins, including direct calls through `runtime.modules.register()` and `runtime.modules.discover()`.
+- Dependency resolution remains before `STARTING`, preserving the repair-and-retry behavior for missing dependencies.
+- Initialization rollback continues in reverse order and attempts cleanup of the module whose initialization raised.
+
+**Regression evidence**
+
+- `test_concurrent_start_calls_initialize_module_once`
+- `test_concurrent_stop_waits_for_start_and_runs_once`
+- `test_reentrant_start_is_rejected_and_rolls_back`
+- `test_module_cannot_stop_runtime_during_initialization`
+- `test_module_registration_is_rejected_during_initialization`
+- `test_direct_module_registry_registration_is_rejected_during_initialization`
+- `test_lifecycle_observer_cannot_reenter_transition`
+
+**Validation**
+
+- Runtime lifecycle correction commit: `2b43e9f4e427751c8f19c6e42a8d5abd38957766`.
+- Runtime-owned registry guard commits: `ec108ed28a23a18188baa78d076662339706086a` and `3d7d223a12cd73e8b9ddf25be8e36f92856fe108`.
+- Regression-test commits: `714ff8ef95cff8a4b85c810edf68c2cb4d3baec4` and `ea8e48ffcd4873ecd494504e91b303bf253c99af`.
+- CI run: [run #47452183325](https://github.com/purple-idiot/purpleidiot/actions/runs/47452183325) — all five Python 3.9–3.13 jobs passed.
+- Python 3.9 log confirms `Ran 701 tests` and `OK`; all five jobs also completed packaging, clean-install and optional-extra checks.
+
+**Remaining qualification**
+
+CORE-001 is corrected and regression-verified on the audit branch, not yet merged or deployed from `main`. The PR remains draft. CORE-002 through CORE-006 have also been corrected or explicitly dispositioned in their sections below. Phase 1 as a whole remains pending final review, explicit acceptance, merge approval, and post-merge `main` CI.
+
+**Acceptance evidence required for final closure:** documentation-sync CI passes; the PR receives review and is merged only after approval; post-merge `main` CI passes on Python 3.9–3.13.
+### CORE-002 — Discovery can leave partial module registration
+
+**Priority:** Medium  
+**Status:** Implemented and regression-verified on PR #156; not yet merged to `main`.
+
+**Original finding**
+
+The baseline implementation registered each discovered entry point immediately. If a later entry point failed to load or validate, earlier modules from the same discovery call remained registered.
+
+**Implemented correction**
+
+- Discovery now stages modules in an isolated `ModuleRegistry` seeded with the existing registrations.
+- All entry points must load, instantiate and pass duplicate/contract validation before the live registry is updated.
+- If any load or registration fails, the original live registry remains unchanged.
+- External side effects performed by third-party entry-point loading or constructors cannot be rolled back; the atomic guarantee applies to registry state.
+
+**Regression evidence**
+
+- `test_discovery_failure_does_not_register_partial_modules`
+- `test_discovery_duplicate_does_not_commit_staged_modules`
+- Existing modern and legacy entry-point API compatibility tests remain in the suite.
+
+**Validation**
+
+- Discovery correction commit: `7fc3e138ae673a65a459ed54bf45663fc0ed106b`.
+- Regression-test commit: `e737520fc1fe0fb76104b029c62ba6e10cae775d`.
+- CI run: [run #47450529602](https://github.com/purple-idiot/purpleidiot/actions/runs/47450529602) — all five Python 3.9–3.13 jobs passed; Python 3.9 log confirms 695 tests and `OK`.
+
+**Acceptance evidence required for final closure:** documentation-sync CI passes; PR review and merge occur only after approval; post-merge `main` CI passes across Python 3.9–3.13.
+### CORE-003 — Lifecycle observer exceptions affect caller-visible outcomes
+
+**Priority:** Medium  
+**Status:** Contract defined, correction implemented and CI-verified on PR #156; not yet merged to `main`.
+
+**Defined contract and correction**
+
+- Lifecycle state is changed before the corresponding `runtime.started` or `runtime.stopped` event is published. An observer exception can therefore reach the caller after the transition has completed.
+- EventBus remains fail-fast: a handler exception aborts delivery to later handlers in that publication snapshot and propagates to the publisher.
+- If a `runtime.stopped` observer fails and module shutdown also produced errors, the observer exception is appended to the `RuntimeShutdownError.errors` aggregate and chained as its cause. It no longer masks module cleanup failures.
+- If no module shutdown errors occurred, a stopped-observer exception is propagated directly.
+
+**Regression evidence**
+
+- `test_stopped_event_exception_is_included_in_shutdown_aggregation`
+- `test_stop_event_handler_exception_leaves_runtime_stopped`
+- Event dispatch snapshot and fail-fast characterization tests.
+
+**Validation:** [CI run #47451012729](https://github.com/purple-idiot/purpleidiot/actions/runs/47451012729) passed across Python 3.9–3.13; Python 3.9 reports 696 tests and `OK`.
+
+**Disposition:** Observer exceptions are not silently swallowed. The caller-visible state and fail-fast dispatch semantics are now explicit and tested.
+
+
+### CORE-004 — Rollback and context-manager exception contracts are ambiguous
+
+**Priority:** Medium  
+**Status:** Correction implemented and CI-verified on PR #156; not yet merged to `main`.
+
+**Defined contract and correction**
+
+- Startup rollback attempts shutdown in reverse order for all modules whose initialization was attempted, including the module whose initialization raised.
+- Rollback continues after individual cleanup failures.
+- `RuntimeStartError.cleanup_errors` exposes all rollback cleanup exceptions as a tuple; the original initialization exception remains the `__cause__`.
+- During context-manager exit, if the context body and shutdown both fail, the body exception remains primary and the shutdown failure is chained as its cause.
+- `RuntimeShutdownError.errors` exposes module shutdown failures. A stopped-event observer failure is included when module shutdown errors also occurred.
+
+**Regression evidence**
+
+- `test_startup_rollback_continues_after_shutdown_failure`
+- `test_context_manager_shutdown_error_masks_body_error` (now asserts that the body error is preserved)
+- `test_context_manager_preserves_body_error_when_stopped_observer_fails`
+- `test_stopped_event_exception_is_included_in_shutdown_aggregation`
+
+**Validation:** [CI run #47451012729](https://github.com/purple-idiot/purpleidiot/actions/runs/47451012729) passed across Python 3.9–3.13; Python 3.9 reports 696 tests and `OK`.
+
+
+### CORE-005 — Core input validation and immutability boundaries
+
+**Priority:** Medium  
+**Status:** Corrected and regression-verified on PR #156; not yet merged to `main`.
+
+**Implemented corrections**
+
+- `ModuleMetadata` requires string name/version fields, a non-string iterable of dependency names, and unique non-empty string dependency values. Duplicate, whitespace-only, non-string, and self-dependency values are rejected at metadata construction.
+- `ProviderRegistry` requires a non-empty string name. An explicit `None` selects the provider object's name; an explicit empty string is rejected rather than falling back.
+- `Runtime` requires a non-empty string name.
+- `RuntimeConfig.environment` must be a non-empty string, and `settings` must be a mapping with non-empty string keys.
+- Runtime configuration recursively freezes mappings, lists, tuples, sets and frozensets. Unsupported custom objects and mutable values are rejected rather than silently retained by reference.
+
+**Regression evidence**
+
+- `test_module_metadata_rejects_duplicate_dependencies`
+- `test_string_module_dependencies_are_rejected`
+- `test_non_string_dependency_is_rejected_at_metadata_boundary`
+- `test_module_metadata_rejects_non_string_dependency_and_name_fields`
+- `test_provider_registry_rejects_whitespace_explicit_name`
+- `test_empty_explicit_provider_name_is_rejected`
+- `test_provider_registry_rejects_non_string_names`
+- `test_whitespace_only_runtime_environment_is_rejected`
+- `test_runtime_config_rejects_mutable_custom_objects`
+- `test_runtime_config_rejects_non_string_environment_and_keys`
+- `test_runtime_config_rejects_non_mapping_settings`
+- `test_runtime_rejects_non_string_name`
+
+**Validation:** [CI run #47451311468](https://github.com/purple-idiot/purpleidiot/actions/runs/47451311468) passed across Python 3.9–3.13; Python 3.9 reports 700 tests and `OK`.
+
+
+### CORE-006 — Event dispatch and payload semantics
+
+**Priority:** Low / Medium  
+**Status:** Dispatch contract documented and unsubscribe registration bug corrected; all five Python CI jobs passed on PR #156. Not yet merged to `main`.
+
+**Defined contract and correction**
+
+- Each publication takes a snapshot of the current subscriptions. Subscriptions added during dispatch begin on the next publication; subscriptions removed during dispatch still run if present in the current snapshot.
+- Handlers run in subscription order. A handler exception stops delivery to later handlers and propagates to the publisher.
+- Nested publication is synchronous and depth-first.
+- Duplicate subscriptions are permitted. Each unsubscribe closure now owns a unique registration token and removes only that registration; repeated calls to the same closure do not remove other duplicate registrations.
+- Event payloads are shallow read-only: the outer mapping cannot be changed, but nested values are not recursively frozen. This is an explicit API boundary, not a deep-immutability guarantee.
+
+**Regression evidence**
+
+- `test_unsubscribe_closure_removes_only_its_own_duplicate_registration`
+- `test_repeated_unsubscribe_is_safe`
+- `test_unsubscribing_later_handler_during_publish_keeps_current_snapshot`
+- `test_handler_subscribed_during_publish_starts_on_next_publish`
+- `test_nested_event_publish_dispatches_depth_first`
+- `test_event_handler_exception_stops_dispatch_to_later_handlers`
+- `test_event_payload_outer_mapping_is_read_only_but_nested_list_is_mutable`
+
+**Validation:** [CI run #47451581958](https://github.com/purple-idiot/purpleidiot/actions/runs/47451581958) passed across Python 3.9–3.13; Python 3.9 confirms 700 tests and `OK`.
+
+
+
+---
+
+## 25. Phase 1 — Final audit report
+
+### 25.1 Test definition
+
+Phase 1 evaluates the core runtime contracts and failure boundaries:
+
+- Runtime creation, startup, shutdown and context-manager lifecycle.
+- Module registration, entry-point discovery and dependency ordering.
+- Runtime configuration and metadata validation.
+- Provider registry naming and registration.
+- Event subscription, publication snapshots, nested dispatch and failure behavior.
+- Startup rollback, shutdown aggregation and exception precedence.
+- Re-entrant and concurrent lifecycle operations.
+- Packaging, clean wheel/source-distribution installation and optional integration checks.
+
+### 25.2 Procedure
+
+1. Pinned the audit to the preserved `main` baseline `69c619129e6880218202ae5e996d09f8504fee7a`.
+2. Added characterization tests on `test/phase1-core-runtime-characterization` and recorded observed baseline behavior before changing contracts.
+3. Implemented focused corrections on that branch only.
+4. Replaced baseline-behavior assertions with regression assertions for corrected contracts.
+5. Ran GitHub Actions across Python 3.9, 3.10, 3.11, 3.12 and 3.13.
+6. Verified build, wheel/source distribution, clean installation, optional extras and Studio package assets as part of the matrix.
+7. Reconciled architecture, API and developer user-guide documentation against the verified implementation.
+
+**Final validation:** [CI run #47452183325](https://github.com/purple-idiot/purpleidiot/actions/runs/47452183325) — five of five Python jobs successful; 701 tests per version (3,505 matrix executions). Python 3.9 log confirms `Ran 701 tests` and `OK`.
+
+**Execution limitation:** Verification was performed through GitHub Actions. No local checkout or local shell test run is claimed.
+
+### 25.3 Findings
+
+| Finding | Outcome on audit branch |
+| --- | --- |
+| CORE-001 — Concurrent/re-entrant lifecycle and registry mutation | Corrected with transitional states, lifecycle lock, transition guard and guarded runtime-owned registry |
+| CORE-002 — Partial entry-point discovery registration | Corrected with staged, atomic registry commit |
+| CORE-003 — Lifecycle observer exceptions and shutdown aggregation | Defined and tested; observer failure no longer masks module shutdown errors |
+| CORE-004 — Rollback and context-manager exception precedence | Corrected; rollback cleanup errors retained and context-body exception preserved |
+| CORE-005 — Core metadata/configuration validation | Corrected with strict type, name, dependency and immutable-settings validation |
+| CORE-006 — Event dispatch and unsubscribe semantics | Defined/documented; unsubscribe closures now remove only their own duplicate registration; shallow payload boundary documented |
+
+### 25.4 Pros verified
+
+- Concurrent lifecycle callers are serialized; repeated successful startup is idempotent.
+- Recursive lifecycle calls are rejected rather than silently re-entered.
+- Module registration/discovery is guarded even through direct access to the runtime-owned registry.
+- Entry-point registration is atomic with respect to registry state.
+- Initialization and shutdown cleanup failures remain observable without losing the primary exception.
+- Invalid metadata and mutable custom configuration values fail at public boundaries.
+- Event dispatch snapshot and unsubscribe behavior is deterministic and covered by tests.
+- The full supported Python matrix and package-install checks pass.
+
+### 25.5 Cons and explicit residual behavior
+
+- Event dispatch remains fail-fast: an exception from one handler prevents later handlers in that publication snapshot from running.
+- Event payload immutability is shallow. Nested lists and custom objects are not recursively frozen; callers must avoid mutating shared nested payload values during dispatch.
+- Lifecycle observer exceptions can still propagate after the associated state transition has completed. The behavior is now documented; shutdown observer failures are combined with module shutdown errors when both occur.
+- Atomic discovery protects registry state only. Side effects performed by imported entry-point code or constructors cannot be rolled back.
+- Rollback cleanup failures are retained on `RuntimeStartError.cleanup_errors`; callers should inspect this tuple when initialization fails.
+
+### 25.6 Fixes
+
+All six CORE findings have a correction or explicit contract disposition on the Phase 1 audit branch. The code and regression tests are not merged to `main`. No dependency, package version, release tag, public release or publication was changed.
+
+### 25.7 Phase acceptance
+
+**Technical audit result:** Ready for final review on the audit branch.  
+**Formal Phase 1 acceptance:** Pending explicit approval.  
+**Merge/release status:** PR #156 remains draft and unmerged. `main` remains untouched.  
+**Next gate:** Review this report and the complete PR diff; if approved, authorize PR finalization/merge separately, then require post-merge `main` CI across Python 3.9–3.13 before Phase 1 is formally closed. Phase 2 must not begin before that gate passes.
+
+The Developer User Guide was reviewed and synchronized with the final verified runtime, registry, configuration and event contracts.

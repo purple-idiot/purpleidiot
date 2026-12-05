@@ -161,7 +161,17 @@ finally:
     runtime.stop()
 ```
 
-The runtime also supports context-manager lifecycle management. Module dependencies are resolved before initialization. Modules start in dependency order and stop in reverse initialization order. If initialization fails, the runtime enters a failed state and rolls back modules that initialized successfully.
+The runtime also supports context-manager lifecycle management. Its states are `CREATED`, `STARTING`, `RUNNING`, `STOPPING`, `STOPPED`, and `FAILED`. Module dependencies are resolved before startup begins. Modules initialize in dependency order and shut down in reverse order. If initialization fails, the runtime enters `FAILED` and attempts rollback shutdown in reverse order for every module whose initialization was attempted, including the module whose initialization raised. Any rollback cleanup failures are available in the `cleanup_errors` tuple on `RuntimeStartError`, while the original initialization exception remains its cause. If code inside a runtime context manager raises and shutdown also fails, the body exception remains primary and the shutdown failure is chained as its cause. Module shutdown errors are aggregated in `RuntimeShutdownError`; a failing `runtime.stopped` observer is added to that aggregate when module shutdown errors also occurred.
+
+Lifecycle transitions are serialized. Concurrent lifecycle calls wait for the active transition to finish. A second `start()` after successful startup is idempotent; a concurrent `stop()` waits for startup and then shuts the runtime down. Re-entrant `start()` or `stop()` calls from module hooks or lifecycle event observers are rejected with `RuntimeStateError`. Registration and discovery are rejected once startup begins, including direct calls through `runtime.modules.register()` and `runtime.modules.discover()`; the runtime-owned registry shares the lifecycle guard. A dependency-resolution error occurs before `STARTING`, so the runtime remains `CREATED` and the missing dependency can be registered before retrying.
+
+Lifecycle events are published after the corresponding state change. An exception from an event observer can therefore reach the caller even though the state transition has completed. The event bus uses a publication-time subscriber snapshot, invokes handlers in subscription order, and stops dispatch when a handler raises; nested publication is depth-first. Duplicate subscriptions are permitted, and each unsubscribe closure removes only its own registration. Event payload mappings are shallow read-only: nested lists or custom values are not recursively frozen, so applications should avoid mutating shared nested payload values during dispatch.
+
+### Runtime configuration and module metadata
+
+Runtime configuration is validated when constructed. The environment must be a non-empty string, and settings must be a mapping with non-empty string keys. Nested mappings, lists, tuples and sets are recursively frozen. Values may be immutable scalars such as strings, bytes, numbers, booleans and `None`; mutable custom objects are rejected so the configuration's immutability guarantee is meaningful.
+
+Module metadata requires non-empty string names and versions. Dependencies must be unique, non-empty string module names. Do not pass a bare string as the dependency sequence; use a tuple or list, for example `dependencies=("base", "storage")`. Provider registry names and runtime names must also be non-empty strings. Passing an explicit empty provider name is an error; omit the name or pass `None` to use the provider object's `name` attribute.
 
 ### Creating a runtime without built-ins
 
@@ -173,7 +183,7 @@ import idiot
 runtime = idiot.create(include_builtins=False)
 ```
 
-Register your own modules before startup using the runtime's module registry. Installed-module discovery is explicit; it loads code already installed in the environment. Do not treat discovery as a sandbox for untrusted packages.
+Register your own modules before startup using `runtime.register_module()` or `runtime.modules.register()`. Both routes share the runtime lifecycle guard, and both are rejected once startup begins. Installed-module discovery is explicit; it loads code already installed in the environment. Registry changes from a discovery call are atomic: if any entry point fails to load or validate, none of that call's modules are registered. Loading code can still have external side effects, so discovery is not a sandbox for untrusted packages.
 
 ## 4. Working with modules and services
 

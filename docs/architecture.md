@@ -10,10 +10,10 @@ The initial implementation is Python-first. Public contracts are designed to rem
 
 - Runtime: owns application lifecycle and shared registries.
 - Module: defines metadata, initialization, and shutdown behavior.
-- Module registry: validates registrations, discovers installed modules through explicit Python entry points, and resolves declared dependencies.
+- Module registry: validates registrations, discovers installed modules through explicit Python entry points using an all-or-nothing registry commit, and resolves declared dependencies.
 - Provider registry: manages named technology adapters shared across modules.
-- Event bus: provides in-process event publication and subscription.
-- Configuration: supplies immutable runtime environment and settings.
+- Event bus: provides in-process event publication with publication-time subscriber snapshots, fail-fast ordered dispatch, per-subscription unsubscribe handles, and a shallow read-only event payload mapping.
+- Configuration: validates a non-empty environment name and mapping-based settings, recursively freezing supported containers and rejecting mutable custom values.
 
 ## Built-in modules
 
@@ -59,7 +59,11 @@ Purple Idiot Studio is an optional local application, installed with the `studio
 
 ## Lifecycle
 
-A runtime is created in the created state. Modules are registered or explicitly discovered before startup. Startup resolves dependencies and initializes modules in dependency order. Shutdown runs in reverse initialization order. A failed initialization marks the runtime as failed and rolls back modules that initialized successfully.
+A runtime moves through `CREATED`, `STARTING`, `RUNNING`, `STOPPING`, and `STOPPED`, with `FAILED` representing an unsuccessful initialization. Module registration and explicit entry-point discovery are accepted only while the runtime is `CREATED`; the runtime-owned `ModuleRegistry` enforces this guard even when callers use `runtime.modules.register()` or `runtime.modules.discover()` directly. Startup resolves dependencies before entering `STARTING`, initializes modules in dependency order, and publishes `runtime.started` after entering `RUNNING`. Shutdown enters `STOPPING`, invokes module shutdown hooks in reverse initialization order, then enters `STOPPED` and publishes `runtime.stopped`. A failed initialization marks the runtime as `FAILED` and attempts rollback shutdown in reverse order for every module whose initialization was attempted, including the module whose initialization raised. Rollback cleanup failures are retained in `RuntimeStartError.cleanup_errors`, while the original initialization exception remains the exception cause. If context-body execution and shutdown both fail, the body exception remains primary and the shutdown failure is chained as its cause. Shutdown module errors are aggregated; a `runtime.stopped` observer error is included in that aggregate when module shutdown errors also occurred.
+
+The event bus snapshots subscribers at publication start, invokes them in subscription order, and stops dispatch when a handler raises. Lifecycle observer exceptions are propagated after the state transition; during shutdown, an observer exception is combined with module shutdown failures in `RuntimeShutdownError` so it cannot hide those failures.
+
+Lifecycle transitions are serialized by a re-entrant lock and an explicit transition guard. Concurrent lifecycle callers wait for the active transition to finish; a second `start()` after successful startup is idempotent, while a concurrent `stop()` proceeds after startup completes. Recursive `start()` or `stop()` calls from module hooks or lifecycle observers are rejected with `RuntimeStateError`. Calls to `register_module()` and `discover_modules()` are also rejected once startup has begun. A dependency-resolution error occurs before the transition to `STARTING`, leaving the runtime in `CREATED` so registration can be corrected and startup retried.
 
 ## Compatibility strategy
 

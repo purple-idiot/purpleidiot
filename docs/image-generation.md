@@ -2,7 +2,7 @@
 
 ## Status
 
-The provider-neutral image-generation contract, Creative asset handoff, and Character Studio visual proposal workflow are implemented. M35.5 regression hardening and the Python 3.9–3.13 CI matrix have passed. No concrete image-generation provider adapter is bundled; provider-specific interoperability and host scheduling remain deployment-level acceptance tasks.
+The provider-neutral image-generation contract, Creative asset handoff, Character Studio visual proposal workflow, and optional self-hosted ComfyUI adapter are implemented. The 45 focused M35.6.2 tests and the 726-test repository suite passed in CI run #665 across Python 3.9–3.13. Real ComfyUI server/model execution, reference-conditioned generation, and host scheduling remain deployment-level acceptance tasks.
 
 ## Implemented architecture
 
@@ -29,7 +29,7 @@ ai.images.register_provider(LocalImageProvider())
 result = ai.images.generate("A visual reference for a fictional character")
 ```
 
-The provider implementation is intentionally host-supplied. The example is a contract sketch, not a bundled provider.
+The generic provider contract remains host-extensible. The repository also includes an optional `ComfyUIImageProvider`; it is not registered automatically and requires a host-managed ComfyUI service and workflow profile.
 
 ## Architectural responsibilities
 
@@ -65,7 +65,7 @@ Generated images are assets, not profile text. Binary image data and opaque prov
 
 ## Character Studio visual proposal workflow (M35.4.2–M35.4.4)
 
-The local Studio backend persists visual proposals separately from canonical project data. Each proposal is bound to the project, character, and profile revision; records provider/model, correlation, and bounded generation settings; stages validated candidate bytes; and exposes local previews, approval, rejection, and cleanup. Approval rechecks revision and checksum before Creative asset registration. Variations load and integrity-check staged or approved source bytes and pass them through the provider-neutral reference-image contract. Providers must set `supports_reference_images = True`; unsupported providers fail before invocation. Temporary candidates use a configurable retention period (default seven days), with cleanup invoked by the host through `POST /api/visual-proposals/cleanup`. No background thread is started by the library. The default launcher still has no concrete image provider adapter.
+The local Studio backend persists visual proposals separately from canonical project data. Each proposal is bound to the project, character, and profile revision; records provider/model, correlation, and bounded generation settings; stages validated candidate bytes; and exposes local previews, approval, rejection, and cleanup. Approval rechecks revision and checksum before Creative asset registration. Variations load and integrity-check staged or approved source bytes and pass them through the provider-neutral reference-image contract. Providers must set `supports_reference_images = True`; unsupported providers fail before invocation. Temporary candidates use a configurable retention period (default seven days), with cleanup invoked by the host through `POST /api/visual-proposals/cleanup`. No background thread is started by the library. The default launcher does not auto-register an image provider; the host must explicitly register and configure one.
 
 ## Remaining acceptance gates
 
@@ -76,22 +76,22 @@ The local Studio backend persists visual proposals separately from canonical pro
 - Keep provider credentials in trusted host configuration and enforce provider-specific timeouts, concurrency limits, remote-fetch restrictions, and payload limits.
 - Keep the absence of a bundled provider explicit until a separately maintained adapter is available and tested.
 
-The provider-neutral M35 workflow implementation and regression suite are complete. Provider interoperability and host scheduler integration remain explicit deployment tasks, not capabilities claimed by the core library.
+The provider-neutral M35 workflow and ComfyUI adapter implementation are covered by deterministic repository tests. Real provider interoperability, model/workflow benchmarks, reference conditioning, and host scheduler integration remain explicit deployment acceptance tasks, not capabilities claimed by the core library.
 
 
 # Local Image Runtime and Hardware-Aware Model Profiles
 
 ## Status
 
-M35.6.2 hardware discovery and model-profile assessment primitives are implemented. The detector is local-only and uses the Python standard library. The built-in probes detect NVIDIA CUDA through `nvidia-smi`, AMD ROCm through `rocm-smi`, Intel XPU through `xpu-smi`, macOS display GPUs through `system_profiler`, and Windows display inventory through a fixed PowerShell/WMI query. Vendor detection does not itself prove a model backend is usable. Windows WMI inventory uses the non-selectable `windows-gpu` inventory backend and does not claim DirectML or CUDA support. No model is downloaded or loaded by this module.
+M35.6.2 hardware discovery and model-profile assessment primitives are implemented. The detector is local-only and uses the Python standard library. The built-in probes inventory NVIDIA accelerators through `nvidia-smi`, AMD through `rocm-smi`, Intel through `xpu-smi`, macOS display GPUs through `system_profiler`, and Windows display adapters through a fixed PowerShell/WMI query. The labels `cuda`, `rocm`, `xpu`, and `metal` identify accelerator inventory families; they do not certify that the corresponding inference runtime is installed or usable. Vendor detection does not itself prove a model backend is usable. Windows WMI inventory uses the non-selectable `windows-gpu` inventory backend and does not claim DirectML or CUDA support. No model is downloaded or loaded by this module.
 
 ## Responsibilities
 
 - Detect OS, OS release, CPU architecture/count, physical and currently available system RAM, free disk at the selected data path, and accelerator inventory where local vendor tools are available. NVIDIA and AMD probes may report VRAM when explicit byte-valued fields are available; Intel and Apple memory is left unknown rather than inferred.
 - Return a JSON-friendly, privacy-preserving report. It does not collect serial numbers, UUIDs, usernames, machine IDs, or network addresses.
-- Assess configured image model/workflow profiles against measured RAM, disk, accelerator backend, total VRAM, and currently free VRAM.
+- Assess configured image model/workflow profiles against measured RAM, disk, accelerator inventory, host-verified inference backend declarations, total VRAM, and currently free VRAM. Accelerator inventory alone is never treated as proof that a backend runtime is installed or usable.
 - Select the highest-priority compatible profile only when its benchmark status is `validated` and automatic selection has been explicitly enabled.
-- Return no selection when facts are missing, no profile is compatible, or profiles have not passed benchmark acceptance.
+- Return no selection when facts are missing, no profile is compatible, profiles have not passed benchmark acceptance, or the host has not explicitly verified the required inference backend.
 
 ## Public API
 
@@ -99,6 +99,10 @@ M35.6.2 hardware discovery and model-profile assessment primitives are implement
 from idiot.ai import detect_hardware, ImageModelProfile, select_model_profile
 
 hardware = detect_hardware(data_path="path/to/local/model-storage")
+# Only declare a backend after the host has independently verified that its
+# inference runtime is installed, initialized, and usable.
+from dataclasses import replace
+hardware = replace(hardware, verified_inference_backends=("cuda",))
 profile = ImageModelProfile(
     profile_id="lightweight",
     display_name="Lightweight",
@@ -131,7 +135,7 @@ ComfyUI is the local workflow runtime; it is not a model. Both candidates requir
 - Hardware discovery runs locally; it does not upload telemetry.
 - Vendor probes use fixed argument lists, no shell, short timeouts, and reject output above the parser's 1 MiB acceptance limit. Missing optional vendor tools are not treated as installation failures.
 - Apple unified memory is not misreported as dedicated VRAM. Intel XPU discovery does not guess memory units. Windows WMI adapter-memory fields are deliberately ignored because they can be truncated or misleading.
-- The module does not install ComfyUI, download model weights, execute user-provided commands, or start a background service.
+- The module does not install ComfyUI, download model weights, verify inference runtimes automatically, execute user-provided commands, or start a background service. The host is responsible for verifying and declaring the inference backend before using profile auto-selection.
 - Unknown RAM/disk/accelerator facts fail closed for the affected profile.
 - Model profiles marked pending or failed cannot be automatically selected.
 - Hardware inventory currently recognises NVIDIA CUDA, AMD ROCm, Intel XPU, Apple Metal display devices, and Windows display-adapter names when local tools expose them. Only NVIDIA/AMD probes may currently provide VRAM figures. Backend/runtime compatibility and model performance still require separate pinned-workflow benchmarks. CPU profiles also require measured workflow benchmarks.

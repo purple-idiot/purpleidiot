@@ -1806,3 +1806,6 @@ The sprint also added Studio authoring for product specifications and revisioned
 - Root cause: the JavaScript insertion script left a literal `\\n` token immediately before the existing `lines()` helper. This was a source-generation defect, not a domain-test failure.
 - Correction: removed the literal token and also refreshed CRM/ERP BOM selectors immediately after a new BOM item is saved.
 - The exact corrected branch head is `d2be6b56928373c7438e2ec7da73382e295a0cb8`. A new full CI run is required; no pass is claimed until all five Python jobs and package checks complete successfully.
+
+
+- Additional review during the corrective pass identified a unit-integrity risk: a user could otherwise post stock against a BOM item using a different unit. The movement API now requires an exact match with the BOM unit, the Studio form preselects that unit, and a regression test rejects mismatches. This is an intentional no-implicit-conversion policy; explicit unit conversion is future work.

@@ -1958,3 +1958,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Parametric layout extension:** Added qubit-site and coupler placement, chip-outline and minimum-spacing checks, JSON/SVG planning exports, and integration of layout findings into chip design verification. These are generic geometry checks, not a foundry PDK, DRC/LVS, mask editor or fabrication sign-off.
+
+
+**Engineering workflow extension:** Added ordered fabrication process-traveler drafts, a virtual-lab facade, a host-supplied laboratory backend contract with validated measurement records, die-yield analysis with Wilson confidence bounds, and a production-evidence checklist. No fabrication equipment, physical instrument, foundry, certification body or factory system is controlled by these records.

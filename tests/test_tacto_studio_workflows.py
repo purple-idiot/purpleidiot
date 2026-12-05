@@ -43,13 +43,31 @@ class TactoWorkflowAuthoringTests(unittest.TestCase):
         page = self.client.get("/tacto")
         self.assertEqual(page.status_code, 200)
         for form_id in (
-            "verification-case-form", "verification-run-form",
+            "product-details-form", "specification-form",\n            "verification-case-form", "verification-run-form",
             "lifecycle-gate-form", "lifecycle-gate-review-form",
             "manufacturing-assessment-form", "manufacturing-operation-form",
             "work-instruction-form", "tooling-form", "pilot-lot-form",
             "readiness-review-form",
         ):
             self.assertIn('id="{}"'.format(form_id), page.text)
+
+    def test_product_details_and_specifications_create_revisions(self):
+        initial = self.client.get(f"/api/tacto/products/{self.product_id}").json()
+        revised = self.client.put(f"/api/tacto/products/{self.product_id}", json={
+            "name": "Workflow Device Rev B", "family": "Prototype",
+            "status": "development", "description": "Updated definition",
+            "change_summary": "Record product definition update",
+        })
+        self.assertEqual(revised.status_code, 200, revised.text)
+        self.assertEqual(revised.json()["current_revision"], initial["current_revision"] + 1)
+        specification = self.post("specifications", {
+            "key": "display_size", "value": "8.0", "unit": "inch",
+            "category": "display", "notes": "Diagonal measurement",
+        })
+        self.assertEqual(specification["specifications"][0]["key"], "display_size")
+        saved = self.client.get(f"/api/tacto/products/{self.product_id}").json()
+        self.assertEqual(saved["name"], "Workflow Device Rev B")
+        self.assertEqual(saved["specifications"][0]["value"], "8.0")
 
     def test_verification_plan_run_and_gate_review_persist(self):
         product = self.post("verification-cases", {

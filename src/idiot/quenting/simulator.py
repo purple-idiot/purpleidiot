@@ -89,9 +89,12 @@ class StateVectorSimulator:
             raise ArithmeticError("simulated state lost normalization")
         return tuple(state)
 
-    def run(self, circuit, shots=1024, noise=None, seed=None):
+    def run(self, circuit, shots=1024, noise=None, seed=None, readout_error=0.0):
         if isinstance(shots, bool) or not isinstance(shots, int) or shots < 1:
             raise ValueError("shots must be a positive integer")
+        if (isinstance(readout_error, bool) or not isinstance(readout_error, (int, float))
+                or not math.isfinite(readout_error) or not 0.0 <= readout_error <= 1.0):
+            raise ValueError("readout_error must be finite and between 0 and 1")
         state = self.statevector(circuit, noise=noise, seed=seed)
         probabilities = [abs(amplitude) ** 2 for amplitude in state]
         rng = random.Random(seed)
@@ -103,7 +106,12 @@ class StateVectorSimulator:
         for _ in range(shots):
             sample = rng.random()
             index = next((i for i, bound in enumerate(cumulative) if sample <= bound), len(cumulative)-1)
-            bitstring = format(index, "0{}b".format(circuit.qubits))
+            bits = list(format(index, "0{}b".format(circuit.qubits)))
+            if readout_error:
+                for position in range(len(bits)):
+                    if rng.random() < readout_error:
+                        bits[position] = "1" if bits[position] == "0" else "0"
+            bitstring = "".join(bits)
             counts[bitstring] = counts.get(bitstring, 0) + 1
         observed = {key: value / shots for key, value in counts.items()}
         return SimulationResult(circuit.qubits, shots, counts, observed, state, seed)

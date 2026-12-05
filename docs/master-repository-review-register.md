@@ -989,8 +989,8 @@ A register-only administrative change that has no user-facing documentation impa
 **Audit branch:** `test/phase1-core-runtime-characterization`  
 **Pull request:** [PR #156 — Phase 1 core runtime characterization](https://github.com/purple-idiot/purpleidiot/pull/156)  
 **Review baseline:** `69c619129e6880218202ae5e996d09f8504fee7a`  
-**Latest characterization commit at record update:** `22f24a1f5336ea77ed4a61879607d4286efddae5`  
-**Latest characterization CI:** [run #47451581958](https://github.com/purple-idiot/purpleidiot/actions/runs/47451581958) — successful across Python 3.9–3.13; 700 tests passed per version (3,500 matrix executions).  
+**Latest characterization commit at record update:** `ea8e48ffcd4873ecd494504e91b303bf253c99af`  
+**Latest characterization CI:** [run #47451982822](https://github.com/purple-idiot/purpleidiot/actions/runs/47451982822) — successful across Python 3.9–3.13; 701 tests passed per version (3,505 matrix executions).  
 **Status:** Audit in progress; Phase 1 not accepted. CORE-001 has a CI-verified correction on the draft audit branch; not merged to main.
 
 ### CORE-001 — Runtime lifecycle is unsafe under concurrent and re-entrant calls
@@ -1030,15 +1030,15 @@ Duplicate module initialization could duplicate background workers, camera sessi
 
 **Validation**
 
-- Runtime correction commit: `2b43e9f4e427751c8f19c6e42a8d5abd38957766`.
-- Regression-test commit: `714ff8ef95cff8a4b85c810edf68c2cb4d3baec4`.
-- CI run: [run #47450173483](https://github.com/purple-idiot/purpleidiot/actions/runs/47450173483) — all five Python 3.9–3.13 jobs passed.
-- Python 3.9 log confirms `Ran 694 tests` and `OK`; the other four matrix jobs also completed successfully.
-- This CI run validates the runtime and regression-test commits. Documentation synchronization commits made afterward require their own CI verification.
+- Runtime lifecycle correction commit: `2b43e9f4e427751c8f19c6e42a8d5abd38957766`.
+- Runtime-owned registry guard commits: `ec108ed28a23a18188baa78d076662339706086a` and `3d7d223a12cd73e8b9ddf25be8e36f92856fe108`.
+- Regression-test commits: `714ff8ef95cff8a4b85c810edf68c2cb4d3baec4` and `ea8e48ffcd4873ecd494504e91b303bf253c99af`.
+- CI run: [run #47451982822](https://github.com/purple-idiot/purpleidiot/actions/runs/47451982822) — all five Python 3.9–3.13 jobs passed.
+- Python 3.9 log confirms `Ran 701 tests` and `OK`; all five jobs also completed packaging, clean-install and optional-extra checks.
 
 **Remaining qualification**
 
-CORE-001 is considered corrected on the audit branch, not yet merged or deployed from `main`. The PR remains draft. Phase 1 as a whole remains unaccepted because CORE-002 through CORE-006 still require disposition and final report review. Lifecycle event exception precedence and context-manager error masking remain separate findings under CORE-003/CORE-004.
+CORE-001 is corrected and regression-verified on the audit branch, not yet merged or deployed from `main`. The PR remains draft. CORE-002 through CORE-006 have also been corrected or explicitly dispositioned in their sections below. Phase 1 as a whole remains pending final review, explicit acceptance, merge approval, and post-merge `main` CI.
 
 **Acceptance evidence required for final closure:** documentation-sync CI passes; the PR receives review and is merged only after approval; post-merge `main` CI passes on Python 3.9–3.13.
 ### CORE-002 — Discovery can leave partial module registration
@@ -1172,3 +1172,78 @@ The baseline implementation registered each discovered entry point immediately. 
 
 **Validation:** [CI run #47451581958](https://github.com/purple-idiot/purpleidiot/actions/runs/47451581958) passed across Python 3.9–3.13; Python 3.9 confirms 700 tests and `OK`.
 
+
+
+---
+
+## 25. Phase 1 — Final audit report
+
+### 25.1 Test definition
+
+Phase 1 evaluates the core runtime contracts and failure boundaries:
+
+- Runtime creation, startup, shutdown and context-manager lifecycle.
+- Module registration, entry-point discovery and dependency ordering.
+- Runtime configuration and metadata validation.
+- Provider registry naming and registration.
+- Event subscription, publication snapshots, nested dispatch and failure behavior.
+- Startup rollback, shutdown aggregation and exception precedence.
+- Re-entrant and concurrent lifecycle operations.
+- Packaging, clean wheel/source-distribution installation and optional integration checks.
+
+### 25.2 Procedure
+
+1. Pinned the audit to the preserved `main` baseline `69c619129e6880218202ae5e996d09f8504fee7a`.
+2. Added characterization tests on `test/phase1-core-runtime-characterization` and recorded observed baseline behavior before changing contracts.
+3. Implemented focused corrections on that branch only.
+4. Replaced baseline-behavior assertions with regression assertions for corrected contracts.
+5. Ran GitHub Actions across Python 3.9, 3.10, 3.11, 3.12 and 3.13.
+6. Verified build, wheel/source distribution, clean installation, optional extras and Studio package assets as part of the matrix.
+7. Reconciled architecture, API and developer user-guide documentation against the verified implementation.
+
+**Final validation:** [CI run #47451982822](https://github.com/purple-idiot/purpleidiot/actions/runs/47451982822) — five of five Python jobs successful; 701 tests per version (3,505 matrix executions). Python 3.9 log confirms `Ran 701 tests` and `OK`.
+
+**Execution limitation:** Verification was performed through GitHub Actions. No local checkout or local shell test run is claimed.
+
+### 25.3 Findings
+
+| Finding | Outcome on audit branch |
+| --- | --- |
+| CORE-001 — Concurrent/re-entrant lifecycle and registry mutation | Corrected with transitional states, lifecycle lock, transition guard and guarded runtime-owned registry |
+| CORE-002 — Partial entry-point discovery registration | Corrected with staged, atomic registry commit |
+| CORE-003 — Lifecycle observer exceptions and shutdown aggregation | Defined and tested; observer failure no longer masks module shutdown errors |
+| CORE-004 — Rollback and context-manager exception precedence | Corrected; rollback cleanup errors retained and context-body exception preserved |
+| CORE-005 — Core metadata/configuration validation | Corrected with strict type, name, dependency and immutable-settings validation |
+| CORE-006 — Event dispatch and unsubscribe semantics | Defined/documented; unsubscribe closures now remove only their own duplicate registration; shallow payload boundary documented |
+
+### 25.4 Pros verified
+
+- Concurrent lifecycle callers are serialized; repeated successful startup is idempotent.
+- Recursive lifecycle calls are rejected rather than silently re-entered.
+- Module registration/discovery is guarded even through direct access to the runtime-owned registry.
+- Entry-point registration is atomic with respect to registry state.
+- Initialization and shutdown cleanup failures remain observable without losing the primary exception.
+- Invalid metadata and mutable custom configuration values fail at public boundaries.
+- Event dispatch snapshot and unsubscribe behavior is deterministic and covered by tests.
+- The full supported Python matrix and package-install checks pass.
+
+### 25.5 Cons and explicit residual behavior
+
+- Event dispatch remains fail-fast: an exception from one handler prevents later handlers in that publication snapshot from running.
+- Event payload immutability is shallow. Nested lists and custom objects are not recursively frozen; callers must avoid mutating shared nested payload values during dispatch.
+- Lifecycle observer exceptions can still propagate after the associated state transition has completed. The behavior is now documented; shutdown observer failures are combined with module shutdown errors when both occur.
+- Atomic discovery protects registry state only. Side effects performed by imported entry-point code or constructors cannot be rolled back.
+- Rollback cleanup failures are retained on `RuntimeStartError.cleanup_errors`; callers should inspect this tuple when initialization fails.
+
+### 25.6 Fixes
+
+All six CORE findings have a correction or explicit contract disposition on the Phase 1 audit branch. The code and regression tests are not merged to `main`. No dependency, package version, release tag, public release or publication was changed.
+
+### 25.7 Phase acceptance
+
+**Technical audit result:** Ready for final review on the audit branch.  
+**Formal Phase 1 acceptance:** Pending explicit approval.  
+**Merge/release status:** PR #156 remains draft and unmerged. `main` remains untouched.  
+**Next gate:** Review this report and the complete PR diff; if approved, authorize PR finalization/merge separately, then require post-merge `main` CI across Python 3.9–3.13 before Phase 1 is formally closed. Phase 2 must not begin before that gate passes.
+
+The Developer User Guide was reviewed and synchronized with the final verified runtime, registry, configuration and event contracts.

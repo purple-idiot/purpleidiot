@@ -138,6 +138,7 @@
     return data;
   }
   $("module-nav").addEventListener("click",(event)=>{const button=event.target.closest("[data-section]");if(button)selectSection(button.dataset.section);});
+  $("stock-bom-item").addEventListener("change",()=>{const item=product&&product.bom_items.find((x)=>x.bom_item_id===$("stock-bom-item").value);if(item)$("stock-movement-form").elements.unit.value=item.unit;});
   $("product-select").addEventListener("change",(event)=>{if(event.target.value)loadProduct(event.target.value).catch((e)=>notice(e.message,true));});
   function openDialog() { $("new-product-dialog").showModal(); }
   $("new-product-open").addEventListener("click",openDialog);

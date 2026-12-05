@@ -1657,7 +1657,7 @@ The original profile assessor matched a requested inference backend against acce
 - PR #155 remains open and unmerged; no release or publication action.
 
 
-## M35.6.3 — Linux container resource limits (validation pending after parser correction)
+## M35.6.3 — Linux container resource limits (validated)
 
 ### Scope and implementation
 
@@ -1667,13 +1667,13 @@ The original profile assessor matched a requested inference backend against acce
 - Cap host physical/available RAM and CPU count by discovered cgroup limits. An unlimited, missing, unreadable, or malformed control remains unknown; no inference runtime is claimed.
 - Non-Linux behavior is unchanged. Disk free space continues to be measured on the caller-selected `data_path`; no disk quota is inferred.
 
-### Test procedure added (CI pending)
+### Test procedure executed and validation
 
 - Parse cpuset expressions, including ranges and malformed input.
 - Simulate nested cgroup v2 membership with memory.max/current, cpu.max, and cpuset.cpus.effective.
 - Verify v2 unlimited/missing values remain unknown.
 - Simulate conventional v1 memory and CPU controller files.
-- Run the complete supported Python matrix and focused image-runtime suite before calling this phase validated.
+- Run the complete supported Python 3.9–3.13 matrix and focused image-runtime suite; all five jobs passed.
 
 ### Findings, benefits, trade-offs, and limitations
 
@@ -1685,5 +1685,5 @@ The original profile assessor matched a requested inference backend against acce
 
 ### Status
 
-- Implementation and focused tests committed. CI run #47508036456 exposed two cgroup membership-path test failures after the syntax correction. Root cause: the parser retained newline terminators from `/proc/self/cgroup`, so fixed cgroup control-file paths could not be resolved. The parser now strips newline terminators before path resolution.
-- Do not mark complete until all CI jobs pass and logs confirm the new focused tests executed.
+- Initial CI run #47508036456 exposed two cgroup membership-path failures after the compile syntax defect was corrected. Root cause: the parser retained newline terminators from `/proc/self/cgroup`, so fixed cgroup control-file paths could not be resolved. The parser now strips newline terminators before path resolution.
+- Follow-up full CI run [#47508501798](https://github.com/purple-idiot/purpleidiot/actions/runs/47508501798) passed on Python 3.9, 3.10, 3.11, 3.12 and 3.13. Each job ran 841 tests successfully; package compilation, build/audit, clean wheel/source installs, optional extras and packaged Studio assets also passed.

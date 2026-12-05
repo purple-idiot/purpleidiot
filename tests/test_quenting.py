@@ -56,6 +56,21 @@ class QuentingSimulatorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             quenting.StateVectorSimulator(max_qubits=1).statevector(quenting.Circuit(2))
 
+    def test_readout_error_and_result_histogram(self):
+        chip = quenting.Project("Readout").chip(
+            "Q", "superconducting", 1, readout_error=1.0
+        )
+        result = chip.simulate(chip.circuit(), shots=12, seed=2)
+        self.assertEqual(result.counts, {"1": 12})
+        self.assertIn("1 |", result.histogram())
+
+    def test_circuit_analysis_and_drawing(self):
+        circuit = quenting.Circuit(2).h(0).cnot(0, 1).z(1)
+        self.assertEqual(circuit.depth, 3)
+        self.assertEqual(circuit.count_ops(), {"h": 1, "cx": 1, "z": 1})
+        self.assertIn("q0:", circuit.draw())
+        self.assertIn("q1:", circuit.draw())
+
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile
         from pathlib import Path

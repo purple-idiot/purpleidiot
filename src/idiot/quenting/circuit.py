@@ -1,5 +1,6 @@
 """Quantum circuit construction with explicit validation."""
 import math
+from pathlib import Path
 from dataclasses import dataclass
 
 
@@ -110,6 +111,36 @@ class Circuit:
     def measure_all(self):
         # Measurement is performed by the simulator after all unitary operations.
         return self
+
+    def to_qasm(self, measure_all=True):
+        """Serialize the supported circuit subset as OpenQASM 2.0."""
+        lines = ["OPENQASM 2.0;", 'include "qelib1.inc";',
+                 "qreg q[{}];".format(self.qubits)]
+        if measure_all:
+            lines.append("creg c[{}];".format(self.qubits))
+        for operation in self.operations:
+            targets = operation.targets
+            if operation.name in {"rx", "ry", "rz"}:
+                statement = "{}({:.15g}) q[{}];".format(
+                    operation.name, operation.params[0], targets[0]
+                )
+            elif operation.name == "swap":
+                statement = "swap q[{}],q[{}];".format(targets[0], targets[1])
+            elif operation.name in {"cx", "cz"}:
+                statement = "{} q[{}],q[{}];".format(operation.name, targets[0], targets[1])
+            else:
+                statement = "{} q[{}];".format(operation.name, targets[0])
+            lines.append(statement)
+        if measure_all:
+            for qubit in range(self.qubits):
+                lines.append("measure q[{}] -> c[{}];".format(qubit, qubit))
+        return "\\n".join(lines) + "\\n"
+
+    def export_qasm(self, path=None, measure_all=True):
+        source = self.to_qasm(measure_all=measure_all)
+        if path is not None:
+            Path(path).write_text(source, encoding="utf-8")
+        return source
 
     def copy(self):
         duplicate = Circuit(self.qubits)

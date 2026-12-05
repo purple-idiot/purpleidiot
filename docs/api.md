@@ -1195,3 +1195,6 @@ The local Studio host serves the Quenting workbench at `GET /quenting`, lists pl
 
 
 `chip.hamiltonian()` creates a matrix-free `Hamiltonian` for the chip's qubit count. Add real-coefficient Pauli terms with `add_term(coefficient, ((qubit, axis), ...))`, calculate `energy(statevector)`, or call `chip.simulate_dynamics(hamiltonian, initial_state, duration, steps=...)`. Dynamics use fourth-order Runge–Kutta integration; users should perform step-size convergence checks. This is a generic Pauli-sum simulator, not a calibrated physical-device model.
+
+
+Quantum-state helpers include `bloch_vector(statevector)`, `density_bloch_vector(density_matrix)`, `state_fidelity(first, second)` and `entanglement_entropy(statevector, qubit=0)`. Entanglement entropy computes the selected qubit's reduced-state von Neumann entropy for a pure multi-qubit input.

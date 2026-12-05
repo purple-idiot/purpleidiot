@@ -29,14 +29,17 @@ class EventBus:
             raise ValueError("event name must not be empty")
         if not callable(handler):
             raise TypeError("handler must be callable")
+        registration = object()
         with self._lock:
-            self._handlers.setdefault(event_name, []).append(handler)
+            self._handlers.setdefault(event_name, []).append((registration, handler))
 
         def unsubscribe():
             with self._lock:
                 handlers = self._handlers.get(event_name, [])
-                if handler in handlers:
-                    handlers.remove(handler)
+                for index, (registered_token, _registered_handler) in enumerate(handlers):
+                    if registered_token is registration:
+                        handlers.pop(index)
+                        break
                 if not handlers:
                     self._handlers.pop(event_name, None)
 
@@ -48,7 +51,9 @@ class EventBus:
         if not isinstance(event, Event):
             raise TypeError("event must be an Event or event name")
         with self._lock:
-            handlers = tuple(self._handlers.get(event.name, ()))
+            handlers = tuple(
+                handler for _registration, handler in self._handlers.get(event.name, ())
+            )
         for handler in handlers:
             handler(event)
         return event

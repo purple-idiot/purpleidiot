@@ -38,6 +38,36 @@ class StudioServerTests(unittest.TestCase):
         self.assertEqual(canvas_script.status_code, 200)
         self.assertIn("canvas-request-state", canvas_script.text)
 
+    def test_quenting_workbench_and_simulation_api(self):
+        page = self.client.get("/quenting")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("Quenting", page.text)
+        script = self.client.get("/static/quenting.js")
+        self.assertEqual(script.status_code, 200)
+        self.assertIn("/api/quenting/simulate", script.text)
+        platforms = self.client.get("/api/quenting/platforms")
+        self.assertEqual(platforms.status_code, 200)
+        self.assertIn("photonic", platforms.json()["platforms"])
+
+        payload = {
+            "platform": "superconducting", "qubits": 2, "shots": 128,
+            "seed": 7, "backend": "statevector",
+            "gates": [{"gate": "h", "targets": [0]}, {"gate": "cx", "targets": [0, 1]}],
+        }
+        result = self.client.post("/api/quenting/simulate", json=payload)
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertLessEqual(set(result.json()["counts"]), {"00", "11"})
+        self.assertIn("q0:", result.json()["diagram"])
+
+        payload["backend"] = "density_matrix"
+        density = self.client.post("/api/quenting/simulate", json=payload)
+        self.assertEqual(density.status_code, 200, density.text)
+        self.assertIn("purity", density.json()["state_summary"])
+
+        payload["gates"] = [{"gate": "unknown", "targets": [0]}]
+        invalid = self.client.post("/api/quenting/simulate", json=payload)
+        self.assertEqual(invalid.status_code, 400)
+
     def test_developer_console_assets_are_served(self):
         page = self.client.get("/")
         self.assertIn('id="developer-console"', page.text)

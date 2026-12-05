@@ -90,6 +90,7 @@ jobs:
               "idiot/quenting/error_correction.py",
               "idiot/quenting/pulse.py",
               "idiot/quenting/materials.py",
+              "idiot/quenting/hardware.py",
               "idiot/quenting/engineering.py",
               "idiot/tacto/models.py",
               "idiot/studio/__init__.py",

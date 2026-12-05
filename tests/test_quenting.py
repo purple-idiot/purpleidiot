@@ -340,6 +340,7 @@ class QuentingSimulatorTests(unittest.TestCase):
         chip.add_calibration(record)
         self.assertEqual(chip.calibrations.latest("T1"), record)
         self.assertEqual(chip.calibrations.records(), (record,))
+        self.assertEqual(chip.export_design()["calibrations"][0]["parameter"], "T1")
 
     def test_decay_fit_rejects_non_decaying_and_insufficient_samples(self):
         analyzer = quenting.CharacterizationAnalyzer()

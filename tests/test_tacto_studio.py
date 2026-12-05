@@ -22,6 +22,9 @@ class TactoStudioTests(unittest.TestCase):
         self.temporary_directory.cleanup()
 
     def test_tacto_ui_and_empty_workspace_are_served(self):
+        home = self.client.get("/")
+        self.assertEqual(home.status_code, 200)
+        self.assertIn('href="/tacto"', home.text)
         page = self.client.get("/tacto")
         self.assertEqual(page.status_code, 200)
         self.assertIn("TACTO", page.text)

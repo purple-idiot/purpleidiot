@@ -151,8 +151,8 @@ The workbench never connects to physical quantum hardware.
 Run focused tests:
 
 ```bash
-python -m unittest tests.test_quenting -v
-python -m unittest tests.test_studio_server -v
+python -m unittest discover -s tests -p 'test_quenting.py' -v
+python -m unittest discover -s tests -p 'test_studio_server.py' -v
 ```
 
 Run the complete repository suite:

@@ -173,3 +173,8 @@ A passing software simulation or generic design check does not establish that a 
 ## Connectivity-aware compilation
 
 The circuit model includes SWAP. `chip.compile(circuit)` routes non-adjacent CNOT/CX/CZ and SWAP operations over the declared undirected device connectivity graph, inserting adjacent SWAP gates and returning a new circuit with a `CompilationReport`. It fails when no path exists. When no connectivity is declared, it preserves two-qubit gates and reports that routing could not be checked. This initial router restores logical qubit positions after each routed controlled gate; it is not a globally optimized mapper or hardware-native pulse compiler.
+
+
+## Characterization and calibration records
+
+`chip.characterize_t1(samples)` and `chip.characterize_t2(samples)` fit a zero-offset single-exponential decay to supplied positive measurement samples using log-linear least squares. The result includes a fitted time constant, amplitude and R-squared value. `CalibrationRecord` and `CalibrationSet` preserve parameter values, uncertainty, method, source and timestamp. This simple fit assumes a single exponential and zero baseline; real data may require offsets, multiple channels, weighting and uncertainty analysis. It analyzes supplied measurements and does not acquire or calibrate hardware.

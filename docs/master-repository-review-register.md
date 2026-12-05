@@ -989,8 +989,8 @@ A register-only administrative change that has no user-facing documentation impa
 **Audit branch:** `test/phase1-core-runtime-characterization`  
 **Pull request:** [PR #156 — Phase 1 core runtime characterization](https://github.com/purple-idiot/purpleidiot/pull/156)  
 **Review baseline:** `69c619129e6880218202ae5e996d09f8504fee7a`  
-**Latest characterization commit at record update:** `e737520fc1fe0fb76104b029c62ba6e10cae775d`  
-**Latest characterization CI:** [run #47450529602](https://github.com/purple-idiot/purpleidiot/actions/runs/47450529602) — successful across Python 3.9–3.13; 695 tests passed per version (3,475 matrix executions).  
+**Latest characterization commit at record update:** `5370b4b21392228c153a339df810cf22f069bd77`  
+**Latest characterization CI:** [run #47451012729](https://github.com/purple-idiot/purpleidiot/actions/runs/47451012729) — successful across Python 3.9–3.13; 696 tests passed per version (3,480 matrix executions).  
 **Status:** Audit in progress; Phase 1 not accepted. CORE-001 has a CI-verified correction on the draft audit branch; not merged to main.
 
 ### CORE-001 — Runtime lifecycle is unsafe under concurrent and re-entrant calls
@@ -1072,16 +1072,48 @@ The baseline implementation registered each discovered entry point immediately. 
 ### CORE-003 — Lifecycle observer exceptions affect caller-visible outcomes
 
 **Priority:** Medium  
-**Status:** Reproduced; resolution not implemented.
+**Status:** Contract defined, correction implemented and CI-verified on PR #156; not yet merged to `main`.
 
-A `runtime.started` observer can raise after the runtime has entered `RUNNING`; a `runtime.stopped` observer can raise after shutdown and state transition. A stopped-observer exception can mask an aggregated `RuntimeShutdownError`. Define observer isolation, aggregation and event-delivery semantics, then test them.
+**Defined contract and correction**
+
+- Lifecycle state is changed before the corresponding `runtime.started` or `runtime.stopped` event is published. An observer exception can therefore reach the caller after the transition has completed.
+- EventBus remains fail-fast: a handler exception aborts delivery to later handlers in that publication snapshot and propagates to the publisher.
+- If a `runtime.stopped` observer fails and module shutdown also produced errors, the observer exception is appended to the `RuntimeShutdownError.errors` aggregate and chained as its cause. It no longer masks module cleanup failures.
+- If no module shutdown errors occurred, a stopped-observer exception is propagated directly.
+
+**Regression evidence**
+
+- `test_stopped_event_exception_is_included_in_shutdown_aggregation`
+- `test_stop_event_handler_exception_leaves_runtime_stopped`
+- Event dispatch snapshot and fail-fast characterization tests.
+
+**Validation:** [CI run #47451012729](https://github.com/purple-idiot/purpleidiot/actions/runs/47451012729) passed across Python 3.9–3.13; Python 3.9 reports 696 tests and `OK`.
+
+**Disposition:** Observer exceptions are not silently swallowed. The caller-visible state and fail-fast dispatch semantics are now explicit and tested.
+
 
 ### CORE-004 — Rollback and context-manager exception contracts are ambiguous
 
 **Priority:** Medium  
-**Status:** Reproduced; resolution not implemented.
+**Status:** Correction implemented and CI-verified on PR #156; not yet merged to `main`.
 
-The implementation calls `shutdown()` on the module whose `initialize()` raised, although the architecture text describes rollback of modules that initialized successfully. Rollback cleanup exceptions are suppressed. In context-manager use, a shutdown exception can mask an exception raised by the context body. Define and document the intended cleanup/error precedence, retaining all relevant failures where appropriate.
+**Defined contract and correction**
+
+- Startup rollback attempts shutdown in reverse order for all modules whose initialization was attempted, including the module whose initialization raised.
+- Rollback continues after individual cleanup failures.
+- `RuntimeStartError.cleanup_errors` exposes all rollback cleanup exceptions as a tuple; the original initialization exception remains the `__cause__`.
+- During context-manager exit, if the context body and shutdown both fail, the body exception remains primary and the shutdown failure is chained as its cause.
+- `RuntimeShutdownError.errors` exposes module shutdown failures. A stopped-event observer failure is included when module shutdown errors also occurred.
+
+**Regression evidence**
+
+- `test_startup_rollback_continues_after_shutdown_failure`
+- `test_context_manager_shutdown_error_masks_body_error` (now asserts that the body error is preserved)
+- `test_context_manager_preserves_body_error_when_stopped_observer_fails`
+- `test_stopped_event_exception_is_included_in_shutdown_aggregation`
+
+**Validation:** [CI run #47451012729](https://github.com/purple-idiot/purpleidiot/actions/runs/47451012729) passed across Python 3.9–3.13; Python 3.9 reports 696 tests and `OK`.
+
 
 ### CORE-005 — Core input validation and immutability boundaries need a defined contract
 

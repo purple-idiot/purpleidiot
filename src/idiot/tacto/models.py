@@ -871,6 +871,242 @@ class ProductionReadinessReview:
             values[key] = tuple(values.get(key, ()))
         return cls(**values)
 
+
+
+@dataclass
+class NonconformanceReport:
+    """Append-only quality record describing a product nonconformance."""
+    title: str
+    description: str
+    severity: str = "medium"
+    status: str = "open"
+    source: str = "inspection"
+    requirement_ids: tuple = ()
+    component_ids: tuple = ()
+    bom_item_ids: tuple = ()
+    containment_action: str = ""
+    resolution: str = ""
+    owner: str = ""
+    ncr_id: str = field(default_factory=lambda: uuid4().hex)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.ncr_id = _valid_id(self.ncr_id, "ncr_id")
+        self.title = _required(self.title, "NCR title")
+        self.description = _required(self.description, "NCR description")
+        self.source = _required(self.source, "NCR source")
+        self.severity = _required(self.severity, "NCR severity")
+        if self.severity not in {"low", "medium", "high", "critical"}:
+            raise ValueError("unsupported NCR severity")
+        if self.status not in {"open", "investigating", "contained", "resolved", "closed"}:
+            raise ValueError("unsupported NCR status")
+        for key in ("requirement_ids", "component_ids", "bom_item_ids"):
+            values = tuple(_valid_id(x, key[:-1] + "_id") for x in getattr(self, key))
+            if len(values) != len(set(values)):
+                raise ValueError("duplicate reference in " + key)
+            setattr(self, key, values)
+        self.containment_action = _required(self.containment_action, "containment_action", True)
+        self.resolution = _required(self.resolution, "NCR resolution", True)
+        self.owner = _required(self.owner, "NCR owner", True)
+        if self.status == "closed" and not self.resolution:
+            raise ValueError("a closed NCR requires a resolution")
+
+    def to_dict(self):
+        return {"ncr_id": self.ncr_id, "title": self.title, "description": self.description,
+            "severity": self.severity, "status": self.status, "source": self.source,
+            "requirement_ids": list(self.requirement_ids), "component_ids": list(self.component_ids),
+            "bom_item_ids": list(self.bom_item_ids), "containment_action": self.containment_action,
+            "resolution": self.resolution, "owner": self.owner, "created_at": self.created_at}
+
+    @classmethod
+    def from_dict(cls, data):
+        values = dict(data)
+        for key in ("requirement_ids", "component_ids", "bom_item_ids"):
+            values[key] = tuple(values.get(key, ()))
+        return cls(**values)
+
+
+@dataclass
+class CAPARecord:
+    """Corrective/preventive action record linked to one or more NCRs."""
+    title: str
+    ncr_ids: tuple
+    root_cause: str
+    corrective_action: str
+    preventive_action: str
+    owner: str
+    status: str = "open"
+    effectiveness_check: str = ""
+    capa_id: str = field(default_factory=lambda: uuid4().hex)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.capa_id = _valid_id(self.capa_id, "capa_id")
+        self.title = _required(self.title, "CAPA title")
+        self.root_cause = _required(self.root_cause, "CAPA root cause")
+        self.corrective_action = _required(self.corrective_action, "CAPA corrective action")
+        self.preventive_action = _required(self.preventive_action, "CAPA preventive action")
+        self.owner = _required(self.owner, "CAPA owner")
+        if self.status not in {"open", "in_progress", "effectiveness_pending", "closed"}:
+            raise ValueError("unsupported CAPA status")
+        if isinstance(self.ncr_ids, (str, bytes)):
+            raise TypeError("ncr_ids must be an iterable of NCR IDs")
+        self.ncr_ids = tuple(_valid_id(x, "ncr_id") for x in self.ncr_ids)
+        if not self.ncr_ids or len(self.ncr_ids) != len(set(self.ncr_ids)):
+            raise ValueError("CAPA must reference one or more unique NCRs")
+        self.effectiveness_check = _required(self.effectiveness_check, "effectiveness_check", True)
+        if self.status == "closed" and not self.effectiveness_check:
+            raise ValueError("a closed CAPA requires an effectiveness check")
+
+    def to_dict(self):
+        return {"capa_id": self.capa_id, "title": self.title, "ncr_ids": list(self.ncr_ids),
+            "root_cause": self.root_cause, "corrective_action": self.corrective_action,
+            "preventive_action": self.preventive_action, "owner": self.owner,
+            "status": self.status, "effectiveness_check": self.effectiveness_check,
+            "created_at": self.created_at}
+
+    @classmethod
+    def from_dict(cls, data):
+        values = dict(data)
+        values["ncr_ids"] = tuple(values.get("ncr_ids", ()))
+        return cls(**values)
+
+
+@dataclass
+class ChangeImpact:
+    """Human-authored impact assessment for one engineering domain."""
+    area: str
+    impact: str
+    required_action: str
+    affected_record_ids: tuple = ()
+
+    def __post_init__(self):
+        self.area = _required(self.area, "impact area")
+        self.impact = _required(self.impact, "impact description")
+        self.required_action = _required(self.required_action, "required action")
+        if isinstance(self.affected_record_ids, (str, bytes)):
+            raise TypeError("affected_record_ids must be an iterable of IDs")
+        self.affected_record_ids = tuple(_valid_id(x, "affected_record_id") for x in self.affected_record_ids)
+        if len(self.affected_record_ids) != len(set(self.affected_record_ids)):
+            raise ValueError("duplicate affected record ID")
+
+    def to_dict(self):
+        return {"area": self.area, "impact": self.impact, "required_action": self.required_action,
+                "affected_record_ids": list(self.affected_record_ids)}
+
+    @classmethod
+    def from_dict(cls, data):
+        values = dict(data)
+        values["affected_record_ids"] = tuple(values.get("affected_record_ids", ()))
+        return cls(**values)
+
+
+@dataclass
+class EngineeringChangeRequest:
+    """Controlled request to change product definition or implementation."""
+    title: str
+    reason: str
+    requested_by: str
+    impact_analysis: tuple
+    requirement_ids: tuple = ()
+    component_ids: tuple = ()
+    bom_item_ids: tuple = ()
+    verification_case_ids: tuple = ()
+    manufacturing_operation_ids: tuple = ()
+    status: str = "submitted"
+    decision_by: str = ""
+    decision_rationale: str = ""
+    request_id: str = field(default_factory=lambda: uuid4().hex)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.request_id = _valid_id(self.request_id, "change request_id")
+        self.title = _required(self.title, "change request title")
+        self.reason = _required(self.reason, "change request reason")
+        self.requested_by = _required(self.requested_by, "change requester")
+        if self.status not in {"draft", "submitted", "approved", "rejected"}:
+            raise ValueError("unsupported engineering change request status")
+        if isinstance(self.impact_analysis, (str, bytes)):
+            raise TypeError("impact_analysis must be an iterable of ChangeImpact records")
+        self.impact_analysis = tuple(x if isinstance(x, ChangeImpact) else ChangeImpact.from_dict(x)
+                                     for x in self.impact_analysis)
+        if self.status != "draft" and not self.impact_analysis:
+            raise ValueError("submitted change requests require an impact analysis")
+        for key in ("requirement_ids", "component_ids", "bom_item_ids",
+                    "verification_case_ids", "manufacturing_operation_ids"):
+            if isinstance(getattr(self, key), (str, bytes)):
+                raise TypeError(key + " must be an iterable of IDs")
+            values = tuple(_valid_id(x, key[:-1] + "_id") for x in getattr(self, key))
+            if len(values) != len(set(values)):
+                raise ValueError("duplicate reference in " + key)
+            setattr(self, key, values)
+        self.decision_by = _required(self.decision_by, "change decision maker", True)
+        self.decision_rationale = _required(self.decision_rationale, "change decision rationale", True)
+        if self.status in {"approved", "rejected"} and (not self.decision_by or not self.decision_rationale):
+            raise ValueError("approved or rejected change requests require a decision maker and rationale")
+
+    def to_dict(self):
+        return {"request_id": self.request_id, "title": self.title, "reason": self.reason,
+            "requested_by": self.requested_by, "impact_analysis": [x.to_dict() for x in self.impact_analysis],
+            "requirement_ids": list(self.requirement_ids), "component_ids": list(self.component_ids),
+            "bom_item_ids": list(self.bom_item_ids), "verification_case_ids": list(self.verification_case_ids),
+            "manufacturing_operation_ids": list(self.manufacturing_operation_ids), "status": self.status,
+            "decision_by": self.decision_by, "decision_rationale": self.decision_rationale,
+            "created_at": self.created_at}
+
+    @classmethod
+    def from_dict(cls, data):
+        values = dict(data)
+        values["impact_analysis"] = tuple(values.get("impact_analysis", ()))
+        for key in ("requirement_ids", "component_ids", "bom_item_ids",
+                    "verification_case_ids", "manufacturing_operation_ids"):
+            values[key] = tuple(values.get(key, ()))
+        return cls(**values)
+
+
+@dataclass
+class EngineeringChangeOrder:
+    """Implementation record created only for an approved engineering change."""
+    request_id: str
+    implementation_summary: str
+    implemented_by: str
+    status: str = "planned"
+    verification_run_ids: tuple = ()
+    change_order_id: str = field(default_factory=lambda: uuid4().hex)
+    implemented_product_revision: int = 0
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.change_order_id = _valid_id(self.change_order_id, "change_order_id")
+        self.request_id = _valid_id(self.request_id, "change request_id")
+        self.implementation_summary = _required(self.implementation_summary, "implementation_summary")
+        self.implemented_by = _required(self.implemented_by, "implemented_by")
+        if self.status not in {"planned", "implemented", "cancelled"}:
+            raise ValueError("unsupported engineering change order status")
+        if isinstance(self.verification_run_ids, (str, bytes)):
+            raise TypeError("verification_run_ids must be an iterable of IDs")
+        self.verification_run_ids = tuple(_valid_id(x, "verification_run_id") for x in self.verification_run_ids)
+        if len(self.verification_run_ids) != len(set(self.verification_run_ids)):
+            raise ValueError("duplicate verification run reference")
+        if isinstance(self.implemented_product_revision, bool) or not isinstance(self.implemented_product_revision, int) or self.implemented_product_revision < 0:
+            raise ValueError("implemented_product_revision must be a non-negative integer")
+        if self.status == "implemented" and self.implemented_product_revision < 1:
+            raise ValueError("implemented change orders require an implemented product revision")
+
+    def to_dict(self):
+        return {"change_order_id": self.change_order_id, "request_id": self.request_id,
+            "implementation_summary": self.implementation_summary, "implemented_by": self.implemented_by,
+            "status": self.status, "verification_run_ids": list(self.verification_run_ids),
+            "implemented_product_revision": self.implemented_product_revision,
+            "created_at": self.created_at}
+
+    @classmethod
+    def from_dict(cls, data):
+        values = dict(data)
+        values["verification_run_ids"] = tuple(values.get("verification_run_ids", ()))
+        return cls(**values)
+
+
 @dataclass
 class Product:
     name: str
@@ -899,6 +1135,10 @@ class Product:
     tooling_records: list = field(default_factory=list)
     pilot_lots: list = field(default_factory=list)
     production_readiness_reviews: list = field(default_factory=list)
+    nonconformance_reports: list = field(default_factory=list)
+    capa_records: list = field(default_factory=list)
+    change_requests: list = field(default_factory=list)
+    change_orders: list = field(default_factory=list)
 
     def __post_init__(self):
         self.product_id = _valid_id(self.product_id, "product_id")
@@ -927,6 +1167,10 @@ class Product:
         self.tooling_records = [x if isinstance(x, ToolingRecord) else ToolingRecord.from_dict(x) for x in self.tooling_records]
         self.pilot_lots = [x if isinstance(x, PilotLot) else PilotLot.from_dict(x) for x in self.pilot_lots]
         self.production_readiness_reviews = [x if isinstance(x, ProductionReadinessReview) else ProductionReadinessReview.from_dict(x) for x in self.production_readiness_reviews]
+        self.nonconformance_reports = [x if isinstance(x, NonconformanceReport) else NonconformanceReport.from_dict(x) for x in self.nonconformance_reports]
+        self.capa_records = [x if isinstance(x, CAPARecord) else CAPARecord.from_dict(x) for x in self.capa_records]
+        self.change_requests = [x if isinstance(x, EngineeringChangeRequest) else EngineeringChangeRequest.from_dict(x) for x in self.change_requests]
+        self.change_orders = [x if isinstance(x, EngineeringChangeOrder) else EngineeringChangeOrder.from_dict(x) for x in self.change_orders]
         for records, attr in ((self.requirements, "requirement_id"), (self.specifications, "specification_id"), (self.revisions, "revision_id")):
             ids = [getattr(x, attr) for x in records]
             if len(ids) != len(set(ids)):
@@ -950,6 +1194,7 @@ class Product:
         self._validate_verification()
         self._validate_lifecycle_gates()
         self._validate_manufacturing()
+        self._validate_quality_and_change_control()
 
     def _validate_architecture(self):
         requirement_ids = {item.requirement_id for item in self.requirements}
@@ -1252,6 +1497,121 @@ class Product:
     def reviews_for_production_readiness(self):
         return tuple(self.production_readiness_reviews)
 
+
+    def _validate_quality_and_change_control(self):
+        requirement_ids = {x.requirement_id for x in self.requirements}
+        component_ids = {x.component_id for x in self.architecture_components}
+        bom_ids = {x.bom_item_id for x in self.bom_items}
+        case_ids = {x.verification_case_id for x in self.verification_cases}
+        operation_ids = {x.operation_id for x in self.manufacturing_operations}
+        run_ids = {x.run_id for x in self.verification_runs}
+        ncr_ids = [x.ncr_id for x in self.nonconformance_reports]
+        capa_ids = [x.capa_id for x in self.capa_records]
+        request_ids = [x.request_id for x in self.change_requests]
+        order_ids = [x.change_order_id for x in self.change_orders]
+        if any(len(values) != len(set(values)) for values in (ncr_ids, capa_ids, request_ids, order_ids)):
+            raise ValueError("duplicate quality or change-control record ID")
+        ncr_set = set(ncr_ids)
+        for ncr in self.nonconformance_reports:
+            if not set(ncr.requirement_ids).issubset(requirement_ids):
+                raise ValueError("NCR references an unknown requirement")
+            if not set(ncr.component_ids).issubset(component_ids):
+                raise ValueError("NCR references an unknown architecture component")
+            if not set(ncr.bom_item_ids).issubset(bom_ids):
+                raise ValueError("NCR references an unknown BOM item")
+        for capa in self.capa_records:
+            if not set(capa.ncr_ids).issubset(ncr_set):
+                raise ValueError("CAPA references an unknown NCR")
+        for request in self.change_requests:
+            if not set(request.requirement_ids).issubset(requirement_ids):
+                raise ValueError("change request references an unknown requirement")
+            if not set(request.component_ids).issubset(component_ids):
+                raise ValueError("change request references an unknown component")
+            if not set(request.bom_item_ids).issubset(bom_ids):
+                raise ValueError("change request references an unknown BOM item")
+            if not set(request.verification_case_ids).issubset(case_ids):
+                raise ValueError("change request references an unknown verification case")
+            if not set(request.manufacturing_operation_ids).issubset(operation_ids):
+                raise ValueError("change request references an unknown manufacturing operation")
+        order_requests = set()
+        for order in self.change_orders:
+            if order.request_id not in request_ids:
+                raise ValueError("change order references an unknown change request")
+            request = next(x for x in self.change_requests if x.request_id == order.request_id)
+            if request.status != "approved":
+                raise ValueError("change orders require an approved change request")
+            if order.request_id in order_requests:
+                raise ValueError("a change request may have only one change order")
+            order_requests.add(order.request_id)
+            if not set(order.verification_run_ids).issubset(run_ids):
+                raise ValueError("change order references an unknown verification run")
+            if order.status == "implemented" and order.implemented_product_revision > self.current_revision:
+                raise ValueError("change order references a future product revision")
+
+    def add_nonconformance_report(self, report, *, change_summary="Recorded nonconformance"):
+        change_summary = _required(change_summary, "change_summary")
+        if not isinstance(report, NonconformanceReport):
+            raise TypeError("report must be a NonconformanceReport")
+        if any(x.ncr_id == report.ncr_id for x in self.nonconformance_reports):
+            raise ValueError("NCR ID already exists")
+        if not set(report.requirement_ids).issubset({x.requirement_id for x in self.requirements}):
+            raise ValueError("NCR references an unknown requirement")
+        if not set(report.component_ids).issubset({x.component_id for x in self.architecture_components}):
+            raise ValueError("NCR references an unknown component")
+        if not set(report.bom_item_ids).issubset({x.bom_item_id for x in self.bom_items}):
+            raise ValueError("NCR references an unknown BOM item")
+        self.nonconformance_reports.append(report)
+        self._revise(change_summary, ("nonconformance_reports",))
+        return report
+
+    def add_capa_record(self, capa, *, change_summary="Recorded corrective and preventive action"):
+        change_summary = _required(change_summary, "change_summary")
+        if not isinstance(capa, CAPARecord):
+            raise TypeError("capa must be a CAPARecord")
+        if any(x.capa_id == capa.capa_id for x in self.capa_records):
+            raise ValueError("CAPA ID already exists")
+        if not set(capa.ncr_ids).issubset({x.ncr_id for x in self.nonconformance_reports}):
+            raise ValueError("CAPA references an unknown NCR")
+        self.capa_records.append(capa)
+        self._revise(change_summary, ("capa_records",))
+        return capa
+
+    def add_change_request(self, request, *, change_summary="Recorded engineering change request"):
+        change_summary = _required(change_summary, "change_summary")
+        if not isinstance(request, EngineeringChangeRequest):
+            raise TypeError("request must be an EngineeringChangeRequest")
+        if any(x.request_id == request.request_id for x in self.change_requests):
+            raise ValueError("change request ID already exists")
+        candidate = self.change_requests + [request]
+        self.change_requests.append(request)
+        try:
+            self._validate_quality_and_change_control()
+        except Exception:
+            self.change_requests.pop()
+            raise
+        self._revise(change_summary, ("change_requests",))
+        return request
+
+    def add_change_order(self, order, *, change_summary="Recorded engineering change order"):
+        change_summary = _required(change_summary, "change_summary")
+        if not isinstance(order, EngineeringChangeOrder):
+            raise TypeError("order must be an EngineeringChangeOrder")
+        if any(x.change_order_id == order.change_order_id for x in self.change_orders):
+            raise ValueError("change order ID already exists")
+        if any(x.request_id == order.request_id for x in self.change_orders):
+            raise ValueError("a change request may have only one change order")
+        request = next((x for x in self.change_requests if x.request_id == order.request_id), None)
+        if request is None or request.status != "approved":
+            raise ValueError("change orders require an approved change request")
+        if not set(order.verification_run_ids).issubset({x.run_id for x in self.verification_runs}):
+            raise ValueError("change order references an unknown verification run")
+        if order.status == "implemented" and order.implemented_product_revision > self.current_revision:
+            raise ValueError("change order references a future product revision")
+        self.change_orders.append(order)
+        self._revise(change_summary, ("change_orders",))
+        return order
+
+
     def _validate_lifecycle_gates(self):
         gate_ids = [gate.gate_id for gate in self.lifecycle_gates]
         stages = [gate.stage for gate in self.lifecycle_gates]
@@ -1453,7 +1813,11 @@ class Product:
                 "work_instructions": [x.to_dict() for x in self.work_instructions],
                 "tooling_records": [x.to_dict() for x in self.tooling_records],
                 "pilot_lots": [x.to_dict() for x in self.pilot_lots],
-                "production_readiness_reviews": [x.to_dict() for x in self.production_readiness_reviews]}
+                "production_readiness_reviews": [x.to_dict() for x in self.production_readiness_reviews],
+                "nonconformance_reports": [x.to_dict() for x in self.nonconformance_reports],
+                "capa_records": [x.to_dict() for x in self.capa_records],
+                "change_requests": [x.to_dict() for x in self.change_requests],
+                "change_orders": [x.to_dict() for x in self.change_orders]}
 
     @classmethod
     def from_dict(cls, data):

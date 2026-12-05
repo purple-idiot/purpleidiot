@@ -1,5 +1,5 @@
 """Application-facing TACTO product-definition service."""
-from .models import (ArchitectureComponent, BOMItem, BOMSupplier, ManufacturingAssessment, ManufacturingOperation, WorkInstruction, ToolingRecord, PilotLot, ManufacturingReadinessCriterion, ProductionReadinessReview, Product, ProductRequirement, ProductSpecification, ProductSubsystem, VerificationCase, VerificationEvidence, VerificationRun)
+from .models import (ArchitectureComponent, BOMItem, BOMSupplier, CAPARecord, ChangeImpact, EngineeringChangeOrder, EngineeringChangeRequest, ManufacturingAssessment, ManufacturingOperation, NonconformanceReport, WorkInstruction, ToolingRecord, PilotLot, ManufacturingReadinessCriterion, ProductionReadinessReview, Product, ProductRequirement, ProductSpecification, ProductSubsystem, VerificationCase, VerificationEvidence, VerificationRun)
 from .workspace import TactoWorkspace
 
 
@@ -143,6 +143,49 @@ class TactoService:
             rationale=rationale, criteria=tuple(criteria), met_criterion_ids=tuple(met_criterion_ids),
             assessment_ids=tuple(assessment_ids), pilot_lot_ids=tuple(pilot_lot_ids),
             tooling_ids=tuple(tooling_ids))
+
+
+    @staticmethod
+    def create_nonconformance_report(title, description, *, severity="medium", status="open",
+                                     source="inspection", requirement_ids=(), component_ids=(),
+                                     bom_item_ids=(), containment_action="", resolution="", owner=""):
+        return NonconformanceReport(title=title, description=description, severity=severity,
+            status=status, source=source, requirement_ids=tuple(requirement_ids),
+            component_ids=tuple(component_ids), bom_item_ids=tuple(bom_item_ids),
+            containment_action=containment_action, resolution=resolution, owner=owner)
+
+    @staticmethod
+    def create_capa_record(title, ncr_ids, root_cause, corrective_action, preventive_action,
+                           owner, *, status="open", effectiveness_check=""):
+        return CAPARecord(title=title, ncr_ids=tuple(ncr_ids), root_cause=root_cause,
+            corrective_action=corrective_action, preventive_action=preventive_action,
+            owner=owner, status=status, effectiveness_check=effectiveness_check)
+
+    @staticmethod
+    def create_change_impact(area, impact, required_action, *, affected_record_ids=()):
+        return ChangeImpact(area=area, impact=impact, required_action=required_action,
+            affected_record_ids=tuple(affected_record_ids))
+
+    @staticmethod
+    def create_change_request(title, reason, requested_by, impact_analysis, *,
+                              requirement_ids=(), component_ids=(), bom_item_ids=(),
+                              verification_case_ids=(), manufacturing_operation_ids=(),
+                              status="submitted", decision_by="", decision_rationale=""):
+        return EngineeringChangeRequest(title=title, reason=reason, requested_by=requested_by,
+            impact_analysis=tuple(impact_analysis), requirement_ids=tuple(requirement_ids),
+            component_ids=tuple(component_ids), bom_item_ids=tuple(bom_item_ids),
+            verification_case_ids=tuple(verification_case_ids),
+            manufacturing_operation_ids=tuple(manufacturing_operation_ids), status=status,
+            decision_by=decision_by, decision_rationale=decision_rationale)
+
+    @staticmethod
+    def create_change_order(request_id, implementation_summary, implemented_by, *,
+                            status="planned", verification_run_ids=(),
+                            implemented_product_revision=0):
+        return EngineeringChangeOrder(request_id=request_id,
+            implementation_summary=implementation_summary, implemented_by=implemented_by,
+            status=status, verification_run_ids=tuple(verification_run_ids),
+            implemented_product_revision=implemented_product_revision)
 
     @staticmethod
     def create_workspace(root_path):

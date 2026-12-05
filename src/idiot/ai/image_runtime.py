@@ -223,7 +223,7 @@ def _cgroup_member_path(proc_root, controller):
     try:
         with open(os.path.join(proc_root, "self", "cgroup"), "r") as stream:
             for line in stream:
-                hierarchy, controllers, path = line.rstrip("\\n").split(":", 2)
+                hierarchy, controllers, path = line.rstrip("\n").split(":", 2)
                 names = controllers.split(",") if controllers else []
                 if controller is None and hierarchy == "0" and not controllers:
                     return path

@@ -252,6 +252,9 @@ class TactoSupplyChainStore:
         item = next((x for x in product.bom_items if x.bom_item_id == bom_item_id), None)
         if item is None:
             raise ValueError("stock movement references an unknown BOM item")
+        movement_unit = payload.get("unit", item.unit)
+        if movement_unit != item.unit:
+            raise ValueError("stock movement unit must match the BOM item unit")
         record = StockMovement(
             product_id=product_id, bom_item_id=bom_item_id,
             movement_type=payload.get("movement_type", ""),

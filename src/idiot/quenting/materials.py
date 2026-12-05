@@ -89,7 +89,7 @@ class BillOfMaterials:
         refs = [line.reference for line in self.lines]
         duplicates = tuple(sorted({ref for ref in refs if refs.count(ref) > 1}))
         return BOMReport(
-            not missing and not duplicates, len(self.materials), len(self.lines),
+            bool(self.lines) and not missing and not duplicates, len(self.materials), len(self.lines),
             missing, duplicates,
         )
 

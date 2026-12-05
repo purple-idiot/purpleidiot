@@ -10,6 +10,23 @@ class GateOperation:
     params: tuple = ()
 
 
+@dataclass(frozen=True)
+class OptimizationReport:
+    original_gate_count: int
+    optimized_gate_count: int
+    rewrites: tuple
+
+    @property
+    def gates_removed(self):
+        return self.original_gate_count - self.optimized_gate_count
+
+
+@dataclass(frozen=True)
+class OptimizationResult:
+    circuit: object
+    report: OptimizationReport
+
+
 class Circuit:
     """A small, backend-neutral quantum circuit description."""
     _SINGLE = {"x", "y", "z", "h", "s", "t", "rx", "ry", "rz"}
@@ -93,3 +110,42 @@ class Circuit:
         duplicate = Circuit(self.qubits)
         duplicate.operations = list(self.operations)
         return duplicate
+
+    def optimize(self):
+        """Return a non-mutating circuit copy with conservative local rewrites."""
+        optimized = []
+        rewrites = []
+        self_inverse = {"x", "y", "z", "h", "cx", "cz"}
+        for operation in self.operations:
+            if optimized:
+                previous = optimized[-1]
+                if (operation.name == previous.name and operation.targets == previous.targets
+                        and operation.name in self_inverse):
+                    optimized.pop()
+                    rewrites.append("cancelled adjacent {} pair".format(operation.name))
+                    continue
+                if (operation.name == previous.name and operation.targets == previous.targets
+                        and operation.name in {"rx", "ry", "rz"}):
+                    angle = (previous.params[0] + operation.params[0]) % (2.0 * math.pi)
+                    if angle > math.pi:
+                        angle -= 2.0 * math.pi
+                    optimized.pop()
+                    if abs(angle) > 1e-12:
+                        optimized.append(GateOperation(operation.name, operation.targets, (angle,)))
+                    rewrites.append("combined adjacent {} rotations".format(operation.name))
+                    continue
+                if (operation.name == "t" and previous.name == "t"
+                        and operation.targets == previous.targets):
+                    optimized[-1] = GateOperation("s", operation.targets)
+                    rewrites.append("replaced adjacent T pair with S")
+                    continue
+                if (operation.name == "s" and previous.name == "s"
+                        and operation.targets == previous.targets):
+                    optimized[-1] = GateOperation("z", operation.targets)
+                    rewrites.append("replaced adjacent S pair with Z")
+                    continue
+            optimized.append(operation)
+        result = Circuit(self.qubits)
+        result.operations = optimized
+        report = OptimizationReport(len(self.operations), len(optimized), tuple(rewrites))
+        return OptimizationResult(result, report)

@@ -1927,3 +1927,36 @@ The delivered baseline is a local, opt-in, single-user product-engineering workf
 ### Documentation reconciliation
 
 This entry supersedes earlier in-progress statements in the UI.3.5 work log that PR #161 was open or merge-pending. Those statements remain as historical execution notes; the final state is the merged commit and green post-merge run recorded above.
+
+
+---
+
+## TACTO product documentation package — 2026-12-05
+
+**Branch:** `docs/tacto-product-documentation`  
+**Baseline:** `main` at `164cd5a3f70063e48d609ad99b6e38f45dc3260c`.  
+**Purpose:** Publish product-facing documentation for TACTO as a product-engineering workspace within the Purple Idiot framework, using a smartphone programme as the worked example.
+
+### Documents added
+- `docs/tacto/user-guide.md` — installation, opt-in activation, Python and Studio workflows, product definition, architecture, BOM, verification, manufacturing, CRM, sourcing and procurement.
+- `docs/tacto/product-details.md` — product overview, Purple Idiot relationship, vision, user groups, capability catalogue, technical architecture, data model, limitations and potential future directions.
+- `docs/tacto/detailed-project-report.md` — project objectives, delivered scope, technical solution, smartphone worked example, feasibility, resource plan, risks, quality acceptance, budget framework and recommendations.
+
+### Documentation corrections
+- Updated the repository README to remove the stale statement that TACTO was still unmerged and to link the three documents.
+- Updated the architecture overview to reflect the completed Studio workbenches, CRM, sourcing, inventory and procurement scope.
+- Replaced the historical TACTO appendix in the general developer guide with a link to the dedicated current documentation.
+- Updated the changelog and this register.
+
+### Accuracy and scope controls
+- The smartphone programme is explicitly fictional/illustrative; no placeholder part numbers, quantities, interfaces or prices are represented as a validated design or approved BOM.
+- The documents distinguish the engineering BOM from supplier quotes, purchase orders and goods receipts.
+- Local file-backed single-user operation, loopback Studio, manually entered sourcing data and the absence of CAD/EDA, simulation, physical test execution, certification and full ERP/PLM/MES functionality are stated as boundaries.
+- The DPR does not invent a project budget or market validation. It identifies the inputs required for a future estimate.
+- No code behavior, package version, release, tag or PyPI publication is changed by this documentation work.
+
+### Validation
+- Confirm all new Markdown files exist on the documentation branch.
+- Check internal relative links and code fences.
+- Review README, architecture, developer guide, changelog and register for consistent TACTO status.
+- Run the repository CI workflow before requesting review; do not merge without explicit user approval.

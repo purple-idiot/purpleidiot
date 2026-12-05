@@ -16,9 +16,9 @@ The AI module supports hosted and local OpenAI-compatible inference endpoints. A
 
 ## Opt-in modules
 
-- **TACTO** provides end-to-end product-engineering records: product requirements and specifications, hardware/software architecture, BOM, verification plans and runs, lifecycle gates, manufacturing planning, production-readiness reviews, NCR/CAPA quality workflows, and engineering change control. Its local Studio interface is available at `/tacto` when Studio is running. It is an explicit opt-in module and is not registered by `idiot.create()` by default. The current implementation is being developed in [PR #157](https://github.com/purple-idiot/purpleidiot/pull/157); it is not yet merged into `main`.
+- **TACTO** is the opt-in product-engineering workspace in Purple Idiot. It connects product definition, requirements, specifications, hardware/software architecture, revision-aware BOMs, verification records, lifecycle reviews, manufacturing planning, quality/change control, CRM, sourcing, inventory, supplier quotes, purchase orders and goods receipts. Its local Studio interface is available at `/tacto`. It is not registered by `idiot.create()` by default; applications explicitly register `Tacto()`.
 
-TACTO's public entry point is `from idiot import Tacto`. See the [TACTO developer guide](docs/user-guide.md#tacto-product-engineering-module), [architecture](docs/architecture.md#tacto), and [Phase 1–9 review evidence](docs/master-repository-review-register.md#15-tacto-development-record--phase-9-and-initial-studio-ui).
+TACTO's public entry point is `from idiot import Tacto`. It is part of the `purple-idiot` distribution and uses the `idiot` import namespace. See the [TACTO User Guide](docs/tacto/user-guide.md), [Product Details](docs/tacto/product-details.md), [Detailed Project Report](docs/tacto/detailed-project-report.md), and [framework architecture](docs/architecture.md#tacto). The initial TACTO baseline is merged into `main`; its current operating and product boundaries are documented in those guides.
 
 ## Package
 
@@ -31,6 +31,9 @@ The core runtime, AI foundations, and Creative production foundations through M3
 ## Documentation
 
 - [Developer User Guide](docs/user-guide.md)
+- [TACTO User Guide](docs/tacto/user-guide.md)
+- [TACTO Product Details](docs/tacto/product-details.md)
+- [TACTO Detailed Project Report](docs/tacto/detailed-project-report.md)
 - [Architecture](docs/architecture.md)
 - [Public API](docs/api.md)
 - [Roadmap](docs/roadmap.md)

@@ -50,3 +50,8 @@ This is the first planned public release of the unified `purple-idiot` distribut
 - FRS requires a separately supplied backend and explicit biometric data, retention, and access-control policies before live recognition can be deployed.
 - Resolve integration is a manual handoff, not live application control.
 - Core, AI, Creative, and FRS ship together in one distribution; they are not separate PyPI packages.
+
+
+### TACTO documentation
+- Added dedicated TACTO User Guide, Product Details Document and Detailed Project Report.
+- Reconciled the repository README and architecture overview with the merged TACTO baseline and linked the dedicated documents.

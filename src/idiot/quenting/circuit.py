@@ -54,6 +54,37 @@ class Circuit:
     def cx(self, control, target): return self.cnot(control, target)
     def cz(self, control, target): return self._add("cz", (control, target))
 
+    @property
+    def depth(self):
+        """Greedy circuit depth with gates serialized on shared qubits."""
+        last_layer = [0] * self.qubits
+        for operation in self.operations:
+            layer = 1 + max(last_layer[q] for q in operation.targets)
+            for q in operation.targets:
+                last_layer[q] = layer
+        return max(last_layer) if last_layer else 0
+
+    def count_ops(self):
+        counts = {}
+        for operation in self.operations:
+            counts[operation.name] = counts.get(operation.name, 0) + 1
+        return counts
+
+    def draw(self):
+        """Return a compact text diagram suitable for terminals and logs."""
+        rows = [["q{}: |0>".format(q)] for q in range(self.qubits)]
+        for operation in self.operations:
+            cells = ["-----"] * self.qubits
+            if operation.name in self._SINGLE:
+                cells[operation.targets[0]] = "-{}-".format(operation.name.upper())
+            else:
+                control, target = operation.targets
+                cells[control] = "-●---"
+                cells[target] = "-{}---".format("X" if operation.name == "cx" else "Z")
+            for q in range(self.qubits):
+                rows[q].append(cells[q])
+        return "\\n".join(" ".join(row) for row in rows)
+
     def measure_all(self):
         # Measurement is performed by the simulator after all unitary operations.
         return self

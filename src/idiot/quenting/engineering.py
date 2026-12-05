@@ -33,7 +33,7 @@ class DesignReport:
 
 
 class Project:
-    def __init__(self, name):
+    def __init__(self, name="QuantumProject"):
         if not isinstance(name, str) or not name.strip():
             raise ValueError("project name must not be empty")
         self.name = name.strip()
@@ -50,14 +50,27 @@ class Project:
 
 class Chip:
     """Chip-level design, simulation and verification facade."""
-    def __init__(self, name, device):
+    def __init__(self, name, device=None, platform="superconducting", qubits=1,
+                 connectivity=(), **device_parameters):
         if not isinstance(name, str) or not name.strip():
             raise ValueError("chip name must not be empty")
+        if device is None:
+            device = DeviceModel(platform, qubits, tuple(connectivity), **device_parameters)
         if not isinstance(device, DeviceModel):
             raise TypeError("device must be a DeviceModel")
         self.name = name.strip()
         self.device = device
         self._simulator = StateVectorSimulator(max_qubits=min(20, max(1, device.qubits)))
+
+    def architecture(self, platform):
+        """Select a supported platform while retaining the declared device size."""
+        self.device = DeviceModel(
+            platform, self.device.qubits, self.device.connectivity,
+            t1_us=self.device.t1_us, t2_us=self.device.t2_us,
+            gate_error=self.device.gate_error, readout_error=self.device.readout_error,
+            metadata=dict(self.device.metadata),
+        )
+        return self
 
     def circuit(self, qubits=None):
         return Circuit(self.device.qubits if qubits is None else qubits)
@@ -105,5 +118,3 @@ class Chip:
             Path(path).write_text(rendered + "\n", encoding="utf-8")
         return payload
 
-
-SUPPORTED_PLATFORMS = SUPPORTED_PLATFORMS

@@ -1189,3 +1189,6 @@ The chip facade also exposes `chip.fabrication_plan(process_name=...)`, `chip.vi
 
 
 The local Studio host serves the Quenting workbench at `GET /quenting`, lists platform identifiers at `GET /api/quenting/platforms`, and accepts validated circuit simulations at `POST /api/quenting/simulate`. The endpoint supports state-vector and density-matrix backends and does not access physical quantum hardware.
+
+
+`ReliabilityAnalyzer` accepts `ReliabilityObservation` records and returns exposure, failures, observed MTBF and failure-condition counts. A sample with zero failures reports MTBF as unavailable. This is descriptive analysis, not reliability qualification.

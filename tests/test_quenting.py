@@ -523,6 +523,13 @@ class QuentingSimulatorTests(unittest.TestCase):
                 bundle, "Example Foundry"
             )
             self.assertEqual(submission.status, "received")
+            invalid_bundle = Path(directory) / "not-quenting.zip"
+            with zipfile.ZipFile(invalid_bundle, "w") as archive:
+                archive.writestr("other.txt", "not a Quenting package")
+            with self.assertRaises(ValueError):
+                quenting.FoundryHandoff(FakeFoundry()).submit(
+                    invalid_bundle, "Example Foundry"
+                )
 
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile

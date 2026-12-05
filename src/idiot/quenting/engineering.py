@@ -17,6 +17,7 @@ from .production import ProductionReadiness, YieldAnalyzer
 from .physics import Hamiltonian
 from .characterization import CalibrationSet, CalibrationRecord, CharacterizationAnalyzer
 from .pulse import PulseSequence, PulseSimulator
+from .materials import BillOfMaterials
 from .simulator import StateVectorSimulator
 
 
@@ -90,6 +91,7 @@ class Chip:
         self.platform_parameters = None
         self._layout = None
         self._fabrication_plan = None
+        self._bom = None
         self.calibrations = CalibrationSet()
         self._simulator = StateVectorSimulator(max_qubits=min(20, max(1, device.qubits)))
         self._density_simulator = DensityMatrixSimulator(max_qubits=min(5, max(1, device.qubits)))
@@ -119,6 +121,10 @@ class Chip:
     def fabrication_plan(self, process_name="custom-process"):
         self._fabrication_plan = FabricationPlan(self.name, process_name)
         return self._fabrication_plan
+
+    def bill_of_materials(self):
+        self._bom = BillOfMaterials(self.name)
+        return self._bom
 
     def virtual_lab(self):
         return VirtualLab(self)
@@ -360,6 +366,10 @@ class Chip:
             files["fabrication/process-traveler.json"] = json.dumps(
                 self._fabrication_plan.as_dict(), indent=2, sort_keys=True
             ) + "\n"
+        if self._bom is not None:
+            files["materials/bill-of-materials.json"] = json.dumps(
+                self._bom.as_dict(), indent=2, sort_keys=True
+            ) + "\n"
         for index, circuit in enumerate(tuple(circuits), start=1):
             if not isinstance(circuit, Circuit):
                 raise TypeError("bundle circuits must contain Circuit instances")
@@ -389,6 +399,7 @@ class Chip:
                 self._fabrication_plan.as_dict() if self._fabrication_plan is not None else None
             ),
             "calibrations": [asdict(record) for record in self.calibrations.records()],
+            "bill_of_materials": self._bom.as_dict() if self._bom is not None else None,
             "scope": "engineering_manifest_only_not_fabrication_ready",
         }
         rendered = json.dumps(payload, indent=2, sort_keys=True)

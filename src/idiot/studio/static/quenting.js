@@ -23,4 +23,21 @@
    }catch(error){$("status").textContent=error.message;$("status").className="error";}
    finally{$("run").disabled=false;}
  });
+ let layoutUrl=null;
+ $("validate-layout").addEventListener("click",async()=>{
+   $("validate-layout").disabled=true;$("layout-status").textContent="Checking layout…";
+   try{
+     const layout=JSON.parse($("layout-json").value);
+     const response=await fetch("/api/quenting/layout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(layout)});
+     const body=await response.json();
+     if(!response.ok)throw new Error(body.detail?.message||body.detail||"Layout validation failed");
+     $("layout-report").textContent=JSON.stringify({layout:body.layout_report,design:body.design_report},null,2);
+     $("layout-status").textContent=body.layout_report.passed?"Generic geometry checks passed":"Geometry violations found";
+     $("layout-status").className=body.layout_report.passed?"success":"error";
+     if(layoutUrl)URL.revokeObjectURL(layoutUrl);
+     layoutUrl=URL.createObjectURL(new Blob([body.svg],{type:"image/svg+xml"}));
+     $("layout-preview").src=layoutUrl;$("layout-preview").style.display="block";
+   }catch(error){$("layout-status").textContent=error.message;$("layout-status").className="error";}
+   finally{$("validate-layout").disabled=false;}
+ });
 })();

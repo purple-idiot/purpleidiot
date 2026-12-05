@@ -6,7 +6,7 @@ are explicit models/interfaces, not claims of hardware validation.
 """
 from .circuit import Circuit, GateOperation, OptimizationReport, OptimizationResult
 from .density import DensityMatrixSimulator
-from .engineering import Chip, DesignReport, Project, SUPPORTED_PLATFORMS
+from .engineering import (Chip, CompilationReport, CompilationResult, DesignReport, Project, SUPPORTED_PLATFORMS)
 from .models import (DensityMatrixResult, DensityNoiseModel, DeviceModel, NoiseModel, SimulationResult)
 from .simulator import StateVectorSimulator
 from .platforms import (NeutralAtomParameters, PhotonicParameters, SiliconSpinParameters, SuperconductingParameters, TrappedIonParameters, platform_parameters)
@@ -20,7 +20,7 @@ from .analysis import BlochVector, bloch_vector, density_bloch_vector, entanglem
 Quantum = Project
 
 __all__ = [
-    "Chip", "Circuit", "CouplerPlacement", "DesignReport", "DensityMatrixResult", "DensityMatrixSimulator",
+    "Chip", "Circuit", "CompilationReport", "CompilationResult", "CouplerPlacement", "DesignReport", "DensityMatrixResult", "DensityMatrixSimulator",
     "OptimizationReport", "OptimizationResult",
     "FabricationPlan", "FabricationPlanReport", "ProcessStep", "ExperimentPlan", "ExperimentRunner",
     "Hamiltonian", "PauliTerm", "PhysicsResult", "BlochVector", "bloch_vector",

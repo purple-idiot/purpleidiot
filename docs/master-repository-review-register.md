@@ -1101,3 +1101,22 @@ The Developer User Guide and architecture documentation were synchronized in com
 **Cons / limitations:** NCR/CAPA and impact/decision details remain human-entered; reviewer identity is not authenticated; effectiveness checks are recorded, not independently validated; no electronic signature, certified QMS, supplier portal, CAD/EDA execution, physical verification, factory execution or production authorization is provided. The initial UI is intentionally partial: architecture, BOM, verification, manufacturing, lifecycle-gate and production-readiness records are currently summary views rather than complete authoring workbenches. Studio is loopback/local single-user software and must not be exposed as a network service without authentication, authorization, CSRF protection and deployment hardening.
 
 **Next work:** TACTO UI.2 — editable architecture/subsystems/components, BOM/supplier/alternate management, verification plans/runs/evidence references, manufacturing/work-instruction/tooling/pilot-lot workflows, lifecycle gate review, and production-readiness review. Preserve the opt-in TACTO runtime module boundary and do not add it to default built-ins.
+
+
+---
+
+## 16. TACTO Studio UI.2 — architecture authoring slice
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| TACTO Studio UI.2-A | Editable subsystem and hardware/software architecture-component creation in Studio; requirement traceability; parent-subsystem selection; API validation; existing JSON workspace persistence | Implementation commits: `3a914f514a680063c69f41fc904bae61fbcfddb5`, `1a2abf29c82ad8734fd136e1cf318b5da72a30c0`, `3048a217c5fed81f24d6057f8f147e67c470f44a`, `441fa4798d82f225d0390de2dac04665e16aa347`; integration tests added in `0477c81063265d80572973df98c82a3a3c4228f8`; CI evidence pending |
+
+**Test procedure:** Create a product and requirement through the Studio HTTP API; create a subsystem linked to that requirement; create a hardware/software component linked to the subsystem and requirement; reload the product and assert persisted traceability, interfaces and parent identity. Submit invalid requirement and subsystem references and assert controlled HTTP 400 responses and no partial aggregate mutation. Assert both authoring forms are served by `/tacto`.
+
+**Findings and fixes:** The existing TACTO domain already validates subsystem and component references and records product revisions. Studio now exposes those domain operations rather than duplicating validation in the HTTP layer. The forms support multiple requirement references and component interface lists. Invalid references are rejected by the domain before workspace persistence.
+
+**Pros:** Uses existing product aggregate, revision history and JSON persistence; preserves requirement-to-subsystem/component traceability; no new dependency or database; remains inside the opt-in TACTO Studio surface.
+
+**Cons / limitations:** This slice creates records but does not yet edit or retire existing architecture records, draw diagrams, validate electrical/software compatibility, import CAD/EDA, or synchronize external engineering systems. The remaining UI.2 areas (BOM, verification, manufacturing, lifecycle and production readiness) remain summary-only until their own authoring slices are implemented and tested.
+
+**Validation status:** The focused integration tests are committed. The full Python 3.9–3.13 CI matrix is the acceptance gate; do not mark this slice complete until all jobs pass and any failures are corrected.

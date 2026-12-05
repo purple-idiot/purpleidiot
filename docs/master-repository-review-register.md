@@ -981,19 +981,21 @@ AUD-006 is closed. No production FFmpeg implementation was changed.
 - Project owner confirmed self-hosting as the required operating model.
 - Selected ComfyUI as the local inference runtime, accessed through its documented HTTP/WebSocket API.
 - Adapter design uses named/versioned workflow profiles; reference-image capability must be declared and tested per workflow.
-- Existing known desktop hardware is GTX 1650 4 GB VRAM and 16 GB RAM. Full Qwen-Image 20B is not selected as a realistic target for this machine; model installation is deferred until the ComfyUI host hardware and model profile are confirmed.
+- No personal workstation is a framework-wide target or acceptance requirement. The consuming application/deployment operator supplies and manages the ComfyUI host, model weights, custom nodes, workflow profiles, and lifecycle.
 - No provider SDK, model weights, credentials, custom nodes, or generated images are added to the repository at this stage.
 - Local endpoint defaults to loopback. Non-loopback exposure requires a separate security review.
+- Hardware capability discovery and profile assessment are framework utilities for host policy; they do not make Purple Idiot a desktop installer or autonomous model manager.
 
 
-### M35.6.2 — End-user PC deployment clarification
+### M35.6.2 — Host-controlled runtime and hardware boundary
 
-- Deployment target is the end user's PC, not the developer's workstation.
-- Product requirement: two model profiles (lightweight and quality), selected by a local hardware-capability assessment.
-- Default behavior installs/loads only the compatible selected profile; the alternate profile is an optional switch/download.
-- Hardware detection must be local and privacy-preserving. Do not transmit hardware inventory or device identifiers.
-- Exact model names and VRAM/RAM thresholds remain uncommitted until representative hardware benchmarks establish reliable requirements.
-- A profile is not marked compatible solely from GPU model name; evaluate available VRAM, system RAM, free disk, backend support, and measured workflow behavior.
+- Purple Idiot is a reusable developer framework, not a desktop image-generation application or model installer configured around one person's PC.
+- The consuming application/deployment operator supplies and manages the ComfyUI service, model weights, custom nodes, versioned workflows, storage, and runtime lifecycle.
+- Optional hardware inventory and profile assessment expose local capability facts to host policy; they do not install, download, launch, or silently switch models.
+- Lightweight and quality are host-defined profile labels, not hardcoded framework tiers or guaranteed model choices.
+- Hardware discovery is local and privacy-preserving. Do not transmit hardware inventory or device identifiers.
+- Exact model/workflow requirements remain uncommitted until representative host-environment benchmarks establish reliable requirements.
+- A profile is not marked compatible solely from GPU model name; use explicit requirements and measured backend/workflow behavior.
 
 
 ### M35.6.2a — Local hardware discovery implementation
@@ -1138,3 +1140,30 @@ A register-only administrative change with no user-facing documentation impact s
 - Real reference-conditioned generation acceptance: **pending**.
 - Benchmark validation of model profiles: **pending**.
 - PR #155 remains open and unmerged pending explicit user approval.
+
+## 27. M35.6.2 — Framework scope correction
+
+**Correction recorded:** The project owner clarified that Purple Idiot is being designed as a reusable framework tool, not as a desktop application tailored to the developer's personal PC.
+
+### Required interpretation
+
+- The framework's public contracts and adapters must remain hardware-, OS-, and model-neutral.
+- ComfyUI is an optional host-managed inference runtime. Purple Idiot supplies an adapter; the consuming application/operator supplies the server, workflow profiles, model weights, custom nodes, configuration, and lifecycle.
+- Hardware inventory/profile assessment is optional framework support for host-side policy. It is not an installer, model downloader, desktop launcher, or automatic model manager.
+- Lightweight/quality are host-defined profile labels. Exact model choices and compatibility claims require representative benchmark evidence and must not be inferred from one developer workstation.
+- Live acceptance validates framework interoperability with a controlled host environment. Environment details are recorded as test evidence, not as framework-wide hardware requirements.
+- Privacy rule remains: local capability facts and device identifiers are not uploaded by the framework.
+
+### Documentation reconciliation
+
+- Updated docs/character-studio-m35.6-provider-acceptance-plan.md to define the framework/host boundary and replace the personal-PC deployment assumption.
+- Developer User Guide must be synchronized in the same documentation task.
+- No production code, provider contract, model weights, runtime dependency, release, or publication change is authorized by this scope correction.
+
+### Status
+
+- Scope correction: recorded.
+- Framework/host documentation alignment: in progress pending Developer User Guide synchronization.
+- M35.6.2 repository test gate: passed (section 26).
+- Real ComfyUI interoperability, model/workflow benchmarks, reference conditioning, and Character Studio end-to-end acceptance: pending.
+- PR #155 remains open and unmerged.

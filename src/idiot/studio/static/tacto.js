@@ -166,7 +166,7 @@
       delete data.supplier_name; delete data.supplier_part_number; delete data.supplier_lifecycle_status;
       delete data.unit_cost; delete data.currency; delete data.lead_time_days;
       product=await api("/api/tacto/products/"+product.product_id+"/bom-items",{method:"POST",body:JSON.stringify(data)});
-      event.currentTarget.reset(); render(); notice("BOM item saved.");
+      event.currentTarget.reset(); render(); await refreshSupplyChain(); notice("BOM item saved.");
     } catch(e) { notice(e.message,true); }
   });
   $("subsystem-form").addEventListener("submit",async(event)=>{
@@ -196,7 +196,7 @@
   $("contact-form").addEventListener("submit",async(event)=>{event.preventDefault();try{await api("/api/tacto/contacts",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});event.currentTarget.reset();await refreshSupplyChain();notice("Developer contact saved.");}catch(e){notice(e.message,true);}});
   $("supplier-link-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const d=formData(event.currentTarget);d.quoted_unit_cost=d.quoted_unit_cost===""?null:Number(d.quoted_unit_cost);d.lead_time_days=d.lead_time_days===""?null:Number(d.lead_time_days);await api("/api/tacto/products/"+product.product_id+"/supply-chain/suppliers",{method:"POST",body:JSON.stringify(d)});event.currentTarget.reset();await refreshSupplyChain();notice("Supplier linked to BOM item.");}catch(e){notice(e.message,true);}});
   $("stock-movement-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const d=formData(event.currentTarget);d.quantity=Number(d.quantity);await api("/api/tacto/products/"+product.product_id+"/supply-chain/movements",{method:"POST",body:JSON.stringify(d)});event.currentTarget.reset();$("stock-movement-form").elements.unit.value="each";$("stock-movement-form").elements.warehouse.value="Main";await refreshSupplyChain();notice("Stock movement posted to the ledger.");}catch(e){notice(e.message,true);}});
-\n  function lines(value) { return String(value||"").split("\n").map((x)=>x.trim()).filter(Boolean); }
+  function lines(value) { return String(value||"").split("\n").map((x)=>x.trim()).filter(Boolean); }
   function submitRecord(formId, endpoint, transform, message) {
     $(formId).addEventListener("submit",async(event)=>{
       event.preventDefault();

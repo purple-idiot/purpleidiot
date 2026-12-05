@@ -480,9 +480,10 @@ class QuentingSimulatorTests(unittest.TestCase):
         self.assertEqual(bom.validate().missing_materials, ("missing",))
 
     def test_hardware_runner_requires_backend_and_validates_results(self):
-        circuit = quenting.Circuit(2).h(0).cx(0, 1)
+        chip = quenting.Chip("hardware-facade", qubits=2)
+        circuit = chip.circuit().h(0).cx(0, 1)
         with self.assertRaises(RuntimeError):
-            quenting.HardwareRunner().run(circuit, shots=32)
+            chip.hardware_runner().run(circuit, shots=32)
 
         class FakeQPU:
             def run(self, qasm, shots, options):
@@ -492,7 +493,7 @@ class QuentingSimulatorTests(unittest.TestCase):
                     "2026-12-05T00:00:00Z", "cal-01",
                 )
         backend = FakeQPU()
-        result = quenting.HardwareRunner(backend).run(circuit, shots=32)
+        result = chip.hardware_runner(backend).run(circuit, shots=32)
         self.assertEqual(result.counts, {"00": 32})
         self.assertIn("OPENQASM 2.0", backend.qasm)
 
@@ -503,15 +504,16 @@ class QuentingSimulatorTests(unittest.TestCase):
                     "2026-12-05T00:00:00Z",
                 )
         with self.assertRaises(ValueError):
-            quenting.HardwareRunner(BadQPU()).run(circuit, shots=32)
+            chip.hardware_runner(BadQPU()).run(circuit, shots=32)
 
     def test_foundry_handoff_requires_explicit_backend_and_bundle(self):
         with tempfile.TemporaryDirectory() as directory:
             chip = quenting.Chip("handoff", qubits=1)
             bundle = Path(directory) / "handoff.zip"
             chip.export_bundle(bundle)
+            chip = quenting.Chip("foundry-facade", qubits=1)
             with self.assertRaises(RuntimeError):
-                quenting.FoundryHandoff().submit(bundle, "Example Foundry")
+                chip.foundry_handoff().submit(bundle, "Example Foundry")
 
             class FakeFoundry:
                 def submit(self, bundle_path, foundry, options):
@@ -519,7 +521,7 @@ class QuentingSimulatorTests(unittest.TestCase):
                         "submission-01", foundry, "received",
                         "2026-12-05T00:00:00Z", Path(bundle_path).name,
                     )
-            submission = quenting.FoundryHandoff(FakeFoundry()).submit(
+            submission = chip.foundry_handoff(FakeFoundry()).submit(
                 bundle, "Example Foundry"
             )
             self.assertEqual(submission.status, "received")
@@ -527,7 +529,7 @@ class QuentingSimulatorTests(unittest.TestCase):
             with zipfile.ZipFile(invalid_bundle, "w") as archive:
                 archive.writestr("other.txt", "not a Quenting package")
             with self.assertRaises(ValueError):
-                quenting.FoundryHandoff(FakeFoundry()).submit(
+                chip.foundry_handoff(FakeFoundry()).submit(
                     invalid_bundle, "Example Foundry"
                 )
 

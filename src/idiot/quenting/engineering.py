@@ -13,6 +13,7 @@ from .lab import VirtualLab
 from .production import ProductionReadiness, YieldAnalyzer
 from .physics import Hamiltonian
 from .characterization import CalibrationSet, CalibrationRecord, CharacterizationAnalyzer
+from .pulse import PulseSequence, PulseSimulator
 from .simulator import StateVectorSimulator
 
 
@@ -89,6 +90,7 @@ class Chip:
         self.calibrations = CalibrationSet()
         self._simulator = StateVectorSimulator(max_qubits=min(20, max(1, device.qubits)))
         self._density_simulator = DensityMatrixSimulator(max_qubits=min(5, max(1, device.qubits)))
+        self._pulse_simulator = PulseSimulator(max_qubits=min(20, max(1, device.qubits)))
 
     def architecture(self, platform):
         """Select a supported platform while retaining the declared device size."""
@@ -141,6 +143,15 @@ class Chip:
 
     def circuit(self, qubits=None):
         return Circuit(self.device.qubits if qubits is None else qubits)
+
+    def pulse_sequence(self):
+        return PulseSequence(self.device.qubits)
+
+    def pulse_simulator(self):
+        return self._pulse_simulator
+
+    def simulate_pulses(self, sequence, initial_state=None):
+        return self._pulse_simulator.run(sequence, initial_state=initial_state)
 
     def hamiltonian(self):
         return Hamiltonian(self.device.qubits)

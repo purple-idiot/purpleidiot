@@ -112,6 +112,11 @@ class TactoSupplyChainTests(unittest.TestCase):
             store.add_movement(self.product_id, {
                 "bom_item_id": self.bom_item_id, "movement_type": "release", "quantity": 1,
             })
+        with self.assertRaises(ValueError):
+            store.add_movement(self.product_id, {
+                "bom_item_id": self.bom_item_id, "movement_type": "receipt",
+                "quantity": 1, "unit": "kg",
+            })
 
     def test_contact_scope_and_supplier_role_validation(self):
         customer = self.client.post("/api/tacto/contacts", json={

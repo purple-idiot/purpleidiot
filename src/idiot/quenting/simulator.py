@@ -84,18 +84,17 @@ class StateVectorSimulator:
             if operation.name in Circuit._SINGLE:
                 q = operation.targets[0]
                 self._apply_single(state, q, self._single_matrix(operation.name, operation.params))
-                if noise.bit_flip and rng.random() < noise.bit_flip:
-                    self._apply_single(state, q, self._single_matrix("x", ()))
-                if noise.phase_flip and rng.random() < noise.phase_flip:
-                    self._apply_single(state, q, self._single_matrix("z", ()))
             elif operation.name in Circuit._CONTROLLED:
                 self._apply_controlled(state, operation.targets[0], operation.targets[1], operation.name)
-                if noise.bit_flip and rng.random() < noise.bit_flip:
-                    self._apply_single(state, operation.targets[1], self._single_matrix("x", ()))
             elif operation.name == "swap":
                 self._apply_swap(state, operation.targets[0], operation.targets[1])
             else:
                 raise ValueError("unsupported operation: {}".format(operation.name))
+            for qubit in operation.targets:
+                if noise.bit_flip and rng.random() < noise.bit_flip:
+                    self._apply_single(state, qubit, self._single_matrix("x", ()))
+                if noise.phase_flip and rng.random() < noise.phase_flip:
+                    self._apply_single(state, qubit, self._single_matrix("z", ()))
         norm = sum(abs(amplitude) ** 2 for amplitude in state)
         if not math.isclose(norm, 1.0, rel_tol=1e-9, abs_tol=1e-9):
             raise ArithmeticError("simulated state lost normalization")

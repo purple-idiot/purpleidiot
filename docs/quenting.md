@@ -201,3 +201,8 @@ The idealized error-correction helpers include both three-qubit bit-flip and pha
 ## Engineering bundle export
 
 `chip.export_bundle(path, circuits=(...))` creates a ZIP archive containing the engineering manifest, optional layout JSON/SVG, optional fabrication process traveler, calibration records and OpenQASM circuit files. The archive includes an explicit scope notice. It is a reviewable engineering handoff bundle, not a foundry-ready package, mask set or fabrication authorization.
+
+
+### T1/T2-derived density noise
+
+When a chip declares T1/T2, `chip.device_noise(gate_time_us)` derives per-gate amplitude and pure-dephasing probabilities. `chip.simulate_density(..., gate_time_us=...)` applies this model after each gate; callers may instead supply an explicit `DensityNoiseModel`, but not both. The conversion assumes a constant gate duration and Markovian exponential relaxation/dephasing. T2 is validated against the physical upper bound 2*T1 when both values are supplied. This is a simplified noise model, not a fitted pulse-level or platform-specific solver.

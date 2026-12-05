@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from enum import Enum
 from threading import RLock
 from typing import Optional
@@ -25,29 +26,30 @@ class Runtime:
             raise ValueError("runtime name must not be empty")
         self.name = name
         self.config = config or RuntimeConfig()
-        self.modules = ModuleRegistry()
-        self.providers = ProviderRegistry()
-        self.events = EventBus()
         self._state = RuntimeState.CREATED
         self._initialized = []
         self._lifecycle_lock = RLock()
         self._transition_active = False
+        self.modules = ModuleRegistry(mutation_guard=self._module_registry_mutation)
+        self.providers = ProviderRegistry()
+        self.events = EventBus()
 
     @property
     def state(self):
         return self._state
 
-    def register_module(self, module):
+    @contextmanager
+    def _module_registry_mutation(self):
         with self._lifecycle_lock:
             if self._state is not RuntimeState.CREATED or self._transition_active:
-                raise RuntimeStateError("modules can only be registered before the runtime starts")
-            return self.modules.register(module)
+                raise RuntimeStateError("modules can only be changed before the runtime starts")
+            yield
+
+    def register_module(self, module):
+        return self.modules.register(module)
 
     def discover_modules(self, group="purple_idiot.modules"):
-        with self._lifecycle_lock:
-            if self._state is not RuntimeState.CREATED or self._transition_active:
-                raise RuntimeStateError("modules can only be discovered before the runtime starts")
-            return self.modules.discover(group=group)
+        return self.modules.discover(group=group)
 
     def start(self):
         with self._lifecycle_lock:

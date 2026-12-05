@@ -277,6 +277,22 @@ class QuentingSimulatorTests(unittest.TestCase):
         bell = simulator.statevector(quenting.Circuit(2).h(0).cnot(0, 1))
         self.assertTrue(math.isclose(quenting.entanglement_entropy(bell, 0), 1.0, abs_tol=1e-8))
 
+    def test_optimizer_cancels_gates_and_merges_rotations_without_mutation(self):
+        chip = quenting.Chip("optimizer", qubits=1)
+        circuit = chip.circuit().h(0).h(0).rx(0, 0.2).rx(0, 0.3).x(0).x(0)
+        before = chip.simulator().statevector(circuit)
+        optimized = chip.optimize(circuit)
+        after = chip.simulator().statevector(optimized.circuit)
+        self.assertEqual(len(circuit.operations), 6)
+        self.assertEqual(len(optimized.circuit.operations), 1)
+        self.assertEqual(optimized.report.gates_removed, 5)
+        self.assertTrue(math.isclose(quenting.state_fidelity(before, after), 1.0, abs_tol=1e-8))
+
+    def test_optimizer_rewrites_t_and_s_pairs(self):
+        circuit = quenting.Circuit(1).t(0).t(0).s(0).s(0)
+        optimized = circuit.optimize()
+        self.assertEqual([gate.name for gate in optimized.circuit.operations], ["s", "z"])
+
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile
         from pathlib import Path

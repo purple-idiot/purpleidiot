@@ -89,3 +89,6 @@ These are engineering records and evidence checks. They do not perform fabricati
 ## Studio workbench
 
 When the optional local Studio host is running, Quenting is available at `/quenting`. The workbench supports circuit entry, platform selection, state-vector or density-matrix execution, shot sampling, circuit diagrams and result summaries through `POST /api/quenting/simulate`. It is a local simulation interface and never connects to physical quantum hardware. The endpoint validates the gate allowlist and simulator limits.
+
+
+`ReliabilityAnalyzer` summarizes supplied device exposure hours, failure counts, observed MTBF and failure conditions. A zero-failure sample reports MTBF as unavailable rather than infinite. The calculation is descriptive only and does not constitute accelerated-life testing, reliability prediction or qualification.

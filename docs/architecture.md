@@ -42,7 +42,7 @@ The FRS module defines provider-neutral camera configuration, normalized face de
 
 ### TACTO
 
-TACTO is an opt-in product-engineering module in the Purple Idiot source tree. Phases 1–8 implement product identity, requirements, specifications, revision history, local JSON workspace persistence, hardware/software subsystem and architecture-component records, structured BOM management, verification planning and operator-reported run/evidence records, lifecycle gates, DFM/DFA assessments, manufacturing operations, work instructions, tooling, pilot lots, and production-readiness reviews. Quality/NCR/CAPA and engineering change control remain planned work. TACTO is not registered by default, and the current implementation is on the unmerged feature branch associated with PR #157. It records engineering metadata and references; it does not author CAD/EDA artifacts, run simulations or physical tests, certify products, connect to live supplier systems, or control factories/ERP/MES.
+TACTO is an opt-in product-engineering module in the Purple Idiot source tree. Phases 1–9 implement product identity, requirements, specifications, revision history, local JSON workspace persistence, hardware/software subsystem and architecture-component records, structured BOM management, verification planning and operator-reported run/evidence records, lifecycle gates, DFM/DFA assessments, manufacturing operations, work instructions, tooling, pilot lots, production-readiness reviews, NCR/CAPA quality records, cross-domain change-impact analysis, engineering change requests, and controlled change orders. An initial local Studio UI is available at `/tacto`; the broader architecture/BOM/verification/manufacturing editing workbenches remain planned. TACTO is not registered by default, and the current implementation is on the unmerged feature branch associated with PR #157. It records engineering metadata and references; it does not author CAD/EDA artifacts, run simulations or physical tests, certify products, connect to live supplier systems, or control factories/ERP/MES.
 
 ### Creative
 
@@ -59,7 +59,7 @@ Character authoring is supported by `CharacterProfileStudio`, `CharacterRuntime`
 
 ### Studio host
 
-Purple Idiot Studio is an optional local application, installed with the `studio` extra. Its FastAPI host opens a local Creative workspace and exposes project and character-authoring endpoints, including proposal preview, acceptance, rejection, and version restoration. The command-line host binds to `127.0.0.1` (loopback) and opens the local browser UI. This is a local development/authoring host, not a remotely secured multi-user service. Authentication, authorization, and any remote deployment security controls remain the responsibility of a host application.
+Purple Idiot Studio is an optional local application, installed with the `studio` extra. Its FastAPI host opens a local Creative workspace and exposes project and character-authoring endpoints, including proposal preview, acceptance, rejection, and version restoration. The host also exposes the TACTO workspace at `/tacto`, with local product persistence, product/requirement operations, and NCR/CAPA/change-request/change-order workflow endpoints. The command-line host binds to `127.0.0.1` (loopback) and opens the local browser UI. This is a local development/authoring host, not a remotely secured multi-user service. Authentication, authorization, and any remote deployment security controls remain the responsibility of a host application.
 
 
 ## Lifecycle

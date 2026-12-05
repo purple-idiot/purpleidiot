@@ -63,7 +63,9 @@ TACTO is an opt-in product-engineering module in the Purple Idiot source tree. I
 - Phase 6 — operator-reported verification runs and external evidence references: complete
 - Phase 7 — Concept/Feasibility/EVT/DVT/PVT/MP lifecycle gates and review decisions: complete
 - Phase 8 — DFM/DFA findings, manufacturing operations, work instructions, tooling, pilot lots, and production-readiness reviews: complete
-- Phase 9 — quality records (NCR/CAPA) and engineering change control with cross-domain impact analysis: planned
+- Phase 9 — NCR/CAPA quality records, cross-domain engineering change-impact analysis, reviewed change requests, and controlled change orders: complete
+- TACTO UI.1 — local Studio workspace shell, product selection/creation, requirements, quality and change-control workflows: complete
+- TACTO UI.2 — editable architecture, BOM, verification and manufacturing workbenches; richer lifecycle and evidence views: planned
 
 TACTO is provider-neutral and offline-first. It records engineering metadata, references, revisions, and human decisions; it does not replace CAD/EDA, simulation, physical testing, supplier/ERP/MES systems, factory execution, or product certification. See the [TACTO developer guide](user-guide.md#tacto-product-engineering-module), [architecture](architecture.md#tacto), [public API](api.md#tacto-product-engineering-module), and [master review register](master-repository-review-register.md).
 

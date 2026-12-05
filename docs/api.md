@@ -27,7 +27,9 @@ TACTO is a public, opt-in module exported from the top-level `idiot` package. Re
 
     tacto = runtime.modules.get("tacto").service
 
-The module is deliberately not included in the default built-in registration set, so existing `idiot.create()` applications retain their startup behaviour. TACTO exposes product-definition, architecture, BOM, verification, lifecycle-gate, and manufacturing-planning models and service factories through `idiot.tacto`. See the [TACTO developer workflow](user-guide.md#tacto-product-engineering-module) and [architecture boundary](architecture.md#tacto).
+The module is deliberately not included in the default built-in registration set, so existing `idiot.create()` applications retain their startup behaviour. TACTO exposes product-definition, architecture, BOM, verification, lifecycle-gate, manufacturing-planning, quality, and engineering-change models and service factories through `idiot.tacto`, including `NonconformanceReport`, `CAPARecord`, `ChangeImpact`, `EngineeringChangeRequest`, and `EngineeringChangeOrder`. See the [TACTO developer workflow](user-guide.md#tacto-product-engineering-module) and [architecture boundary](architecture.md#tacto).
+
+The local browser UI is included in the optional Studio package. Install `purple-idiot[studio]`, run `purple-idiot-studio`, and open `/tacto` from the Studio home screen. The initial UI supports product setup, requirements, NCR/CAPA, change request decisions and change-order planning; full authoring workbenches for architecture, BOM, verification and manufacturing are still in progress.
 
 The current TACTO implementation is on the feature branch for [draft PR #157](https://github.com/purple-idiot/purpleidiot/pull/157); it is not yet merged into `main`.
 

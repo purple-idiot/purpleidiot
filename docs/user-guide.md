@@ -200,7 +200,7 @@ Providers are registered before runtime startup when they are required during mo
 
 ### TACTO product-engineering module
 
-TACTO is an opt-in product-engineering module with implemented Phases 1–8: product definition, hardware/software architecture, BOM management, verification planning and operator-reported runs/evidence, lifecycle gates, manufacturing planning, and production-readiness reviews. Quality/NCR/CAPA and engineering change control are the next planned phase. TACTO records engineering metadata and references; it is not a CAD/EDA editor, simulator, physical test system, certification service, supplier portal, or factory execution system.
+TACTO is an opt-in product-engineering module with implemented Phases 1–9: product definition, hardware/software architecture, BOM management, verification planning and operator-reported runs/evidence, lifecycle gates, manufacturing planning, production-readiness reviews, NCR/CAPA quality records, and engineering change control. The initial local Studio UI is available at `/tacto` and supports product creation, requirements, NCR/CAPA, change requests, review decisions and change-order planning. TACTO records engineering metadata and human decisions; it is not a CAD/EDA editor, simulator, physical test system, certification service, supplier portal, or factory execution system.
 
 Register it explicitly before runtime startup:
 
@@ -636,7 +636,7 @@ finally:
 
 The workspace stores a versioned workspace manifest and one JSON document per product under products/. Product records have stable opaque IDs, typed requirement categories/priorities/statuses, scalar specifications with units, and revision history entries for supported mutations. Product JSON uses schema version 1. Workspace creation refuses a non-empty destination. The local workspace has no database or mandatory third-party dependency.
 
-**Current boundary:** Phase 2 introduced product identity, requirements, specifications, local persistence, and revision history. Later completed phases add architecture, BOM, verification planning and run/evidence records, lifecycle gates, and manufacturing planning. Quality/NCR/CAPA and engineering change control remain planned work. TACTO records metadata and references; it does not edit CAD/EDA files, run physical tests, certify products, or control factories.
+**Current boundary:** Phase 2 introduced product identity, requirements, specifications, local persistence, and revision history. Phases 3–9 now add architecture, BOM, verification planning and operator-reported runs/evidence, lifecycle gates, manufacturing planning, NCR/CAPA, and engineering change control. TACTO records metadata and references; it does not edit CAD/EDA files, run physical tests, certify products, or control factories.
 
 
 ### TACTO hardware and software architecture (Phase 3)

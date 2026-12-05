@@ -18,7 +18,7 @@ The AI module supports hosted and local OpenAI-compatible inference endpoints. A
 
 - **TACTO** provides end-to-end product-engineering records: product requirements and specifications, hardware/software architecture, BOM, verification plans and runs, lifecycle gates, manufacturing planning, production-readiness reviews, NCR/CAPA quality workflows, and engineering change control. Its local Studio interface is available at `/tacto` when Studio is running. It is an explicit opt-in module and is not registered by `idiot.create()` by default. The current implementation is being developed in [PR #157](https://github.com/purple-idiot/purpleidiot/pull/157); it is not yet merged into `main`.
 
-TACTO's public entry point is `from idiot import Tacto`. See the [TACTO developer guide](docs/user-guide.md#tacto-product-engineering-module), [architecture](docs/architecture.md#tacto), and [Phase 1–9 review evidence](docs/master-repository-review-register.md#14-tacto-development-record--phase-8).
+TACTO's public entry point is `from idiot import Tacto`. See the [TACTO developer guide](docs/user-guide.md#tacto-product-engineering-module), [architecture](docs/architecture.md#tacto), and [Phase 1–9 review evidence](docs/master-repository-review-register.md#15-tacto-development-record--phase-9-and-initial-studio-ui).
 
 ## Package
 

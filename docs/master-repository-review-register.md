@@ -1967,3 +1967,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Reliability extension:** Added validated exposure/failure observation records and aggregate failure-rate/observed-MTBF analysis, including an explicit unavailable MTBF when no failures are observed. The output is descriptive evidence only and is not a reliability qualification or life-test result.
+
+
+**Quantum dynamics extension:** Added a matrix-free Pauli-sum Hamiltonian, expectation-energy calculation and fourth-order Runge–Kutta state evolution, exposed through the chip facade and covered by analytic one-qubit checks. This is a generic mathematical dynamics engine; no platform-calibrated Hamiltonian or pulse-level device solver is claimed.

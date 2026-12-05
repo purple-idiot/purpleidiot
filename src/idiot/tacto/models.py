@@ -1149,8 +1149,8 @@ class Product:
                 if not required.issubset(review.met_criterion_ids):
                     raise ValueError("production readiness cannot be approved with unmet required criteria")
                 if any(x.severity == "critical" and x.disposition == "open"
-                       for x in self.manufacturing_assessments if x.assessment_id in review.assessment_ids):
-                    raise ValueError("production readiness cannot approve with open critical findings")
+                       for x in self.manufacturing_assessments):
+                    raise ValueError("production readiness cannot approve while critical findings remain open")
 
     def add_manufacturing_assessment(self, assessment, *, change_summary="Recorded manufacturing assessment"):
         change_summary = _required(change_summary, "change_summary")
@@ -1243,8 +1243,8 @@ class Product:
             if not required.issubset(review.met_criterion_ids):
                 raise ValueError("production readiness cannot be approved with unmet required criteria")
             if any(x.severity == "critical" and x.disposition == "open"
-                   for x in self.manufacturing_assessments if x.assessment_id in review.assessment_ids):
-                raise ValueError("production readiness cannot approve with open critical findings")
+                   for x in self.manufacturing_assessments):
+                raise ValueError("production readiness cannot approve while critical findings remain open")
         self.production_readiness_reviews.append(review)
         self._revise(change_summary, ("production_readiness_reviews",))
         return review

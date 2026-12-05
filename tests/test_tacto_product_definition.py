@@ -598,6 +598,10 @@ class TactoProductDefinitionTests(unittest.TestCase):
             assessment_ids=(critical.assessment_id,))
         with self.assertRaises(ValueError):
             product.add_production_readiness_review(review)
+        with self.assertRaises(ValueError):
+            product.add_production_readiness_review(ProductionReadinessReview(
+                "approved", "reviewer", "Attempt to omit the open finding.",
+                criteria=(criterion,), met_criterion_ids=(criterion.criterion_id,)))
         critical.disposition = "mitigated"
         product.add_production_readiness_review(ProductionReadinessReview(
             "approved", "reviewer", "Critical finding mitigated.",

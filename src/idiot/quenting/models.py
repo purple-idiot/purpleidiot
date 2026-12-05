@@ -98,3 +98,48 @@ class SimulationResult:
             "most_likely": self.most_likely,
             "simulation": "ideal_state_vector_with_optional_pauli_trajectories",
         }
+
+
+@dataclass(frozen=True)
+class DensityNoiseModel:
+    """Trace-preserving local channels for density-matrix simulation."""
+    amplitude_damping: float = 0.0
+    phase_damping: float = 0.0
+    depolarizing: float = 0.0
+
+    def __post_init__(self):
+        for name in ("amplitude_damping", "phase_damping", "depolarizing"):
+            value = getattr(self, name)
+            if (isinstance(value, bool) or not isinstance(value, (int, float))
+                    or not math.isfinite(value) or not 0.0 <= value <= 1.0):
+                raise ValueError("{} must be finite and between 0 and 1".format(name))
+
+
+@dataclass(frozen=True)
+class DensityMatrixResult:
+    """Shot-sampled observations and final density operator."""
+    qubit_count: int
+    shots: int
+    counts: Dict[str, int]
+    probabilities: Dict[str, float]
+    density_matrix: Tuple[Tuple[complex, ...], ...]
+    seed: Optional[int] = None
+
+    @property
+    def purity(self):
+        size = len(self.density_matrix)
+        value = sum(
+            self.density_matrix[row][col] * self.density_matrix[col][row]
+            for row in range(size) for col in range(size)
+        )
+        return float(value.real)
+
+    def report(self):
+        return {
+            "qubits": self.qubit_count,
+            "shots": self.shots,
+            "counts": dict(self.counts),
+            "probabilities": dict(self.probabilities),
+            "purity": self.purity,
+            "simulation": "density_matrix_with_local_kraus_channels",
+        }

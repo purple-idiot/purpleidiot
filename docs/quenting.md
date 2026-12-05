@@ -206,3 +206,8 @@ The idealized error-correction helpers include both three-qubit bit-flip and pha
 ### T1/T2-derived density noise
 
 When a chip declares T1/T2, `chip.device_noise(gate_time_us)` derives per-gate amplitude and pure-dephasing probabilities. `chip.simulate_density(..., gate_time_us=...)` applies this model after each gate; callers may instead supply an explicit `DensityNoiseModel`, but not both. The conversion assumes a constant gate duration and Markovian exponential relaxation/dephasing. T2 is validated against the physical upper bound 2*T1 when both values are supplied. This is a simplified noise model, not a fitted pulse-level or platform-specific solver.
+
+
+## Bill of materials
+
+`chip.bill_of_materials()` creates Quenting's own material catalog and BOM. Add `MaterialSpec` records and quantity-bearing `BOMLine` records, validate references, and export the BOM as JSON. The engineering bundle includes the BOM when one is attached. This is a standalone engineering register; it has no TACTO dependency and does not place purchase orders or authorize procurement.

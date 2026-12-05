@@ -1,5 +1,6 @@
 """Fabrication process planning records and non-executing foundry handoff."""
 import json
+from collections.abc import Mapping
 import math
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -25,6 +26,16 @@ class ProcessStep:
         if any(not isinstance(item, str) or not item.strip() for item in normalized):
             raise ValueError("material names must be non-empty strings")
         object.__setattr__(self, "materials", normalized)
+        if not isinstance(self.parameters, Mapping):
+            raise TypeError("parameters must be a mapping")
+        parameters = dict(self.parameters)
+        if any(not isinstance(key, str) or not key.strip() for key in parameters):
+            raise ValueError("parameter names must be non-empty strings")
+        try:
+            json.dumps(parameters)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("process parameters must be JSON serializable") from exc
+        object.__setattr__(self, "parameters", parameters)
         if self.duration_minutes is not None:
             value = self.duration_minutes
             if (isinstance(value, bool) or not isinstance(value, (int, float))
@@ -67,9 +78,6 @@ class FabricationPlan:
         errors = []
         if not self.steps:
             errors.append("fabrication plan contains no process steps")
-        names = [step.name.casefold() for step in self.steps]
-        if len(names) != len(set(names)):
-            errors.append("fabrication step names must be unique")
         warnings = (
             "No foundry PDK, process window, mask set, equipment recipe or operator qualification is loaded.",
             "This plan is a human-reviewed process traveler draft; it does not execute fabrication.",

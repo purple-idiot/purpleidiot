@@ -144,6 +144,13 @@ class Chip:
             warnings.extend(layout_report.warnings)
         else:
             warnings.append("No parametric physical layout has been attached.")
+        if self._fabrication_plan is not None:
+            fabrication_report = self._fabrication_plan.validate()
+            checks.append(("fabrication_plan_structure", fabrication_report.passed,
+                           "{} process steps".format(fabrication_report.step_count)))
+            warnings.extend(fabrication_report.warnings)
+        else:
+            warnings.append("No fabrication process traveler has been attached.")
         return DesignReport(self.name, self.device.platform, self.device.qubits,
                             len(self.device.connectivity), tuple(checks), tuple(warnings))
 

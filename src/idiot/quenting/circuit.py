@@ -106,7 +106,7 @@ class Circuit:
                 cells[target] = "-{}---".format("X" if operation.name == "cx" else "Z")
             for q in range(self.qubits):
                 rows[q].append(cells[q])
-        return "\\n".join(" ".join(row) for row in rows)
+        return "\n".join(" ".join(row) for row in rows)
 
     def measure_all(self):
         # Measurement is performed by the simulator after all unitary operations.
@@ -134,7 +134,7 @@ class Circuit:
         if measure_all:
             for qubit in range(self.qubits):
                 lines.append("measure q[{}] -> c[{}];".format(qubit, qubit))
-        return "\\n".join(lines) + "\\n"
+        return "\n".join(lines) + "\n"
 
     def export_qasm(self, path=None, measure_all=True):
         source = self.to_qasm(measure_all=measure_all)

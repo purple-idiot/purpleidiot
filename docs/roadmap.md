@@ -175,13 +175,13 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
 
 ## TACTO UI.3 — CRM, sourcing, inventory and procurement
 
-**Status:** UI.3.1–UI.3.4 merged in PR #160 and post-merge CI verified. UI.3.5 procurement implementation is on `feature/tacto-ui35-procurement`; full CI and review are pending.
+**Status:** UI.3.1–UI.3.4 merged in PR #160 and post-merge CI verified. UI.3.5 procurement implementation is on `feature/tacto-ui35-procurement`; final Python 3.9–3.13 CI passed in run #47515314509 on code/test head `344b666573b2bef2748064b6dcaaf1afe04c753c`; PR #161 is open for review and not merged.
 
 - UI.3.1 Developer-owned CRM contact directory for suppliers, manufacturers, distributors, customers and service providers: complete.
 - UI.3.2 Reusable CRM-to-BOM supplier relationships with manual sourcing metadata: complete.
 - UI.3.3 Append-only stock movement ledger and balance projections: complete.
 - UI.3.4 Stock-position reports for on-hand, reserved, available, incoming and one-build BOM shortage: complete.
-- UI.3.5 Supplier quote records and currency-separated comparison, single-supplier/single-currency purchase orders, draft/issue/partial receipt/received/cancelled lifecycle, and goods-receipt posting to inventory: implementation authored; CI verification pending.
+- UI.3.5 Supplier quote records and currency-separated comparison, single-supplier/single-currency purchase orders, draft/issue/partial receipt/received/cancelled lifecycle, and goods-receipt posting to inventory: implemented and CI-verified on PR #161; merge pending review approval.
 - Procurement prices, validity dates and lead times are manual snapshots. Comparisons rank only within the same currency; no exchange rate or tax/freight landed-cost calculation is inferred.
 - Inventory and procurement remain local-workspace/single-user records. No live supplier, accounting, ERP, warehouse, or payment integration is connected.
 - Deferred: authenticated multi-user permissions, invoices/accounting, stock valuation, multi-level MRP, bulk import/export, and external ERP/PLM/MES integration.

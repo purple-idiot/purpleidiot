@@ -1722,13 +1722,13 @@ The original profile assessor matched a requested inference backend against acce
 7. Reopen the product and verify all records persist.
 8. Run the complete Studio and repository test suite across Python 3.9–3.13.
 
-**Status:** Implementation committed to the feature branch. CI and acceptance test execution are pending; no finding is closed until the matrix passes. No merge, release, tag, or branch deletion is authorized by this entry.
+**Status:** Implementation and acceptance validation complete on the feature branch. [Run #47509754157](https://github.com/purple-idiot/purpleidiot/actions/runs/47509754157) passed all five Python versions, including 846 tests per version, Node JavaScript syntax validation, wheel/source packaging, clean installs, optional extras and packaged Studio assets. The documentation-only final-head run [#47509803412](https://github.com/purple-idiot/purpleidiot/actions/runs/47509803412) also passed all five versions. PR #159 is ready for review; merge remains pending explicit approval. No release, tag, or branch deletion is authorized by this entry.
 
 ### Verification findings during the sprint
 
 - The first production-readiness integration fixture attempted an approval without marking the required criterion met. The fixture was corrected to submit the explicit met-criterion description; the corrected workflow matrix passed.
 - A Node syntax check subsequently identified a literal escaped newline token before the final `loadProducts()` call in `tacto.js`. The token was removed and the exact corrected head is being revalidated with the Node check enabled.
-- Earlier complete Python 3.9–3.13 matrices passed on commits `dfa3063a69caaae815a968310670e7a5dd903aa0` (product definition/specification APIs and tests) and `b7282ba11ebd52c7c376e14d9b689786ce8a6070` (verification/manufacturing UI forms and API tests). Final acceptance remains gated on run #47509754157 for the current head.
+- Complete Python 3.9–3.13 matrix [#47509754157](https://github.com/purple-idiot/purpleidiot/actions/runs/47509754157) passed on the final code head, including the Node syntax check. Final documentation head [#47509803412](https://github.com/purple-idiot/purpleidiot/actions/runs/47509803412) also passed. The initial fixture and escaped-newline failures are corrected and covered by the final passing run.
 
 ### Known limitations retained
 

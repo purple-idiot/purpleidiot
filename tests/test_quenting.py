@@ -363,6 +363,21 @@ class QuentingSimulatorTests(unittest.TestCase):
         corrected = code.correct(noisy, report.most_likely)
         self.assertTrue(math.isclose(quenting.state_fidelity(encoded, corrected), 1.0, abs_tol=1e-8))
 
+    def test_phase_flip_repetition_code_detects_and_corrects_phase_error(self):
+        code = quenting.PhaseFlipRepetitionCode()
+        encoded_circuit = quenting.Circuit(3).h(0)
+        code.encode(encoded_circuit)
+        encoded = quenting.StateVectorSimulator().statevector(encoded_circuit)
+        noisy_circuit = quenting.Circuit(3).h(0)
+        code.encode(noisy_circuit)
+        noisy_circuit.z(1)
+        noisy = quenting.StateVectorSimulator().statevector(noisy_circuit)
+        report = code.analyze(noisy)
+        self.assertEqual(report.most_likely, (1, 1))
+        self.assertEqual(report.correction_qubit, 1)
+        corrected = code.correct(noisy, report.most_likely)
+        self.assertTrue(math.isclose(quenting.state_fidelity(encoded, corrected), 1.0, abs_tol=1e-8))
+
     def test_repetition_code_validates_syndrome_and_state(self):
         code = quenting.BitFlipRepetitionCode()
         with self.assertRaises(ValueError):

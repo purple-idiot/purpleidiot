@@ -1,5 +1,6 @@
 """Measurement-data characterization and calibration record utilities."""
 import math
+from datetime import datetime
 from dataclasses import dataclass
 
 
@@ -60,6 +61,12 @@ class CalibrationRecord:
                 raise ValueError("{} must be finite".format(name))
         if self.value <= 0 or self.uncertainty < 0:
             raise ValueError("calibration value must be positive and uncertainty non-negative")
+        try:
+            timestamp = datetime.fromisoformat(self.timestamp_utc.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("timestamp_utc must be ISO 8601") from exc
+        if timestamp.tzinfo is None:
+            raise ValueError("timestamp_utc must include a timezone")
 
 
 class CalibrationSet:
@@ -77,7 +84,14 @@ class CalibrationSet:
 
     def latest(self, parameter):
         matches = [record for record in self._records if record.parameter == parameter]
-        return matches[-1] if matches else None
+        if not matches:
+            return None
+        return max(
+            matches,
+            key=lambda record: datetime.fromisoformat(
+                record.timestamp_utc.replace("Z", "+00:00")
+            ),
+        )
 
 
 class CharacterizationAnalyzer:

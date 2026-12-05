@@ -91,3 +91,46 @@ class BitFlipRepetitionCode:
             if index < other:
                 state[index], state[other] = state[other], state[index]
         return tuple(state)
+
+
+class PhaseFlipRepetitionCode:
+    """Three-qubit phase-flip repetition code via Hadamard conjugation."""
+    def __init__(self):
+        self._bit_flip = BitFlipRepetitionCode()
+
+    def encode(self, circuit, logical_qubit=0, ancillas=(1, 2)):
+        self._bit_flip.encode(circuit, logical_qubit, ancillas)
+        for qubit in (logical_qubit,) + tuple(ancillas):
+            circuit.h(qubit)
+        return circuit
+
+    @staticmethod
+    def _to_bitflip_basis(statevector, data_qubits):
+        from .simulator import StateVectorSimulator
+        state = list(BitFlipRepetitionCode._validate_state(statevector, data_qubits))
+        for qubit in data_qubits:
+            StateVectorSimulator._apply_single(
+                state, qubit, StateVectorSimulator._single_matrix("h", ())
+            )
+        return state
+
+    def syndrome_distribution(self, statevector, data_qubits=(0, 1, 2)):
+        transformed = self._to_bitflip_basis(statevector, data_qubits)
+        return self._bit_flip.syndrome_distribution(transformed, data_qubits)
+
+    def analyze(self, statevector, data_qubits=(0, 1, 2)):
+        probabilities = self.syndrome_distribution(statevector, data_qubits)
+        syndrome = max(probabilities, key=probabilities.get)
+        local_qubit = self._bit_flip.correction_qubit(syndrome)
+        correction = data_qubits[local_qubit] if local_qubit is not None else None
+        return SyndromeReport(probabilities, syndrome, correction)
+
+    def correct(self, statevector, syndrome, data_qubits=(0, 1, 2)):
+        from .simulator import StateVectorSimulator
+        transformed = self._to_bitflip_basis(statevector, data_qubits)
+        corrected = list(self._bit_flip.correct(transformed, syndrome, data_qubits))
+        for qubit in data_qubits:
+            StateVectorSimulator._apply_single(
+                corrected, qubit, StateVectorSimulator._single_matrix("h", ())
+            )
+        return tuple(corrected)

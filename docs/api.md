@@ -26,7 +26,7 @@ Core input contracts are validated at construction/registration boundaries:
 
 The runtime also supports context-manager lifecycle management.
 
-The event bus snapshots subscribers at the beginning of each publication and invokes the snapshot in subscription order. A handler added during publication runs on the next publication; a handler removed during publication still runs if it was already in the snapshot. Nested publication is depth-first. A handler exception stops delivery to later handlers and propagates to the publisher.
+The event bus snapshots subscribers at the beginning of each publication and invokes the snapshot in subscription order. A handler added during publication runs on the next publication; a handler removed during publication still runs if it was already in the snapshot. Nested publication is depth-first. A handler exception stops delivery to later handlers and propagates to the publisher. Duplicate subscriptions are allowed, and each returned unsubscribe closure removes only the specific registration that created it; calling the same closure again is a no-op. Event payload mappings are read-only at the outer level, but nested values are not recursively frozen and retain their original mutability.
 
 ## AI provider
 

@@ -1201,3 +1201,6 @@ Quantum-state helpers include `bloch_vector(statevector)`, `density_bloch_vector
 
 
 Call `optimized = circuit.optimize()` to receive a non-mutating `OptimizationResult` containing the rewritten circuit and `OptimizationReport`. The current local rewrite set cancels adjacent self-inverse gates, merges adjacent same-axis rotations, and simplifies T/T and S/S pairs. It does not yet route circuits to device connectivity or guarantee globally minimal depth.
+
+
+The Studio layout planner submits qubit placements and couplers to `POST /api/quenting/layout`. The response includes generic layout/design checks, an engineering manifest and an SVG preview; no PDK or mask sign-off is performed.

@@ -1213,3 +1213,6 @@ For supplied decay measurements, `chip.characterize_t1(samples)` and `chip.chara
 
 
 `BitFlipRepetitionCode` supports three-qubit encoding, syndrome distribution/analysis and explicit bit-flip correction of a supplied normalized state vector. It is an educational ideal-code helper, not a full fault-tolerant QEC stack.
+
+
+`PhaseFlipRepetitionCode` provides Hadamard-conjugated three-qubit phase-flip encoding, syndrome analysis and explicit phase-error correction on supplied pure state vectors. Like `BitFlipRepetitionCode`, it is an ideal educational helper, not a fault-tolerant QEC implementation.

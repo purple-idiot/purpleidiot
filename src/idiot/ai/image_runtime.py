@@ -679,7 +679,8 @@ def assess_model_profile(capabilities, profile):
         raise TypeError("profile must be ImageModelProfile")
     reasons = []
     if capabilities.system_memory_bytes is None:
-        reasons.append("system RAM is unknown")    elif capabilities.system_memory_bytes < profile.minimum_system_memory_bytes:
+        reasons.append("system RAM is unknown")
+    elif capabilities.system_memory_bytes < profile.minimum_system_memory_bytes:
         reasons.append("system RAM is below the profile minimum")
     if profile.minimum_available_system_memory_bytes is not None:
         if capabilities.available_system_memory_bytes is None:

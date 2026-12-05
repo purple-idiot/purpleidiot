@@ -97,3 +97,8 @@ When the optional local Studio host is running, Quenting is available at `/quent
 ## Matrix-free quantum dynamics
 
 `Hamiltonian` represents a Hermitian Pauli-sum operator and applies it without materializing a dense matrix. It computes state expectation values and evolves small state vectors with fourth-order Runge–Kutta integration of the Schrödinger equation. Use `chip.hamiltonian()` and `chip.simulate_dynamics(...)`. Choose integration steps to check convergence; this is a generic mathematical Hamiltonian engine, not a calibrated platform Hamiltonian or pulse-level device solver.
+
+
+## Quantum-state analysis
+
+The analysis helpers expose pure-state and density-matrix Bloch coordinates, pure-state fidelity, and one-qubit reduced-state von Neumann entanglement entropy. They validate state dimensions and normalization. Entanglement entropy currently targets one selected qubit against the remainder of a pure state; it is not a general mixed-state entanglement measure.

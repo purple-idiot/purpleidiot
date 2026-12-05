@@ -1157,13 +1157,13 @@ A register-only administrative change with no user-facing documentation impact s
 ### Documentation reconciliation
 
 - Updated docs/character-studio-m35.6-provider-acceptance-plan.md to define the framework/host boundary and replace the personal-PC deployment assumption.
-- Developer User Guide must be synchronized in the same documentation task.
+- Synchronized docs/user-guide.md in the same documentation task to explain the host-managed runtime boundary and framework responsibilities.
 - No production code, provider contract, model weights, runtime dependency, release, or publication change is authorized by this scope correction.
 
 ### Status
 
 - Scope correction: recorded.
-- Framework/host documentation alignment: in progress pending Developer User Guide synchronization.
+- Framework/host documentation alignment: complete; acceptance plan, master register, and Developer User Guide are synchronized.
 - M35.6.2 repository test gate: passed (section 26).
 - Real ComfyUI interoperability, model/workflow benchmarks, reference conditioning, and Character Studio end-to-end acceptance: pending.
 - PR #155 remains open and unmerged.

@@ -196,3 +196,8 @@ The idealized error-correction helpers include both three-qubit bit-flip and pha
 ## OpenQASM circuit export
 
 `circuit.to_qasm()` and `chip.export_qasm(circuit, path=...)` export the supported gate subset as OpenQASM 2.0 with optional all-qubit measurements. This is a circuit interchange format only; it is not a physical chip layout, calibration bundle or foundry fabrication package.
+
+
+## Engineering bundle export
+
+`chip.export_bundle(path, circuits=(...))` creates a ZIP archive containing the engineering manifest, optional layout JSON/SVG, optional fabrication process traveler, calibration records and OpenQASM circuit files. The archive includes an explicit scope notice. It is a reviewable engineering handoff bundle, not a foundry-ready package, mask set or fabrication authorization.

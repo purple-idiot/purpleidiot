@@ -187,3 +187,18 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
 - Procurement prices, validity dates and lead times are manual snapshots. Comparisons rank only within the same currency; no exchange rate or tax/freight landed-cost calculation is inferred.
 - Inventory and procurement remain local-workspace/single-user records. No live supplier, accounting, ERP, warehouse, or payment integration is connected.
 - Deferred: authenticated multi-user permissions, invoices/accounting, stock valuation, multi-level MRP, bulk import/export, and external ERP/PLM/MES integration.
+
+
+## Quantum engineering module — Quenting
+
+Quenting is an independent opt-in module, developed on `feature/quenting-quantum-engineering-mainline`.
+
+- QNT-01 — public namespace, circuit/gate model, pure-Python state-vector simulator and seeded shot sampling: implementation committed; CI validation pending.
+- QNT-02 — stochastic Pauli error experiments and platform/device metadata for five quantum technology families: implementation committed; CI validation pending.
+- QNT-03 — structural design checks and engineering-manifest export: implementation committed; CI validation pending.
+- QNT-04 — density-matrix/noise-channel engine, pulse-level simulation and platform-specific physical models: planned.
+- QNT-05 — topology-aware placement, physical layout, EDA/PDK, DRC/LVS and foundry handoff: planned.
+- QNT-06 — calibration, hardware adapters, laboratory measurements and characterization: planned.
+- QNT-07 — yield, reliability, production engineering, Studio UI and release validation: planned.
+
+The initial state-vector engine is exponential and intended for small circuits. Platform metadata does not substitute for physical simulation. No fabrication-ready output, hardware measurement, yield result or production qualification is claimed.

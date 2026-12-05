@@ -483,7 +483,7 @@ class CoreRegistryAndEventBoundaryCharacterizationTests(unittest.TestCase):
 
         self.assertEqual(registry.names(), ())
 
-    def test_duplicate_handler_registration_requires_repeated_unsubscribe(self):
+    def test_unsubscribe_closure_removes_only_its_own_duplicate_registration(self):
         bus = EventBus()
         received = []
         handler = lambda _event: received.append("called")

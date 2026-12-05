@@ -989,8 +989,8 @@ A register-only administrative change that has no user-facing documentation impa
 **Audit branch:** `test/phase1-core-runtime-characterization`  
 **Pull request:** [PR #156 — Phase 1 core runtime characterization](https://github.com/purple-idiot/purpleidiot/pull/156)  
 **Review baseline:** `69c619129e6880218202ae5e996d09f8504fee7a`  
-**Latest characterization commit at record update:** `5370b4b21392228c153a339df810cf22f069bd77`  
-**Latest characterization CI:** [run #47451012729](https://github.com/purple-idiot/purpleidiot/actions/runs/47451012729) — successful across Python 3.9–3.13; 696 tests passed per version (3,480 matrix executions).  
+**Latest characterization commit at record update:** `22f24a1f5336ea77ed4a61879607d4286efddae5`  
+**Latest characterization CI:** [run #47451581958](https://github.com/purple-idiot/purpleidiot/actions/runs/47451581958) — successful across Python 3.9–3.13; 700 tests passed per version (3,500 matrix executions).  
 **Status:** Audit in progress; Phase 1 not accepted. CORE-001 has a CI-verified correction on the draft audit branch; not merged to main.
 
 ### CORE-001 — Runtime lifecycle is unsafe under concurrent and re-entrant calls
@@ -1149,7 +1149,7 @@ The baseline implementation registered each discovered entry point immediately. 
 ### CORE-006 — Event dispatch and payload semantics
 
 **Priority:** Low / Medium  
-**Status:** Dispatch contract documented and unsubscribe registration bug corrected on PR #156; not yet merged to `main`.
+**Status:** Dispatch contract documented and unsubscribe registration bug corrected; all five Python CI jobs passed on PR #156. Not yet merged to `main`.
 
 **Defined contract and correction**
 
@@ -1169,5 +1169,5 @@ The baseline implementation registered each discovered entry point immediately. 
 - `test_event_handler_exception_stops_dispatch_to_later_handlers`
 - `test_event_payload_outer_mapping_is_read_only_but_nested_list_is_mutable`
 
-**Validation:** pending the event-subscription correction CI run. The prior core input validation run [#47451311468](https://github.com/purple-idiot/purpleidiot/actions/runs/47451311468) passed with 700 tests per Python version.
+**Validation:** [CI run #47451581958](https://github.com/purple-idiot/purpleidiot/actions/runs/47451581958) passed across Python 3.9–3.13; Python 3.9 confirms 700 tests and `OK`.
 

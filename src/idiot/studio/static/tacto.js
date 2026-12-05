@@ -1,0 +1,154 @@
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let product = null;
+  const sections = ["overview","requirements","architecture","bom","verification","manufacturing","quality","changes"];
+  const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  async function api(path, options) {
+    const response = await fetch(path, Object.assign({headers:{"Content-Type":"application/json"}}, options || {}));
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail && data.detail.message ? data.detail.message : "Request failed");
+    return data;
+  }
+  function notice(message, error) {
+    $("notice").textContent = message;
+    $("notice").classList.toggle("error", !!error);
+    $("notice").classList.remove("hidden");
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  function list(target, items, render) {
+    $(target).innerHTML = items.length ? items.map(render).join("") : '<div class="empty-list">No records yet.</div>';
+  }
+  function record(title, detail, meta) {
+    return '<article class="record"><strong>'+esc(title)+'</strong><p>'+esc(detail)+'</p><div class="record-meta">'+esc(meta || "")+'</div></article>';
+  }
+  function selectSection(name) {
+    sections.forEach((section) => {
+      $(section+"-section").classList.toggle("hidden", section !== name);
+      const button = document.querySelector('[data-section="'+section+'"]');
+      if (button) button.classList.toggle("active", section === name);
+    });
+    $("section-title").textContent = ({overview:"Product overview",requirements:"Requirements",architecture:"Architecture",bom:"Bill of materials",verification:"Verification",manufacturing:"Manufacturing",quality:"Quality management",changes:"Engineering change control"})[name];
+    $("section-kicker").textContent = "PRODUCT / "+name.toUpperCase();
+  }
+  function render() {
+    if (!product) return;
+    $("empty-state").classList.add("hidden");
+    $("product-workspace").classList.remove("hidden");
+    $("product-meta").textContent = product.product_type.toUpperCase()+" · "+product.status.toUpperCase();
+    $("revision-chip").textContent = "PRODUCT REV "+product.current_revision+" · BOM REV "+product.current_bom_revision;
+    $("product-type").textContent = product.product_type.toUpperCase()+" / "+product.status.toUpperCase();
+    $("product-description").textContent = product.description || "No product description has been added.";
+    const metrics = [
+      ["REQUIREMENTS",product.requirements.length],["ARCHITECTURE COMPONENTS",product.architecture_components.length],
+      ["BOM ITEMS",product.bom_items.length],["VERIFICATION CASES",product.verification_cases.length],
+      ["NCR RECORDS",product.nonconformance_reports.length],["CAPA RECORDS",product.capa_records.length],
+      ["CHANGE REQUESTS",product.change_requests.length],["CHANGE ORDERS",product.change_orders.length]
+    ];
+    $("metrics").innerHTML = metrics.map((x)=>'<div class="metric"><strong>'+x[1]+'</strong><span>'+x[0]+'</span></div>').join("");
+    $("lifecycle").innerHTML = ["Concept","Feasibility","EVT","DVT","PVT","MP"].map((x,i)=>'<div class="life-step">'+x+'<small>GATE '+String(i+1).padStart(2,"0")+'</small></div>').join("");
+    $("requirement-count").textContent = product.requirements.length+" RECORDS";
+    list("requirement-list",product.requirements,(x)=>record(x.title,x.statement,x.priority.toUpperCase()+" · "+x.status.toUpperCase()));
+    $("component-count").textContent = product.architecture_components.length+" RECORDS";
+    $("subsystem-count").textContent = product.subsystems.length+" RECORDS";
+    list("component-list",product.architecture_components,(x)=>record(x.name,x.description||x.component_type,x.discipline.toUpperCase()+" · "+x.component_type+" · "+(product.subsystems.find((s)=>s.subsystem_id===x.subsystem_id)||{}).name));
+    list("subsystem-list",product.subsystems,(x)=>record(x.name,x.description||x.category,x.category.toUpperCase()+" · "+x.requirement_ids.length+" REQUIREMENTS"));
+    const requirementOptions = product.requirements.map((x)=>'<option value="'+esc(x.requirement_id)+'">'+esc(x.title)+'</option>').join("");
+    $("subsystem-requirements").innerHTML = requirementOptions;
+    $("component-requirements").innerHTML = requirementOptions;
+    $("component-subsystem").innerHTML = product.subsystems.map((x)=>'<option value="'+esc(x.subsystem_id)+'">'+esc(x.name)+'</option>').join("");
+    $("component-form").querySelector("button").disabled = product.subsystems.length === 0;
+    $("bom-count").textContent = product.bom_items.length+" ITEMS · REV "+product.current_bom_revision;
+    list("bom-list",product.bom_items,(x)=>{
+      const component=product.architecture_components.find((item)=>item.component_id===x.component_id)||{};
+      const supplierSummary=x.supplier_sources.map((s)=>s.name+(s.supplier_part_number?" · "+s.supplier_part_number:"")).join(", ");
+      return record(component.name||x.component_id,x.quantity+" "+x.unit,
+        x.lifecycle_status.toUpperCase()+(supplierSummary?" · "+supplierSummary:""));
+    });
+    $("bom-component").innerHTML = product.architecture_components.map((x)=>'<option value="'+esc(x.component_id)+'">'+esc(x.name+" · "+x.component_type)+'</option>').join("");
+    $("bom-alternates").innerHTML = product.bom_items.map((x)=>'<option value="'+esc(x.bom_item_id)+'">'+esc((product.architecture_components.find((item)=>item.component_id===x.component_id)||{}).name||x.component_id)+'</option>').join("");
+    $("bom-item-form").querySelector("button").disabled = product.architecture_components.length === 0;
+    list("verification-list",product.verification_cases,(x)=>record(x.title,x.objective,x.method.toUpperCase()));
+    list("manufacturing-list",product.manufacturing_assessments.concat(product.manufacturing_operations),(x)=>record(x.title||x.name,x.finding||x.description||x.work_center,x.severity||("SEQUENCE "+x.sequence)));
+    $("ncr-count").textContent = product.nonconformance_reports.length+" NCR";
+    $("capa-count").textContent = product.capa_records.length+" CAPA";
+    list("ncr-list",product.nonconformance_reports,(x)=>record(x.title,x.description,x.severity.toUpperCase()+" · "+x.status.toUpperCase()));
+    list("capa-list",product.capa_records,(x)=>record(x.title,x.root_cause,x.status.toUpperCase()+" · "+x.owner));
+    $("capa-ncr-select").innerHTML = product.nonconformance_reports.map((x)=>'<option value="'+esc(x.ncr_id)+'">'+esc(x.title)+'</option>').join("");
+    $("capa-form").querySelector('button').disabled = product.nonconformance_reports.length === 0;
+    $("change-count").textContent = product.change_requests.length+" REQUESTS";
+    $("order-count").textContent = product.change_orders.length+" ORDERS";
+    $("change-list").innerHTML = product.change_requests.length ? product.change_requests.map((x)=>'<article class="record"><strong>'+esc(x.title)+'</strong><p>'+esc(x.reason)+'</p><div class="record-meta">'+esc(x.status.toUpperCase()+" · "+x.requested_by)+(x.status==="submitted"?' <button type="button" class="decision-button" data-decision="approved" data-request="'+esc(x.request_id)+'">Approve</button> <button type="button" class="decision-button" data-decision="rejected" data-request="'+esc(x.request_id)+'">Reject</button>':'')+'</div></article>').join("") : '<div class="empty-list">No records yet.</div>';
+    list("order-list",product.change_orders,(x)=>record(x.implementation_summary,x.implemented_by,x.status.toUpperCase()));
+    $("order-request-select").innerHTML = product.change_requests.filter((x)=>x.status==="approved"&&!product.change_orders.some((o)=>o.request_id===x.request_id)).map((x)=>'<option value="'+esc(x.request_id)+'">'+esc(x.title)+'</option>').join("");
+    $("order-form").querySelector('button').disabled = !$("order-request-select").options.length;
+    $("product-select").value = product.product_id;
+  }
+  async function loadProducts(selectId) {
+    const products = await api("/api/tacto/products");
+    $("product-select").innerHTML = '<option value="">Choose a product…</option>'+products.map((x)=>'<option value="'+esc(x.product_id)+'">'+esc(x.name)+'</option>').join("");
+    if (selectId) await loadProduct(selectId);
+    else if (products.length) await loadProduct(products[0].product_id);
+    else { product = null; $("empty-state").classList.remove("hidden"); $("product-workspace").classList.add("hidden"); }
+  }
+  async function loadProduct(id) { product = await api("/api/tacto/products/"+encodeURIComponent(id)); render(); }
+  function formData(form) {
+    const data = Object.fromEntries(new FormData(form).entries());
+    form.querySelectorAll("select[multiple]").forEach((select) => {
+      data[select.name] = Array.from(select.selectedOptions).map((option) => option.value);
+    });
+    return data;
+  }
+  $("module-nav").addEventListener("click",(event)=>{const button=event.target.closest("[data-section]");if(button)selectSection(button.dataset.section);});
+  $("product-select").addEventListener("change",(event)=>{if(event.target.value)loadProduct(event.target.value).catch((e)=>notice(e.message,true));});
+  function openDialog() { $("new-product-dialog").showModal(); }
+  $("new-product-open").addEventListener("click",openDialog);
+  $("empty-create").addEventListener("click",openDialog);
+  $("close-dialog").addEventListener("click",()=>$("new-product-dialog").close());
+  $("new-product-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const created=await api("/api/tacto/products",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});$("new-product-dialog").close();event.currentTarget.reset();await loadProducts(created.product_id);notice("Product workspace created.");}catch(e){notice(e.message,true);}});
+  $("requirement-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const result=await api("/api/tacto/products/"+product.product_id+"/requirements",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});product=result;event.currentTarget.reset();render();notice("Requirement saved.");}catch(e){notice(e.message,true);}});
+  $("bom-item-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    try {
+      const data=formData(event.currentTarget);
+      const supplierName=String(data.supplier_name||"").trim();
+      data.supplier_sources=supplierName?[{
+        name:supplierName,
+        supplier_part_number:data.supplier_part_number||"",
+        lifecycle_status:data.supplier_lifecycle_status||"active",
+        unit_cost:data.unit_cost===""?null:Number(data.unit_cost),
+        currency:data.currency||"",
+        lead_time_days:data.lead_time_days===""?null:Number(data.lead_time_days)
+      }]:[];
+      data.quantity=Number(data.quantity);
+      data.lead_time_days=data.lead_time_days===""?null:Number(data.lead_time_days);
+      data.reference_designators=String(data.reference_designators||"").split(",").map((x)=>x.trim()).filter(Boolean);
+      delete data.supplier_name; delete data.supplier_part_number; delete data.supplier_lifecycle_status;
+      delete data.unit_cost; delete data.currency; delete data.lead_time_days;
+      product=await api("/api/tacto/products/"+product.product_id+"/bom-items",{method:"POST",body:JSON.stringify(data)});
+      event.currentTarget.reset(); render(); notice("BOM item saved.");
+    } catch(e) { notice(e.message,true); }
+  });
+  $("subsystem-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    try {
+      product=await api("/api/tacto/products/"+product.product_id+"/subsystems",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});
+      event.currentTarget.reset(); render(); notice("Subsystem saved.");
+    } catch(e) { notice(e.message,true); }
+  });
+  $("component-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    try {
+      const data=formData(event.currentTarget);
+      data.interfaces=String(data.interfaces||"").split(",").map((x)=>x.trim()).filter(Boolean);
+      product=await api("/api/tacto/products/"+product.product_id+"/architecture-components",{method:"POST",body:JSON.stringify(data)});
+      event.currentTarget.reset(); render(); notice("Architecture component saved.");
+    } catch(e) { notice(e.message,true); }
+  });
+  $("ncr-form").addEventListener("submit",async(event)=>{event.preventDefault();try{product=await api("/api/tacto/products/"+product.product_id+"/ncr",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});event.currentTarget.reset();render();notice("Nonconformance report recorded.");}catch(e){notice(e.message,true);}});
+  $("capa-form").addEventListener("submit",async(event)=>{event.preventDefault();try{product=await api("/api/tacto/products/"+product.product_id+"/capa",{method:"POST",body:JSON.stringify(Object.assign(formData(event.currentTarget),{ncr_ids:[formData(event.currentTarget).ncr_id]}))});event.currentTarget.reset();render();notice("CAPA record created.");}catch(e){notice(e.message,true);}});
+
+  $("change-list").addEventListener("click",async(event)=>{const button=event.target.closest("[data-decision]");if(!button)return;const rationale=window.prompt("Record the decision rationale:");if(!rationale)return;const decided_by=window.prompt("Reviewer name:");if(!decided_by)return;try{product=await api("/api/tacto/products/"+product.product_id+"/change-requests/"+button.dataset.request+"/decision",{method:"POST",body:JSON.stringify({decision:button.dataset.decision,decided_by,rationale})});render();notice("Change request "+button.dataset.decision+".");}catch(e){notice(e.message,true);}});
+  $("order-form").addEventListener("submit",async(event)=>{event.preventDefault();try{product=await api("/api/tacto/products/"+product.product_id+"/change-orders",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});event.currentTarget.reset();render();notice("Planned engineering change order created.");}catch(e){notice(e.message,true);}});
+  $("change-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const data=formData(event.currentTarget);data.impact_analysis=[{area:data.area,impact:data.impact,required_action:data.required_action}];delete data.area;delete data.impact;delete data.required_action;product=await api("/api/tacto/products/"+product.product_id+"/change-requests",{method:"POST",body:JSON.stringify(data)});event.currentTarget.reset();render();notice("Engineering change request submitted.");}catch(e){notice(e.message,true);}});
+  loadProducts().catch((e)=>notice(e.message,true));
+})();

@@ -164,6 +164,14 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     async def tacto_add_requirement(product_id: str, payload: dict):
         return tacto_workspace.add_requirement(product_id, payload)
 
+    @app.post("/api/tacto/products/{product_id}/specifications")
+    async def tacto_add_specification(product_id: str, payload: dict):
+        return tacto_workspace.add_specification(product_id, payload)
+
+    @app.put("/api/tacto/products/{product_id}")
+    async def tacto_update_product_details(product_id: str, payload: dict):
+        return tacto_workspace.update_product_details(product_id, payload)
+
     @app.post("/api/tacto/products/{product_id}/subsystems")
     async def tacto_add_subsystem(product_id: str, payload: dict):
         return tacto_workspace.add_subsystem(product_id, payload)

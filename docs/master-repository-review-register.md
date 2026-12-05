@@ -1987,7 +1987,7 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 | --- | --- | --- |
 | QNT-04 | Density-matrix simulator, amplitude/phase damping and depolarizing Kraus channels, matrix-free Pauli Hamiltonian/RK4 dynamics, rectangular pulse simulation, Bloch/fidelity/entanglement metrics, conservative optimizer, connectivity-aware SWAP compiler, OpenQASM 2.0 export and bit-/phase-flip repetition-code helpers | Implemented and covered by focused tests; full CI passed on code revision b035bc3 (run 47554025922, Python 3.9–3.13) |
 | QNT-05 | Five platform parameter schemas, parametric qubit/coupler layout, generic bounds/spacing checks, JSON/SVG planning exports | Implemented; not a PDK-aware physical solver or DRC/LVS |
-| QNT-06 | Fabrication traveler drafts, virtual lab, host-supplied lab backend contract and validated measurement records | Implemented; no physical equipment or instrument is controlled |
+| QNT-06 | Fabrication traveler drafts, virtual lab, host-supplied lab backend contract, validated measurement records, T1/T2 characterization fits and calibration records | Implemented; no physical equipment or instrument is controlled |
 | QNT-07 | Die-yield analysis with Wilson interval, reliability/MTBF summaries and production-evidence checklist | Implemented; no qualification or certification is claimed |
 | QNT-08 | Studio simulator/layout workbench, state-vector and density-matrix simulation API, SVG layout preview API | Implemented; full CI passed on code revision b035bc3 (run 47554025922, Python 3.9–3.13); human UI review pending |
 

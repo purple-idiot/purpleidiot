@@ -1186,3 +1186,6 @@ The chip-layout API is `chip.layout(width_um, height_um, min_spacing_um=5.0)`, r
 
 
 The chip facade also exposes `chip.fabrication_plan(process_name=...)`, `chip.virtual_lab()`, `chip.yield_analyzer()` and `chip.production_readiness(evidence)`. Fabrication plans are process-traveler drafts. `ExperimentRunner` requires a host-supplied `LabBackend`; no instrument calls occur without one. `YieldAnalyzer` computes observed yield and Wilson 95% bounds from `DieOutcome` records. `ProductionReadiness` checks a supplied evidence checklist and is not a certification authority.
+
+
+The local Studio host serves the Quenting workbench at `GET /quenting`, lists platform identifiers at `GET /api/quenting/platforms`, and accepts validated circuit simulations at `POST /api/quenting/simulate`. The endpoint supports state-vector and density-matrix backends and does not access physical quantum hardware.

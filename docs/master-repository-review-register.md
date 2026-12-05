@@ -1205,7 +1205,7 @@ The original profile assessor matched a requested inference backend against acce
 
 - Updated the M35.6 provider acceptance plan with the framework/host boundary, runtime verification gate, and portability limitations.
 - Updated `docs/image-generation.md` to correct the stale statement that no concrete adapter is bundled and to explain the host-verified backend declaration.
-- Developer User Guide synchronization remains required before this audit entry is closed.
+- Synchronized `docs/user-guide.md` with the ComfyUI host boundary, verified-backend requirement, and container resource limitation.
 
 ### Status
 

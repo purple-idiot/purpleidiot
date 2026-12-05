@@ -1404,3 +1404,28 @@ The Developer User Guide and architecture documentation were synchronized in com
 
 **Validation status:** Focused integration tests are committed. Await the full Python 3.9–3.13 CI matrix before marking UI.2-B complete.
 
+
+
+---
+
+## 36. Quenting quantum engineering module — initial simulator foundation
+
+**Work branch:** `feature/quenting-quantum-engineering`  
+**Base branch:** `feature/tacto-module-foundation`  
+**Date:** 5 December 2026
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| QNT-01 | Public `from idiot import quenting` namespace; Project/Chip facade; circuit model; X/Y/Z/H/S/T/RX/RY/RZ/CNOT/CX/CZ; dependency-free state-vector simulator; seeded shot sampling | Implementation committed on the Quenting feature branch; focused and full CI validation pending |
+| QNT-02 | Stochastic Pauli bit-/phase-flip trajectories; validated device metadata and connectivity for superconducting, trapped-ion, neutral-atom, silicon-spin and photonic platform labels | Implementation committed; physical platform solvers are not included |
+| QNT-03 | Structural design checks, verification summary and JSON engineering-manifest export | Implementation committed; manifest is explicitly not fabrication-ready |
+
+**Test procedure:** Run `python -m pytest tests/test_quenting.py`; verify Bell-state correlations; verify deterministic X measurement and seeded shots; verify RY state amplitudes; validate platform and connectivity rejection; verify stochastic bit-flip behaviour; enforce simulator qubit bounds; and confirm manifest export and its scope marker. Then run the repository's complete supported Python 3.9–3.13 CI matrix, package build/install checks and regression suite.
+
+**Findings / fixes during implementation:** The public namespace was added without registering Quenting as a default runtime module. The package remains independent of TACTO. The Project facade received a default project name, and Chip supports both direct construction and Project-managed construction. Device metadata validation rejects invalid connectivity and out-of-range error parameters.
+
+**Pros:** No mandatory third-party numerical or quantum SDK dependency; small-circuit simulation can run offline; explicit platform metadata; testable public API; engineering scope is clearly labelled.
+
+**Cons / limitations:** State-vector execution is exponential and capped at 20 qubits by default. Noise is a simple stochastic Pauli approximation. Density-matrix dynamics, calibrated physical models, pulse simulation, platform-specific Hamiltonians, physical layout, EDA/PDK, DRC/LVS, fabrication, hardware adapters, laboratory measurement, yield qualification and production release are not implemented by this initial slice. `optimize()` is currently a no-op with an explicit status; export is metadata-only.
+
+**Validation status:** Implementation and documentation are committed to the feature branch. Do not mark QNT-01–QNT-03 validated or complete until CI results are reviewed. No merge, release, version bump or tag is authorized by this entry.

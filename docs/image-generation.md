@@ -2,7 +2,7 @@
 
 ## Status
 
-The provider-neutral image-generation contract, Creative asset handoff, Character Studio visual proposal workflow, and optional self-hosted ComfyUI adapter are implemented. The original 45 focused tests passed within the 726-test suite in CI run #665. The follow-up host-verified inference-backend gate passed all 48 focused tests within the 729-test repository suite on Python 3.9–3.13 in CI run #679. Real ComfyUI server/model execution, reference-conditioned generation, and host scheduling remain deployment-level acceptance tasks.
+The provider-neutral image-generation contract, Creative asset handoff, Character Studio visual proposal workflow, and optional self-hosted ComfyUI adapter are implemented. The original 45 focused tests passed within the 726-test suite in CI run #665. The follow-up host-verified inference-backend gate passed all 48 focused tests within the 729-test repository suite on Python 3.9–3.13 in CI run #680. Real ComfyUI server/model execution, reference-conditioned generation, and host scheduling remain deployment-level acceptance tasks.
 
 ## Implemented architecture
 

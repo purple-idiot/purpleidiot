@@ -143,7 +143,49 @@
                 <button class="primary">Post stock movement</button>
               </form>
             </div>
-            <div class="panel"><div class="panel-heading"><h3>Stock movement history</h3><span id="movement-count"></span></div><div id="movement-list" class="record-list"></div></div>
+            <div class="section-heading"><div><div class="eyebrow">UI.3.5 · PROCUREMENT</div><h2>Quotes, purchase orders &amp; goods receipt</h2><p class="muted">Record supplier offers, compare like-currency prices, issue purchase orders and receive against ordered quantities.</p></div></div>
+            <div class="split">
+              <div class="panel"><div class="panel-heading"><h3>Supplier quotations</h3><span id="quote-count"></span></div><div id="quote-list" class="record-list"></div></div>
+              <form id="quote-form" class="panel form-panel"><h3>Record supplier quote</h3>
+                <label>BOM item<select name="bom_item_id" id="quote-bom-item" required></select></label>
+                <label>Supplier<select name="contact_id" id="quote-contact" required></select></label>
+                <label>Supplier part number<input name="supplier_part_number"></label>
+                <div class="form-row"><label>Unit price<input name="unit_price" type="number" min="0" step="any" required></label><label>Currency<input name="currency" maxlength="3" placeholder="INR" required></label></div>
+                <div class="form-row"><label>Lead time (days)<input name="lead_time_days" type="number" min="0" step="1"></label><label>Minimum order qty<input name="minimum_order_quantity" type="number" min="0.000001" step="any" value="1" required></label></div>
+                <div class="form-row"><label>Quote reference<input name="quote_reference"></label><label>Valid until<input name="valid_until" type="date"></label></div>
+                <label>Notes<textarea name="notes" rows="2"></textarea></label><button class="primary">Save quotation</button>
+              </form>
+            </div>
+            <div class="split">
+              <div class="panel"><div class="panel-heading"><h3>Quote comparison</h3></div><div id="quote-comparison-list" class="record-list"></div></div>
+              <form id="quote-compare-form" class="panel form-panel"><h3>Compare supplier offers</h3>
+                <label>BOM item<select name="bom_item_id" id="compare-bom-item" required></select></label>
+                <button class="primary">Compare quotations</button><p class="muted">Ranks are calculated within each currency only; no exchange-rate conversion is inferred.</p>
+              </form>
+            </div>
+            <div class="split">
+              <div class="panel"><div class="panel-heading"><h3>Purchase orders</h3><span id="po-count"></span></div><div id="purchase-order-list" class="record-list"></div></div>
+              <form id="purchase-order-form" class="panel form-panel"><h3>Create purchase order</h3>
+                <label>Order number<input name="order_number" required></label>
+                <label>Supplier quotations<select name="quote_ids" id="po-quotes" multiple size="5" required></select></label>
+                <label>Notes<textarea name="notes" rows="2"></textarea></label>
+                <button class="primary">Create draft PO</button><p class="muted">Selected offers must belong to the same supplier and currency. Default order quantity is the BOM requirement.</p>
+              </form>
+            </div>
+            <div class="split">
+              <form id="po-action-form" class="panel form-panel"><h3>Purchase order action</h3>
+                <label>Purchase order<select name="purchase_order_id" id="po-action-select" required></select></label>
+                <label>Action<select name="action"><option value="issue">Issue order</option><option value="cancel">Cancel order</option></select></label>
+                <button class="primary">Apply PO action</button>
+              </form>
+              <form id="goods-receipt-form" class="panel form-panel"><h3>Receive goods</h3>
+                <label>Issued purchase order<select name="purchase_order_id" id="receipt-order-select" required></select></label>
+                <label>Purchase-order line<select name="line_id" id="receipt-line-select" required></select></label>
+                <div class="form-row"><label>Receipt number<input name="receipt_number" required></label><label>Received quantity<input name="quantity" type="number" min="0.000001" step="any" required></label></div>
+                <label>Notes<textarea name="notes" rows="2"></textarea></label><button class="primary">Post goods receipt</button>
+              </form>
+            </div>
+            <div class="panel"><div class="panel-heading"><h3>Goods receipt history</h3><span id="grn-count"></span></div><div id="goods-receipt-list" class="record-list"></div></div>
           </section>
           <section id="verification-section" class="data-section hidden">
             <div class="split"><div class="panel"><div class="panel-heading"><h3>Verification plans and runs</h3><span>OPERATOR-RECORDED</span></div><div id="verification-list" class="record-list"></div></div>

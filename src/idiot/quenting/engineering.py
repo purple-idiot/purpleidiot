@@ -318,22 +318,22 @@ class Chip:
         files = {
             "design/engineering-manifest.json": json.dumps(
                 self.export_design(), indent=2, sort_keys=True
-            ) + "\\n",
+            ) + "\n",
             "README.txt": (
-                "Quenting engineering bundle\\n"
-                "This archive contains design metadata and planning/interchange artifacts only.\\n"
-                "It is not a foundry-ready package, mask set, GDSII/OASIS output or fabrication authorization.\\n"
+                "Quenting engineering bundle\n"
+                "This archive contains design metadata and planning/interchange artifacts only.\n"
+                "It is not a foundry-ready package, mask set, GDSII/OASIS output or fabrication authorization.\n"
             ),
         }
         if self._layout is not None:
             files["layout/layout.json"] = json.dumps(
                 self._layout.as_dict(), indent=2, sort_keys=True
-            ) + "\\n"
+            ) + "\n"
             files["layout/layout.svg"] = self._layout.export_svg()
         if self._fabrication_plan is not None:
             files["fabrication/process-traveler.json"] = json.dumps(
                 self._fabrication_plan.as_dict(), indent=2, sort_keys=True
-            ) + "\\n"
+            ) + "\n"
         for index, circuit in enumerate(tuple(circuits), start=1):
             if not isinstance(circuit, Circuit):
                 raise TypeError("bundle circuits must contain Circuit instances")

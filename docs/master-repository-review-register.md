@@ -1120,3 +1120,22 @@ The Developer User Guide and architecture documentation were synchronized in com
 **Cons / limitations:** This slice creates records but does not yet edit or retire existing architecture records, draw diagrams, validate electrical/software compatibility, import CAD/EDA, or synchronize external engineering systems. The remaining UI.2 areas (BOM, verification, manufacturing, lifecycle and production readiness) remain summary-only until their own authoring slices are implemented and tested.
 
 **Validation status:** The focused integration tests are committed. **Validation result:** GitHub Actions run #47507520229 completed successfully across all five supported Python versions. Package build, distribution audit, compile, complete unit-test step, clean wheel/source installations, optional integrations and packaged Studio asset checks passed. The architecture authoring slice is validated; remaining UI.2 areas stay open.
+
+
+---
+
+## 17. TACTO Studio UI.2 — BOM authoring slice
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| TACTO Studio UI.2-B | BOM line creation linked to architecture components; quantity/unit, designators and lifecycle metadata; optional supplier source and alternate-item references; product/BOM revision persistence; Studio form and HTTP API | Implementation commits: `15fa22387d10acb14e750c2cad1c50d8f7e36839`, `5106855a2f3208384835383a445761ce33527199`, `03a3eb68a3924d1853977a7a743b229371717b2f`, `783aa704f9a96a4565e0ca392d55c9ffcc8863b0`; tests added in `c741ab95d9ec0dd30a589dae10f75f04cd8ca6d3`; CI pending |
+
+**Test procedure:** Create a product, subsystem and architecture component; add a BOM line with supplier cost/currency/lead-time metadata and a reference designator; add a second line referencing the first as an alternate; reload and assert both BOM revision sequencing and metadata persistence. Submit an unknown component and a duplicate reference designator and assert controlled HTTP 400 responses and no partial persistence.
+
+**Findings / safeguards:** The existing domain enforces positive finite quantities, supplier cost/currency pairing, valid lifecycle status, valid alternate references and globally unique reference designators. Studio delegates to those validators and saves only after the aggregate accepts the new line.
+
+**Pros:** BOM lines remain tied to architecture components; alternate relationships and supplier metadata are persisted with BOM revision history; no external service or database is introduced.
+
+**Cons / limitations:** The initial form exposes one supplier source per line although the domain supports multiple sources. It creates lines but does not edit/delete existing lines, compare supplier offers, perform live price/availability lookup, calculate landed cost, import/export BOM files, synchronize ERP/MRP, or create purchase orders.
+
+**Validation status:** Focused integration tests are committed. Await the full Python 3.9–3.13 CI matrix before marking UI.2-B complete.

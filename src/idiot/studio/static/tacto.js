@@ -163,7 +163,7 @@
   $("order-form").addEventListener("submit",async(event)=>{event.preventDefault();try{product=await api("/api/tacto/products/"+product.product_id+"/change-orders",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});event.currentTarget.reset();render();notice("Planned engineering change order created.");}catch(e){notice(e.message,true);}});
   $("change-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const data=formData(event.currentTarget);data.impact_analysis=[{area:data.area,impact:data.impact,required_action:data.required_action}];delete data.area;delete data.impact;delete data.required_action;product=await api("/api/tacto/products/"+product.product_id+"/change-requests",{method:"POST",body:JSON.stringify(data)});event.currentTarget.reset();render();notice("Engineering change request submitted.");}catch(e){notice(e.message,true);}});
 
-  function lines(value) { return String(value||"").split("\\n").map((x)=>x.trim()).filter(Boolean); }
+  function lines(value) { return String(value||"").split("\n").map((x)=>x.trim()).filter(Boolean); }
   function submitRecord(formId, endpoint, transform, message) {
     $(formId).addEventListener("submit",async(event)=>{
       event.preventDefault();

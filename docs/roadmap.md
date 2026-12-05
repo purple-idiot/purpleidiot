@@ -198,7 +198,7 @@ Quenting is an independent opt-in module, developed on `feature/quenting-quantum
 - QNT-03 — validated parameter schemas for five hardware families, parametric qubit/coupler layout, generic bounds/spacing checks and JSON/SVG planning exports: implemented.
 - QNT-04 — fabrication traveler drafts, virtual lab, explicit hardware-lab backend contract, measurement records, T1/T2 characterization/calibration, yield/reliability analysis and production-evidence checklist: implemented.
 - QNT-05 — Studio simulator and layout-planner UI with local API endpoints: implemented; full CI and human UI review pending.
-- QNT-06 — calibrated platform Hamiltonians, pulse-level simulation and full electromagnetic/optical/ion-trap physical models: planned.
+- QNT-06 — calibrated platform Hamiltonians, simultaneous/shaped pulses and full electromagnetic/optical/ion-trap physical models: planned; a generic sequential rectangular-pulse engine is implemented.
 - QNT-07 — technology-specific EDA, PDK integration, GDSII/OASIS generation, DRC/LVS and foundry handoff: planned.
 - QNT-08 — vendor instrument adapters, physical calibration, measured characterization, reliability qualification and production certification: planned.
 

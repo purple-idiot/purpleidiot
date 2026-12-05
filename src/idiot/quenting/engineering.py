@@ -92,7 +92,10 @@ class Chip:
     def simulate(self, circuit, shots=1024, noise=None, seed=None):
         if circuit.qubits > self.device.qubits:
             raise ValueError("circuit uses more qubits than the chip model")
-        return self._simulator.run(circuit, shots=shots, noise=noise, seed=seed)
+        return self._simulator.run(
+            circuit, shots=shots, noise=noise, seed=seed,
+            readout_error=self.device.readout_error or 0.0,
+        )
 
     def optimize(self):
         return {"optimized": 0, "status": "no_rewrite_rules_applied",

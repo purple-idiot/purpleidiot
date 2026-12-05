@@ -173,13 +173,15 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
 - M35.6.3 Linux container resource limits: cgroup v1/v2 memory and CPU discovery, path confinement, focused tests, and Python 3.9–3.13 CI complete. Nonstandard mount layouts, disk quotas, and real inference acceptance remain outside the verified scope.
 
 
-## TACTO UI.3 — CRM, BOM sourcing and inventory foundation
+## TACTO UI.3 — CRM, sourcing, inventory and procurement
 
-**Status: implementation in progress; CI verification pending.**
+**Status:** UI.3.1–UI.3.4 merged in PR #160 and post-merge CI verified. UI.3.5 procurement implementation is on `feature/tacto-ui35-procurement`; full CI and review are pending.
 
-- UI.3.1 Developer-owned CRM contact directory for suppliers, manufacturers, distributors, customers and service providers.
-- UI.3.2 Link CRM supplier/manufacturer/distributor contacts to product BOM items, with supplier part number, manually entered quotation, currency and lead-time metadata.
-- UI.3.3 Append-only inventory movement ledger for receipts, issues, reservations, reservation releases, adjustments and incoming stock.
-- UI.3.4 Stock-position reports derived from the ledger: on-hand, reserved, available, incoming and shortage for one build based on BOM quantity.
-- UI.3.5 Purchasing documents, purchase-order lifecycle, supplier quote comparison, multi-user identity/permissions, stock valuation, multi-level MRP, bulk import/export and external ERP integrations remain later work.
-- Inventory is workspace-local and single-user. Reports are derived from recorded movements; no live warehouse, supplier, accounting or ERP system is connected.
+- UI.3.1 Developer-owned CRM contact directory for suppliers, manufacturers, distributors, customers and service providers: complete.
+- UI.3.2 Reusable CRM-to-BOM supplier relationships with manual sourcing metadata: complete.
+- UI.3.3 Append-only stock movement ledger and balance projections: complete.
+- UI.3.4 Stock-position reports for on-hand, reserved, available, incoming and one-build BOM shortage: complete.
+- UI.3.5 Supplier quote records and currency-separated comparison, single-supplier/single-currency purchase orders, draft/issue/partial receipt/received/cancelled lifecycle, and goods-receipt posting to inventory: implementation authored; CI verification pending.
+- Procurement prices, validity dates and lead times are manual snapshots. Comparisons rank only within the same currency; no exchange rate or tax/freight landed-cost calculation is inferred.
+- Inventory and procurement remain local-workspace/single-user records. No live supplier, accounting, ERP, warehouse, or payment integration is connected.
+- Deferred: authenticated multi-user permissions, invoices/accounting, stock valuation, multi-level MRP, bulk import/export, and external ERP/PLM/MES integration.

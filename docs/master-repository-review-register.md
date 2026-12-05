@@ -2009,3 +2009,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Phase-flip extension:** Added a Hadamard-conjugated three-qubit phase-flip repetition code, syndrome analysis and explicit correction, with a logical-state regression test. Both repetition-code helpers remain idealized; noisy syndrome circuits and full fault-tolerant QEC are deferred.
+
+
+**Pulse simulation extension:** Added a sequential rectangular-pulse simulator using exact two-level rotating-frame unitaries with drive amplitude, duration, phase and detuning. A pi-pulse regression test checks equivalence to an X gate up to global phase. Simultaneous/shaped pulses, leakage, cross-resonance, crosstalk and hardware calibration remain out of scope.

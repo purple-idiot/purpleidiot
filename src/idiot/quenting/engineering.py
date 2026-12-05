@@ -1,5 +1,6 @@
 """Quantum chip project and engineering workflow primitives."""
 import json
+import math
 import zipfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -7,6 +8,7 @@ from pathlib import Path
 from .circuit import Circuit
 from .models import DeviceModel, SUPPORTED_PLATFORMS
 from .density import DensityMatrixSimulator
+from .models import DensityNoiseModel
 from .platforms import platform_parameters as build_platform_parameters
 from .layout import QuantumChipLayout
 from .fabrication import FabricationPlan
@@ -170,11 +172,35 @@ class Chip:
     def density_simulator(self):
         return self._density_simulator
 
-    def simulate_density(self, circuit, shots=1024, noise=None, seed=None):
+    def device_noise(self, gate_time_us):
+        """Derive per-gate amplitude/phase damping from declared T1/T2 values."""
+        if (isinstance(gate_time_us, bool) or not isinstance(gate_time_us, (int, float))
+                or not math.isfinite(gate_time_us) or gate_time_us <= 0):
+            raise ValueError("gate_time_us must be finite and positive")
+        amplitude_damping = 0.0
+        phase_damping = 0.0
+        if self.device.t1_us is not None:
+            amplitude_damping = -math.expm1(-gate_time_us / self.device.t1_us)
+        if self.device.t2_us is not None:
+            inverse_tphi = 1.0 / self.device.t2_us
+            if self.device.t1_us is not None:
+                inverse_tphi -= 1.0 / (2.0 * self.device.t1_us)
+            if inverse_tphi > 0:
+                phase_damping = -math.expm1(-2.0 * gate_time_us * inverse_tphi)
+        return DensityNoiseModel(
+            amplitude_damping=amplitude_damping,
+            phase_damping=phase_damping,
+        )
+
+    def simulate_density(self, circuit, shots=1024, noise=None, seed=None, gate_time_us=None):
         if not isinstance(circuit, Circuit):
             raise TypeError("circuit must be a Circuit")
         if circuit.qubits > self.device.qubits:
             raise ValueError("circuit uses more qubits than the chip model")
+        if noise is not None and gate_time_us is not None:
+            raise ValueError("provide either explicit noise or gate_time_us, not both")
+        if gate_time_us is not None:
+            noise = self.device_noise(gate_time_us)
         return self._density_simulator.run(
             circuit, shots=shots, noise=noise, seed=seed,
             readout_error=self.device.readout_error or 0.0,

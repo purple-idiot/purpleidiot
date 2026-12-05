@@ -293,6 +293,30 @@ class QuentingSimulatorTests(unittest.TestCase):
         optimized = circuit.optimize()
         self.assertEqual([gate.name for gate in optimized.circuit.operations], ["z", "s"])
 
+    def test_swap_gate_and_topology_aware_compilation_preserve_state(self):
+        chip = quenting.Chip(
+            "linear-array", platform="superconducting", qubits=3,
+            connectivity=((0, 1), (1, 2)),
+        )
+        circuit = chip.circuit().x(0).cnot(0, 2)
+        original = chip.simulator().statevector(circuit)
+        compiled = chip.compile(circuit)
+        self.assertEqual(compiled.report.routed_gates, 1)
+        self.assertEqual(compiled.report.inserted_swaps, 2)
+        self.assertEqual(compiled.circuit.count_ops()["swap"], 2)
+        routed = chip.simulator().statevector(compiled.circuit)
+        self.assertTrue(math.isclose(quenting.state_fidelity(original, routed), 1.0, abs_tol=1e-8))
+
+        swap_result = quenting.StateVectorSimulator().run(
+            quenting.Circuit(2).x(0).swap(0, 1), shots=12, seed=3
+        )
+        self.assertEqual(swap_result.counts, {"10": 12})
+
+    def test_compiler_rejects_disconnected_qubits(self):
+        chip = quenting.Chip("disconnected", qubits=3, connectivity=((0, 1),))
+        with self.assertRaises(ValueError):
+            chip.compile(chip.circuit().cnot(0, 2))
+
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile
         from pathlib import Path

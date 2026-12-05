@@ -1973,3 +1973,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Quantum-state analysis extension:** Added Bloch coordinates for pure and one-qubit density states, pure-state fidelity and selected-qubit reduced-state entanglement entropy, with Bell-state and analytic Bloch-vector tests. The entropy helper is scoped to one qubit reduced from a pure state, not general mixed-state entanglement.
+
+
+**Circuit optimization extension:** Added non-mutating local rewrites for adjacent self-inverse gates, same-axis rotation merging, T/T and S/S simplification. Tests compare pre/post state fidelity and verify original-circuit preservation. This is not a topology-aware compiler or globally optimal optimizer.

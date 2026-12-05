@@ -900,3 +900,22 @@ Choose **Bill of materials** for the active product. The BOM editor is available
 The local endpoint is `POST /api/tacto/products/{product_id}/bom-items`. It accepts the component ID, quantity/unit, supplier-source records, alternate item IDs, reference designators, lifecycle status, and notes. Unknown components, invalid quantities, unknown alternates, duplicate designators, or invalid supplier cost/currency metadata are rejected before persistence.
 
 Supplier price and lead-time values are descriptive user-entered metadata; they are not live supplier quotes, inventory availability, landed costs, or purchasing data. The current UI captures one supplier source per new line; the underlying domain model supports multiple sources. Editing existing lines, supplier-source comparison, bulk import/export, ERP/MRP sync, and purchasing remain future work.
+
+
+## Quenting quantum engineering module
+
+Quenting is an opt-in Python namespace for quantum circuit simulation and staged chip engineering. It is independent of TACTO.
+
+```python
+from idiot import quenting
+
+project = quenting.Project("QuantumProcessor")
+chip = project.chip("QP-01", platform="superconducting", qubits=2,
+                    connectivity=((0, 1),))
+circuit = chip.circuit()
+circuit.h(0).cnot(0, 1)
+result = chip.simulate(circuit, shots=1024, seed=7)
+print(result.report())
+```
+
+The first simulator supports state-vector execution and X/Y/Z/H/S/T/RX/RY/RZ/CNOT/CX/CZ gates. Noise experiments use a simple stochastic Pauli bit-/phase-flip approximation. Qubit 0 is the least-significant state index bit. The simulator is exponential and capped at 20 qubits by default. The five platform identifiers validate device metadata only; they do not claim full platform-specific physical solvers. Design checks validate declared metadata, and JSON export is an engineering manifest, not GDSII/OASIS or foundry-ready data. See [Quenting technical documentation](quenting.md) for limits and the test procedure.

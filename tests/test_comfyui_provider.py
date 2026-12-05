@@ -131,12 +131,15 @@ class ComfyUIProviderTests(unittest.TestCase):
 
     def test_default_transport_disables_environment_proxies(self):
         provider = ComfyUIImageProvider(workflow_profile())
+        # urllib omits an empty ProxyHandler from OpenerDirector.handlers.
+        # build_opener still detects the supplied handler and suppresses its
+        # environment-aware default ProxyHandler, so absence is the expected
+        # proof that HTTP_PROXY/HTTPS_PROXY cannot be consulted.
         proxy_handlers = [
             item for item in provider._transport._opener.handlers
             if isinstance(item, urllib.request.ProxyHandler)
         ]
-        self.assertEqual(len(proxy_handlers), 1)
-        self.assertEqual(proxy_handlers[0].proxies, {})
+        self.assertEqual(proxy_handlers, [])
 
     def test_profile_freezes_workflow_and_validates_bindings(self):
         source = {

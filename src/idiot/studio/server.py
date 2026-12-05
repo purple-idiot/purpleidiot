@@ -19,6 +19,7 @@ except ImportError as exc:  # pragma: no cover
     ) from exc
 
 from .workspace import StudioWorkspace
+from .tacto import TactoStudioWorkspace
 from ..creative import CharacterNotFoundError, CharacterRuntimeError
 
 logger = logging.getLogger("idiot.studio")
@@ -49,6 +50,8 @@ def create_app(data_dir=None) -> FastAPI:
 
     app = FastAPI(title="Purple Idiot Studio", version="0.2.0", docs_url=None, redoc_url=None)
     app.state.studio_workspace = workspace
+    tacto_workspace = TactoStudioWorkspace(root / "tacto")
+    app.state.tacto_workspace = tacto_workspace
 
     # HTTP status is transport metadata. The response always preserves the
     # concrete Python exception type and message for the Studio developer UI.
@@ -109,6 +112,42 @@ def create_app(data_dir=None) -> FastAPI:
     @app.post("/api/characters/{character_id}/restore")
     async def restore_version(character_id: str, payload: dict):
         return workspace.restore(character_id, payload.get("version"))
+
+    @app.get("/api/tacto/products")
+    async def tacto_products():
+        return tacto_workspace.products()
+
+    @app.post("/api/tacto/products")
+    async def tacto_create_product(payload: dict):
+        return tacto_workspace.create_product(payload)
+
+    @app.get("/api/tacto/products/{product_id}")
+    async def tacto_get_product(product_id: str):
+        return tacto_workspace.get_product(product_id)
+
+    @app.post("/api/tacto/products/{product_id}/requirements")
+    async def tacto_add_requirement(product_id: str, payload: dict):
+        return tacto_workspace.add_requirement(product_id, payload)
+
+    @app.post("/api/tacto/products/{product_id}/ncr")
+    async def tacto_add_ncr(product_id: str, payload: dict):
+        return tacto_workspace.add_ncr(product_id, payload)
+
+    @app.post("/api/tacto/products/{product_id}/capa")
+    async def tacto_add_capa(product_id: str, payload: dict):
+        return tacto_workspace.add_capa(product_id, payload)
+
+    @app.post("/api/tacto/products/{product_id}/change-requests")
+    async def tacto_add_change_request(product_id: str, payload: dict):
+        return tacto_workspace.add_change_request(product_id, payload)
+
+    @app.post("/api/tacto/products/{product_id}/change-orders")
+    async def tacto_add_change_order(product_id: str, payload: dict):
+        return tacto_workspace.add_change_order(product_id, payload)
+
+    @app.get("/tacto", include_in_schema=False)
+    async def tacto_index():
+        return FileResponse(_STATIC_DIR / "tacto.html")
 
     @app.get("/", include_in_schema=False)
     async def index():

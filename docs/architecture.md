@@ -187,3 +187,10 @@ The local Studio host exposes subsystem and architecture-component creation thro
 The static TACTO page provides forms for subsystem category and requirement traceability, then component discipline/type, parent subsystem, manufacturer/part number/version, interfaces, and requirement traceability. Parent subsystem choices are drawn from the active product; component creation is disabled until a subsystem exists. Multiple requirement references are submitted as arrays.
 
 Invalid references are rejected by the product aggregate before save and returned as controlled HTTP 400 responses. The UI slice is create-only: record editing/deletion, architecture diagrams, CAD/EDA, interface compatibility analysis and external PLM/ERP integration remain out of scope. TACTO remains opt-in and Studio remains local/loopback single-user software.
+
+
+### TACTO Studio BOM authoring — UI.2-B
+
+The local Studio host exposes `POST /api/tacto/products/{product_id}/bom-items`. The `TactoStudioWorkspace` facade constructs the existing `BOMItem` record, including optional supplier-source and alternate-item references, then calls `Product.add_bom_item` and persists through `TactoWorkspace`. Domain validation covers component references, positive finite quantity, supplier lifecycle/cost/currency/lead-time metadata, alternate references, and unique reference designators. Each accepted line increments product revision and BOM revision history.
+
+The static BOM editor selects an existing architecture component, captures quantity/unit/designators/lifecycle metadata, optionally records one supplier source and selects existing alternate lines. The form remains disabled until the product has at least one architecture component. The domain model supports multiple supplier sources even though this first UI form exposes one source at a time. No live supplier, inventory, ERP/MRP, purchasing, or landed-cost integration is implied.

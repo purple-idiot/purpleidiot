@@ -1198,3 +1198,6 @@ The local Studio host serves the Quenting workbench at `GET /quenting`, lists pl
 
 
 Quantum-state helpers include `bloch_vector(statevector)`, `density_bloch_vector(density_matrix)`, `state_fidelity(first, second)` and `entanglement_entropy(statevector, qubit=0)`. Entanglement entropy computes the selected qubit's reduced-state von Neumann entropy for a pure multi-qubit input.
+
+
+Call `optimized = circuit.optimize()` to receive a non-mutating `OptimizationResult` containing the rewritten circuit and `OptimizationReport`. The current local rewrite set cancels adjacent self-inverse gates, merges adjacent same-axis rotations, and simplifies T/T and S/S pairs. It does not yet route circuits to device connectivity or guarantee globally minimal depth.

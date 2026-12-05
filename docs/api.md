@@ -1231,3 +1231,6 @@ When `DeviceModel` includes T1/T2, `chip.device_noise(gate_time_us)` derives amp
 
 
 The independent BOM API consists of `MaterialSpec`, `BOMLine`, `BillOfMaterials` and `BOMReport`. Attach it with `chip.bill_of_materials()`; add materials and lines, then call `validate()` or `export()`. The BOM is included in the chip manifest and engineering ZIP when attached. It is not connected to TACTO or procurement systems.
+
+
+`HardwareRunner(backend)` implements the `QuantumHardwareBackend` contract for explicitly configured QPU adapters; it validates returned shots, bitstrings and job metadata. `FoundryHandoff(backend)` implements the `FoundryBackend` contract for explicitly configured foundry handoff services and requires a valid ZIP engineering bundle. Neither submits anything without a supplied backend.

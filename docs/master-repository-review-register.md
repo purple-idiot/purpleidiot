@@ -1964,3 +1964,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Studio UI extension:** Added a Quenting workbench route, navigation entry, platform list endpoint and validated simulation endpoint for state-vector/density-matrix runs. The UI displays gate diagrams, shot counts and state summaries. The page and JavaScript assets are included in the package audit; API tests exercise Bell-state simulation through both engines. The workbench is local simulation only and does not control quantum hardware.
+
+
+**Reliability extension:** Added validated exposure/failure observation records and aggregate failure-rate/observed-MTBF analysis, including an explicit unavailable MTBF when no failures are observed. The output is descriptive evidence only and is not a reliability qualification or life-test result.

@@ -1798,3 +1798,11 @@ The sprint also added Studio authoring for product specifications and revisioned
 - Supplier prices and lead times are manually entered snapshots, not live quotations.
 - Inventory is a local ledger; no purchase-order lifecycle, accounting, external ERP, warehouse scanner or live stock feed is connected.
 - Stock reports currently provide product-level one-build BOM shortage, not multi-level MRP or production scheduling.
+
+
+### First CI findings and corrective action
+
+- Initial workflow run [#47513877449](https://github.com/purple-idiot/purpleidiot/actions/runs/47513877449) compiled the Python package and executed the new CRM/ERP integration tests successfully, but the pre-existing TACTO Node syntax gate failed.
+- Root cause: the JavaScript insertion script left a literal `\\n` token immediately before the existing `lines()` helper. This was a source-generation defect, not a domain-test failure.
+- Correction: removed the literal token and also refreshed CRM/ERP BOM selectors immediately after a new BOM item is saved.
+- The exact corrected branch head is `d2be6b56928373c7438e2ec7da73382e295a0cb8`. A new full CI run is required; no pass is claimed until all five Python jobs and package checks complete successfully.

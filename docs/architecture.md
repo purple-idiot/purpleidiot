@@ -178,3 +178,12 @@ The quality layer adds nonconformance reports with optional requirement/componen
 Engineering change requests capture the reason, requester, domain impact assessments and optional references to requirements, architecture components, BOM items, verification cases, and manufacturing operations. A submitted request can receive one decision only; approval/rejection requires reviewer attribution and rationale. A change order requires an approved request and records implementation summary, implementer, status and verification-run references. The aggregate validates IDs and cross-references and serializes all Phase 9 records in the existing schema-version-1 workspace format; missing fields in older product documents default to empty collections.
 
 The implementation records engineering workflow data only. It does not provide electronic signatures, authenticate reviewers, execute CAD/EDA edits or verification, independently validate effectiveness, manage a certified QMS, or authorize manufacturing.
+
+
+### TACTO Studio architecture authoring — UI.2-A
+
+The local Studio host exposes subsystem and architecture-component creation through `POST /api/tacto/products/{product_id}/subsystems` and `POST /api/tacto/products/{product_id}/architecture-components`. The `TactoStudioWorkspace` facade maps payloads to the existing `ProductSubsystem` and `ArchitectureComponent` domain records, invokes aggregate validation/revision logic, and persists through the existing `TactoWorkspace`. It does not introduce a parallel persistence layer.
+
+The static TACTO page provides forms for subsystem category and requirement traceability, then component discipline/type, parent subsystem, manufacturer/part number/version, interfaces, and requirement traceability. Parent subsystem choices are drawn from the active product; component creation is disabled until a subsystem exists. Multiple requirement references are submitted as arrays.
+
+Invalid references are rejected by the product aggregate before save and returned as controlled HTTP 400 responses. The UI slice is create-only: record editing/deletion, architecture diagrams, CAD/EDA, interface compatibility analysis and external PLM/ERP integration remain out of scope. TACTO remains opt-in and Studio remains local/loopback single-user software.

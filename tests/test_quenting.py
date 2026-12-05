@@ -349,6 +349,27 @@ class QuentingSimulatorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             analyzer.fit_t2((quenting.DecaySample(0, 1.0),))
 
+    def test_three_qubit_repetition_code_detects_and_corrects_bit_flip(self):
+        code = quenting.BitFlipRepetitionCode()
+        circuit = quenting.Circuit(3).h(0)
+        code.encode(circuit)
+        encoded = quenting.StateVectorSimulator().statevector(circuit)
+        noisy = quenting.StateVectorSimulator().statevector(
+            quenting.Circuit(3).h(0).cnot(0, 1).cnot(0, 2).x(1)
+        )
+        report = code.analyze(noisy)
+        self.assertEqual(report.most_likely, (1, 1))
+        self.assertEqual(report.correction_qubit, 1)
+        corrected = code.correct(noisy, report.most_likely)
+        self.assertTrue(math.isclose(quenting.state_fidelity(encoded, corrected), 1.0, abs_tol=1e-8))
+
+    def test_repetition_code_validates_syndrome_and_state(self):
+        code = quenting.BitFlipRepetitionCode()
+        with self.assertRaises(ValueError):
+            code.correction_qubit((2, 0))
+        with self.assertRaises(ValueError):
+            code.syndrome_distribution((1 + 0j, 0j))
+
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile
         from pathlib import Path

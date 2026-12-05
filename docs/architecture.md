@@ -13,7 +13,7 @@ The initial implementation is Python-first. Public contracts are designed to rem
 - Module registry: validates registrations, discovers installed modules through explicit Python entry points using an all-or-nothing registry commit, and resolves declared dependencies.
 - Provider registry: manages named technology adapters shared across modules.
 - Event bus: provides in-process event publication and subscription.
-- Configuration: supplies immutable runtime environment and settings.
+- Configuration: validates a non-empty environment name and mapping-based settings, recursively freezing supported containers and rejecting mutable custom values.
 
 ## Built-in modules
 

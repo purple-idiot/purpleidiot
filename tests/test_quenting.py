@@ -206,6 +206,19 @@ class QuentingSimulatorTests(unittest.TestCase):
         )
         self.assertTrue(readiness.evaluate(evidence).ready)
 
+    def test_reliability_analysis_reports_mtbf_without_claiming_qualification(self):
+        observations = (
+            quenting.ReliabilityObservation("d1", 100.0, 1, "room-temperature"),
+            quenting.ReliabilityObservation("d2", 200.0, 1, "cryogenic"),
+        )
+        report = quenting.ReliabilityAnalyzer().analyze(observations)
+        self.assertEqual(report.failures, 2)
+        self.assertAlmostEqual(report.observed_mtbf_hours, 150.0)
+        no_failures = quenting.ReliabilityAnalyzer().analyze((
+            quenting.ReliabilityObservation("d3", 100.0, 0, "cryogenic"),
+        ))
+        self.assertIsNone(no_failures.observed_mtbf_hours)
+
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile
         from pathlib import Path

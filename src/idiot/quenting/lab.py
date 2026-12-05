@@ -27,10 +27,10 @@ class ExperimentPlan:
     def __post_init__(self):
         if not isinstance(self.name, str) or not self.name.strip():
             raise ValueError("experiment plan name must not be empty")
-        if len({item.identifier for item in self.experiments}) != len(self.experiments):
-            raise ValueError("experiment identifiers must be unique")
         if any(not isinstance(item, ExperimentSpec) for item in self.experiments):
             raise TypeError("experiments must contain ExperimentSpec records")
+        if len({item.identifier for item in self.experiments}) != len(self.experiments):
+            raise ValueError("experiment identifiers must be unique")
 
     @classmethod
     def create(cls, name, experiments=()):

@@ -1194,6 +1194,23 @@ The original profile assessor matched a requested inference backend against acce
 - The ComfyUI adapter intentionally permits loopback endpoints only. It does not yet support authenticated non-loopback or remote/container-network deployments. This is a deliberate security boundary, not something applications should bypass; widening it requires a separate transport/authentication/SSRF security design.
 - The hardware profile selector is optional host policy. Its capability record must describe the inference host, not automatically be assumed to describe a remote ComfyUI server.
 
+### Executed test procedure
+
+1. Built a host capability record with sufficient resources and a detected NVIDIA accelerator but no verified backend declaration; confirmed a CUDA profile is rejected.
+2. Added a host-verified `cuda` declaration and confirmed the profile becomes eligible when the other requirements pass.
+3. Confirmed CPU profiles require an explicit `cpu` declaration without requiring a GPU.
+4. Confirmed backend declarations normalize case/whitespace and reject empty or duplicate values.
+5. Registered a ComfyUI provider directly through `AIService.images.register_provider()` and confirmed no hardware discovery is required.
+6. Ran the complete unit suite, package build/audit, clean installs, optional extras, and Studio asset checks on Python 3.9–3.13.
+
+### Benefits and trade-offs
+
+- Benefit: prevents a hardware inventory label from being mistaken for a working inference runtime.
+- Benefit: keeps direct provider registration independent from optional local hardware inventory and host profile-selection policy.
+- Benefit: fails closed when runtime availability is unknown.
+- Trade-off: host applications must verify their own runtime and supply the declaration; inventory alone no longer selects a profile.
+- Trade-off: built-in container/cgroup limits and remote ComfyUI runtime discovery remain unsupported and are explicitly deferred.
+
 ### Tests and validation status
 
 - Added 2 hardware/profile tests for explicit runtime backend verification and backend declaration validation.

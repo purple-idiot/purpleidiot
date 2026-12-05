@@ -1,5 +1,4 @@
 """Explicit backend contracts for quantum hardware and foundry handoff."""
-import math
 import zipfile
 from dataclasses import dataclass
 from datetime import datetime
@@ -60,8 +59,11 @@ class HardwareRunner:
         result = self.backend.run(circuit.to_qasm(), shots, dict(options or {}))
         if not isinstance(result, HardwareExecutionResult):
             raise TypeError("hardware backend must return HardwareExecutionResult")
-        if any(len(bitstring) != circuit.qubits for bitstring in result.counts):
-            raise ValueError("hardware result bitstring width does not match circuit")
+        if result.shots != shots:
+            raise ValueError("hardware backend returned a different shot count than requested")
+        if any(len(bitstring) != circuit.qubits or set(bitstring) - {"0", "1"}
+               for bitstring in result.counts):
+            raise ValueError("hardware result bitstrings do not match circuit width or binary format")
         return result
 
 

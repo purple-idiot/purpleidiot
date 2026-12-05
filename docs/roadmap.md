@@ -58,7 +58,7 @@
 
 ## Product engineering module — TACTO (opt-in development)
 
-TACTO is an opt-in product-engineering module in the Purple Idiot source tree. Its current implementation is developed on `feature/tacto-module-foundation` under [draft PR #157](https://github.com/purple-idiot/purpleidiot/pull/157); it is not yet merged into `main` and is not part of the default built-in registration set.
+TACTO is an opt-in product-engineering module in the Purple Idiot source tree and is merged into `main` via [PR #157](https://github.com/purple-idiot/purpleidiot/pull/157). It is intentionally not part of the default built-in registration set; hosts opt in by registering and configuring the module.
 
 - Phase 1 — module lifecycle, public export, and opt-in registration: complete
 - Phase 2 — product identity, requirements, specifications, revision history, and local JSON workspace: complete
@@ -70,7 +70,7 @@ TACTO is an opt-in product-engineering module in the Purple Idiot source tree. I
 - Phase 8 — DFM/DFA findings, manufacturing operations, work instructions, tooling, pilot lots, and production-readiness reviews: complete
 - Phase 9 — NCR/CAPA quality records, cross-domain engineering change-impact analysis, reviewed change requests, and controlled change orders: complete
 - TACTO UI.1 — local Studio workspace shell, product selection/creation, requirements, quality and change-control workflows: complete
-- TACTO UI.2 — editable architecture, BOM, verification and manufacturing workbenches; richer lifecycle and evidence views: planned
+- TACTO UI.2 — product-definition revisions and specifications; architecture/BOM authoring; verification-plan/run/evidence-reference authoring; lifecycle gate definition/review; DFM/DFA assessments; manufacturing operations, work instructions, tooling, pilot lots, and production-readiness review forms: complete and validated in [PR #159](https://github.com/purple-idiot/purpleidiot/pull/159) (846 tests per Python 3.9–3.13 job, Node syntax check, packaging and clean-install checks passed). Merge is pending explicit approval. Existing-record edit/delete, bulk import/export, supplier comparison, and external PLM/ERP/MES integrations remain outside this slice.
 
 TACTO is provider-neutral and offline-first. It records engineering metadata, references, revisions, and human decisions; it does not replace CAD/EDA, simulation, physical testing, supplier/ERP/MES systems, factory execution, or product certification. See the [TACTO developer guide](user-guide.md#tacto-product-engineering-module), [architecture](architecture.md#tacto), [public API](api.md#tacto-product-engineering-module), and [master review register](master-repository-review-register.md).
 

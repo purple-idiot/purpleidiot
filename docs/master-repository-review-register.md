@@ -1687,3 +1687,58 @@ The original profile assessor matched a requested inference backend against acce
 
 - Initial CI run #47508036456 exposed two cgroup membership-path failures after the compile syntax defect was corrected. Root cause: the parser retained newline terminators from `/proc/self/cgroup`, so fixed cgroup control-file paths could not be resolved. The parser now strips newline terminators before path resolution.
 - Follow-up full CI run [#47508501798](https://github.com/purple-idiot/purpleidiot/actions/runs/47508501798) passed on Python 3.9, 3.10, 3.11, 3.12 and 3.13. Each job ran 841 tests successfully; package compilation, build/audit, clean wheel/source installs, optional extras and packaged Studio assets also passed.
+
+
+---
+
+## TACTO UI.2 completion sprint — 2026-12-05
+
+**Baseline:** `main` at `3531e81f97305cb3e4a2dd854bf5f480cbe939e0`  
+**Work branch:** `feature/tacto-ui2-completion-sprint`  
+**Pull request:** [#159 — TACTO UI.2 verification and manufacturing workbenches](https://github.com/purple-idiot/purpleidiot/pull/159)
+
+### Findings
+
+- TACTO domain Phases 1–9 were already present in main, including verification planning/execution records, evidence references, lifecycle gate models, manufacturing assessments/operations/work instructions/tooling/pilot lots, production-readiness reviews, NCR/CAPA and engineering change control.
+- Studio UI.1 had write forms for requirements, architecture, BOM, NCR/CAPA and change control.
+- Verification and manufacturing sections were read-only summaries. No Studio endpoints exposed the existing Phase 5–8 domain workflows.
+- Roadmap text still described TACTO as an unmerged draft on PR #157, despite the foundation having been merged in PR #157 and subsequently included in main.
+
+### Changes in PR #159
+
+- Added Studio workspace facade operations and HTTP endpoints for verification cases/runs, lifecycle gates/reviews, DFM/DFA assessments, manufacturing operations, work instructions, tooling, pilot lots and production-readiness reviews.
+- Added Studio forms for verification plans, operator-recorded runs/evidence references, lifecycle gate definitions/reviews, manufacturing assessments/operations, work instructions, tooling, pilot lots and production-readiness reviews.
+- Added integration tests for verification/run/evidence and lifecycle review persistence, plus manufacturing/readiness persistence.
+- Updated the roadmap and developer guide to describe the delivered UI.2 authoring slice and its limitations.
+
+### Test procedure and acceptance
+
+1. Create a product and a requirement.
+2. Create a verification case linked to the requirement.
+3. Record a run with an evidence reference and reopen the product to verify persistence.
+4. Define a Concept gate, mark its entry/exit criteria met, record an approval, and verify the review history.
+5. Create a subsystem, architecture component and BOM item.
+6. Record DFM/DFA assessment, manufacturing operation, work instruction, tooling, pilot lot and production-readiness review.
+7. Reopen the product and verify all records persist.
+8. Run the complete Studio and repository test suite across Python 3.9–3.13.
+
+**Status:** Implementation and acceptance validation complete on the feature branch. [Run #47509754157](https://github.com/purple-idiot/purpleidiot/actions/runs/47509754157) passed all five Python versions, including 846 tests per version, Node JavaScript syntax validation, wheel/source packaging, clean installs, optional extras and packaged Studio assets. The documentation-only final-head run [#47509803412](https://github.com/purple-idiot/purpleidiot/actions/runs/47509803412) also passed all five versions. PR #159 is ready for review; merge remains pending explicit approval. No release, tag, or branch deletion is authorized by this entry.
+
+### Verification findings during the sprint
+
+- The first production-readiness integration fixture attempted an approval without marking the required criterion met. The fixture was corrected to submit the explicit met-criterion description; the corrected workflow matrix passed.
+- A Node syntax check subsequently identified a literal escaped newline token before the final `loadProducts()` call in `tacto.js`. The token was removed and the exact corrected head is being revalidated with the Node check enabled.
+- Complete Python 3.9–3.13 matrix [#47509754157](https://github.com/purple-idiot/purpleidiot/actions/runs/47509754157) passed on the final code head, including the Node syntax check. Final documentation head [#47509803412](https://github.com/purple-idiot/purpleidiot/actions/runs/47509803412) also passed. The initial fixture and escaped-newline failures are corrected and covered by the final passing run.
+
+### Known limitations retained
+
+- Existing-record editing/deletion and full audit-corrective workflows are not implemented by this slice.
+- External evidence URIs are references; TACTO does not inspect evidence bytes or execute physical tests.
+- Supplier data remains manually entered; no live sourcing, purchasing, ERP/MRP, PLM or MES synchronization.
+- Work instructions, tooling and pilot lots are human-entered planning/recordkeeping data, not factory execution.
+- Lifecycle and production-readiness decisions do not authenticate reviewers or provide electronic signatures, regulatory certification, or production authorization.
+
+
+### Additional UI.2 product-definition coverage
+
+The sprint also added Studio authoring for product specifications and revisioned product-definition updates (name, family, status and description with a required change summary). Integration coverage verifies revision increments and workspace persistence. These additions are part of PR #159 and are covered by passing Python 3.9–3.13 runs #47509754157 and #47509803412.

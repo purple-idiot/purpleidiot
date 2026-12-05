@@ -16,6 +16,7 @@ from .lab import ExperimentPlan, ExperimentRunner, ExperimentSpec, LabBackend, M
 from .production import (DieOutcome, ProductionEvidence, ProductionReadiness, ProductionReadinessReport, ReliabilityAnalyzer, ReliabilityObservation, ReliabilityReport, YieldAnalyzer, YieldReport)
 from .physics import Hamiltonian, PauliTerm, PhysicsResult
 from .analysis import BlochVector, bloch_vector, density_bloch_vector, entanglement_entropy, state_fidelity
+from .characterization import CalibrationRecord, CalibrationSet, CharacterizationAnalyzer, DecayFit, DecaySample
 
 Quantum = Project
 
@@ -24,6 +25,7 @@ __all__ = [
     "OptimizationReport", "OptimizationResult",
     "FabricationPlan", "FabricationPlanReport", "ProcessStep", "ExperimentPlan", "ExperimentRunner",
     "Hamiltonian", "PauliTerm", "PhysicsResult", "BlochVector", "bloch_vector",
+    "CalibrationRecord", "CalibrationSet", "CharacterizationAnalyzer", "DecayFit", "DecaySample",
     "density_bloch_vector", "entanglement_entropy", "state_fidelity",
     "ExperimentSpec", "LabBackend", "MeasurementRecord", "VirtualLab", "DieOutcome",
     "ProductionEvidence", "ProductionReadiness", "ProductionReadinessReport", "ReliabilityAnalyzer", "ReliabilityObservation", "ReliabilityReport", "YieldAnalyzer", "YieldReport",

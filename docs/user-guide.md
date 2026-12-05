@@ -915,3 +915,18 @@ The corresponding local Studio API endpoints are:
 Both endpoints use the existing TACTO domain validators. Unknown requirement or subsystem references return a controlled HTTP 400 response and are not persisted. Creating a subsystem or component appends product revision history.
 
 **Current boundary:** UI.2-A supports creation and traceability, not editing/deleting existing records, diagram drawing, CAD/EDA authoring, interface compatibility analysis, or external PLM/ERP synchronization. Studio remains a loopback/local single-user tool; do not expose it as a network service without the security hardening described in the architecture documentation.
+
+
+### TACTO Studio BOM authoring — UI.2-B
+
+Choose **Bill of materials** for the active product. The BOM editor is available after at least one architecture component has been created.
+
+1. Select the architecture component represented by the BOM line.
+2. Enter a positive quantity and unit, optional reference designators, lifecycle status, and notes.
+3. Optionally record one supplier source with supplier part number, lifecycle status, unit cost/currency, and lead time.
+4. Optionally select existing BOM lines as alternates. Alternate references are validated against the product BOM.
+5. Save the line. TACTO appends both product revision history and an independent BOM revision.
+
+The local endpoint is `POST /api/tacto/products/{product_id}/bom-items`. It accepts the component ID, quantity/unit, supplier-source records, alternate item IDs, reference designators, lifecycle status, and notes. Unknown components, invalid quantities, unknown alternates, duplicate designators, or invalid supplier cost/currency metadata are rejected before persistence.
+
+Supplier price and lead-time values are descriptive user-entered metadata; they are not live supplier quotes, inventory availability, landed costs, or purchasing data. The current UI captures one supplier source per new line; the underlying domain model supports multiple sources. Editing existing lines, supplier-source comparison, bulk import/export, ERP/MRP sync, and purchasing remain future work.

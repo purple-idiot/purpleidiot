@@ -129,6 +129,28 @@ class QuentingSimulatorTests(unittest.TestCase):
             quenting.platform_parameters("photonic", wavelength_nm=1550, transmission=1.1,
                                          indistinguishability=0.9, detector_efficiency=0.8)
 
+    def test_parametric_layout_checks_and_exports(self):
+        chip = quenting.Chip("layout-chip", qubits=2)
+        layout = chip.layout(100, 80, min_spacing_um=5)
+        layout.place_qubit("q0", 20, 20, diameter_um=10)
+        layout.place_qubit("q1", 60, 20, diameter_um=10)
+        layout.connect("c01", "q0", "q1", width_um=2)
+        self.assertTrue(chip.layout_report().passed)
+        self.assertTrue(chip.verify().passed)
+        self.assertIn("svg", layout.export_svg())
+        self.assertEqual(chip.export_design()["layout"]["qubits"][0]["identifier"], "q0")
+
+    def test_layout_flags_spacing_and_bounds_violations(self):
+        layout = quenting.QuantumChipLayout(50, 50, min_spacing_um=10)
+        layout.place_qubit("q0", 10, 10, diameter_um=20)
+        layout.place_qubit("q1", 29, 10, diameter_um=20)
+        report = layout.check()
+        self.assertFalse(report.passed)
+        self.assertIn("MIN_SPACING", [item.code for item in report.violations])
+        outside = quenting.QuantumChipLayout(20, 20)
+        outside.place_qubit("edge", 1, 1, diameter_um=10)
+        self.assertIn("OUT_OF_BOUNDS", [item.code for item in outside.check().violations])
+
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile
         from pathlib import Path

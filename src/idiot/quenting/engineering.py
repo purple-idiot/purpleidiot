@@ -6,6 +6,7 @@ from pathlib import Path
 from .circuit import Circuit
 from .models import DeviceModel, SUPPORTED_PLATFORMS
 from .density import DensityMatrixSimulator
+from .platforms import platform_parameters as build_platform_parameters
 from .simulator import StateVectorSimulator
 
 
@@ -61,6 +62,7 @@ class Chip:
             raise TypeError("device must be a DeviceModel")
         self.name = name.strip()
         self.device = device
+        self.platform_parameters = None
         self._simulator = StateVectorSimulator(max_qubits=min(20, max(1, device.qubits)))
         self._density_simulator = DensityMatrixSimulator(max_qubits=min(5, max(1, device.qubits)))
 
@@ -72,7 +74,14 @@ class Chip:
             gate_error=self.device.gate_error, readout_error=self.device.readout_error,
             metadata=dict(self.device.metadata),
         )
+        self.platform_parameters = None
         return self
+
+    def configure_platform(self, **parameters):
+        """Attach a validated platform-specific parameter record."""
+        model = build_platform_parameters(self.device.platform, **parameters)
+        self.platform_parameters = model
+        return model
 
     def circuit(self, qubits=None):
         return Circuit(self.device.qubits if qubits is None else qubits)
@@ -127,6 +136,9 @@ class Chip:
                 "gate_error": self.device.gate_error, "readout_error": self.device.readout_error,
                 "metadata": self.device.metadata,
             },
+            "platform_parameters": (
+                self.platform_parameters.as_dict() if self.platform_parameters is not None else None
+            ),
             "scope": "engineering_manifest_only_not_fabrication_ready",
         }
         rendered = json.dumps(payload, indent=2, sort_keys=True)

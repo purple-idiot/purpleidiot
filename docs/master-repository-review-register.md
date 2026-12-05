@@ -1014,7 +1014,7 @@ Duplicate module initialization could duplicate background workers, camera sessi
 - Added a transition guard so recursive lifecycle calls from module hooks or lifecycle observers are rejected with `RuntimeStateError` instead of re-entering the transition.
 - Concurrent `start()` calls serialize; after the first successful startup, subsequent calls observe `RUNNING` and return idempotently.
 - A concurrent `stop()` waits for startup to finish, then performs shutdown.
-- Runtime-level module registration and discovery are serialized and rejected after startup begins.
+- The runtime-owned `ModuleRegistry` holds the runtime lifecycle lock across registration and discovery and rejects mutations after startup begins, including direct calls through `runtime.modules.register()` and `runtime.modules.discover()`.
 - Dependency resolution remains before `STARTING`, preserving the repair-and-retry behavior for missing dependencies.
 - Initialization rollback continues in reverse order and attempts cleanup of the module whose initialization raised.
 
@@ -1025,6 +1025,7 @@ Duplicate module initialization could duplicate background workers, camera sessi
 - `test_reentrant_start_is_rejected_and_rolls_back`
 - `test_module_cannot_stop_runtime_during_initialization`
 - `test_module_registration_is_rejected_during_initialization`
+- `test_direct_module_registry_registration_is_rejected_during_initialization`
 - `test_lifecycle_observer_cannot_reenter_transition`
 
 **Validation**

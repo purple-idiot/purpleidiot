@@ -92,3 +92,8 @@ When the optional local Studio host is running, Quenting is available at `/quent
 
 
 `ReliabilityAnalyzer` summarizes supplied device exposure hours, failure counts, observed MTBF and failure conditions. A zero-failure sample reports MTBF as unavailable rather than infinite. The calculation is descriptive only and does not constitute accelerated-life testing, reliability prediction or qualification.
+
+
+## Matrix-free quantum dynamics
+
+`Hamiltonian` represents a Hermitian Pauli-sum operator and applies it without materializing a dense matrix. It computes state expectation values and evolves small state vectors with fourth-order Runge–Kutta integration of the Schrödinger equation. Use `chip.hamiltonian()` and `chip.simulate_dynamics(...)`. Choose integration steps to check convergence; this is a generic mathematical Hamiltonian engine, not a calibrated platform Hamiltonian or pulse-level device solver.

@@ -5,6 +5,7 @@ from ..tacto import (
     CAPARecord, ChangeImpact, EngineeringChangeOrder, EngineeringChangeRequest,
     NonconformanceReport, Product, ProductRequirement, TactoWorkspace,
 )
+from ..tacto.models import ArchitectureComponent, ProductSubsystem
 
 
 class TactoStudioWorkspace:
@@ -132,5 +133,36 @@ class TactoStudioWorkspace:
             verification_run_ids=tuple(payload.get("verification_run_ids", ())),
         )
         product.add_change_order(order)
+        self.workspace.save_product(product)
+        return self.get_product(product_id)
+
+
+    def add_subsystem(self, product_id, payload):
+        product = self.workspace.load_product(product_id)
+        subsystem = ProductSubsystem(
+            name=payload.get("name", ""), category=payload.get("category", "other"),
+            description=payload.get("description", ""),
+            requirement_ids=tuple(payload.get("requirement_ids", ())),
+        )
+        product.add_subsystem(subsystem)
+        self.workspace.save_product(product)
+        return self.get_product(product_id)
+
+    def add_architecture_component(self, product_id, payload):
+        product = self.workspace.load_product(product_id)
+        component = ArchitectureComponent(
+            name=payload.get("name", ""),
+            discipline=payload.get("discipline", "hardware"),
+            component_type=payload.get("component_type", ""),
+            subsystem_id=payload.get("subsystem_id", ""),
+            description=payload.get("description", ""),
+            manufacturer=payload.get("manufacturer", ""),
+            part_number=payload.get("part_number", ""),
+            version=payload.get("version", ""),
+            interfaces=tuple(payload.get("interfaces", ())),
+            requirement_ids=tuple(payload.get("requirement_ids", ())),
+            attributes=payload.get("attributes", {}),
+        )
+        product.add_architecture_component(component)
         self.workspace.save_product(product)
         return self.get_product(product_id)

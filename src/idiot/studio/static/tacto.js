@@ -62,7 +62,7 @@
     $("capa-form").querySelector('button').disabled = product.nonconformance_reports.length === 0;
     $("change-count").textContent = product.change_requests.length+" REQUESTS";
     $("order-count").textContent = product.change_orders.length+" ORDERS";
-    list("change-list",product.change_requests,(x)=>record(x.title,x.reason,x.status.toUpperCase()+" · "+x.requested_by+(x.status==="submitted"?' · <button type="button" class="decision-button" data-decision="approved" data-request="'+esc(x.request_id)+'">Approve</button> <button type="button" class="decision-button" data-decision="rejected" data-request="'+esc(x.request_id)+'">Reject</button>':'')));
+    $("change-list").innerHTML = product.change_requests.length ? product.change_requests.map((x)=>'<article class="record"><strong>'+esc(x.title)+'</strong><p>'+esc(x.reason)+'</p><div class="record-meta">'+esc(x.status.toUpperCase()+" · "+x.requested_by)+(x.status==="submitted"?' <button type="button" class="decision-button" data-decision="approved" data-request="'+esc(x.request_id)+'">Approve</button> <button type="button" class="decision-button" data-decision="rejected" data-request="'+esc(x.request_id)+'">Reject</button>':'')+'</div></article>').join("") : '<div class="empty-list">No records yet.</div>';
     list("order-list",product.change_orders,(x)=>record(x.implementation_summary,x.implemented_by,x.status.toUpperCase()));
     $("order-request-select").innerHTML = product.change_requests.filter((x)=>x.status==="approved"&&!product.change_orders.some((o)=>o.request_id===x.request_id)).map((x)=>'<option value="'+esc(x.request_id)+'">'+esc(x.title)+'</option>').join("");
     $("order-form").querySelector('button').disabled = !$("order-request-select").options.length;

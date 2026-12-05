@@ -74,6 +74,33 @@ class TactoStudioTests(unittest.TestCase):
         self.assertEqual(len(reopened.json()["nonconformance_reports"]), 1)
         self.assertEqual(len(reopened.json()["change_requests"]), 1)
 
+
+    def test_change_request_review_and_order_endpoints(self):
+        created = self.client.post("/api/tacto/products", json={
+            "name": "Change Flow", "product_type": "embedded",
+        })
+        product_id = created.json()["product_id"]
+        change = self.client.post("/api/tacto/products/{}/change-requests".format(product_id), json={
+            "title": "Connector change", "reason": "Improve serviceability",
+            "requested_by": "Engineering",
+            "impact_analysis": [{"area": "mechanical", "impact": "Connector location changes",
+                                 "required_action": "Review enclosure and verification"}],
+        })
+        self.assertEqual(change.status_code, 200, change.text)
+        request_id = change.json()["change_requests"][0]["request_id"]
+        decision = self.client.post(
+            "/api/tacto/products/{}/change-requests/{}/decision".format(product_id, request_id),
+            json={"decision": "approved", "decided_by": "Reviewer",
+                  "rationale": "Impact assessment accepted"},
+        )
+        self.assertEqual(decision.status_code, 200, decision.text)
+        order = self.client.post("/api/tacto/products/{}/change-orders".format(product_id), json={
+            "request_id": request_id, "implementation_summary": "Update connector layout",
+            "implemented_by": "Engineering",
+        })
+        self.assertEqual(order.status_code, 200, order.text)
+        self.assertEqual(len(order.json()["change_orders"]), 1)
+
     def test_invalid_tacto_input_returns_controlled_error(self):
         response = self.client.post("/api/tacto/products", json={"name": "", "product_type": "other"})
         self.assertEqual(response.status_code, 400)

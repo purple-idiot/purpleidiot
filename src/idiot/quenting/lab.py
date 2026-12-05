@@ -1,5 +1,8 @@
 """Virtual and hardware-backed quantum experiment interfaces."""
 import math
+import json
+from datetime import datetime
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Protocol, Sequence
 
@@ -17,6 +20,12 @@ class ExperimentSpec:
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError("{} must be a non-empty string".format(name))
+        if not isinstance(self.parameters, Mapping):
+            raise TypeError("experiment parameters must be a mapping")
+        try:
+            json.dumps(dict(self.parameters))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("experiment parameters must be JSON serializable") from exc
 
 
 @dataclass(frozen=True)
@@ -53,6 +62,10 @@ class MeasurementRecord:
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError("{} must be a non-empty string".format(name))
+        try:
+            datetime.fromisoformat(self.timestamp_utc.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("timestamp_utc must be ISO 8601") from exc
         for name in ("value", "uncertainty"):
             value = getattr(self, name)
             if (isinstance(value, bool) or not isinstance(value, (int, float))

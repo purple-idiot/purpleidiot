@@ -495,9 +495,11 @@ class CoreRegistryAndEventBoundaryCharacterizationTests(unittest.TestCase):
         bus.publish("sample")
         self.assertEqual(received, ["called"])
 
+        # An unsubscribe closure owns only its own subscription token. Calling
+        # it again must not remove the other duplicate registration.
         unsubscribe_first()
         bus.publish("sample")
-        self.assertEqual(received, ["called"])
+        self.assertEqual(received, ["called", "called"])
 
     def test_string_module_dependencies_are_rejected(self):
         with self.assertRaisesRegex(TypeError, "not a string"):

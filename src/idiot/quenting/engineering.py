@@ -7,6 +7,7 @@ from .circuit import Circuit
 from .models import DeviceModel, SUPPORTED_PLATFORMS
 from .density import DensityMatrixSimulator
 from .platforms import platform_parameters as build_platform_parameters
+from .layout import QuantumChipLayout
 from .simulator import StateVectorSimulator
 
 
@@ -63,6 +64,7 @@ class Chip:
         self.name = name.strip()
         self.device = device
         self.platform_parameters = None
+        self._layout = None
         self._simulator = StateVectorSimulator(max_qubits=min(20, max(1, device.qubits)))
         self._density_simulator = DensityMatrixSimulator(max_qubits=min(5, max(1, device.qubits)))
 
@@ -76,6 +78,16 @@ class Chip:
         )
         self.platform_parameters = None
         return self
+
+    def layout(self, width_um, height_um, min_spacing_um=5.0):
+        """Create and attach a technology-neutral parametric layout."""
+        self._layout = QuantumChipLayout(width_um, height_um, min_spacing_um)
+        return self._layout
+
+    def layout_report(self):
+        if self._layout is None:
+            raise ValueError("chip layout has not been created")
+        return self._layout.check()
 
     def configure_platform(self, **parameters):
         """Attach a validated platform-specific parameter record."""
@@ -101,15 +113,22 @@ class Chip:
         )
 
     def design(self):
-        checks = (
+        checks = [
             ("platform_supported", self.device.platform in SUPPORTED_PLATFORMS, self.device.platform),
             ("positive_qubit_count", self.device.qubits > 0, str(self.device.qubits)),
             ("connectivity_valid", all(a != b and a < self.device.qubits and b < self.device.qubits
                                        for a, b in self.device.connectivity), "declared edges are in range"),
-        )
+        ]
+        warnings = ["No foundry-specific design-rule deck is evaluated."]
+        if self._layout is not None:
+            layout_report = self._layout.check()
+            checks.append(("layout_geometry", layout_report.passed,
+                           "{} geometric violations".format(len(layout_report.violations))))
+            warnings.extend(layout_report.warnings)
+        else:
+            warnings.append("No parametric physical layout has been attached.")
         return DesignReport(self.name, self.device.platform, self.device.qubits,
-                            len(self.device.connectivity), checks,
-                            ("No foundry-specific design-rule deck or physical layout is evaluated.",))
+                            len(self.device.connectivity), tuple(checks), tuple(warnings))
 
     def simulate(self, circuit, shots=1024, noise=None, seed=None):
         if circuit.qubits > self.device.qubits:
@@ -139,6 +158,7 @@ class Chip:
             "platform_parameters": (
                 self.platform_parameters.as_dict() if self.platform_parameters is not None else None
             ),
+            "layout": self._layout.as_dict() if self._layout is not None else None,
             "scope": "engineering_manifest_only_not_fabrication_ready",
         }
         rendered = json.dumps(payload, indent=2, sort_keys=True)

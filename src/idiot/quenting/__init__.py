@@ -11,11 +11,17 @@ from .models import (DensityMatrixResult, DensityNoiseModel, DeviceModel, NoiseM
 from .simulator import StateVectorSimulator
 from .platforms import (NeutralAtomParameters, PhotonicParameters, SiliconSpinParameters, SuperconductingParameters, TrappedIonParameters, platform_parameters)
 from .layout import (CouplerPlacement, LayoutReport, LayoutViolation, QubitPlacement, QuantumChipLayout)
+from .fabrication import FabricationPlan, FabricationPlanReport, ProcessStep
+from .lab import ExperimentPlan, ExperimentRunner, ExperimentSpec, LabBackend, MeasurementRecord, VirtualLab
+from .production import (DieOutcome, ProductionEvidence, ProductionReadiness, ProductionReadinessReport, YieldAnalyzer, YieldReport)
 
 Quantum = Project
 
 __all__ = [
     "Chip", "Circuit", "CouplerPlacement", "DesignReport", "DensityMatrixResult", "DensityMatrixSimulator",
+    "FabricationPlan", "FabricationPlanReport", "ProcessStep", "ExperimentPlan", "ExperimentRunner",
+    "ExperimentSpec", "LabBackend", "MeasurementRecord", "VirtualLab", "DieOutcome",
+    "ProductionEvidence", "ProductionReadiness", "ProductionReadinessReport", "YieldAnalyzer", "YieldReport",
     "DensityNoiseModel", "DeviceModel", "GateOperation",
     "NeutralAtomParameters", "NoiseModel", "PhotonicParameters", "Project", "Quantum", "SUPPORTED_PLATFORMS",
     "SiliconSpinParameters", "SuperconductingParameters", "TrappedIonParameters", "platform_parameters",

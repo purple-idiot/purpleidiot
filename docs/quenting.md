@@ -69,3 +69,8 @@ The package targets the repository's Python 3.9–3.13 compatibility matrix and 
 ## Platform parameter schemas
 
 `chip.configure_platform(**parameters)` attaches a validated parameter record for the chip's selected architecture. The schemas cover transmon energy/coupling/coherence inputs, trapped-ion species/trap/Rabi/heating inputs, neutral-atom species/wavelength/Rabi/detuning/blockade inputs, silicon-spin material/valley/exchange/field inputs, and photonic wavelength/transmission/indistinguishability/detector/loss inputs. The superconducting schema exposes the common approximate transmon transition-frequency expression `sqrt(8 * EJ * EC) - EC` when EJ and EC are supplied in GHz. Other parameters are stored as declared engineering inputs; none of these schemas constitutes a calibrated platform solver.
+
+
+## Parametric chip layout
+
+`chip.layout(width_um, height_um, min_spacing_um=...)` creates a technology-neutral layout workspace. Add circular qubit-site footprints with `place_qubit()`, connect placed sites with `connect()`, and inspect `chip.layout_report()` for outline and minimum-spacing violations. `export_json()` and `export_svg()` create reviewable planning artifacts. `chip.design()` includes layout geometry checks when a layout is attached. These checks use generic circular footprints and user-supplied spacing; they are not PDK-aware DRC/LVS or mask sign-off.

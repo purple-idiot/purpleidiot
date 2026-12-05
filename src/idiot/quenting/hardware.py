@@ -102,6 +102,9 @@ class FoundryHandoff:
         path = Path(bundle_path)
         if not path.is_file() or not zipfile.is_zipfile(path):
             raise ValueError("bundle_path must reference an existing Quenting ZIP engineering bundle")
+        with zipfile.ZipFile(path, "r") as archive:
+            if "design/engineering-manifest.json" not in archive.namelist():
+                raise ValueError("ZIP does not contain a Quenting engineering manifest")
         if not isinstance(foundry, str) or not foundry.strip():
             raise ValueError("foundry must be a non-empty string")
         if self.backend is None:

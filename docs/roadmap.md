@@ -193,13 +193,13 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
 
 Quenting is an independent opt-in module, developed on `feature/quenting-quantum-engineering-mainline`.
 
-- QNT-01 — public namespace, circuit/gate model, pure-Python state-vector and dense density-matrix simulators, Kraus channels, matrix-free Pauli Hamiltonian dynamics, Bloch/fidelity/entanglement metrics, conservative circuit optimization and seeded shot sampling: implementation committed; CI validation pending.
-- QNT-02 — stochastic Pauli, amplitude-damping, phase-damping, depolarizing and readout-error experiments plus platform/device metadata for five validated platform-specific parameter schemas for quantum technology families: implementation committed; CI validation pending.
-- QNT-03 — structural design checks, parametric qubit/coupler layout with generic geometry validation, engineering-manifest export, fabrication traveler, virtual-lab/backend boundary, yield analysis production-evidence checklist, and local Studio simulator and chip-layout workbench: implementation committed; CI validation pending.
-- QNT-04 — dense density-matrix engine with Kraus channels, generic Pauli Hamiltonian dynamics, Bloch/fidelity/entanglement metrics and conservative circuit optimization: implemented; pulse-level and calibrated platform-specific physics remain planned.
-- QNT-05 — parametric qubit/coupler layout, generic spacing/bounds checks and JSON/SVG preview: implemented; topology-aware routing, physical layout, EDA/PDK, DRC/LVS and foundry handoff remain planned.
-- QNT-06 — fabrication traveler drafts, virtual lab and host-supplied lab backend/measurement contract: implemented; instrument adapters, calibration and physical characterization remain planned.
-- QNT-07 — yield and reliability summaries plus production-evidence checklist: implemented; production qualification/certification remains planned.
-- QNT-08 — Studio simulator and layout-planner UI with local API endpoints: initial implementation committed; release validation pending.
+- QNT-01 — public Python namespace, Project/Chip facade, circuit/gate model, state-vector simulator, seeded shot sampling and stochastic Pauli/readout noise: implemented; latest full CI validation pending.
+- QNT-02 — density-matrix simulator with Kraus channels, matrix-free Pauli Hamiltonian dynamics, Bloch/fidelity/entanglement metrics and conservative circuit optimization: implemented.
+- QNT-03 — validated parameter schemas for five hardware families, parametric qubit/coupler layout, generic bounds/spacing checks and JSON/SVG planning exports: implemented.
+- QNT-04 — fabrication traveler drafts, virtual lab, explicit hardware-lab backend contract, measurement records, yield/reliability analysis and production-evidence checklist: implemented.
+- QNT-05 — Studio simulator and layout-planner UI with local API endpoints: implemented; full CI and human UI review pending.
+- QNT-06 — calibrated platform Hamiltonians, pulse-level simulation and full electromagnetic/optical/ion-trap physical models: planned.
+- QNT-07 — technology-specific EDA, PDK integration, GDSII/OASIS generation, DRC/LVS and foundry handoff: planned.
+- QNT-08 — vendor instrument adapters, physical calibration, measured characterization, reliability qualification and production certification: planned.
 
-The initial state-vector engine is exponential and intended for small circuits. Platform metadata does not substitute for physical simulation. No fabrication-ready output, hardware measurement, yield result or production qualification is claimed.
+The state-vector and dense density-matrix engines are small-system simulators. Platform parameter schemas are validated inputs, not calibrated physical solvers. Layout and fabrication records are planning artifacts only. No actual hardware measurement, fabrication, yield qualification or production certification is claimed.

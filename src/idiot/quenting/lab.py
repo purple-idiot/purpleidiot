@@ -23,7 +23,7 @@ class ExperimentSpec:
         if not isinstance(self.parameters, Mapping):
             raise TypeError("experiment parameters must be a mapping")
         try:
-            json.dumps(dict(self.parameters))
+            json.dumps(dict(self.parameters), allow_nan=False)
         except (TypeError, ValueError) as exc:
             raise ValueError("experiment parameters must be JSON serializable") from exc
 

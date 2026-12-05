@@ -1,0 +1,120 @@
+"""Quantum chip project and engineering workflow primitives."""
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+from .circuit import Circuit
+from .models import DeviceModel, SUPPORTED_PLATFORMS
+from .simulator import StateVectorSimulator
+
+
+@dataclass(frozen=True)
+class DesignReport:
+    chip_name: str
+    platform: str
+    qubits: int
+    connectivity_edges: int
+    checks: tuple
+    warnings: tuple
+
+    @property
+    def passed(self):
+        return all(item[1] for item in self.checks)
+
+    def as_dict(self):
+        return {
+            "chip_name": self.chip_name, "platform": self.platform,
+            "qubits": self.qubits, "connectivity_edges": self.connectivity_edges,
+            "passed": self.passed,
+            "checks": [{"name": name, "passed": passed, "detail": detail}
+                       for name, passed, detail in self.checks],
+            "warnings": list(self.warnings),
+        }
+
+
+class Project:
+    def __init__(self, name="QuantumProject"):
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("project name must not be empty")
+        self.name = name.strip()
+        self.chips = {}
+
+    def chip(self, name, platform, qubits, connectivity=(), **device_parameters):
+        if name in self.chips:
+            raise ValueError("chip '{}' already exists".format(name))
+        device = DeviceModel(platform, qubits, tuple(connectivity), **device_parameters)
+        chip = Chip(name, device)
+        self.chips[name] = chip
+        return chip
+
+
+class Chip:
+    """Chip-level design, simulation and verification facade."""
+    def __init__(self, name, device=None, platform="superconducting", qubits=1,
+                 connectivity=(), **device_parameters):
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("chip name must not be empty")
+        if device is None:
+            device = DeviceModel(platform, qubits, tuple(connectivity), **device_parameters)
+        if not isinstance(device, DeviceModel):
+            raise TypeError("device must be a DeviceModel")
+        self.name = name.strip()
+        self.device = device
+        self._simulator = StateVectorSimulator(max_qubits=min(20, max(1, device.qubits)))
+
+    def architecture(self, platform):
+        """Select a supported platform while retaining the declared device size."""
+        self.device = DeviceModel(
+            platform, self.device.qubits, self.device.connectivity,
+            t1_us=self.device.t1_us, t2_us=self.device.t2_us,
+            gate_error=self.device.gate_error, readout_error=self.device.readout_error,
+            metadata=dict(self.device.metadata),
+        )
+        return self
+
+    def circuit(self, qubits=None):
+        return Circuit(self.device.qubits if qubits is None else qubits)
+
+    def simulator(self):
+        return self._simulator
+
+    def design(self):
+        checks = (
+            ("platform_supported", self.device.platform in SUPPORTED_PLATFORMS, self.device.platform),
+            ("positive_qubit_count", self.device.qubits > 0, str(self.device.qubits)),
+            ("connectivity_valid", all(a != b and a < self.device.qubits and b < self.device.qubits
+                                       for a, b in self.device.connectivity), "declared edges are in range"),
+        )
+        return DesignReport(self.name, self.device.platform, self.device.qubits,
+                            len(self.device.connectivity), checks,
+                            ("No foundry-specific design-rule deck or physical layout is evaluated.",))
+
+    def simulate(self, circuit, shots=1024, noise=None, seed=None):
+        if circuit.qubits > self.device.qubits:
+            raise ValueError("circuit uses more qubits than the chip model")
+        return self._simulator.run(circuit, shots=shots, noise=noise, seed=seed)
+
+    def optimize(self):
+        return {"optimized": 0, "status": "no_rewrite_rules_applied",
+                "note": "Optimization remains conservative; no unverified rewrite is performed."}
+
+    def verify(self):
+        return self.design()
+
+    def export_design(self, path=None):
+        payload = {
+            "schema_version": 1, "chip": self.name,
+            "device": {
+                "platform": self.device.platform, "qubits": self.device.qubits,
+                "connectivity": [list(edge) for edge in self.device.connectivity],
+                "t1_us": self.device.t1_us, "t2_us": self.device.t2_us,
+                "gate_error": self.device.gate_error, "readout_error": self.device.readout_error,
+                "metadata": self.device.metadata,
+            },
+            "scope": "engineering_manifest_only_not_fabrication_ready",
+        }
+        rendered = json.dumps(payload, indent=2, sort_keys=True)
+        if path is not None:
+            Path(path).write_text(rendered + "\n", encoding="utf-8")
+        return payload
+

@@ -219,6 +219,21 @@ finally:
 
 idiot.create() continues to register only the established AI, Creative, and FRS built-ins by default. TACTO is deliberately opt-in so existing applications retain their current startup behaviour.
 
+### TACTO Studio UI — initial implementation
+
+Install the optional Studio dependencies and launch the local application:
+
+```bash
+pip install "purple-idiot[studio]"
+purple-idiot-studio
+```
+
+Open the TACTO workspace from the Studio home screen or navigate to `http://127.0.0.1:<port>/tacto` in the locally opened browser. The host binds to loopback and stores TACTO workspace data under the Studio data directory in a dedicated `tacto` workspace.
+
+The initial interface provides product creation and selection, an overview with product/BOM revision indicators, requirement entry, read-only architecture/BOM/verification/manufacturing summaries, NCR creation, CAPA creation linked to an NCR, engineering change request submission with impact analysis, reviewer decision capture, and change-order planning. Product records are persisted through the existing TactoWorkspace JSON layer; the UI does not create a parallel database.
+
+This is the first UI foundation, not the complete TACTO workbench. Architecture, BOM, verification, manufacturing, lifecycle-gate, and production-readiness authoring screens are subsequent UI work. The current Studio host is a local single-user authoring surface; it is not a remotely secured multi-user service. Do not expose it to a network without adding authentication, authorization, CSRF protections, and deployment hardening.
+
 ## 5. AI module
 
 The AI module is provider-neutral. Applications configure a provider for each capability they need. Text generation, embeddings, and image generation are separate capabilities; registering a text provider does not automatically configure the others.
@@ -867,3 +882,17 @@ tacto.save_product(workspace, product)
 A production-readiness approval requires at least one criterion, all required criteria marked as met, and no open critical DFM/DFA finding anywhere in the product. Pilot lots must reference existing product and BOM revisions. Work-instruction revisions are unique per operation. Records are serialized in the existing schema-version-1 product document; older product documents without manufacturing fields remain loadable.
 
 **Current boundary:** These records support planning and human review only. TACTO does not author CAD/EDA, calculate factory process capability, execute work instructions, schedule work centres, control tooling or machinery, track inventory, manage suppliers, run production, verify actual pilot-lot quantities/outcomes, or authorize mass production. Work-instruction and tooling URIs are external references, not managed files. A recorded readiness approval is not a regulatory certification or factory release.
+
+### TACTO quality and engineering change control — Phase 9
+
+Phase 9 adds the following records to each product aggregate:
+
+- **NonconformanceReport (NCR):** severity, source, status, containment and resolution details, owner, and optional links to requirements, architecture components, and BOM items. A closed NCR requires a resolution.
+- **CAPARecord:** one or more NCR references, root cause, corrective and preventive actions, owner, status, and an effectiveness check. Closure requires an effectiveness check.
+- **ChangeImpact:** a human-authored impact statement and required action for a product-engineering domain, with optional affected-record IDs.
+- **EngineeringChangeRequest:** reason, requester, cross-domain impact analysis, and optional references to requirements, components, BOM items, verification cases, and manufacturing operations. Only submitted requests can receive a one-time approved/rejected decision with reviewer and rationale.
+- **EngineeringChangeOrder:** an implementation record linked to an approved request, with implementer, status, and verification-run references.
+
+The product aggregate validates all cross-references and record identifiers before mutation. Records are included in the existing JSON workspace document; older schema-version-1 product documents without Phase 9 fields remain loadable. Change orders cannot be created against unapproved requests.
+
+**Scope boundary:** These are quality and engineering workflow records, not a QMS certification, automated root-cause engine, supplier corrective-action portal, electronic-signature system, or regulatory approval. TACTO does not authenticate reviewer identities, independently verify containment or effectiveness, execute changes in CAD/EDA, run verification tests, or authorize production. Those actions remain with the responsible host systems and human reviewers.

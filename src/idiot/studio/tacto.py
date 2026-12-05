@@ -322,10 +322,15 @@ class TactoStudioWorkspace:
         criteria = tuple(ManufacturingReadinessCriterion(
             description=item.get("description", ""), required=item.get("required", True),
         ) for item in payload.get("criteria", ()))
+        requested_met = set(payload.get("met_criterion_ids", ()))
+        requested_met_descriptions = set(payload.get("met_criteria", ()))
+        met_ids = tuple(item.criterion_id for item, source in zip(criteria, payload.get("criteria", ()))
+                        if source.get("met") is True or source.get("description", "") in requested_met_descriptions)
+        met_ids = tuple(dict.fromkeys(met_ids + tuple(requested_met)))
         record = ProductionReadinessReview(
             decision=payload.get("decision", ""), reviewed_by=payload.get("reviewed_by", ""),
             rationale=payload.get("rationale", ""), criteria=criteria,
-            met_criterion_ids=tuple(payload.get("met_criterion_ids", ())),
+            met_criterion_ids=met_ids,
             assessment_ids=tuple(payload.get("assessment_ids", ())),
             pilot_lot_ids=tuple(payload.get("pilot_lot_ids", ())),
             tooling_ids=tuple(payload.get("tooling_ids", ())),

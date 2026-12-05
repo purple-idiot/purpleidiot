@@ -319,6 +319,13 @@ class ComfyUIProviderTests(unittest.TestCase):
         request = urllib.request.Request("http://127.0.0.1:8188/prompt")
         self.assertIsNone(handler.redirect_request(request, None, 302, "Found", {}, "http://evil.test/"))
 
+    def test_comfyui_provider_can_be_registered_without_hardware_discovery(self):
+        ai = AIService()
+        provider = self.provider(FakeOpener([]))
+        ai.images.register_provider(provider)
+        self.assertEqual(ai.images.provider_names, (provider.name,))
+        self.assertEqual(ai.images.default_provider, provider.name)
+
     def test_hardware_selection_registers_matching_comfyui_workflow(self):
         hardware = HardwareCapabilities(
             operating_system="Linux", os_release="test", architecture="x86_64",

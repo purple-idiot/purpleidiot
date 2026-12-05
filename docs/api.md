@@ -1177,3 +1177,6 @@ Circuit inspection is available through `circuit.depth`, `circuit.count_ops()` a
 
 
 For small noisy circuits, `DensityMatrixSimulator` evolves a dense density operator and supports `DensityNoiseModel(amplitude_damping=..., phase_damping=..., depolarizing=...)` through trace-preserving Kraus channels. Its default bound is five qubits due to O(4^n) memory growth. `DensityMatrixResult` exposes the density matrix and purity. Noise values are user-supplied model parameters, not device-calibrated measurements.
+
+
+`chip.configure_platform(**parameters)` validates and stores a platform-specific parameter record. Public schemas are `SuperconductingParameters`, `TrappedIonParameters`, `NeutralAtomParameters`, `SiliconSpinParameters` and `PhotonicParameters`; `platform_parameters(platform, **values)` constructs one directly. These are validated engineering inputs, not full physical models. The transmon helper estimate uses `sqrt(8 * EJ * EC) - EC` for GHz-valued EJ/EC inputs.

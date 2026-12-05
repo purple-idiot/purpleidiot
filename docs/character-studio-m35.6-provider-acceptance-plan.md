@@ -1,6 +1,6 @@
 # M35.6 — Real Image Provider Adapter Integration and Operational Acceptance
 
-Status: **M35.6.1 complete. M35.6.2 ComfyUI adapter and hardware inventory implemented; the original 45 focused tests and 726-test Python 3.9–3.13 CI gate passed in run #665. A follow-up runtime-backend verification correction is implemented with 48 focused tests now defined; its fresh CI run is pending. Real ComfyUI/model/reference-conditioning and representative workflow benchmarks remain pending.**
+Status: **M35.6.1 complete. M35.6.2 ComfyUI adapter and hardware inventory implemented. The original 45 focused tests passed within the 726-test suite in run #665. The follow-up host-verified inference-backend correction passed all 48 focused tests within the 729-test suite on Python 3.9–3.13 in CI run #679. Real ComfyUI/model/reference-conditioning and representative workflow benchmarks remain pending.**
 
 ## Objective
 
@@ -207,6 +207,7 @@ The first profile assessor compared `ImageModelProfile.backend` directly with ac
 - Profile assessment now requires the requested backend to appear in that declaration as well as satisfying resource and accelerator inventory requirements. CPU profiles also require an explicit `cpu` declaration.
 - `detect_hardware()` remains an inventory function and deliberately does not claim to verify inference runtimes. A host may combine its inventory with a separately verified backend declaration.
 - The ComfyUI registration helper evaluates the supplied host capability record; it does not run hardware detection or infer the ComfyUI server's capabilities itself.
+- Direct `ai.images.register_provider(ComfyUIImageProvider(...))` remains supported without a hardware inventory or profile-selection step.
 - Added regression tests proving a detected GPU alone cannot qualify a profile, verified backend names are normalized/validated, and ComfyUI can be registered directly without hardware discovery.
 
 ### Test scope and status

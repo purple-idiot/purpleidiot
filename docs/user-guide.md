@@ -167,6 +167,12 @@ Lifecycle transitions are serialized. Concurrent lifecycle calls wait for the ac
 
 Lifecycle events are published after the corresponding state change. An exception from an event observer can therefore reach the caller even though the state transition has completed. The event bus uses a publication-time subscriber snapshot, invokes handlers in subscription order, and stops dispatch when a handler raises; nested publication is depth-first.
 
+### Runtime configuration and module metadata
+
+Runtime configuration is validated when constructed. The environment must be a non-empty string, and settings must be a mapping with non-empty string keys. Nested mappings, lists, tuples and sets are recursively frozen. Values may be immutable scalars such as strings, bytes, numbers, booleans and `None`; mutable custom objects are rejected so the configuration's immutability guarantee is meaningful.
+
+Module metadata requires non-empty string names and versions. Dependencies must be unique, non-empty string module names. Do not pass a bare string as the dependency sequence; use a tuple or list, for example `dependencies=("base", "storage")`. Provider registry names and runtime names must also be non-empty strings. Passing an explicit empty provider name is an error; omit the name or pass `None` to use the provider object's `name` attribute.
+
 ### Creating a runtime without built-ins
 
 For specialized applications, built-in registration can be disabled:

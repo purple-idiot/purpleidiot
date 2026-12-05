@@ -2012,3 +2012,6 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Pulse simulation extension:** Added a sequential rectangular-pulse simulator using exact two-level rotating-frame unitaries with drive amplitude, duration, phase and detuning. A pi-pulse regression test checks equivalence to an X gate up to global phase. Simultaneous/shaped pulses, leakage, cross-resonance, crosstalk and hardware calibration remain out of scope.
+
+
+**Circuit interchange extension:** Added OpenQASM 2.0 serialization for supported one- and two-qubit gates with optional all-qubit measurement statements, exposed through the chip facade and covered by export tests. This is circuit interchange, not physical layout or foundry output.

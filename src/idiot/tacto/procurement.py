@@ -173,13 +173,13 @@ class TactoProcurementStore:
             if quote["status"] != "active":
                 raise ValueError("purchase order can only use active supplier quotes")
             selected.append(quote)
-        selected_items = [x["bom_item_id"] for x in selected]
-        if len(selected_items) != len(set(selected_items)):
-            raise ValueError("a purchase order may contain only one quote per BOM item")
         supplier_ids = {x["contact_id"] for x in selected}
         currencies = {x["currency"] for x in selected}
         if len(supplier_ids) != 1 or len(currencies) != 1:
             raise ValueError("one purchase order must use one supplier and one currency")
+        selected_items = [x["bom_item_id"] for x in selected]
+        if len(selected_items) != len(set(selected_items)):
+            raise ValueError("a purchase order may contain only one quote per BOM item")
         quantity_map = payload.get("quantities", {})
         lines = []
         for quote in selected:

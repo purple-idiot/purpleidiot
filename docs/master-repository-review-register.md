@@ -1167,3 +1167,50 @@ A register-only administrative change with no user-facing documentation impact s
 - M35.6.2 repository test gate: passed (section 26).
 - Real ComfyUI interoperability, model/workflow benchmarks, reference conditioning, and Character Studio end-to-end acceptance: pending.
 - PR #155 remains open and unmerged.
+
+## 28. M35.6.2d — Framework integration boundary and runtime capability audit
+
+**Scope:** Audit of `idiot.ai.image_runtime`, `idiot.ai.comfyui_provider`, the provider-neutral image service, and focused tests after the project owner's framework-scope clarification.
+
+### Confirmed architecture
+
+- `ImageGenerationProvider` and `AIService.images.register_provider()` remain provider-neutral. A ComfyUI provider can be registered directly; hardware discovery and profile selection are not mandatory for ordinary provider registration or image generation.
+- `ComfyUIImageProvider` consumes a host-supplied immutable workflow profile. The framework does not install ComfyUI, download model weights, or own the host runtime lifecycle.
+- The ComfyUI adapter enforces its current loopback-only endpoint boundary, disables environment proxies and redirects, uses fixed API paths, validates output descriptors and image signatures, bounds timeouts/concurrency/response sizes, and does not automatically retry generation.
+- Reference-image support is explicitly bound to declared LoadImage workflow inputs and is rejected before network invocation when unsupported.
+
+### Finding and correction — inventory is not runtime availability
+
+The original profile assessor matched a requested inference backend against accelerator inventory labels. An NVIDIA `nvidia-smi` result can identify a GPU but cannot prove that CUDA or the selected inference runtime is installed, initialized, and usable. The documentation stated this limitation, but the selection gate did not enforce it.
+
+- Added `HardwareCapabilities.verified_inference_backends`, a host-supplied declaration of independently verified inference backends.
+- Profile assessment now requires both suitable accelerator/resource inventory and an explicit verified backend declaration. CPU profiles also require the host to declare `cpu` as available.
+- `detect_hardware()` remains an inventory-only function and does not invent or certify inference runtime availability.
+- The ComfyUI helper uses the supplied host capability record; direct provider registration remains available without invoking local hardware detection.
+
+### Portability limitations identified
+
+- Built-in Linux resource discovery currently reads host `/proc/meminfo` and physical memory values and does not account for cgroup/container CPU or memory limits. Container deployments must not treat these values as effective workload limits. A dedicated cgroup-aware follow-up is required before claiming authoritative container resource assessment.
+- The ComfyUI adapter intentionally permits loopback endpoints only. It does not yet support authenticated non-loopback or remote/container-network deployments. This is a deliberate security boundary, not something applications should bypass; widening it requires a separate transport/authentication/SSRF security design.
+- The hardware profile selector is optional host policy. Its capability record must describe the inference host, not automatically be assumed to describe a remote ComfyUI server.
+
+### Tests and validation status
+
+- Added 2 hardware/profile tests for explicit runtime backend verification and backend declaration validation.
+- Added 1 ComfyUI test proving direct provider registration does not require hardware discovery.
+- Focused tests now defined: 27 hardware/profile + 21 ComfyUI adapter = 48. The earlier 25 + 20 tests passed within the 726-test full suite and Python 3.9–3.13 matrix in CI run #665. The 3 new tests and revised backend-selection gate require a fresh CI run; they are not yet marked passed.
+- No live ComfyUI server, model, benchmark, or reference-conditioned variation was run as part of this audit.
+
+### Documentation synchronization
+
+- Updated the M35.6 provider acceptance plan with the framework/host boundary, runtime verification gate, and portability limitations.
+- Updated `docs/image-generation.md` to correct the stale statement that no concrete adapter is bundled and to explain the host-verified backend declaration.
+- Developer User Guide synchronization remains required before this audit entry is closed.
+
+### Status
+
+- Framework-scope correction: recorded.
+- Runtime backend verification correction: implemented; fresh CI pending.
+- Container resource-limit handling: follow-up required.
+- Remote ComfyUI transport: intentionally deferred pending security design.
+- PR #155 remains open and unmerged; no release or publication action.

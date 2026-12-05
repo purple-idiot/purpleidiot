@@ -19,9 +19,11 @@ class ProviderRegistry(Generic[T]):
         self._providers: Dict[str, T] = {}
 
     def register(self, provider: T, name: Optional[str] = None):
-        provider_name = name or getattr(provider, "name", None)
-        if not provider_name:
-            raise ValueError("provider must expose a name or be registered with one")
+        provider_name = name if name is not None else getattr(provider, "name", None)
+        if not isinstance(provider_name, str):
+            raise TypeError("provider name must be a string")
+        if not provider_name.strip():
+            raise ValueError("provider name must not be empty")
         if provider_name in self._providers:
             raise DuplicateProviderError(f"provider '{provider_name}' is already registered")
         self._providers[provider_name] = provider

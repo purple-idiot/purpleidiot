@@ -29,7 +29,7 @@ class AcceleratorInfo:
 
 @dataclass(frozen=True)
 class HardwareCapabilities:
-    """Privacy-preserving hardware facts for the current machine."""
+    """Privacy-preserving host inventory plus explicitly verified runtime backends."""
     operating_system: str
     os_release: str
     architecture: str
@@ -478,7 +478,12 @@ def _detect_vendor_accelerators():
 
 
 def detect_hardware(data_path=None):
-    """Inspect this PC locally; data_path controls which disk is measured."""
+    """Inspect the current process host locally; data_path selects the disk volume.
+
+    This inventory does not verify that CUDA, ROCm, XPU, Metal, or another
+    inference runtime is installed or usable. Supply verified backend names
+    separately when constructing HardwareCapabilities for profile assessment.
+    """
     warnings = []
     memory = _system_memory_bytes()
     available_memory = _available_system_memory_bytes()
@@ -521,7 +526,11 @@ def detect_hardware(data_path=None):
 
 
 def assess_model_profile(capabilities, profile):
-    """Evaluate a profile against measured local facts without guessing."""
+    """Evaluate host resources and explicitly verified inference backends.
+
+    Accelerator inventory labels alone never prove that an inference runtime
+    is installed, initialized, or usable.
+    """
     if not isinstance(capabilities, HardwareCapabilities):
         raise TypeError("capabilities must be HardwareCapabilities")
     if not isinstance(profile, ImageModelProfile):

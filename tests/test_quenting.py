@@ -254,6 +254,29 @@ class QuentingSimulatorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             quenting.Hamiltonian(1).add_term(float("nan"), ((0, "Z"),))
 
+    def test_bloch_vector_and_density_coordinates(self):
+        plus = quenting.StateVectorSimulator().statevector(
+            quenting.Circuit(1).h(0)
+        )
+        bloch = quenting.bloch_vector(plus)
+        self.assertTrue(math.isclose(bloch.x, 1.0, abs_tol=1e-8))
+        self.assertTrue(math.isclose(bloch.y, 0.0, abs_tol=1e-8))
+        self.assertTrue(math.isclose(bloch.z, 0.0, abs_tol=1e-8))
+        density = quenting.DensityMatrixSimulator().density_matrix(
+            quenting.Circuit(1).h(0)
+        )
+        density_bloch = quenting.density_bloch_vector(density)
+        self.assertTrue(math.isclose(density_bloch.x, 1.0, abs_tol=1e-8))
+
+    def test_state_fidelity_and_bell_entanglement_entropy(self):
+        simulator = quenting.StateVectorSimulator()
+        zero = simulator.statevector(quenting.Circuit(1))
+        one = simulator.statevector(quenting.Circuit(1).x(0))
+        self.assertTrue(math.isclose(quenting.state_fidelity(zero, zero), 1.0))
+        self.assertTrue(math.isclose(quenting.state_fidelity(zero, one), 0.0))
+        bell = simulator.statevector(quenting.Circuit(2).h(0).cnot(0, 1))
+        self.assertTrue(math.isclose(quenting.entanglement_entropy(bell, 0), 1.0, abs_tol=1e-8))
+
     def test_design_manifest_is_explicit_about_scope(self):
         import tempfile
         from pathlib import Path

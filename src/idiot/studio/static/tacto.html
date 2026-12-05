@@ -54,7 +54,32 @@
             <div class="split"><div class="panel"><div class="panel-heading"><h3>Requirements</h3><span id="requirement-count"></span></div><div id="requirement-list" class="record-list"></div></div>
             <form id="requirement-form" class="panel form-panel"><h3>Add requirement</h3><label>Title<input name="title" required maxlength="160"></label><label>Statement<textarea name="statement" required rows="4"></textarea></label><div class="form-row"><label>Category<select name="category"><option>functional</option><option>performance</option><option>mechanical</option><option>electrical</option><option>software</option><option>safety</option><option>regulatory</option><option>manufacturing</option><option>reliability</option><option>other</option></select></label><label>Priority<select name="priority"><option>medium</option><option>low</option><option>high</option><option>critical</option></select></label></div><button class="primary">Save requirement</button></form></div>
           </section>
-          <section id="architecture-section" class="data-section hidden"><div class="panel"><div class="panel-heading"><h3>Architecture components</h3><span>PHASE 3</span></div><div id="component-list" class="record-list"></div></div><div class="panel"><div class="panel-heading"><h3>Subsystems</h3></div><div id="subsystem-list" class="record-list"></div></div></section>
+          <section id="architecture-section" class="data-section hidden">
+            <div class="split">
+              <div class="panel"><div class="panel-heading"><h3>Subsystems</h3><span id="subsystem-count">0 RECORDS</span></div><div id="subsystem-list" class="record-list"></div></div>
+              <form id="subsystem-form" class="panel form-panel"><h3>Add subsystem</h3>
+                <label>Name<input name="name" required maxlength="120"></label>
+                <label>Category<select name="category"><option value="compute">Compute</option><option value="display">Display</option><option value="power">Power</option><option value="battery">Battery</option><option value="rf">RF</option><option value="camera">Camera</option><option value="audio">Audio</option><option value="sensors">Sensors</option><option value="mechanical">Mechanical</option><option value="thermal">Thermal</option><option value="connectivity">Connectivity</option><option value="security">Security</option><option value="software">Software</option><option value="firmware">Firmware</option><option value="user_interface">User interface</option><option value="other">Other</option></select></label>
+                <label>Description<textarea name="description" rows="2"></textarea></label>
+                <label>Traced requirements<select name="requirement_ids" id="subsystem-requirements" multiple size="4"></select></label>
+                <button class="primary">Save subsystem</button>
+              </form>
+            </div>
+            <div class="split">
+              <div class="panel"><div class="panel-heading"><h3>Architecture components</h3><span id="component-count">0 RECORDS</span></div><div id="component-list" class="record-list"></div></div>
+              <form id="component-form" class="panel form-panel"><h3>Add architecture component</h3>
+                <label>Name<input name="name" required maxlength="120"></label>
+                <div class="form-row"><label>Discipline<select name="discipline"><option value="hardware">Hardware</option><option value="software">Software</option></select></label><label>Type<input name="component_type" required maxlength="80" placeholder="e.g. SoC"></label></div>
+                <label>Parent subsystem<select name="subsystem_id" id="component-subsystem" required></select></label>
+                <label>Description<textarea name="description" rows="2"></textarea></label>
+                <div class="form-row"><label>Manufacturer<input name="manufacturer"></label><label>Part number<input name="part_number"></label></div>
+                <label>Version<input name="version"></label>
+                <label>Interfaces<input name="interfaces" placeholder="USB-C, MIPI-DSI, I2C"></label>
+                <label>Traced requirements<select name="requirement_ids" id="component-requirements" multiple size="4"></select></label>
+                <button class="primary">Save component</button>
+              </form>
+            </div>
+          </section>
           <section id="bom-section" class="data-section hidden"><div class="panel"><div class="panel-heading"><h3>Bill of materials</h3><span id="bom-count"></span></div><div id="bom-list" class="record-list"></div></div></section>
           <section id="verification-section" class="data-section hidden"><div class="panel"><div class="panel-heading"><h3>Verification plans and runs</h3><span>OPERATOR-RECORDED</span></div><div id="verification-list" class="record-list"></div></div></section>
           <section id="manufacturing-section" class="data-section hidden"><div class="panel"><div class="panel-heading"><h3>Manufacturing readiness</h3><span>PHASE 8</span></div><div id="manufacturing-list" class="record-list"></div></div></section>

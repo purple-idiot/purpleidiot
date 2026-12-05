@@ -48,8 +48,15 @@
     $("lifecycle").innerHTML = ["Concept","Feasibility","EVT","DVT","PVT","MP"].map((x,i)=>'<div class="life-step">'+x+'<small>GATE '+String(i+1).padStart(2,"0")+'</small></div>').join("");
     $("requirement-count").textContent = product.requirements.length+" RECORDS";
     list("requirement-list",product.requirements,(x)=>record(x.title,x.statement,x.priority.toUpperCase()+" · "+x.status.toUpperCase()));
-    list("component-list",product.architecture_components,(x)=>record(x.name,x.description||x.component_type,x.discipline.toUpperCase()+" · "+x.component_type));
-    list("subsystem-list",product.subsystems,(x)=>record(x.name,x.description||x.category,x.category.toUpperCase()));
+    $("component-count").textContent = product.architecture_components.length+" RECORDS";
+    $("subsystem-count").textContent = product.subsystems.length+" RECORDS";
+    list("component-list",product.architecture_components,(x)=>record(x.name,x.description||x.component_type,x.discipline.toUpperCase()+" · "+x.component_type+" · "+(product.subsystems.find((s)=>s.subsystem_id===x.subsystem_id)||{}).name));
+    list("subsystem-list",product.subsystems,(x)=>record(x.name,x.description||x.category,x.category.toUpperCase()+" · "+x.requirement_ids.length+" REQUIREMENTS"));
+    const requirementOptions = product.requirements.map((x)=>'<option value="'+esc(x.requirement_id)+'">'+esc(x.title)+'</option>').join("");
+    $("subsystem-requirements").innerHTML = requirementOptions;
+    $("component-requirements").innerHTML = requirementOptions;
+    $("component-subsystem").innerHTML = product.subsystems.map((x)=>'<option value="'+esc(x.subsystem_id)+'">'+esc(x.name)+'</option>').join("");
+    $("component-form").querySelector("button").disabled = product.subsystems.length === 0;
     $("bom-count").textContent = product.bom_items.length+" ITEMS";
     list("bom-list",product.bom_items,(x)=>record(x.component_id,x.quantity+" "+x.unit,x.lifecycle_status.toUpperCase()));
     list("verification-list",product.verification_cases,(x)=>record(x.title,x.objective,x.method.toUpperCase()));
@@ -76,7 +83,13 @@
     else { product = null; $("empty-state").classList.remove("hidden"); $("product-workspace").classList.add("hidden"); }
   }
   async function loadProduct(id) { product = await api("/api/tacto/products/"+encodeURIComponent(id)); render(); }
-  function formData(form) { return Object.fromEntries(new FormData(form).entries()); }
+  function formData(form) {
+    const data = Object.fromEntries(new FormData(form).entries());
+    form.querySelectorAll("select[multiple]").forEach((select) => {
+      data[select.name] = Array.from(select.selectedOptions).map((option) => option.value);
+    });
+    return data;
+  }
   $("module-nav").addEventListener("click",(event)=>{const button=event.target.closest("[data-section]");if(button)selectSection(button.dataset.section);});
   $("product-select").addEventListener("change",(event)=>{if(event.target.value)loadProduct(event.target.value).catch((e)=>notice(e.message,true));});
   function openDialog() { $("new-product-dialog").showModal(); }
@@ -85,6 +98,22 @@
   $("close-dialog").addEventListener("click",()=>$("new-product-dialog").close());
   $("new-product-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const created=await api("/api/tacto/products",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});$("new-product-dialog").close();event.currentTarget.reset();await loadProducts(created.product_id);notice("Product workspace created.");}catch(e){notice(e.message,true);}});
   $("requirement-form").addEventListener("submit",async(event)=>{event.preventDefault();try{const result=await api("/api/tacto/products/"+product.product_id+"/requirements",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});product=result;event.currentTarget.reset();render();notice("Requirement saved.");}catch(e){notice(e.message,true);}});
+  $("subsystem-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    try {
+      product=await api("/api/tacto/products/"+product.product_id+"/subsystems",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});
+      event.currentTarget.reset(); render(); notice("Subsystem saved.");
+    } catch(e) { notice(e.message,true); }
+  });
+  $("component-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    try {
+      const data=formData(event.currentTarget);
+      data.interfaces=String(data.interfaces||"").split(",").map((x)=>x.trim()).filter(Boolean);
+      product=await api("/api/tacto/products/"+product.product_id+"/architecture-components",{method:"POST",body:JSON.stringify(data)});
+      event.currentTarget.reset(); render(); notice("Architecture component saved.");
+    } catch(e) { notice(e.message,true); }
+  });
   $("ncr-form").addEventListener("submit",async(event)=>{event.preventDefault();try{product=await api("/api/tacto/products/"+product.product_id+"/ncr",{method:"POST",body:JSON.stringify(formData(event.currentTarget))});event.currentTarget.reset();render();notice("Nonconformance report recorded.");}catch(e){notice(e.message,true);}});
   $("capa-form").addEventListener("submit",async(event)=>{event.preventDefault();try{product=await api("/api/tacto/products/"+product.product_id+"/capa",{method:"POST",body:JSON.stringify(Object.assign(formData(event.currentTarget),{ncr_ids:[formData(event.currentTarget).ncr_id]}))});event.currentTarget.reset();render();notice("CAPA record created.");}catch(e){notice(e.message,true);}});
 

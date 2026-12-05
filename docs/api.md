@@ -1207,3 +1207,6 @@ The Studio layout planner submits qubit placements and couplers to `POST /api/qu
 
 
 `Circuit.swap(a, b)` adds a SWAP operation. `chip.compile(circuit)` performs shortest-path routing for non-adjacent CNOT/CX/CZ and SWAP operations using declared device connectivity, returning a non-mutating `CompilationResult` and `CompilationReport`. Disconnected endpoints raise an error. With no connectivity map, the compiler preserves gates and adds a warning rather than inventing topology.
+
+
+For supplied decay measurements, `chip.characterize_t1(samples)` and `chip.characterize_t2(samples)` return a `DecayFit` with time constant, amplitude and R-squared. Store traceable calibration evidence with `chip.add_calibration(CalibrationRecord(...))`; inspect `chip.calibrations.latest(parameter)`. The fit assumes a zero-offset single exponential and is not a hardware acquisition/calibration system.

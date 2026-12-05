@@ -1109,7 +1109,7 @@ The Developer User Guide and architecture documentation were synchronized in com
 
 | Milestone | Delivered scope | Evidence / status |
 | --- | --- | --- |
-| TACTO Studio UI.2-A | Editable subsystem and hardware/software architecture-component creation in Studio; requirement traceability; parent-subsystem selection; API validation; existing JSON workspace persistence | Implementation commits: `3a914f514a680063c69f41fc904bae61fbcfddb5`, `1a2abf29c82ad8734fd136e1cf318b5da72a30c0`, `3048a217c5fed81f24d6057f8f147e67c470f44a`, `441fa4798d82f225d0390de2dac04665e16aa347`; integration tests added in `0477c81063265d80572973df98c82a3a3c4228f8`; CI evidence pending |
+| TACTO Studio UI.2-A | Editable subsystem and hardware/software architecture-component creation in Studio; requirement traceability; parent-subsystem selection; API validation; existing JSON workspace persistence | Implementation commits: `3a914f514a680063c69f41fc904bae61fbcfddb5`, `1a2abf29c82ad8734fd136e1cf318b5da72a30c0`, `3048a217c5fed81f24d6057f8f147e67c470f44a`, `441fa4798d82f225d0390de2dac04665e16aa347`; integration tests added in `0477c81063265d80572973df98c82a3a3c4228f8`; GitHub Actions run [#47507520229](https://github.com/purple-idiot/purpleidiot/actions/runs/47507520229) completed successfully on Python 3.9, 3.10, 3.11, 3.12 and 3.13 |
 
 **Test procedure:** Create a product and requirement through the Studio HTTP API; create a subsystem linked to that requirement; create a hardware/software component linked to the subsystem and requirement; reload the product and assert persisted traceability, interfaces and parent identity. Submit invalid requirement and subsystem references and assert controlled HTTP 400 responses and no partial aggregate mutation. Assert both authoring forms are served by `/tacto`.
 
@@ -1119,4 +1119,4 @@ The Developer User Guide and architecture documentation were synchronized in com
 
 **Cons / limitations:** This slice creates records but does not yet edit or retire existing architecture records, draw diagrams, validate electrical/software compatibility, import CAD/EDA, or synchronize external engineering systems. The remaining UI.2 areas (BOM, verification, manufacturing, lifecycle and production readiness) remain summary-only until their own authoring slices are implemented and tested.
 
-**Validation status:** The focused integration tests are committed. The full Python 3.9–3.13 CI matrix is the acceptance gate; do not mark this slice complete until all jobs pass and any failures are corrected.
+**Validation status:** The focused integration tests are committed. **Validation result:** GitHub Actions run #47507520229 completed successfully across all five supported Python versions. Package build, distribution audit, compile, complete unit-test step, clean wheel/source installations, optional integrations and packaged Studio asset checks passed. The architecture authoring slice is validated; remaining UI.2 areas stay open.

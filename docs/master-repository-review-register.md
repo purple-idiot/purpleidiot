@@ -1025,7 +1025,7 @@ AUD-006 is closed. No production FFmpeg implementation was changed.
 - Hardware selection helper requires a benchmark-validated profile and exact profile/model/backend/reference-capability agreement before registering the provider.
 - Loopback-only HTTP boundary; no redirects; no arbitrary output URLs/paths; finite timeouts; bounded concurrency; no generation retries; image/JSON byte limits; safe descriptor and signature validation.
 - Reference uploads are stored in ComfyUI's input area and persist until host/operator cleanup. No hidden deletion is attempted.
-- Added 20 deterministic fake-transport tests for prompt mapping, reference upload, history polling, output retrieval, timeout interruption, malformed responses, byte limits, redirect policy and hardware-profile registration. Together with 25 hardware/profile tests, 45 focused tests are present; they have not yet been executed in a fresh CI run.
+- Added 20 deterministic fake-transport tests for prompt mapping, reference upload, history polling, output retrieval, timeout interruption, malformed responses, byte limits, redirect policy and hardware-profile registration. Together with 25 hardware/profile tests, all 45 focused tests passed in the 726-test full suite and Python 3.9–3.13 matrix in CI run #665 (see sections 25–26).
 - No live ComfyUI instance or model was run. Model loading, performance, image quality and real reference conditioning remain unaccepted until a controlled PC test.
 
 ## 24. Developer documentation synchronization control
@@ -1053,7 +1053,7 @@ A register-only administrative change with no user-facing documentation impact s
 
 - The Developer User Guide is available at `docs/user-guide.md`, and the README links to it.
 - M35.4 Character Studio visual proposals and approval workflow are implemented; M35.5 regression hardening is documented.
-- M35.6.2a hardware inventory and M35.6.2c ComfyUI adapter are implemented. All 45 focused hardware/ComfyUI tests executed and passed in the 726-test full suite in CI run #665; the complete Python 3.9–3.13 matrix, package builds, clean installs, optional extras, and Studio asset checks passed. The initial run #663 failure was an incorrect test expectation about CPython omitting an empty `ProxyHandler` from `OpenerDirector.handlers`; the assertion was corrected without changing production adapter code. Live ComfyUI/model/reference-conditioning and benchmark acceptance remain outstanding.
+- M35.6.2a hardware inventory and M35.6.2c ComfyUI adapter are implemented. The original 45 focused tests passed in the 726-test full suite in CI run #665. The follow-up host-verified backend gate and 3 new tests passed in CI run #679: 48 focused tests within 729 total tests on each Python 3.9–3.13 matrix job, with package builds, clean installs, optional extras, and Studio asset checks also passing. Live ComfyUI/model/reference-conditioning and benchmark acceptance remain outstanding.
 - No live ComfyUI server/model run or real reference-conditioning acceptance is recorded. Model profiles remain benchmark-gated; the adapter's loopback and host-supplied workflow constraints remain in force.
 - The release-readiness assessment remains conditional. No version bump, tag, public release, or PyPI publication is authorized by this documentation work.
 - FRS remains a provider-neutral integration boundary and is not a complete live recognition engine.
@@ -1198,7 +1198,7 @@ The original profile assessor matched a requested inference backend against acce
 
 - Added 2 hardware/profile tests for explicit runtime backend verification and backend declaration validation.
 - Added 1 ComfyUI test proving direct provider registration does not require hardware discovery.
-- Focused tests now defined: 27 hardware/profile + 21 ComfyUI adapter = 48. The earlier 25 + 20 tests passed within the 726-test full suite and Python 3.9–3.13 matrix in CI run #665. The 3 new tests and revised backend-selection gate require a fresh CI run; they are not yet marked passed.
+- Focused tests: 27 hardware/profile + 21 ComfyUI adapter = 48. All 48 executed and passed within the 729-test full suite on Python 3.9–3.13 in CI run [#679](https://github.com/purple-idiot/purpleidiot/actions/runs/47474409664). All five matrix jobs also passed package builds, distribution audits, clean wheel/source installs, optional extras, and Studio asset checks.
 - No live ComfyUI server, model, benchmark, or reference-conditioned variation was run as part of this audit.
 
 ### Documentation synchronization
@@ -1210,7 +1210,7 @@ The original profile assessor matched a requested inference backend against acce
 ### Status
 
 - Framework-scope correction: recorded.
-- Runtime backend verification correction: implemented; fresh CI pending.
+- Runtime backend verification correction: implemented and validated in CI run #679.
 - Container resource-limit handling: follow-up required.
 - Remote ComfyUI transport: intentionally deferred pending security design.
 - PR #155 remains open and unmerged; no release or publication action.

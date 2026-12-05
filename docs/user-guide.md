@@ -928,7 +928,7 @@ Open **CRM & ERP** in the TACTO Studio navigation. The current UI.3 slice adds a
 - Record receipts, issues/consumption, reservations, reservation releases, signed adjustments and incoming quantities.
 - Movement records are append-only. The current balance is calculated from the ledger rather than directly edited.
 - The stock report shows on-hand, reserved, available, incoming and shortage for one product build using the BOM line quantity. Warehouses are reported separately.
-- Issue transactions cannot exceed available stock; reservation releases cannot exceed the reserved balance; adjustments cannot reduce on-hand below reserved stock.
+- Issue transactions cannot exceed available stock; reservation releases cannot exceed the reserved balance; adjustments cannot reduce on-hand below reserved stock. Movement units must match the BOM item's declared unit; TACTO does not silently convert units.
 
 The local Studio API is exposed through:
 - `GET/POST /api/tacto/contacts`

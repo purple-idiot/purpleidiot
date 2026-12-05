@@ -9,29 +9,24 @@ Create a runtime with the built-in modules registered:
     runtime = idiot.create()
     runtime.start()
 
-The runtime exposes module, provider, and event registries. Module registration and installed-module discovery are available before startup. Runtime shutdown invokes module shutdown hooks in reverse initialization order.
+The runtime exposes module, provider, and event registries. Module registration and installed-module discovery are available only while the runtime is in `CREATED`. Runtime states are `CREATED`, `STARTING`, `RUNNING`, `STOPPING`, `STOPPED`, and `FAILED`. Startup initializes modules in dependency order; shutdown invokes hooks in reverse order.
 
     runtime.stop()
 
+Lifecycle transitions are serialized. Concurrent callers wait for the active transition; calling `start()` on an already running runtime is idempotent. Re-entrant `start()` or `stop()` calls from module hooks or lifecycle event observers raise `RuntimeStateError`. The runtime-owned module registry rejects registration and discovery after startup begins, including direct calls through `runtime.modules.register()` and `runtime.modules.discover()`. Dependency resolution happens before `STARTING`, so a missing-dependency error leaves the runtime in `CREATED` and can be corrected before retrying.
+
+If module initialization fails, the runtime enters `FAILED` and attempts rollback shutdown in reverse order for all modules whose initialization was attempted, including the failing module. Rollback cleanup failures are available in the `cleanup_errors` tuple on `RuntimeStartError`; the original initialization failure remains its cause. If a context body and shutdown both fail, the body exception remains primary and the shutdown exception is chained as its cause. Module shutdown failures are aggregated in `RuntimeShutdownError`; if a `runtime.stopped` observer also fails, that observer exception is included in the aggregate. Installed-module discovery loads entry points explicitly and stages the resulting registrations. If loading or validation of any entry point fails, the registry remains unchanged by that discovery call; external side effects performed by entry-point loading itself cannot be rolled back.
+
+Core input contracts are validated at construction/registration boundaries:
+
+- `ModuleMetadata.name` and `version` must be non-empty strings. Dependencies must be an iterable of unique, non-empty string names; a bare string/bytes value, non-string element, duplicate, or self-dependency is rejected.
+- `ProviderRegistry` requires a non-empty string provider name. An explicit `name=None` uses the provider's `name`; an explicit empty string is invalid and does not silently fall back.
+- `Runtime(name=...)` requires a non-empty string name.
+- `RuntimeConfig.environment` must be a non-empty string. `settings` must be a mapping with non-empty string keys. Nested mappings, lists, tuples and sets are recursively frozen; values must be immutable scalar values (`str`, `bytes`, numeric, boolean or `None`). Mutable custom objects are rejected.
+
 The runtime also supports context-manager lifecycle management.
 
-## TACTO product-engineering module
-
-TACTO is a public, opt-in module exported from the top-level `idiot` package. Register it explicitly before starting the runtime:
-
-    from idiot import Tacto, create
-
-    runtime = create()
-    runtime.register_module(Tacto())
-    runtime.start()
-
-    tacto = runtime.modules.get("tacto").service
-
-The module is deliberately not included in the default built-in registration set, so existing `idiot.create()` applications retain their startup behaviour. TACTO exposes product-definition, architecture, BOM, verification, lifecycle-gate, manufacturing-planning, quality, and engineering-change models and service factories through `idiot.tacto`, including `NonconformanceReport`, `CAPARecord`, `ChangeImpact`, `EngineeringChangeRequest`, and `EngineeringChangeOrder`. See the [TACTO developer workflow](user-guide.md#tacto-product-engineering-module) and [architecture boundary](architecture.md#tacto).
-
-The local browser UI is included in the optional Studio package. Install `purple-idiot[studio]`, run `purple-idiot-studio`, and open `/tacto` from the Studio home screen. The initial UI supports product setup, requirements, NCR/CAPA, change request decisions and change-order planning; full authoring workbenches for architecture, BOM, verification and manufacturing are still in progress.
-
-The current TACTO implementation is on the feature branch for [draft PR #157](https://github.com/purple-idiot/purpleidiot/pull/157); it is not yet merged into `main`.
+The event bus snapshots subscribers at the beginning of each publication and invokes the snapshot in subscription order. A handler added during publication runs on the next publication; a handler removed during publication still runs if it was already in the snapshot. Nested publication is depth-first. A handler exception stops delivery to later handlers and propagates to the publisher. Duplicate subscriptions are allowed, and each returned unsubscribe closure removes only the specific registration that created it; calling the same closure again is a no-op. Event payload mappings are read-only at the outer level, but nested values are not recursively frozen and retain their original mutability.
 
 ## AI provider
 

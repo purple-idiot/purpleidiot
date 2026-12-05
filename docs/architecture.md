@@ -10,10 +10,10 @@ The initial implementation is Python-first. Public contracts are designed to rem
 
 - Runtime: owns application lifecycle and shared registries.
 - Module: defines metadata, initialization, and shutdown behavior.
-- Module registry: validates registrations, discovers installed modules through explicit Python entry points, and resolves declared dependencies.
+- Module registry: validates registrations, discovers installed modules through explicit Python entry points using an all-or-nothing registry commit, and resolves declared dependencies.
 - Provider registry: manages named technology adapters shared across modules.
-- Event bus: provides in-process event publication and subscription.
-- Configuration: supplies immutable runtime environment and settings.
+- Event bus: provides in-process event publication with publication-time subscriber snapshots, fail-fast ordered dispatch, per-subscription unsubscribe handles, and a shallow read-only event payload mapping.
+- Configuration: validates a non-empty environment name and mapping-based settings, recursively freezing supported containers and rejecting mutable custom values.
 
 ## Built-in modules
 
@@ -39,7 +39,6 @@ The AI package defines a provider-neutral `VectorStore` protocol and immutable v
 
 The FRS module defines provider-neutral camera configuration, normalized face detection and match records, and a backend lifecycle contract. Frame width/height and target FPS are positive integers; detection interval is a positive finite number of seconds. A normalized face-detection timestamp is a finite, non-negative UTC Unix-epoch timestamp in seconds, and detection/match confidence values are finite numbers in the inclusive range 0–1. It is designed to orchestrate multiple RTSP cameras while keeping stream decoding, face detection, recognition, and tracking replaceable behind an execution backend. The core package does not install OpenCV, FFmpeg, GStreamer, ONNX Runtime, or TensorRT, and the module does not persist biometric templates. A concrete backend and an explicitly selected storage/retention policy are required before live recognition can run. Camera credentials must not be embedded in RTSP URLs; applications should inject them through a secure backend configuration mechanism.
 
-
 ### TACTO
 
 TACTO is an opt-in product-engineering module in the Purple Idiot source tree. Phases 1–9 implement product identity, requirements, specifications, revision history, local JSON workspace persistence, hardware/software subsystem and architecture-component records, structured BOM management, verification planning and operator-reported run/evidence records, lifecycle gates, DFM/DFA assessments, manufacturing operations, work instructions, tooling, pilot lots, production-readiness reviews, NCR/CAPA quality records, cross-domain change-impact analysis, engineering change requests, and controlled change orders. An initial local Studio UI is available at `/tacto`; the broader architecture/BOM/verification/manufacturing editing workbenches remain planned. TACTO is not registered by default, and the current implementation is on the unmerged feature branch associated with PR #157. It records engineering metadata and references; it does not author CAD/EDA artifacts, run simulations or physical tests, certify products, connect to live supplier systems, or control factories/ERP/MES.
@@ -59,12 +58,16 @@ Character authoring is supported by `CharacterProfileStudio`, `CharacterRuntime`
 
 ### Studio host
 
-Purple Idiot Studio is an optional local application, installed with the `studio` extra. Its FastAPI host opens a local Creative workspace and exposes project and character-authoring endpoints, including proposal preview, acceptance, rejection, and version restoration. The host also exposes the TACTO workspace at `/tacto`, with local product persistence, product/requirement operations, and NCR/CAPA/change-request/change-order workflow endpoints. The command-line host binds to `127.0.0.1` (loopback) and opens the local browser UI. This is a local development/authoring host, not a remotely secured multi-user service. Authentication, authorization, and any remote deployment security controls remain the responsibility of a host application.
+Purple Idiot Studio is an optional local application, installed with the `studio` extra. Its FastAPI host opens a local Creative workspace and exposes project and character-authoring endpoints, including proposal preview, acceptance, rejection, and version restoration. The command-line host binds to `127.0.0.1` (loopback) and opens the local browser UI. This is a local development/authoring host, not a remotely secured multi-user service. Authentication, authorization, and any remote deployment security controls remain the responsibility of a host application.
 
 
 ## Lifecycle
 
-A runtime is created in the created state. Modules are registered or explicitly discovered before startup. Startup resolves dependencies and initializes modules in dependency order. Shutdown runs in reverse initialization order. A failed initialization marks the runtime as failed and rolls back modules that initialized successfully.
+A runtime moves through `CREATED`, `STARTING`, `RUNNING`, `STOPPING`, and `STOPPED`, with `FAILED` representing an unsuccessful initialization. Module registration and explicit entry-point discovery are accepted only while the runtime is `CREATED`; the runtime-owned `ModuleRegistry` enforces this guard even when callers use `runtime.modules.register()` or `runtime.modules.discover()` directly. Startup resolves dependencies before entering `STARTING`, initializes modules in dependency order, and publishes `runtime.started` after entering `RUNNING`. Shutdown enters `STOPPING`, invokes module shutdown hooks in reverse initialization order, then enters `STOPPED` and publishes `runtime.stopped`. A failed initialization marks the runtime as `FAILED` and attempts rollback shutdown in reverse order for every module whose initialization was attempted, including the module whose initialization raised. Rollback cleanup failures are retained in `RuntimeStartError.cleanup_errors`, while the original initialization exception remains the exception cause. If context-body execution and shutdown both fail, the body exception remains primary and the shutdown failure is chained as its cause. Shutdown module errors are aggregated; a `runtime.stopped` observer error is included in that aggregate when module shutdown errors also occurred.
+
+The event bus snapshots subscribers at publication start, invokes them in subscription order, and stops dispatch when a handler raises. Lifecycle observer exceptions are propagated after the state transition; during shutdown, an observer exception is combined with module shutdown failures in `RuntimeShutdownError` so it cannot hide those failures.
+
+Lifecycle transitions are serialized by a re-entrant lock and an explicit transition guard. Concurrent lifecycle callers wait for the active transition to finish; a second `start()` after successful startup is idempotent, while a concurrent `stop()` proceeds after startup completes. Recursive `start()` or `stop()` calls from module hooks or lifecycle observers are rejected with `RuntimeStateError`. Calls to `register_module()` and `discover_modules()` are also rejected once startup has begun. A dependency-resolution error occurs before the transition to `STARTING`, leaving the runtime in `CREATED` so registration can be corrected and startup retried.
 
 ## Compatibility strategy
 
@@ -127,7 +130,6 @@ Pending review records have a configurable TTL (30 days by default). Expiry is a
 The queue does not authenticate reviewers; hosts derive scope and reviewer identity from trusted authentication and authorization context. Its commit coordinator accepts only approved records and uses a deterministic memory ID derived from the review ID. The SQLite memory store recognizes a retry with that ID and identical content/provenance as the same write, allowing recovery if the process stops after memory persistence but before the queue acknowledgement. The queue then records the memory ID and a `memory_committed` event. Reuse of the ID with different content or provenance is rejected.
 
 If the reviewed memory snapshot has changed, commit fails closed and the queue records a `stale` state plus an audit event; the candidate must be freshly assessed and reviewed. Other storage failures leave the record approved for retry. This is a recoverable two-store workflow rather than a single cross-database transaction. Review and memory databases contain source-derived text and require appropriate permissions, retention, and backup controls.
-
 
 
 ### TACTO product definition and workspace

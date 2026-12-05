@@ -6,7 +6,7 @@
 **Python:** 3.9–3.13  
 **License:** MIT
 
-This guide is the practical entry point for developers building applications with Purple Idiot. It covers installation, runtime lifecycle, built-in and opt-in modules (including TACTO), AI integrations, Creative workflows, FRS integration boundaries, and deployment responsibilities.
+This guide is the practical entry point for developers building applications with Purple Idiot. It covers installation, runtime lifecycle, built-in modules, AI integrations, Creative workflows, FRS integration boundaries, and deployment responsibilities.
 
 > **Release maturity:** Purple Idiot 0.2.0 is an alpha development release. Treat the public API as an evolving 0.2 interface, pin the version used by your application, and validate upgrades in your own test suite.
 
@@ -36,8 +36,6 @@ The current built-in modules are:
 | AI | Text generation, embeddings, agents, vector storage, RAG, memory, and image-generation contracts |
 | Creative | Creative projects, screenplay structure, character continuity, storyboards, media assets, editing timelines, and production interchange |
 | FRS | Camera configuration, normalized face records, and a replaceable backend lifecycle boundary |
-
-TACTO is available as an additional opt-in module; it is not part of the default built-in set yet.
 
 Purple Idiot is not a single-purpose application. Applications select and compose the capabilities they need.
 
@@ -163,7 +161,17 @@ finally:
     runtime.stop()
 ```
 
-The runtime also supports context-manager lifecycle management. Module dependencies are resolved before initialization. Modules start in dependency order and stop in reverse initialization order. If initialization fails, the runtime enters a failed state and rolls back modules that initialized successfully.
+The runtime also supports context-manager lifecycle management. Its states are `CREATED`, `STARTING`, `RUNNING`, `STOPPING`, `STOPPED`, and `FAILED`. Module dependencies are resolved before startup begins. Modules initialize in dependency order and shut down in reverse order. If initialization fails, the runtime enters `FAILED` and attempts rollback shutdown in reverse order for every module whose initialization was attempted, including the module whose initialization raised. Any rollback cleanup failures are available in the `cleanup_errors` tuple on `RuntimeStartError`, while the original initialization exception remains its cause. If code inside a runtime context manager raises and shutdown also fails, the body exception remains primary and the shutdown failure is chained as its cause. Module shutdown errors are aggregated in `RuntimeShutdownError`; a failing `runtime.stopped` observer is added to that aggregate when module shutdown errors also occurred.
+
+Lifecycle transitions are serialized. Concurrent lifecycle calls wait for the active transition to finish. A second `start()` after successful startup is idempotent; a concurrent `stop()` waits for startup and then shuts the runtime down. Re-entrant `start()` or `stop()` calls from module hooks or lifecycle event observers are rejected with `RuntimeStateError`. Registration and discovery are rejected once startup begins, including direct calls through `runtime.modules.register()` and `runtime.modules.discover()`; the runtime-owned registry shares the lifecycle guard. A dependency-resolution error occurs before `STARTING`, so the runtime remains `CREATED` and the missing dependency can be registered before retrying.
+
+Lifecycle events are published after the corresponding state change. An exception from an event observer can therefore reach the caller even though the state transition has completed. The event bus uses a publication-time subscriber snapshot, invokes handlers in subscription order, and stops dispatch when a handler raises; nested publication is depth-first. Duplicate subscriptions are permitted, and each unsubscribe closure removes only its own registration. Event payload mappings are shallow read-only: nested lists or custom values are not recursively frozen, so applications should avoid mutating shared nested payload values during dispatch.
+
+### Runtime configuration and module metadata
+
+Runtime configuration is validated when constructed. The environment must be a non-empty string, and settings must be a mapping with non-empty string keys. Nested mappings, lists, tuples and sets are recursively frozen. Values may be immutable scalars such as strings, bytes, numbers, booleans and `None`; mutable custom objects are rejected so the configuration's immutability guarantee is meaningful.
+
+Module metadata requires non-empty string names and versions. Dependencies must be unique, non-empty string module names. Do not pass a bare string as the dependency sequence; use a tuple or list, for example `dependencies=("base", "storage")`. Provider registry names and runtime names must also be non-empty strings. Passing an explicit empty provider name is an error; omit the name or pass `None` to use the provider object's `name` attribute.
 
 ### Creating a runtime without built-ins
 
@@ -175,7 +183,7 @@ import idiot
 runtime = idiot.create(include_builtins=False)
 ```
 
-Register your own modules before startup using the runtime's module registry. Installed-module discovery is explicit; it loads code already installed in the environment. Do not treat discovery as a sandbox for untrusted packages.
+Register your own modules before startup using `runtime.register_module()` or `runtime.modules.register()`. Both routes share the runtime lifecycle guard, and both are rejected once startup begins. Installed-module discovery is explicit; it loads code already installed in the environment. Registry changes from a discovery call are atomic: if any entry point fails to load or validate, none of that call's modules are registered. Loading code can still have external side effects, so discovery is not a sandbox for untrusted packages.
 
 ## 4. Working with modules and services
 
@@ -196,43 +204,6 @@ The runtime also exposes:
 - `runtime.modules` — module registry.
 
 Providers are registered before runtime startup when they are required during module initialization. Domain-specific registries, such as the embedding and image provider registries, are accessed through their respective services.
-
-
-### TACTO product-engineering module
-
-TACTO is an opt-in product-engineering module with implemented Phases 1–9: product definition, hardware/software architecture, BOM management, verification planning and operator-reported runs/evidence, lifecycle gates, manufacturing planning, production-readiness reviews, NCR/CAPA quality records, and engineering change control. The initial local Studio UI is available at `/tacto` and supports product creation, requirements, NCR/CAPA, change requests, review decisions and change-order planning. TACTO records engineering metadata and human decisions; it is not a CAD/EDA editor, simulator, physical test system, certification service, supplier portal, or factory execution system.
-
-Register it explicitly before runtime startup:
-
-```python
-from idiot import Tacto, create
-
-runtime = create()
-runtime.register_module(Tacto())
-runtime.start()
-
-try:
-    tacto = runtime.modules.get("tacto").service
-finally:
-    runtime.stop()
-```
-
-idiot.create() continues to register only the established AI, Creative, and FRS built-ins by default. TACTO is deliberately opt-in so existing applications retain their current startup behaviour.
-
-### TACTO Studio UI — initial implementation
-
-Install the optional Studio dependencies and launch the local application:
-
-```bash
-pip install "purple-idiot[studio]"
-purple-idiot-studio
-```
-
-Open the TACTO workspace from the Studio home screen or navigate to `http://127.0.0.1:<port>/tacto` in the locally opened browser. The host binds to loopback and stores TACTO workspace data under the Studio data directory in a dedicated `tacto` workspace.
-
-The initial interface provides product creation and selection, an overview with product/BOM revision indicators, requirement entry, read-only architecture/BOM/verification/manufacturing summaries, NCR creation, CAPA creation linked to an NCR, engineering change request submission with impact analysis, reviewer decision capture, and change-order planning. Product records are persisted through the existing TactoWorkspace JSON layer; the UI does not create a parallel database.
-
-This is the first UI foundation, not the complete TACTO workbench. Architecture, BOM, verification, manufacturing, lifecycle-gate, and production-readiness authoring screens are subsequent UI work. The current Studio host is a local single-user authoring surface; it is not a remotely secured multi-user service. Do not expose it to a network without adding authentication, authorization, CSRF protections, and deployment hardening.
 
 ## 5. AI module
 
@@ -623,7 +594,6 @@ The following boundaries are especially important:
 ---
 
 **Purple Idiot — Write less. Detect earlier. Fix faster.**
-
 
 
 ### TACTO product-definition workspace (Phase 2)

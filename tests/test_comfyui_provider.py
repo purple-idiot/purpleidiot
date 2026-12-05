@@ -328,6 +328,7 @@ class ComfyUIProviderTests(unittest.TestCase):
             accelerators=(AcceleratorInfo(
                 "GPU", "NVIDIA", "cuda", 12 * 1024 ** 3, 8 * 1024 ** 3
             ),),
+            verified_inference_backends=("cuda",),
         )
         model = ImageModelProfile(
             profile_id="quality-v1", display_name="Quality",
@@ -356,6 +357,7 @@ class ComfyUIProviderTests(unittest.TestCase):
             available_system_memory_bytes=8 * 1024 ** 3,
             free_disk_bytes=100 * 1024 ** 3,
             accelerators=(AcceleratorInfo("GPU", "NVIDIA", "cuda", 12 * 1024 ** 3, 8 * 1024 ** 3),),
+            verified_inference_backends=("cuda",),
         )
         model = ImageModelProfile(
             profile_id="quality-v1", display_name="Quality", model_id="test-model",

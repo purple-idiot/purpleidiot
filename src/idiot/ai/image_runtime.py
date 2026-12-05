@@ -489,7 +489,8 @@ def _run_local_probe(command, args, timeout=3):
             [executable] + list(args), stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, universal_newlines=True,
             timeout=timeout, check=False, shell=False,
-        )    except (OSError, subprocess.TimeoutExpired):
+        )
+    except (OSError, subprocess.TimeoutExpired):
         return None, "{} query failed or timed out".format(command)
     if result.returncode != 0:
         return None, "{} query returned an error".format(command)

@@ -73,6 +73,11 @@
     $("verification-run-form").querySelector("button").disabled = product.verification_cases.length === 0;
     list("verification-run-list",product.verification_runs,(x)=>record(x.outcome.toUpperCase()+" · "+x.executed_by,x.actual_result,x.environment));
     list("lifecycle-gate-list",product.lifecycle_gates,(x)=>record(x.title,x.description||x.stage.toUpperCase(),x.stage.toUpperCase()+" · "+x.entry_criteria.length+" ENTRY / "+x.exit_criteria.length+" EXIT"));
+    list("lifecycle-review-list",product.lifecycle_gate_reviews,(x)=>record(x.decision.toUpperCase(),x.rationale,x.reviewed_by));
+    $("lifecycle-review-gate").innerHTML = product.lifecycle_gates.map((x)=>'<option value="'+esc(x.gate_id)+'">'+esc(x.title)+'</option>').join("");
+    const reviewGate=product.lifecycle_gates.find((x)=>x.gate_id===$("lifecycle-review-gate").value)||product.lifecycle_gates[0];
+    $("lifecycle-met-criteria").innerHTML = reviewGate ? reviewGate.entry_criteria.concat(reviewGate.exit_criteria).map((x)=>'<option value="'+esc(x.criterion_id)+'">'+esc(x.description)+'</option>').join("") : "";
+    $("lifecycle-gate-review-form").querySelector("button").disabled = product.lifecycle_gates.length===0;
     list("manufacturing-list",product.manufacturing_assessments.concat(product.manufacturing_operations,product.work_instructions,product.tooling_records,product.pilot_lots,product.production_readiness_reviews),(x)=>record(x.title||x.name||x.lot_number||x.implementation_summary,x.finding||x.description||x.work_center||x.outcome||x.rationale||x.steps&&x.steps.join("; "),x.severity||x.status||x.decision||("SEQUENCE "+x.sequence)));
     $("work-instruction-operation").innerHTML = product.manufacturing_operations.map((x)=>'<option value="'+esc(x.operation_id)+'">'+esc(x.sequence+" · "+x.name)+'</option>').join("");
     $("work-instruction-form").querySelector("button").disabled = product.manufacturing_operations.length === 0;
@@ -177,18 +182,20 @@
     d.evidence=d.evidence_label&&d.evidence_uri?[{label:d.evidence_label,uri:d.evidence_uri,evidence_type:"other"}]:[];
     delete d.evidence_label; delete d.evidence_uri; return d;
   },"Verification run recorded.");
+  $("lifecycle-review-gate").addEventListener("change",()=>{const gate=product.lifecycle_gates.find((x)=>x.gate_id===$("lifecycle-review-gate").value);$("lifecycle-met-criteria").innerHTML=gate?gate.entry_criteria.concat(gate.exit_criteria).map((x)=>'<option value="'+esc(x.criterion_id)+'">'+esc(x.description)+'</option>').join(""):"";});
   submitRecord("lifecycle-gate-form","lifecycle-gates",(d)=>{
     d.entry_criteria=lines(d.entry_criteria).map((description)=>({description,required:true}));
     d.exit_criteria=lines(d.exit_criteria).map((description)=>({description,required:true})); return d;
   },"Lifecycle gate defined.");
+  submitRecord("lifecycle-gate-review-form","lifecycle-gate-reviews",(d)=>d,"Lifecycle gate review recorded.");
   submitRecord("manufacturing-assessment-form","manufacturing-assessments",(d)=>d,"Manufacturing assessment saved.");
   submitRecord("manufacturing-operation-form","manufacturing-operations",(d)=>{d.sequence=Number(d.sequence);return d;},"Manufacturing operation saved.");
   submitRecord("work-instruction-form","work-instructions",(d)=>{d.revision=Number(d.revision);d.steps=lines(d.steps);return d;},"Work instruction saved.");
   submitRecord("tooling-form","tooling",(d)=>d,"Tooling record saved.");
   submitRecord("pilot-lot-form","pilot-lots",(d)=>{d.quantity=Number(d.quantity);d.product_revision=product.current_revision;d.bom_revision=product.current_bom_revision;return d;},"Pilot lot recorded.");
   submitRecord("readiness-review-form","production-readiness-reviews",(d)=>{
-    d.criteria=lines(d.criteria).map((description)=>({description,required:true}));
-    d.met_criterion_ids=d.criteria.map((x)=>x.criterion_id).filter(Boolean); return d;
+    const met=new Set(lines(d.met_criteria)); d.criteria=lines(d.criteria).map((description)=>({description,required:true,met:met.has(description)}));
+    delete d.met_criteria; return d;
   },"Production-readiness review recorded.");
 \n  loadProducts().catch((e)=>notice(e.message,true));
 })();

@@ -175,7 +175,16 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - Trust boundary: digest detects content changes; it does not authenticate source, prove accuracy, establish chain of custody or grant usage rights.
 - Next: Q3.13 explicit reference-dataset-to-device-digital-twin import mapping.
 
-## Q3.13 — Reference dataset to device digital-twin import (implementation staged)\n\n- Branch: `feature/quenting-q3-reference-device-import`, based on current `main`.\n- Added `import_reference_dataset_to_device` and `ReferenceDatasetDeviceImportResult` with explicit exact-unit mappings, platform and qubit-scope validation, and fail-closed collision handling.\n- Imported parameter values, units, per-parameter uncertainty and provenance are preserved. Dataset identity/version/source/metadata, dataset-level uncertainty semantics/coverage factor, and manifest provenance/digest are retained in an append-only device metadata history. Bare datasets explicitly retain absent manifest fields and unspecified evidence classification.\n- Added synthetic tests for success, audit preservation, device round-trip, repeated history, collisions, platform/unit/mapping/qubit failures, and bare-dataset behavior. Added public exports, developer guide and wheel/sdist packaging audit entry.\n- Physical accuracy, source authenticity and data rights are not inferred.\n- CI: pending; do not mark verified until all ten jobs pass.\n\n## Session handoff protocol
+## Q3.13 — Reference dataset to device digital-twin import (implementation staged)
+
+- Branch: `feature/quenting-q3-reference-device-import`, based on current `main`.
+- Added `import_reference_dataset_to_device` and `ReferenceDatasetDeviceImportResult` with explicit exact-unit mappings, platform and qubit-scope validation, and fail-closed collision handling.
+- Imported parameter values, units, per-parameter uncertainty and provenance are preserved. Dataset identity/version/source/metadata, dataset-level uncertainty semantics/coverage factor, and manifest provenance/digest are retained in an append-only device metadata history. Bare datasets explicitly retain absent manifest fields and unspecified evidence classification.
+- Added synthetic tests for success, audit preservation, device round-trip, repeated history, collisions, platform/unit/mapping/qubit failures, and bare-dataset behavior. Added public exports, developer guide and wheel/sdist packaging audit entry.
+- Physical accuracy, source authenticity and data rights are not inferred.
+- CI: pending; do not mark verified until all ten jobs pass.
+
+## Session handoff protocol
 
 Update this file at the end of every meaningful work session and after every completed phase or blocker. Always record:
 

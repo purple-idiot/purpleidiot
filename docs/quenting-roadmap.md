@@ -1,0 +1,181 @@
+# Quenting Product Roadmap
+
+Last reviewed: 2026-12-06
+Status convention: **Planned** = not started; **In progress** = active implementation; **Implemented** = code exists but phase acceptance is pending; **Verified** = tests and acceptance evidence recorded; **Blocked** = external dependency prevents completion.
+
+This roadmap is an engineering plan, not a claim that physical quantum hardware, foundry processes or production qualification are already available. Quenting remains independent of TACTO.
+
+## Product vision
+
+Quenting is intended to become an end-to-end quantum-computing engineering environment: architecture selection, algorithm development, physical modelling, simulation, compilation, chip design, laboratory operation, characterization and manufacturing intelligence.
+
+## Delivery principles
+
+1. Deliver each phase as a small, reviewable increment with its own tests and documentation.
+2. Keep mathematical simulation distinct from measured hardware behavior.
+3. Never claim physical accuracy without validation against authoritative device data and measurements.
+4. Use provider-neutral interfaces; vendor integrations are optional adapters.
+5. Keep expensive dependencies optional; preserve a usable dependency-free core.
+6. Do not generate foundry-ready or production-ready claims from generic geometry or simulated data.
+7. Every phase must update the progress register, test plan, API docs and this roadmap as applicable.
+8. Preserve backwards compatibility or document migration when public APIs change.
+
+## Phase plan
+
+| Phase | Scope | Priority | Initial status |
+|---|---|---:|---|
+| Q0 | Baseline audit, architecture boundaries, acceptance framework | P0 | Verified |
+| Q1 | Simulation correctness, performance baselines and extensible backend contracts | P0 | Planned |
+| Q2 | Advanced simulation: sparse states, tensor networks, stabilizer and optional GPU backend | P0 | Planned |
+| Q3 | Platform physics and device digital-twin foundations | P0 | Planned |
+| Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Planned |
+| Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Planned |
+| Q6 | Hardware-native compilation and error-correction resource modelling | P1 | Planned |
+| Q7 | Physical design and EDA/PDK integration | P1 | Planned |
+| Q8 | Laboratory automation and real QPU/instrument adapters | P1 | Planned |
+| Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
+| Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | Planned |
+| Q11 | Unified Quenting Studio and project lifecycle | P1 | Planned |
+| Q12 | Integrated reference workflow and external qualification evidence | P0 | Planned |
+
+### Q0 — Baseline audit and acceptance framework
+
+- Inventory the merged Quenting API, tests, Studio endpoints and known limitations.
+- Establish phase-level design notes, acceptance criteria, regression tests and a durable progress log.
+- Verify Quenting remains opt-in and has no TACTO dependency.
+- Record the current simulator limits and unsupported physical/foundry capabilities.
+
+Exit criteria: baseline test suite passes; API boundaries and limitations are documented; progress register identifies the next actionable task.
+
+### Q1 — Simulation correctness and backend contracts
+
+- Add analytic reference tests for gates, channels, measurement, Hamiltonian evolution and pulse operations.
+- Add numerical convergence, normalization, trace-preservation, positivity and probability-conservation checks.
+- Establish simulator backend protocol, capability discovery, resource estimates and deterministic seeds.
+- Add benchmark fixtures for representative circuit families and memory/runtime reporting.
+- Define stable interchange for circuits, states, noise models and result metadata.
+
+Exit criteria: correctness suite and benchmark baseline pass; backend contract documented; no unsupported speed or scale claims.
+
+### Q2 — Advanced simulation
+
+- Sparse state-vector execution and memory-aware circuit simulation.
+- Tensor-network/MPS simulation for suitable low-entanglement circuits.
+- Stabilizer and Clifford simulation for compatible circuits.
+- Optional GPU acceleration behind a separately installable extra.
+- Simulator selection based on declared capabilities and explicit user choice.
+- Cross-backend equivalence tests on circuits small enough for exact comparison.
+
+Exit criteria: each backend declares supported operations, limits and approximation behavior; cross-check tests pass; benchmark reports include hardware/software environment.
+
+### Q3 — Platform physics and digital-twin foundations
+
+- Define versioned physical-device model schemas, units, uncertainty and provenance.
+- Implement platform-specific Hamiltonian/model plugins incrementally, beginning with one selected platform.
+- Model connectivity, coupling, decoherence and device parameter variation.
+- Support importing measured parameter sets and retaining calibration provenance.
+- Compare predictions with published or user-supplied experimental datasets.
+
+Exit criteria: at least one platform model has independent reference validation and uncertainty reporting. Other platforms remain explicitly unsupported until validated.
+
+### Q4 — Pulse and control engineering
+
+- Arbitrary and shaped pulse envelopes, simultaneous drives and rotating-frame models.
+- Add leakage and multilevel models where supported by validated physics.
+- Add crosstalk, control distortion, timing and calibration uncertainty.
+- Pulse compilation, constraint validation and optimization.
+- Import/export vendor-neutral pulse schedules.
+
+Exit criteria: pulse results reproduce analytic/reference cases; limitations are explicit; no instrument execution without a hardware adapter.
+
+### Q5 — Algorithms and hybrid workflows
+
+- Versioned algorithm library: QFT, Grover, phase estimation, VQE and QAOA.
+- Quantum chemistry and optimization examples with documented assumptions.
+- Hybrid classical/quantum orchestration interfaces.
+- Algorithm benchmark suite and classical baselines.
+- Resource estimation: qubits, gates, depth, shots, runtime and error budgets.
+
+Exit criteria: reference algorithms have correctness tests, reproducible examples and resource reports.
+
+### Q6 — Compiler and error-correction engineering
+
+- Hardware-native gate sets and target capability descriptions.
+- Cost-aware routing, scheduling and compiler pass pipeline.
+- Noise-aware circuit optimization and compilation reports.
+- Logical-qubit and fault-tolerant resource estimation.
+- Syndrome-circuit modelling and decoder interfaces, with idealized examples clearly separated from validated fault-tolerant systems.
+
+Exit criteria: compiler preserves semantics on reference circuits; target constraints are tested; QEC claims are bounded by demonstrated models.
+
+### Q7 — Physical design and EDA integration
+
+- Technology-neutral chip floorplanning and schematic/netlist representation.
+- PDK import contracts, technology layers and design-rule metadata.
+- DRC/LVS adapter interfaces and reproducible reports.
+- GDSII/OASIS export only through validated geometry and technology mapping.
+- Electromagnetic, optical, thermal and packaging tool adapters.
+- Design revisions, constraint provenance and manufacturability reports.
+
+Exit criteria: one selected technology flow passes a real PDK-backed test fixture and independent sign-off. Generic layout checks must never be presented as foundry DRC/LVS.
+
+### Q8 — Laboratory and hardware integration
+
+- Instrument adapter SDK with capability, safety, timeout and provenance contracts.
+- Experiment scheduling, queueing, cancellation and result capture.
+- QPU provider adapters selected by actual API access and user configuration.
+- Hardware-in-the-loop tests using simulators or vendor sandboxes before live equipment.
+- Credential isolation, audit logging and fail-closed behavior.
+
+Exit criteria: each adapter has contract tests and sandbox evidence; live execution requires explicit configuration and user authorization.
+
+### Q9 — Characterization and calibration intelligence
+
+- Experiment templates for coherence, gate/readout fidelity and drift.
+- Weighted fits, uncertainty estimates, confidence intervals and fit diagnostics.
+- Calibration versioning, comparison, rollback and drift alerts.
+- Benchmarking protocols and reproducibility manifests.
+- Correlate digital-twin predictions with measured device data.
+
+Exit criteria: synthetic and real datasets have separate test labels; fit quality and uncertainty are surfaced; calibration changes are auditable.
+
+### Q10 — Manufacturing and quality intelligence
+
+- Wafer maps, die/lot/packaging genealogy and traceability.
+- Process traveler revisions and operator evidence.
+- Defect/failure taxonomy and failure-analysis records.
+- Statistical process control, yield analysis and confidence intervals.
+- Reliability/accelerated-life data ingestion and qualification evidence.
+- Optional MES/foundry integrations through isolated adapters.
+
+Exit criteria: traceability is end-to-end for a sample lot; metrics retain source data and uncertainty; no certification is implied.
+
+### Q11 — Unified Studio
+
+- Project dashboard and revision history.
+- Circuit, algorithm, physics, pulse, layout, lab, characterization and manufacturing workspaces.
+- Visual results, diagnostics, benchmark comparisons and export management.
+- Background jobs with cancellation, status and recoverable job records.
+- Plugin/adapter management and clear offline/connected status.
+
+Exit criteria: a developer can complete the supported reference workflow through the UI and API; accessibility, security and API tests pass.
+
+### Q12 — Integrated reference workflow and qualification
+
+- Select one concrete platform and a documented reference chip design.
+- Run design → model → simulate → compile → layout → DRC/LVS → lab characterization → analysis.
+- Preserve immutable inputs, outputs, tool versions, calibration and provenance.
+- Record every unavailable external step as blocked rather than simulated success.
+- Conduct independent engineering review and define production qualification requirements.
+
+Exit criteria: end-to-end evidence bundle is reproducible; physical/foundry claims are supported by external evidence; open limitations are published.
+
+## Recommended implementation order
+
+Start with Q1, then Q2 and Q3. Do not begin a broad multi-platform physics implementation before choosing a first target platform and obtaining credible reference parameters. In parallel, define the adapter contracts needed by later phases, but avoid fake integrations that imply physical capability.
+
+## Out of scope until explicitly selected
+
+- No assumption that a particular QPU vendor, foundry, PDK, instrument or GPU platform is selected.
+- No automatic purchasing, fabrication submission or instrument operation.
+- No claim of quantum advantage, fault tolerance, foundry sign-off or production certification without independent evidence.

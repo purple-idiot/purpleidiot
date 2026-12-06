@@ -25,6 +25,7 @@ from .reference_manifest import (REFERENCE_EVIDENCE_CLASSIFICATIONS, REFERENCE_M
 from .reference_validation import (ReferenceOutputMapping, ReferenceValidationReport, ReferenceValueComparison, validate_platform_model_against_reference)
 from .validation_benchmark import (ReferenceValidationBenchmarkCase, ReferenceValidationBenchmarkReport, ReferenceValidationBenchmarkSuite, ReferenceValidationBenchmarkSuiteReport)
 from .benchmark_regression import (BenchmarkRegressionReport, BenchmarkRegressionThreshold, BenchmarkRegressionValue, compare_validation_benchmarks)
+from .benchmark_suite_regression import (BenchmarkSuiteRegressionPairing, BenchmarkSuiteRegressionPairResult, BenchmarkSuiteRegressionReport, compare_validation_benchmark_suites)
 from .platform_model import (ModelOutputSpec, ParameterRequirement, PlatformModelCapabilities, PlatformModelOutput, PlatformModelPlugin, PlatformModelResult, PlatformModelValidationReport, validate_platform_model_inputs, validate_platform_model_result)
 from .platform_registry import PlatformModelRegistry
 from .plugin_discovery import (PLATFORM_MODEL_ENTRY_POINT_GROUP, InstalledPlatformPlugin, PlatformPluginCatalog)
@@ -45,6 +46,7 @@ __all__ = [
     "ReferenceOutputMapping", "ReferenceValidationReport", "ReferenceValueComparison", "validate_platform_model_against_reference",
     "ReferenceValidationBenchmarkCase", "ReferenceValidationBenchmarkReport", "ReferenceValidationBenchmarkSuite", "ReferenceValidationBenchmarkSuiteReport",
     "BenchmarkRegressionReport", "BenchmarkRegressionThreshold", "BenchmarkRegressionValue", "compare_validation_benchmarks",
+    "BenchmarkSuiteRegressionPairing", "BenchmarkSuiteRegressionPairResult", "BenchmarkSuiteRegressionReport", "compare_validation_benchmark_suites",
     "ModelOutputSpec", "ParameterRequirement", "PlatformModelRegistry", "PLATFORM_MODEL_ENTRY_POINT_GROUP", "InstalledPlatformPlugin", "PlatformPluginCatalog", "PlatformModelCapabilities", "PlatformModelOutput", "PlatformModelPlugin", "PlatformModelResult", "PlatformModelValidationReport", "validate_platform_model_inputs", "validate_platform_model_result",
     "BackendCapabilities", "BackendRegistry", "DensityMatrixBackend", "MPSBackend", "ResourceEstimate", "SimulationBackend", "SparseBackend", "StabilizerBackend", "StateVectorBackend", "create_default_backend_registry",
     "Chip", "Circuit", "CompilationReport", "CompilationResult", "CouplerPlacement", "DesignReport", "DensityMatrixResult", "DensityMatrixSimulator",

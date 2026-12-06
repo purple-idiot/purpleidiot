@@ -432,3 +432,23 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - CI: run `47666454722` passed all ten jobs across Python 3.9–3.13. PR #192
   squash-merged as `fc0ccd24f1cca1472834b15622b97c125bff22f3`.
 - Q3.10 status: Verified. Next: Q3.11 suite-level regression orchestration.
+
+
+### 2026-12-06 — Q3.11 benchmark suite regression implementation
+
+- Branch: `feature/quenting-q3-suite-regression`, based on current `main`.
+- Added `BenchmarkSuiteRegressionPairing`,
+  `BenchmarkSuiteRegressionPairResult`, `BenchmarkSuiteRegressionReport`
+  and `compare_validation_benchmark_suites`.
+- Suite comparisons require caller-supplied one-to-one baseline/candidate
+  case pairings and per-pair Q3.10 thresholds. Pairing order is retained;
+  unknown, reused, duplicate and unpaired case IDs are reported.
+- Each valid pair delegates to the Q3.10 comparator, retaining its strict
+  dataset, manifest, evidence, model/device, mapping and uncertainty checks.
+- Missing thresholds remain unknown. No automatic matching, positional
+  matching, averaging, ranking, aggregate statistics or physical-accuracy
+  claims.
+- Added synthetic tests, public exports, developer guide and wheel/sdist
+  packaging audit entry.
+- CI/merge status: pending. Next: run the full ten-job CI matrix and merge only
+  if every required job passes.

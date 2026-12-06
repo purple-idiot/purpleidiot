@@ -20,7 +20,7 @@ from .lab import ExperimentPlan, ExperimentRunner, ExperimentSpec, LabBackend, M
 from .production import (DieOutcome, ProductionEvidence, ProductionReadiness, ProductionReadinessReport, ReliabilityAnalyzer, ReliabilityObservation, ReliabilityReport, YieldAnalyzer, YieldReport)
 from .physics import Hamiltonian, PauliTerm, PhysicsResult
 from .device_model import (DEVICE_MODEL_SCHEMA_VERSION, DeviceDigitalTwin, DeviceParameter)
-from .reference_data import (REFERENCE_DATASET_SCHEMA_VERSION, ReferenceDataset, ReferenceParameterMapping, UNCERTAINTY_SEMANTICS)
+from .reference_data import (REFERENCE_DATASET_SCHEMA_VERSION, ReferenceDataset, ReferenceParameterMapping, UNCERTAINTY_SEMANTICS)\nfrom .platform_model import (ModelOutputSpec, ParameterRequirement, PlatformModelCapabilities, PlatformModelOutput, PlatformModelPlugin, PlatformModelResult, PlatformModelValidationReport, validate_platform_model_inputs, validate_platform_model_result)
 from .analysis import BlochVector, bloch_vector, density_bloch_vector, entanglement_entropy, state_fidelity
 from .characterization import CalibrationRecord, CalibrationSet, CharacterizationAnalyzer, DecayFit, DecaySample
 from .error_correction import BitFlipRepetitionCode, PhaseFlipRepetitionCode, SyndromeReport
@@ -33,7 +33,7 @@ Quantum = Project
 
 __all__ = [
     "DEVICE_MODEL_SCHEMA_VERSION", "DeviceDigitalTwin", "DeviceParameter",
-    "REFERENCE_DATASET_SCHEMA_VERSION", "ReferenceDataset", "ReferenceParameterMapping", "UNCERTAINTY_SEMANTICS",
+    "REFERENCE_DATASET_SCHEMA_VERSION", "ReferenceDataset", "ReferenceParameterMapping", "UNCERTAINTY_SEMANTICS",\n    "ModelOutputSpec", "ParameterRequirement", "PlatformModelCapabilities", "PlatformModelOutput", "PlatformModelPlugin", "PlatformModelResult", "PlatformModelValidationReport", "validate_platform_model_inputs", "validate_platform_model_result",
     "BackendCapabilities", "BackendRegistry", "DensityMatrixBackend", "MPSBackend", "ResourceEstimate", "SimulationBackend", "SparseBackend", "StabilizerBackend", "StateVectorBackend", "create_default_backend_registry",
     "Chip", "Circuit", "CompilationReport", "CompilationResult", "CouplerPlacement", "DesignReport", "DensityMatrixResult", "DensityMatrixSimulator",
     "OptimizationReport", "OptimizationResult",

@@ -2,6 +2,7 @@ import unittest
 
 from idiot import quenting
 from examples.quenting.platform_plugin import SyntheticParameterPassthroughPlugin
+from examples.quenting.platform_plugin.plugin_template import YourPlatformModelPlugin
 
 
 class PluginAuthoringExampleTests(unittest.TestCase):
@@ -24,6 +25,20 @@ class PluginAuthoringExampleTests(unittest.TestCase):
             parameter_name="demo_input",
             parameter_unit=unit,
         )
+
+    def test_template_accepts_explicit_platform_and_implements_protocol(self):
+        plugin = YourPlatformModelPlugin(
+            platform="neutral_atom",
+            parameter_name="demo_input",
+            parameter_unit="arb",
+            output_name="demo_output",
+        )
+        self.assertIsInstance(plugin, quenting.PlatformModelPlugin)
+        self.assertEqual(plugin.capabilities.platform, "neutral_atom")
+        report = plugin.validate(self.make_device(platform="neutral_atom"))
+        self.assertTrue(report.valid)
+        with self.assertRaises(NotImplementedError):
+            plugin.evaluate(self.make_device(platform="neutral_atom"))
 
     def test_example_plugin_completes_register_select_evaluate_lifecycle(self):
         device = self.make_device()

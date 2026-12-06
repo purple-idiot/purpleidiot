@@ -1011,6 +1011,21 @@ class QuentingBackendArchitectureTests(unittest.TestCase):
         )
         self.assertTrue(set(sparse.counts).issubset(expected))
         self.assertTrue(set(stabilizer.counts).issubset(expected))
+        sparse_state = quenting.SparseStateVectorSimulator().state(circuit)
+        stabilizer_distribution = quenting.StabilizerSimulator().state(
+            circuit
+        ).measurement_distribution()
+        for index, amplitude in enumerate(dense):
+            bitstring = format(index, "03b")
+            expected_probability = abs(amplitude) ** 2
+            self.assertAlmostEqual(
+                abs(sparse_state.get(index, 0j)) ** 2,
+                expected_probability, delta=1e-10
+            )
+            self.assertAlmostEqual(
+                stabilizer_distribution.get(bitstring, 0.0),
+                expected_probability, delta=1e-10
+            )
         self.assertEqual(sum(sparse.counts.values()), 256)
         self.assertEqual(sum(stabilizer.counts.values()), 256)
 

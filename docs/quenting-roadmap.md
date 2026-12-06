@@ -26,7 +26,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 |---|---|---:|---|
 | Q0 | Baseline audit, architecture boundaries, acceptance framework | P0 | Verified |
 | Q1 | Simulation correctness, performance baselines and extensible backend contracts | P0 | Verified |
-| Q2 | Advanced simulation: sparse states, tensor networks, stabilizer and optional GPU backend | P0 | In progress — Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU awaits target selection |
+| Q2 | Advanced simulation: sparse states, tensor networks, stabilizer and optional GPU backend | P0 | In progress — core simulators and registry verified; optional GPU provider remains an enhancement, not a framework blocker |
 | Q3 | Platform physics and device digital-twin foundations | P0 | Planned |
 | Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Planned |
 | Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Planned |
@@ -64,7 +64,7 @@ Exit criteria: correctness suite and benchmark baseline pass; backend contract d
 - **Q2.2 in progress:** Q2.2a–Q2.2d are merged and verified; Q2.2e benchmark and developer-documentation acceptance is active. See [MPS design and acceptance criteria](quenting-mps.md).
 - Tensor-network/MPS simulation for suitable low-entanglement circuits.
 - **Q2.3 verified:** dependency-free stabilizer/Clifford tableau simulator merged in PR #178; see [stabilizer simulator design and API](quenting-stabilizer.md).
-- **Q2.4 design contract merged:** optional GPU acceleration design recorded in [GPU simulator design](quenting-gpu.md); CUDA target and real GPU runner remain to be selected. **Q2.5 in progress:** default registry now exposes dense, sparse and stabilizer backends; MPS is explicitly opt-in; cross-backend equivalence and CI acceptance are pending.
+- **Q2.4 optional GPU:** the provider-neutral GPU extension contract is documented in [GPU simulator design](quenting-gpu.md). A concrete GPU provider is an optional acceleration adapter; target hardware/runtime selection is needed only to package and validate that provider, never to use or develop Quenting's core software. **Q2.5 verified:** default registry exposes dense, sparse and stabilizer backends; MPS is explicitly opt-in; cross-backend equivalence and CI acceptance passed.
 - Simulator selection based on declared capabilities and explicit user choice.
 - Cross-backend equivalence tests on circuits small enough for exact comparison.
 
@@ -178,6 +178,6 @@ Q1 is verified. Proceed with Q2 advanced simulation, then Q3 platform physics an
 
 ## Out of scope until explicitly selected
 
-- No assumption that a particular QPU vendor, foundry, PDK, instrument or GPU platform is selected.
+- No assumption that a particular QPU vendor, foundry, PDK, instrument or GPU platform is selected. Quenting core development and CPU-only use must never wait for physical hardware.
 - No automatic purchasing, fabrication submission or instrument operation.
 - No claim of quantum advantage, fault tolerance, foundry sign-off or production certification without independent evidence.

@@ -7,11 +7,11 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 ## Current checkpoint
 
-- **Overall roadmap:** Q0, Q1, Q2.1 and Q2.2 verified; Q2.3 stabilizer/Clifford simulator is next.
+- **Overall roadmap:** Q0, Q1, Q2.1, Q2.2 and Q2.3 verified; Q2.4 optional GPU acceleration is next.
 - **Active phase:** Q2 — Advanced simulation.
 - **Active task:** Q2.3 — Stabilizer/Clifford simulator design and implementation (tableau/acceptance stage).
-- **Status:** Q1, Q2.1 and all Q2.2 increments are verified. Q2.3 is in progress.
-- **Last completed action:** Q2.2e MPS benchmark reporting and API documentation merged in PR #177 (merge commit `32934367d505eeb490c21911e5f10ac109a1ffab`). CI run `47638625664` passed all five core matrix jobs and all five MPS optional-extra jobs (Python 3.9–3.13). Q2.2 is complete.
+- **Status:** Q1, Q2.1, Q2.2 and Q2.3 are verified. Q2.4 GPU acceleration is in progress.
+- **Last completed action:** Q2.3 dependency-free stabilizer/Clifford simulator merged in PR #178 (merge commit `29be70b485d4a8860bfc95da8e2c4ab1e69b7a2e`). Corrected CI run `47639141593` passed all five core matrix jobs and all five MPS optional-extra jobs (Python 3.9–3.13). Q2.2 and Q2.3 are complete.
 - **Next action:** define and implement a dependency-free Aaronson–Gottesman-style stabilizer tableau for Clifford gates, with exact terminal sampling from affine GF(2) constraints and dense cross-check tests on small circuits.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
@@ -174,12 +174,19 @@ When resuming after a chat interruption, read this file first, then inspect the 
 
 ## Q2.3 — Stabilizer and Clifford simulator
 
-- Status: In progress — implementation on branch `feature/quenting-q2-stabilizer`; CI pending.
-- Implementation: dependency-free stabilizer generators represented as `i^phase X^x Z^z` bitmasks; Clifford conjugation for X/Y/Z/H/S/CX/CZ/SWAP; terminal outcomes sampled uniformly from the exact affine GF(2) solution space defined by Z-only stabilizers.
+- Status: **Verified** — merged in PR #178 (merge commit `29be70b485d4a8860bfc95da8e2c4ab1e69b7a2e`).
+- CI run `47639141593` passed all five core matrix jobs and all five MPS optional-extra jobs on Python 3.9–3.13.
+- Implementation: dependency-free stabilizer generators encoded as `i^phase X^x Z^z` bitmasks; Clifford conjugation for X/Y/Z/H/S/CX/CZ/SWAP; terminal outcomes sampled uniformly from the exact affine GF(2) solution space defined by Z-only stabilizers.
 - Public API: `StabilizerSimulator`, `StabilizerState`, `StabilizerRunResult`.
-- Limitations: non-Clifford T/rotations, noise channels and mid-circuit measurement are rejected/not supported. No dense statevector is constructed during terminal sampling.
-- Tests: dense probability-distribution cross-checks, Bell/GHZ and phase-sign cases, CZ/SWAP/reversed-control cases, seeded sampling, q0-LSB bitstrings, 80-qubit GHZ sampling, distribution expansion guard and non-Clifford rejection. Initial Python 3.9 CI exposed use of `int.bit_count()` (not available on 3.9); replaced with a portable parity loop. Corrected-head CI pending.
-- Next: run Python 3.9–3.13 CI and inspect all jobs; fix any tableau phase, GF(2) or packaging errors before merge.
+- Tests: dense probability-distribution cross-checks, Bell/GHZ and phase-sign cases, CZ/SWAP/reversed-control cases, seeded sampling, q0-LSB bitstrings, 80-qubit GHZ sampling, distribution expansion guard and non-Clifford rejection.
+- Limitations: non-Clifford T/rotations, noise channels and mid-circuit measurement are unsupported. No dense statevector is constructed during terminal sampling.
+
+## Q2.4 — Optional GPU acceleration
+
+- Status: In progress — design/feasibility stage.
+- Target: separately installable CUDA-backed simulator, lazy GPU dependency loading, explicit device selection and no silent CPU fallback.
+- Required validation: CPU-only CI verifies imports, capability reporting and clear no-device errors; actual GPU execution, numerical equivalence, memory transfer and performance must be tested on a real supported GPU runner before any GPU support/performance claim.
+- Next: freeze the backend contract and CUDA/runtime support policy; do not add a CUDA dependency to the core package or mark GPU execution verified without hardware evidence.
 
 ## Blockers and decisions
 

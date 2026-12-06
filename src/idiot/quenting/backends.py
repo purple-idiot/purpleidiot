@@ -10,6 +10,8 @@ from typing import Protocol, Tuple
 from .circuit import Circuit
 from .density import DensityMatrixSimulator
 from .simulator import StateVectorSimulator
+from .sparse import SparseStateVectorSimulator
+from .stabilizer import StabilizerSimulator
 
 
 _COMPLEX128_BYTES = 16
@@ -35,7 +37,10 @@ class BackendCapabilities:
     def __post_init__(self):
         if not isinstance(self.name, str) or not self.name.strip():
             raise ValueError("backend name must be a non-empty string")
-        if self.simulator_kind not in ("statevector", "density_matrix"):
+        if self.simulator_kind not in (
+            "statevector", "density_matrix", "sparse_statevector",
+            "matrix_product_state", "stabilizer",
+        ):
             raise ValueError("unsupported simulator_kind")
         if isinstance(self.max_qubits, bool) or not isinstance(self.max_qubits, int) or self.max_qubits < 1:
             raise ValueError("max_qubits must be a positive integer")
@@ -61,10 +66,15 @@ class ResourceEstimate:
     state_elements: int
     theoretical_payload_bytes: int
     memory_limit_bytes: int = 0
+    estimate_kind: str = "dense_complex128_payload"
 
     @property
     def within_memory_limit(self):
-        return not self.memory_limit_bytes or self.theoretical_payload_bytes <= self.memory_limit_bytes
+        if not self.memory_limit_bytes:
+            return True
+        if self.estimate_kind.startswith("unknown"):
+            return False
+        return self.theoretical_payload_bytes <= self.memory_limit_bytes
 
 
 class SimulationBackend(Protocol):
@@ -172,6 +182,122 @@ class DensityMatrixBackend(_DenseBackend):
         )
 
 
+
+class _SpecializedBackend:
+    """Adapter base for simulators whose memory depends on state support/entanglement."""
+
+    def __init__(self, name, simulator_kind, simulator, supported_operations,
+                 noise_models=()):
+        self._simulator = simulator
+        self._capabilities = BackendCapabilities(
+            name=name,
+            simulator_kind=simulator_kind,
+            max_qubits=simulator.max_qubits,
+            supported_operations=tuple(sorted(supported_operations)),
+            noise_models=noise_models,
+        )
+
+    @property
+    def capabilities(self):
+        return self._capabilities
+
+    def _validate_circuit(self, circuit):
+        if not isinstance(circuit, Circuit):
+            raise TypeError("circuit must be a Circuit")
+        if circuit.qubits > self.capabilities.max_qubits:
+            raise ValueError(
+                "circuit exceeds backend {} max_qubits={}".format(
+                    self.capabilities.name, self.capabilities.max_qubits
+                )
+            )
+        unsupported = sorted(
+            {operation.name for operation in circuit.operations}
+            - set(self.capabilities.supported_operations)
+        )
+        if unsupported:
+            raise ValueError(
+                "backend does not support operations: {}".format(", ".join(unsupported))
+            )
+
+    def estimate_resources(self, circuit, memory_limit_bytes=0):
+        self._validate_circuit(circuit)
+        if (isinstance(memory_limit_bytes, bool) or
+                not isinstance(memory_limit_bytes, int) or memory_limit_bytes < 0):
+            raise ValueError("memory_limit_bytes must be a non-negative integer")
+        return ResourceEstimate(
+            backend_name=self.capabilities.name,
+            simulator_kind=self.capabilities.simulator_kind,
+            qubits=circuit.qubits,
+            operation_count=len(circuit.operations),
+            circuit_depth=circuit.depth,
+            state_elements=0,
+            theoretical_payload_bytes=0,
+            memory_limit_bytes=memory_limit_bytes,
+            estimate_kind="unknown_state_dependent",
+        )
+
+
+class SparseBackend(_SpecializedBackend):
+    """Backend adapter for exact sparse state-vector simulation."""
+
+    def __init__(self, simulator=None, name="sparse_statevector"):
+        simulator = simulator or SparseStateVectorSimulator()
+        if not isinstance(simulator, SparseStateVectorSimulator):
+            raise TypeError("simulator must be a SparseStateVectorSimulator")
+        super().__init__(
+            name, "sparse_statevector", simulator, _SUPPORTED_OPERATIONS,
+            ("pauli_trajectory",),
+        )
+
+    def run(self, circuit, shots=1024, noise=None, seed=None, readout_error=0.0):
+        self._validate_circuit(circuit)
+        return self._simulator.run(
+            circuit, shots=shots, noise=noise, seed=seed,
+            readout_error=readout_error,
+        )
+
+
+class StabilizerBackend(_SpecializedBackend):
+    """Backend adapter for dependency-free Clifford stabilizer simulation."""
+
+    def __init__(self, simulator=None, name="stabilizer"):
+        simulator = simulator or StabilizerSimulator()
+        if not isinstance(simulator, StabilizerSimulator):
+            raise TypeError("simulator must be a StabilizerSimulator")
+        super().__init__(
+            name, "stabilizer", simulator, StabilizerSimulator.supported_gates
+        )
+
+    def run(self, circuit, shots=1024, noise=None, seed=None, readout_error=0.0):
+        self._validate_circuit(circuit)
+        if noise is not None:
+            raise ValueError("stabilizer backend does not support noise models")
+        if readout_error != 0.0:
+            raise ValueError("stabilizer backend does not support readout error")
+        return self._simulator.run(circuit, shots=shots, seed=seed)
+
+
+class MPSBackend(_SpecializedBackend):
+    """Backend adapter for optional NumPy-backed MPS simulation."""
+
+    def __init__(self, simulator=None, name="mps"):
+        from .mps import MPSSimulator
+        simulator = simulator or MPSSimulator()
+        if not isinstance(simulator, MPSSimulator):
+            raise TypeError("simulator must be an MPSSimulator")
+        super().__init__(
+            name, "matrix_product_state", simulator, _SUPPORTED_OPERATIONS
+        )
+
+    def run(self, circuit, shots=1024, noise=None, seed=None, readout_error=0.0):
+        self._validate_circuit(circuit)
+        if noise is not None:
+            raise ValueError("MPS backend does not support noise models")
+        if readout_error != 0.0:
+            raise ValueError("MPS backend does not support readout error")
+        return self._simulator.run(circuit, shots=shots, seed=seed)
+
+
 class BackendRegistry:
     """Small explicit registry; selection never silently changes execution."""
 
@@ -227,9 +353,18 @@ class BackendRegistry:
         raise LookupError("no registered backend satisfies the requested capabilities and limits")
 
 
-def create_default_backend_registry():
-    """Return a fresh registry containing the two built-in dense simulators."""
+def create_default_backend_registry(include_mps=False):
+    """Return a fresh registry of dependency-free backends.
+
+    MPS is opt-in because constructing it requires the optional NumPy extra.
+    """
+    if not isinstance(include_mps, bool):
+        raise TypeError("include_mps must be a boolean")
     registry = BackendRegistry()
     registry.register(StateVectorBackend())
     registry.register(DensityMatrixBackend())
+    registry.register(SparseBackend())
+    registry.register(StabilizerBackend())
+    if include_mps:
+        registry.register(MPSBackend())
     return registry

@@ -126,4 +126,18 @@ Additional property tests: random normalized small dense states converted to MPS
 - Evolution is exact/no-truncation: an explicit maximum bond dimension raises an error if exceeded; it never silently drops singular values.
 - `MPSState.amplitude()` and `norm_squared()` contract the network without dense expansion. `to_statevector()` is an explicit, qubit-limited conversion for small-system validation.
 - Non-adjacent gates, truncation, terminal sampling, noise and GPU execution are not implemented in Q2.2b.
-- CI and executable analytic tests are pending; do not mark Q2.2b verified until the optional-dependency test job and Python-version matrix pass.
+- Q2.2b exact evolution, analytic tests and five-version CI are verified in PR #174 (merge commit `0a95df4099808ec2e6f7b7da30a77ccf4f765aaf`).
+
+## Q2.2c — Controlled truncation and diagnostics
+
+Q2.2c adds an explicit approximation mode to `MPSSimulator`:
+
+- `truncation_tolerance=0.0` remains exact/no-truncation by default.
+- A positive tolerance opts into truncation. It is the maximum relative discarded squared Schmidt weight allowed at each two-site SVD split, in the range `(0, 1)`.
+- `max_bond_dimension` optionally caps the retained rank. If the cap cannot meet the requested tolerance, simulation raises rather than silently exceeding the error budget.
+- Before a truncating split, the simulator canonicalizes the external left and right environments so the local singular values describe the state across that bond.
+- Retained singular values are renormalized after truncation. `MPSState.diagnostics` exposes `truncation_count`, per-split `discarded_weights`, their cumulative sum, `max_bond_dimension`, and `approximate`.
+- Each discarded weight is a local relative squared-weight measurement. The cumulative sum is a useful indicator, **not** a rigorous global fidelity/error bound.
+- Truncated output remains normalized but is approximate. Callers must inspect diagnostics; no exactness claim is made.
+
+Acceptance tests exercise Bell-state truncation, reported 0.5 discarded weight, normalized output, a tolerance violation that must raise, canonicalization with nontrivial external environments, and preservation of exact behavior at zero tolerance.

@@ -1,6 +1,6 @@
 # Quenting Platform Model Plugin Contract — Q3.3
 
-Status: contract implementation candidate; no concrete physical solver is included.
+Status: **Verified implementation**, merged in PR #184; CI run `47657945054` passed all ten jobs. No concrete physical solver is included.
 
 ## Purpose
 

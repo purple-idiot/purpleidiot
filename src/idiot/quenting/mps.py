@@ -292,29 +292,29 @@ class MPSSimulator:
         return discarded_weight, keep_rank, was_truncated
 
     def _apply_two_site_routed(self, tensors, operation):
-        """Route the second logical target next to the first, then restore order."""
+        """Move the rightmost logical target left, apply the gate, then restore order."""
         from .circuit import GateOperation
-        control_or_first, target_or_second = operation.targets
-        if abs(control_or_first - target_or_second) == 1:
+        first_target, second_target = operation.targets
+        if abs(first_target - second_target) == 1:
             return [self._apply_adjacent(tensors, operation)]
-        route = []
-        if control_or_first < target_or_second:
-            # Move the right-hand target left until it is adjacent to control.
-            for position in range(target_or_second - 1, control_or_first, -1):
-                route.append((position, position + 1))
-            routed_target = control_or_first + 1
-        else:
-            # Move the left-hand target right until it is adjacent to control.
-            for position in range(target_or_second, control_or_first - 1):
-                route.append((position, position + 1))
-            routed_target = control_or_first - 1
+        left_site = min(first_target, second_target)
+        right_site = max(first_target, second_target)
+        # Move whichever logical wire occupies the rightmost site to left_site+1.
+        route = [
+            (position, position + 1)
+            for position in range(right_site - 1, left_site, -1)
+        ]
         outcomes = []
         for pair in route:
             outcomes.append(self._apply_adjacent(
                 tensors, GateOperation("swap", pair)
             ))
+        if first_target == left_site:
+            routed_targets = (left_site, left_site + 1)
+        else:
+            routed_targets = (left_site + 1, left_site)
         routed_operation = GateOperation(
-            operation.name, (control_or_first, routed_target), operation.params
+            operation.name, routed_targets, operation.params
         )
         outcomes.append(self._apply_adjacent(tensors, routed_operation))
         for pair in reversed(route):

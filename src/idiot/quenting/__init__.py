@@ -22,10 +22,12 @@ from .error_correction import BitFlipRepetitionCode, PhaseFlipRepetitionCode, Sy
 from .pulse import Pulse, PulseResult, PulseSequence, PulseSimulator
 from .materials import BOMLine, BOMReport, BillOfMaterials, MaterialSpec
 from .hardware import FoundryBackend, FoundryHandoff, FoundrySubmission, HardwareExecutionResult, HardwareRunner, QuantumHardwareBackend
+from .backends import (BackendCapabilities, BackendRegistry, DensityMatrixBackend, ResourceEstimate, SimulationBackend, StateVectorBackend, create_default_backend_registry)
 
 Quantum = Project
 
 __all__ = [
+    "BackendCapabilities", "BackendRegistry", "DensityMatrixBackend", "ResourceEstimate", "SimulationBackend", "StateVectorBackend", "create_default_backend_registry",
     "Chip", "Circuit", "CompilationReport", "CompilationResult", "CouplerPlacement", "DesignReport", "DensityMatrixResult", "DensityMatrixSimulator",
     "OptimizationReport", "OptimizationResult",
     "FabricationPlan", "FabricationPlanReport", "ProcessStep", "ExperimentPlan", "ExperimentRunner",

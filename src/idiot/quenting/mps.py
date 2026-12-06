@@ -1,4 +1,4 @@
-"""Exact, no-truncation matrix-product-state circuit simulation.
+"""Matrix-product-state circuit simulation with explicit approximation controls.
 
 NumPy is an optional dependency and is imported only when an MPS simulator is
 constructed. Site order follows public qubit order: site 0 is the LSB.
@@ -25,6 +25,7 @@ class MPSDiagnostics:
     discarded_weights: tuple = ()
     cumulative_discarded_weight: float = 0.0
     max_bond_dimension: int = 1
+    truncation_tolerance: float = 0.0
 
     @property
     def approximate(self):
@@ -226,6 +227,8 @@ class MPSSimulator:
         vh = vh[:exact_rank, :]
         weights = np.square(singular_values)
         total_weight = float(np.sum(weights))
+        if not math.isfinite(total_weight) or total_weight <= 0.0:
+            raise ArithmeticError("two-site SVD produced zero or invalid total weight")
         keep_rank = exact_rank
         if self.truncation_tolerance > 0.0 and exact_rank > 1:
             tails = np.concatenate((np.cumsum(weights[::-1])[::-1], [0.0]))
@@ -241,7 +244,7 @@ class MPSSimulator:
             if self.truncation_tolerance <= 0.0 or cap_discard > self.truncation_tolerance:
                 raise ValueError(
                     "bond limit {} cannot satisfy truncation_tolerance {}; "
-                    "required bond dimension is at least {}. No truncation was applied."
+                    "required bond dimension is at least {}. No truncation was performed."
                     .format(cap, self.truncation_tolerance, keep_rank)
                 )
             keep_rank = cap
@@ -284,6 +287,7 @@ class MPSSimulator:
             discarded_weights=tuple(discarded_weights),
             cumulative_discarded_weight=float(sum(discarded_weights)),
             max_bond_dimension=maximum_bond,
+            truncation_tolerance=self.truncation_tolerance,
         )
         state = MPSState(tensors, diagnostics=diagnostics)
         norm = state.norm_squared()

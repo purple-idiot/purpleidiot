@@ -638,5 +638,85 @@ class QuentingSimulatorTests(unittest.TestCase):
         self.assertEqual(result.counts, {"001": 32})
 
 
+    def test_q1_density_matrix_matches_statevector_outer_product(self):
+        circuit = (quenting.Circuit(2).ry(0, 0.37).h(1).cx(0, 1)
+                   .rz(1, -0.29).swap(0, 1))
+        state = quenting.StateVectorSimulator().statevector(circuit)
+        density = quenting.DensityMatrixSimulator().density_matrix(circuit)
+        for row in range(len(state)):
+            for column in range(len(state)):
+                expected = state[row] * state[column].conjugate()
+                self.assertTrue(math.isclose(
+                    abs(density[row][column] - expected), 0.0,
+                    rel_tol=1e-9, abs_tol=1e-9,
+                ))
+
+    def test_q1_density_channels_preserve_hermiticity_trace_and_positivity(self):
+        circuit = quenting.Circuit(2).h(0).cx(0, 1).ry(1, 0.61)
+        channels = (
+            quenting.DensityNoiseModel(amplitude_damping=0.37),
+            quenting.DensityNoiseModel(phase_damping=0.42),
+            quenting.DensityNoiseModel(depolarizing=0.31),
+            quenting.DensityNoiseModel(
+                amplitude_damping=0.21, phase_damping=0.33, depolarizing=0.17
+            ),
+        )
+        simulator = quenting.DensityMatrixSimulator()
+        probes = (
+            (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1),
+            (1, 1j, -1, 0.5j), (0.3, -0.7j, 1.2, -0.2),
+        )
+        for noise in channels:
+            with self.subTest(noise=noise):
+                matrix = simulator.density_matrix(circuit, noise=noise)
+                size = len(matrix)
+                trace = sum(matrix[index][index] for index in range(size))
+                self.assertTrue(math.isclose(trace.real, 1.0, abs_tol=1e-8))
+                self.assertTrue(math.isclose(trace.imag, 0.0, abs_tol=1e-8))
+                for row in range(size):
+                    for column in range(size):
+                        self.assertTrue(math.isclose(
+                            abs(matrix[row][column] - matrix[column][row].conjugate()),
+                            0.0, abs_tol=1e-8,
+                        ))
+                for vector in probes:
+                    expectation = sum(
+                        vector[row].conjugate() * matrix[row][column] * vector[column]
+                        for row in range(size) for column in range(size)
+                    )
+                    self.assertGreaterEqual(expectation.real, -1e-8)
+                    self.assertTrue(math.isclose(expectation.imag, 0.0, abs_tol=1e-8))
+
+    def test_q1_density_channel_edge_probabilities_are_valid(self):
+        simulator = quenting.DensityMatrixSimulator()
+        circuit = quenting.Circuit(1).h(0)
+        for noise in (
+            quenting.DensityNoiseModel(amplitude_damping=0.0),
+            quenting.DensityNoiseModel(amplitude_damping=1.0),
+            quenting.DensityNoiseModel(phase_damping=0.0),
+            quenting.DensityNoiseModel(phase_damping=1.0),
+            quenting.DensityNoiseModel(depolarizing=0.0),
+            quenting.DensityNoiseModel(depolarizing=1.0),
+        ):
+            with self.subTest(noise=noise):
+                matrix = simulator.density_matrix(circuit, noise=noise)
+                trace = sum(matrix[index][index].real for index in range(len(matrix)))
+                self.assertTrue(math.isclose(trace, 1.0, abs_tol=1e-8))
+                result = simulator.run(circuit, shots=256, noise=noise, seed=41)
+                self.assertEqual(sum(result.counts.values()), 256)
+                self.assertTrue(math.isclose(
+                    sum(result.probabilities.values()), 1.0, abs_tol=1e-12
+                ))
+
+    def test_q1_density_sampling_is_seed_reproducible(self):
+        circuit = quenting.Circuit(2).h(0).cx(0, 1)
+        noise = quenting.DensityNoiseModel(depolarizing=0.08)
+        simulator = quenting.DensityMatrixSimulator()
+        first = simulator.run(circuit, shots=1024, noise=noise, seed=1234)
+        second = simulator.run(circuit, shots=1024, noise=noise, seed=1234)
+        self.assertEqual(first.counts, second.counts)
+        self.assertEqual(first.probabilities, second.probabilities)
+
+
 if __name__ == "__main__":
     unittest.main()

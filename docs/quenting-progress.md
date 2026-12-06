@@ -9,11 +9,11 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.8 — versioned reference-dataset manifest and integrity workflow.
+- **Active task:** Q3.9 — repeatable platform-model validation benchmark suite.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
-- **Last completed action:** Q3.7 reference-validation harness merged in PR [#189](https://github.com/purple-idiot/purpleidiot/pull/189), merge commit `89d4cd0a57e0bdfea3da756ac87f3f1dec529601`. GitHub Actions run `47663186041` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
-- **Active implementation:** Q3.8 reference-dataset manifest and integrity workflow on branch `quenting-q3-8-reference-manifest`. The manifest wraps the existing dataset schema, records optional provenance without filling unknown fields, uses explicit evidence classification and deterministic SHA-256 integrity checking.
-- **Next action:** finish Q3.8 tests, public exports, packaging audit and developer documentation; open a PR, inspect all ten CI jobs, and merge only when every required job passes. Then move to Q3.9 validation benchmarks.
+- **Last completed action:** Q3.8 reference-dataset manifest merged in PR [#190](https://github.com/purple-idiot/purpleidiot/pull/190), merge commit `b18875d9fd083b95aa713713697958d4bb33fe24`. GitHub Actions run `47664010495` passed all ten jobs: build/test and wheel/sdist packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
+- **Q3.8 deliverable:** `ReferenceDatasetManifest` wraps `ReferenceDataset` without changing its schema; adds deterministic canonical JSON, SHA-256 content integrity, optional provenance/license fields, explicit evidence classification and import/export verification. Missing provenance remains unknown. The digest is not source authentication or proof of accuracy/permission. Developer guide: [reference dataset manifest](quenting-reference-manifest.md).
+- **Next action:** begin Q3.9, a repeatable validation benchmark suite for selected platform-model plugins. Preserve explicit dataset/mapping/tolerance inputs, provenance, machine-readable reports and separate synthetic versus external evidence.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -23,7 +23,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
 | Q2 Advanced simulation | In progress | Q2.1, Q2.2, Q2.3 and Q2.5 verified; optional GPU provider remains a non-blocking extension |
-| Q3 Platform physics and digital twin | In progress | Q3.1–Q3.7 foundations verified; physics plugins remain independently user-selected |
+| Q3 Platform physics and digital twin | In progress | Q3.1–Q3.8 foundations verified; physics plugins remain independently user-selected |
 | Q4 Pulse and control engineering | Planned | Not started |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |
 | Q6 Compiler and error-correction engineering | Planned | Not started |
@@ -390,3 +390,13 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - CI run `47663186041` passed all ten jobs across Python 3.9–3.13, including packaging audits and MPS optional-extra tests.
 - The initial CI run found a brittle exact float assertion; corrected to `assertAlmostEqual` and reran the full matrix successfully.
 - Next: Q3.8 reference dataset manifest and integrity workflow.
+
+
+### 2026-12-06 — Q3.8 reference dataset manifest verified and merged
+
+- PR: [#190](https://github.com/purple-idiot/purpleidiot/pull/190), squash-merged successfully.
+- Merge commit: `b18875d9fd083b95aa713713697958d4bb33fe24`.
+- CI run `47664010495` passed all ten jobs: build/test and wheel/sdist packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
+- Added `ReferenceDatasetManifest`, separately versioned from the underlying `ReferenceDataset`; deterministic canonical JSON and SHA-256 digest; optional source URI, citation, publisher, license terms and timezone-aware retrieval timestamp; explicit evidence classification; strict import validation and round-trip tests.
+- Missing provenance remains unknown. Digest detects content changes but does not authenticate sources, prove accuracy, establish chain of custody or grant usage rights. No downloads or physical-validation claims.
+- Next: Q3.9 repeatable platform-model validation benchmark suite.

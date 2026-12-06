@@ -165,6 +165,12 @@ class BenchmarkSuiteRegressionTests(unittest.TestCase):
         self.assertIsNone(result.threshold_passed)
         self.assertTrue(any("manifest_digest_mismatch" in issue for issue in result.issues))
 
+    def test_malformed_suite_members_are_rejected(self):
+        with self.assertRaises(TypeError):
+            quenting.compare_validation_benchmark_suites(
+                self.suite(object()), self.suite(self.case_report("case-a", 5.02)), ()
+            )
+
     def test_pairing_validation_and_empty_pairings(self):
         with self.assertRaises(ValueError):
             quenting.BenchmarkSuiteRegressionPairing("", "case-a")

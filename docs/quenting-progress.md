@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0 baseline established; Q1 is the next phase.
 - **Active phase:** Q1 — Simulation correctness and backend contracts.
-- **Active task:** Q1.1 — state-vector gate invariants and analytic reference tests.
-- **Status:** In progress — first test batch added; CI validation pending.
-- **Last completed action:** added five Q1.1 test methods covering supported-gate norm preservation, gate inverse/period identities, Bell/GHZ amplitudes, probability normalization and seeded reproducibility, and little-endian qubit ordering.
-- **Next action:** inspect the new CI result; fix any failures; then add density-matrix channel invariants.
+- **Active task:** Q1.1/Q1.2 — state-vector and density-matrix correctness.
+- **Status:** In progress — both deterministic test batches committed; CI validation pending.
+- **Last completed action:** added five state-vector test methods and four density-matrix test methods. Density coverage checks pure-state outer-product equivalence, Hermiticity, unit trace, positive-semidefinite quadratic-form probes, channel endpoints, probability normalization and seeded sampling reproducibility.
+- **Next action:** verify the current CI run; correct any failures before proceeding to Hamiltonian integration tests.
 - **Do not assume:** tests added means tests passed; wait for CI evidence.
 
 ## Phase status
@@ -65,6 +65,14 @@ When resuming after a chat interruption, read this file first, then inspect the 
 
 ## Work log
 
+### 2026-12-06 — Q1.2 density-matrix validation increment
+
+- Branch: `docs/quenting-roadmap-and-progress`.
+- Changed: `tests/test_quenting.py` (four new density-matrix test methods).
+- Coverage: pure-state outer-product equivalence; Hermiticity and unit trace; positive-semidefinite quadratic-form probes; amplitude/phase damping and depolarizing endpoint/intermediate values; measurement probability normalization; seeded sampling reproducibility.
+- Tests: GitHub Actions pending for latest branch head. No passing claim yet.
+- Next: inspect matrix checks on CI and investigate any physical/channel invariant failure.
+
 ### 2026-12-06 — Q1.1 first implementation increment
 
 - Branch: `docs/quenting-roadmap-and-progress`.
@@ -72,7 +80,7 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Coverage added: unitary norm preservation for all supported single-qubit gates; inverse and period identities for one- and two-qubit gates; analytic Bell/GHZ probability support; probability normalization and seeded measurement reproducibility; little-endian qubit-index/bitstring convention.
 - Tests: first GitHub Actions matrix ran 909 tests on each Python version but failed on one test assertion using a nonexistent `SimulationResult.observed` attribute. The implementation exposes `probabilities`; corrected the test to compare that documented result field. Re-run pending.
 - Findings: existing simulator already checks state norm after circuit execution; this increment adds independent behavior-level regression tests.
-- Next: verify the corrected CI run; if green, continue Q1.1 with density-matrix channel invariants.
+- Next: verify CI for the combined state-vector/density-matrix test batch; then begin Q1.3 Hamiltonian integration validation.
 
 ### 2026-12-06 — Roadmap baseline
 

@@ -21,6 +21,7 @@ from .production import (DieOutcome, ProductionEvidence, ProductionReadiness, Pr
 from .physics import Hamiltonian, PauliTerm, PhysicsResult
 from .device_model import (DEVICE_MODEL_SCHEMA_VERSION, DeviceDigitalTwin, DeviceParameter)
 from .reference_data import (REFERENCE_DATASET_SCHEMA_VERSION, ReferenceDataset, ReferenceParameterMapping, UNCERTAINTY_SEMANTICS)
+from .reference_manifest import (REFERENCE_EVIDENCE_CLASSIFICATIONS, REFERENCE_MANIFEST_SCHEMA_VERSION, ReferenceDatasetManifest)
 from .reference_validation import (ReferenceOutputMapping, ReferenceValidationReport, ReferenceValueComparison, validate_platform_model_against_reference)
 from .platform_model import (ModelOutputSpec, ParameterRequirement, PlatformModelCapabilities, PlatformModelOutput, PlatformModelPlugin, PlatformModelResult, PlatformModelValidationReport, validate_platform_model_inputs, validate_platform_model_result)
 from .platform_registry import PlatformModelRegistry
@@ -38,6 +39,7 @@ Quantum = Project
 __all__ = [
     "DEVICE_MODEL_SCHEMA_VERSION", "DeviceDigitalTwin", "DeviceParameter",
     "REFERENCE_DATASET_SCHEMA_VERSION", "ReferenceDataset", "ReferenceParameterMapping", "UNCERTAINTY_SEMANTICS",
+    "REFERENCE_EVIDENCE_CLASSIFICATIONS", "REFERENCE_MANIFEST_SCHEMA_VERSION", "ReferenceDatasetManifest",
     "ReferenceOutputMapping", "ReferenceValidationReport", "ReferenceValueComparison", "validate_platform_model_against_reference",
     "ModelOutputSpec", "ParameterRequirement", "PlatformModelRegistry", "PLATFORM_MODEL_ENTRY_POINT_GROUP", "InstalledPlatformPlugin", "PlatformPluginCatalog", "PlatformModelCapabilities", "PlatformModelOutput", "PlatformModelPlugin", "PlatformModelResult", "PlatformModelValidationReport", "validate_platform_model_inputs", "validate_platform_model_result",
     "BackendCapabilities", "BackendRegistry", "DensityMatrixBackend", "MPSBackend", "ResourceEstimate", "SimulationBackend", "SparseBackend", "StabilizerBackend", "StateVectorBackend", "create_default_backend_registry",

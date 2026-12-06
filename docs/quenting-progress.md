@@ -44,7 +44,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - Outputs: declared device/per-qubit result fields, required/optional outputs, model/device identity and version checks, signed finite values, non-negative uncertainty and explicit uncertainty semantics.
 - Tests: required and optional input coverage; per-qubit requirements; platform/unit mismatch; output declaration, scope and unit checks; signed output values; structural plugin protocol; expanded uncertainty coverage factor.
 - Scope boundary: protocol and validation only. No platform solver, Hamiltonian generation, unit conversion, uncertainty propagation, hardware adapter or physical-accuracy claim.
-- Next: Q3.4 first platform-specific model; target platform selection is required before implementation.
+- Next: Q3.4 platform plugin discovery, registration and explicit user selection; no framework-wide target platform is assumed.
 
 ## Q3.2 — Reference dataset validation and uncertainty semantics
 

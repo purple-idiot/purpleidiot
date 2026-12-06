@@ -178,7 +178,7 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Implementation: dependency-free stabilizer generators represented as `i^phase X^x Z^z` bitmasks; Clifford conjugation for X/Y/Z/H/S/CX/CZ/SWAP; terminal outcomes sampled uniformly from the exact affine GF(2) solution space defined by Z-only stabilizers.
 - Public API: `StabilizerSimulator`, `StabilizerState`, `StabilizerRunResult`.
 - Limitations: non-Clifford T/rotations, noise channels and mid-circuit measurement are rejected/not supported. No dense statevector is constructed during terminal sampling.
-- Tests: dense probability-distribution cross-checks, Bell/GHZ and phase-sign cases, CZ/SWAP/reversed-control cases, seeded sampling, q0-LSB bitstrings, 80-qubit GHZ sampling, distribution expansion guard and non-Clifford rejection. CI pending.
+- Tests: dense probability-distribution cross-checks, Bell/GHZ and phase-sign cases, CZ/SWAP/reversed-control cases, seeded sampling, q0-LSB bitstrings, 80-qubit GHZ sampling, distribution expansion guard and non-Clifford rejection. Initial Python 3.9 CI exposed use of `int.bit_count()` (not available on 3.9); replaced with a portable parity loop. Corrected-head CI pending.
 - Next: run Python 3.9–3.13 CI and inspect all jobs; fix any tableau phase, GF(2) or packaging errors before merge.
 
 ## Blockers and decisions

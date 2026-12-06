@@ -1,6 +1,6 @@
 # Quenting Platform Plugin Registry — Q3.4
 
-Status: implementation candidate; verification is pending CI.
+Status: **Verified implementation**, merged in PR #186; CI run `47659608006` passed all ten jobs across Python 3.9–3.13, including packaging audits and MPS optional-extra tests.
 
 ## Purpose
 

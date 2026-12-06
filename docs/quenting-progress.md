@@ -16,7 +16,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - **Q3.9 deliverable:** explicit `ReferenceValidationBenchmarkCase` and ordered `ReferenceValidationBenchmarkSuite`; repeated plugin evaluation and exact reference comparisons; JSON-compatible reports with manifest digest, provenance, evidence classification, per-run comparisons and observational timing. No timing thresholds, uncertainty propagation or physical-accuracy claims. Developer guide: [validation benchmark suite](quenting-validation-benchmarks.md).
 - **Q3.10 deliverable:** `BenchmarkRegressionThreshold`, `BenchmarkRegressionValue`, `BenchmarkRegressionReport` and `compare_validation_benchmarks`. Requires exact dataset/manifest/evidence/model/device/mapping/uncertainty compatibility; compares repetitions in stored order using caller-supplied exact-unit absolute-change thresholds. Missing thresholds remain unknown. No averaging, unit conversion, uncertainty propagation, statistical inference or physical-accuracy claims. Developer guide: [benchmark regression comparison](quenting-benchmark-regression.md).
 - **Q3.11 deliverable:** `BenchmarkSuiteRegressionPairing`, `BenchmarkSuiteRegressionPairResult`, `BenchmarkSuiteRegressionReport` and `compare_validation_benchmark_suites`. Requires explicit one-to-one case pairings and per-pair Q3.10 thresholds; preserves caller order and reports unknown, reused, duplicate and unpaired IDs. No automatic matching, positional matching or aggregate statistics. Developer guide: [benchmark suite regression](quenting-benchmark-suite-regression.md).
-- **Next action:** implement Q3.13 explicit reference-dataset-to-device-digital-twin import mapping, retaining source/version, exact units, uncertainty semantics and provenance without inferred conversions or invented values.
+- **Next action:** run Q3.13 focused and full CI acceptance across Python 3.9–3.13 and MPS extras; resolve failures, merge only when all ten jobs pass, then select Q3.14.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -174,6 +174,15 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - Added synthetic tests, public exports, `docs/quenting-benchmark-evidence.md`, roadmap/progress updates and wheel/sdist packaging audit.
 - Trust boundary: digest detects content changes; it does not authenticate source, prove accuracy, establish chain of custody or grant usage rights.
 - Next: Q3.13 explicit reference-dataset-to-device-digital-twin import mapping.
+
+## Q3.13 — Reference dataset to device digital-twin import (implementation staged)
+
+- Branch: `feature/quenting-q3-reference-device-import`, based on current `main`.
+- Added `import_reference_dataset_to_device` and `ReferenceDatasetDeviceImportResult` with explicit exact-unit mappings, platform and qubit-scope validation, and fail-closed collision handling.
+- Imported parameter values, units, per-parameter uncertainty and provenance are preserved. Dataset identity/version/source/metadata, dataset-level uncertainty semantics/coverage factor, and manifest provenance/digest are retained in an append-only device metadata history. Bare datasets explicitly retain absent manifest fields and unspecified evidence classification.
+- Added synthetic tests for success, audit preservation, device round-trip, repeated history, collisions, platform/unit/mapping/qubit failures, and bare-dataset behavior. Added public exports, developer guide and wheel/sdist packaging audit entry.
+- Physical accuracy, source authenticity and data rights are not inferred.
+- CI: pending; do not mark verified until all ten jobs pass.
 
 ## Session handoff protocol
 

@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0 and Q1 verified; Q2 advanced simulation is next.
 - **Active phase:** Q2 — Advanced simulation.
-- **Active task:** Q2.2c — controlled MPS SVD truncation and explicit error diagnostics.
+- **Active task:** Q2.2d — non-adjacent two-qubit routing and terminal MPS sampling.
 - **Status:** Q1 and Q2.1 are verified. Q1.7 passed Python 3.9–3.13; Q2.1 sparse simulator PR #171 passed all five Python versions.
-- **Last completed action:** Q2.2b exact MPS evolution merged in PR #174 (merge commit `0a95df4099808ec2e6f7b7da30a77ccf4f765aaf`). CI run `47637393397` passed all five core matrix jobs and all five MPS optional-extra jobs (Python 3.9–3.13).
-- **Next action:** validate Q2.2c controlled truncation implementation, including canonicalized external environments and error-budget enforcement; then run both five-version CI matrices.
+- **Last completed action:** Q2.2c controlled MPS truncation merged in PR #175 (merge commit `30b22b9b7a77532ea70c60d07eb3f0ed5b72b38a`). CI run `47637723027` passed all five core matrix jobs and all five MPS optional-extra jobs (Python 3.9–3.13). Q2.2b exact evolution merged in PR #174 (CI run `47637393397`, all ten jobs passed).
+- **Next action:** implement Q2.2d SWAP-based non-adjacent gate routing with logical qubit order restored after each gate, plus network-native seeded terminal sampling; add dense-equivalence and reproducibility tests.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -163,7 +163,7 @@ When resuming after a chat interruption, read this file first, then inspect the 
 
 ## Q2.2 — Tensor-network/MPS simulator design and implementation
 
-- Status: In progress — Q2.2a contract and Q2.2b exact evolution are merged; Q2.2c truncation work is active on branch `feature/quenting-q2-mps-truncation`.
+- Status: In progress — Q2.2a–Q2.2c merged; Q2.2d routing and terminal sampling active.
 - Branch: `feature/quenting-q2-tensor-network-design`.
 - Design note: `docs/quenting-mps.md`.
 - Proposed implementation: optional numerical extra, lazy dependency loading, explicit MPS selection, bounded bond dimension, explicit truncation policy and discarded-weight diagnostics.

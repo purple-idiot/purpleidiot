@@ -1041,7 +1041,7 @@ class QuentingBenchmarkTests(unittest.TestCase):
             cwd=str(ROOT), check=True, capture_output=True, text=True,
         )
         report = json.loads(completed.stdout)
-        self.assertEqual(report["schema_version"], 1)
+        self.assertEqual(report["schema_version"], 2)
         self.assertEqual(report["configuration"]["seed"], 99)
         self.assertEqual(report["configuration"]["qubits"], [1, 2])
         self.assertEqual(report["configuration"]["circuit_family"], "bell_chain")

@@ -928,5 +928,92 @@ class QuentingSimulatorTests(unittest.TestCase):
         self.assertTrue(math.isclose(state_probabilities[2], 0.0, abs_tol=1e-9))
 
 
+class QuentingBackendArchitectureTests(unittest.TestCase):
+    def test_default_registry_discovers_backend_capabilities(self):
+        registry = quenting.create_default_backend_registry()
+        capabilities = {item.name: item for item in registry.available()}
+        self.assertEqual(set(capabilities), {"density_matrix", "statevector"})
+        self.assertEqual(capabilities["statevector"].simulator_kind, "statevector")
+        self.assertEqual(capabilities["density_matrix"].simulator_kind, "density_matrix")
+        self.assertTrue(capabilities["statevector"].deterministic_seed)
+        self.assertIn("pauli_trajectory", capabilities["statevector"].noise_models)
+        self.assertIn("kraus_local", capabilities["density_matrix"].noise_models)
+
+    def test_backend_resource_estimates_match_dense_complex128_payload(self):
+        circuit = quenting.Circuit(3).h(0).cx(0, 1).rz(2, 0.25)
+        registry = quenting.create_default_backend_registry()
+        state = registry.get("statevector").estimate_resources(circuit)
+        density = registry.get("density_matrix").estimate_resources(circuit)
+        self.assertEqual(state.state_elements, 8)
+        self.assertEqual(state.theoretical_payload_bytes, 8 * 16)
+        self.assertEqual(density.state_elements, 64)
+        self.assertEqual(density.theoretical_payload_bytes, 64 * 16)
+        self.assertEqual(state.operation_count, 3)
+        self.assertEqual(state.circuit_depth, circuit.depth)
+
+    def test_backend_memory_limit_is_explicit_and_selection_respects_it(self):
+        registry = quenting.create_default_backend_registry()
+        circuit = quenting.Circuit(4)
+        state = registry.get("statevector").estimate_resources(
+            circuit, memory_limit_bytes=256
+        )
+        density = registry.get("density_matrix").estimate_resources(
+            circuit, memory_limit_bytes=256
+        )
+        self.assertTrue(state.within_memory_limit)
+        self.assertFalse(density.within_memory_limit)
+        selected = registry.select(qubits=4, memory_limit_bytes=256)
+        self.assertEqual(selected.capabilities.name, "statevector")
+        with self.assertRaises(LookupError):
+            registry.select(qubits=4, memory_limit_bytes=128)
+
+    def test_backend_selection_filters_operations_noise_and_explicit_name(self):
+        registry = quenting.create_default_backend_registry()
+        selected = registry.select(
+            qubits=2, required_operations=("cx",), noise_model="kraus_local"
+        )
+        self.assertEqual(selected.capabilities.name, "density_matrix")
+        selected = registry.select(
+            qubits=2, noise_model="pauli_trajectory", backend_name="statevector"
+        )
+        self.assertEqual(selected.capabilities.name, "statevector")
+        with self.assertRaises(LookupError):
+            registry.select(qubits=2, noise_model="not-a-real-channel")
+        with self.assertRaises(KeyError):
+            registry.select(qubits=2, backend_name="missing")
+
+    def test_backend_adapters_produce_consistent_ideal_bell_probabilities(self):
+        circuit = quenting.Circuit(2).h(0).cx(0, 1)
+        registry = quenting.create_default_backend_registry()
+        state = registry.get("statevector").run(circuit, shots=2048, seed=19)
+        density = registry.get("density_matrix").run(circuit, shots=2048, seed=19)
+        self.assertEqual(state.counts, density.counts)
+        self.assertEqual(state.probabilities, density.probabilities)
+        self.assertEqual(sum(state.counts.values()), 2048)
+
+    def test_backend_registry_rejects_duplicates_and_invalid_contracts(self):
+        registry = quenting.BackendRegistry()
+        backend = quenting.StateVectorBackend()
+        registry.register(backend)
+        with self.assertRaises(ValueError):
+            registry.register(backend)
+        with self.assertRaises(TypeError):
+            registry.register(object())
+        with self.assertRaises(ValueError):
+            quenting.BackendCapabilities(
+                name="bad", simulator_kind="gpu_magic", max_qubits=4,
+                supported_operations=("h",)
+            )
+
+    def test_backend_estimator_rejects_invalid_inputs_and_qubit_overflow(self):
+        backend = quenting.StateVectorBackend(quenting.StateVectorSimulator(max_qubits=2))
+        with self.assertRaises(ValueError):
+            backend.estimate_resources(quenting.Circuit(3))
+        with self.assertRaises(ValueError):
+            backend.estimate_resources(quenting.Circuit(1), memory_limit_bytes=-1)
+        with self.assertRaises(ValueError):
+            backend.estimate_resources(quenting.Circuit(1), memory_limit_bytes=True)
+
+
 if __name__ == "__main__":
     unittest.main()

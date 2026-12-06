@@ -7,20 +7,20 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 ## Current checkpoint
 
-- **Overall roadmap:** Q0 baseline established; Q1 is the next phase.
+- **Overall roadmap:** Q0 verified; Q1 simulation correctness and backend contracts is active.
 - **Active phase:** Q1 — Simulation correctness and backend contracts.
-- **Active task:** Q1.5 — cross-engine consistency validation.
-- **Status:** In progress — cross-engine comparison tests committed; CI validation pending.
-- **Last completed action:** Q1.3 merged in PR #166 (commit `4bb8094`) and Q1.4 merged in PR #167 (commit `5860288`); each passed Python 3.9–3.13 CI. Started Q1.5 on branch `feature/quenting-q1-cross-engine-validation`; added four comparisons: circuit state-vector vs density outer product, Hamiltonian X evolution vs RX gate, rectangular X pulse vs equivalent Hamiltonian, and Bell-state probability vs density diagonal.
-- **Next action:** run the Q1.5 Python 3.9–3.13 CI matrix, fix any discrepancies and document cross-engine tolerances.
-- **Do not assume:** tests added means tests passed; wait for CI evidence.
+- **Active task:** Q1.6 — backend architecture and capability discovery.
+- **Status:** In progress — backend protocol, capability metadata, dense-memory estimates, registry and built-in adapters implemented on the working branch; CI validation pending.
+- **Last completed action:** Q1.5 merged in PR #168 (merge commit `5063d2abebd0b67eb82d537208da1e0b53246ee0`). Its four cross-engine checks passed GitHub Actions on Python 3.9–3.13. Q1.6 branch `feature/quenting-q1-backend-architecture` adds the provider-neutral backend contract, built-in state-vector/density-matrix adapters, registry filtering and analytical memory estimates, plus documentation and seven new tests.
+- **Next action:** run the Q1.6 Python 3.9–3.13 CI matrix, inspect every job and correct any failures before merge.
+- **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
 
 | Phase | Status | Evidence / exit condition |
 |---|---|---|
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
-| Q1 Simulation correctness and backend contracts | Planned | Not started |
+| Q1 Simulation correctness and backend contracts | In progress | Q1.1–Q1.5 verified; Q1.6 backend architecture active; Q1.7 performance baseline remains |
 | Q2 Advanced simulation | Planned | Not started |
 | Q3 Platform physics and digital twin | Planned | Not started |
 | Q4 Pulse and control engineering | Planned | Not started |

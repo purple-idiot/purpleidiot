@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.6 — optional installed-plugin metadata discovery and explicit trust/load lifecycle.
+- **Active task:** Q3.7 — platform-neutral reference-validation harness for plugin outputs.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
-- **Last completed action:** Q3.5 plugin-authoring kit merged in PR [#187](https://github.com/purple-idiot/purpleidiot/pull/187), merge commit `3c6eae33d7eded7777340b2ba4b89f0cddd7de81`. GitHub Actions run `47660263125` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
-- **Next action:** run Q3.6 tests and the full Python 3.9–3.13 CI/package audit matrix; correct any failures before merge. Preserve the no-default-platform rule.
+- **Last completed action:** Q3.6 installed-plugin discovery and trust lifecycle merged in PR [#188](https://github.com/purple-idiot/purpleidiot/pull/188), merge commit `6a9a53cf6702051cb6aa2788a7330fca083f96fc`. GitHub Actions run `47661364638` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
+- **Next action:** design and implement Q3.7, a platform-neutral reference-validation harness for plugin outputs against versioned reference datasets, retaining source identity, exact units and uncertainty semantics. Preserve the no-default-platform rule.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -22,7 +22,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
 | Q2 Advanced simulation | In progress | Q2.1, Q2.2, Q2.3 and Q2.5 verified; optional GPU provider remains a non-blocking extension |
-| Q3 Platform physics and digital twin | In progress | Q3.1–Q3.5 foundations verified; Q3.6 discovery implementation awaits CI; physics plugins remain independently user-selected |
+| Q3 Platform physics and digital twin | In progress | Q3.1–Q3.6 foundations verified; physics plugins remain independently user-selected |
 | Q4 Pulse and control engineering | Planned | Not started |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |
 | Q6 Compiler and error-correction engineering | Planned | Not started |
@@ -45,13 +45,24 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - No physical model, solver, hardware integration or accuracy claim is included.
 - Next: Q3.6 opt-in installed-plugin metadata discovery and explicit trust/load lifecycle; listing must not import or execute plugin code.
 
-## Q3.6 — Installed plugin discovery and trust lifecycle (in progress)
+## Q3.6 — Installed plugin discovery and trust lifecycle (verified)
 
-- Implemented `PlatformPluginCatalog` and `InstalledPlatformPlugin` using the `idiot.quenting.platform_models` Python entry-point group.
-- `discover()` lists entry-point and distribution metadata without calling `EntryPoint.load()` or inspecting plugin capabilities.
+- Status: **Verified and merged** in PR [#188](https://github.com/purple-idiot/purpleidiot/pull/188).
+- Merge commit: `6a9a53cf6702051cb6aa2788a7330fca083f96fc`.
+- CI run `47661364638` passed all ten jobs: build/test and wheel/sdist packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
+- Added `PlatformPluginCatalog`, `InstalledPlatformPlugin` and `PLATFORM_MODEL_ENTRY_POINT_GROUP` using the `idiot.quenting.platform_models` Python entry-point group.
+- `discover()` lists entry-point and distribution metadata without calling `EntryPoint.load()` or inspecting plugin capabilities; six focused tests cover discovery, approval gating and invalid plugin objects.
 - `load(candidate, approved=True)` is an explicit host approval gate; loading imports and executes code in-process. This is not a sandbox or cryptographic trust mechanism.
-- Host applications retain responsibility for package review, dependencies, isolation and trust policy.
-- No platform is selected or prioritized by discovery. CI acceptance is pending.
+- Host applications retain responsibility for package review, dependencies, isolation and trust policy. No platform is selected or prioritized by discovery.
+- Developer guide: [plugin discovery and trust lifecycle](quenting-plugin-discovery.md).
+
+## Q3.7 — Reference-validation harness (next)
+
+- Define a platform-neutral validation report for comparing declared plugin outputs with versioned reference datasets.
+- Require explicit parameter/output mappings and exact unit compatibility; do not infer conversions.
+- Preserve source, dataset version, uncertainty semantics, coverage factor and comparison conditions.
+- Keep synthetic fixtures, published reference values, user-supplied measurements and hardware observations clearly distinguished.
+- Do not claim physical validation solely because a software comparison passes; no platform is selected by default.
 
 ## Q3.4 — User-selectable platform-model registry
 
@@ -341,3 +352,4 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added the new module to wheel/sdist packaging audit.
 - Security limitation: approval is an explicit host decision, not sandboxing; loaded Python code executes in-process.
 - CI and merge status: pending. Next: inspect focused test and all ten CI jobs; fix failures before merge.
+\n\n### 2026-12-06 — Q3.6 verified and merged\n\n- PR: [#188](https://github.com/purple-idiot/purpleidiot/pull/188), squash-merged successfully.\n- Merge commit: `6a9a53cf6702051cb6aa2788a7330fca083f96fc`.\n- CI run `47661364638` passed all ten jobs across Python 3.9–3.13, including packaging audits and MPS optional-extra tests.\n- Entry-point metadata discovery is import-free; selected plugin loading is explicit and executes code in-process. Host trust/sandbox policy remains outside Quenting.\n- Next: Q3.7 platform-neutral reference-validation harness.\n

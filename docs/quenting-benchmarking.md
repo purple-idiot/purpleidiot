@@ -14,7 +14,7 @@ python scripts/quenting_benchmark.py --family bell_chain --qubits 2,3,4 --output
 ```
 
 The default suite runs deterministic layered circuits on 1–4 qubits, one warm-up,
-three measured repetitions and 128 shots. The JSON schema is version 2. The alternative `bell_chain` family
+three measured repetitions and 128 shots. The default registry contains dense statevector, density-matrix, sparse statevector and stabilizer backends; MPS is opt-in through `--include-mps`. The JSON schema is version 2. The alternative `bell_chain` family
 creates a GHZ-style entangling chain. The report includes Python/runtime/platform
 metadata, seed, circuit gate count/depth, backend, theoretical dense payload,
 minimum/median wall time and peak Python allocation.
@@ -25,10 +25,11 @@ minimum/median wall time and peak Python allocation.
   Minimum and median are reported; there are deliberately no wall-clock CI gates.
 - Observed memory is `tracemalloc` peak Python allocation during a measured run.
   It does not capture all native allocations and is not process RSS.
-- Theoretical payload is the backend's dense complex128 estimate. It excludes
-  Python object/container overhead and temporary workspaces.
+- `resource_estimate_kind` identifies whether a row has a dense complex128 payload estimate or an unknown state-dependent estimate. Sparse, MPS and stabilizer memory depends on support/entanglement/tableau representation; unknown estimates are reported as zero payload with an explicit unknown kind, not as zero actual memory. A memory cap rejects unknown estimates.
+- Dense theoretical payload excludes Python object/container overhead and temporary workspaces.
 - Backend/qubit combinations above a declared backend limit are emitted as
-  `skipped_qubit_limit`, not silently run or treated as failures.
+  `skipped_qubit_limit`. Circuits using unsupported gates are emitted as
+  `skipped_unsupported_operations`; they are not silently run or treated as failures.
 - Compare results only when circuit family, qubits, shots, seed, warm-ups,
   repetitions and environment are equivalent. Shared CI timing is not a
   stable performance ranking.

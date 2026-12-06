@@ -1,6 +1,6 @@
 # Quenting Tensor-Network / MPS Simulator — Design Note
 
-Status: Q2.2 in progress; Q2.2a contract merged and Q2.2b exact evolution implemented pending CI  
+Status: Q2.2 in progress; Q2.2a contract and Q2.2b exact evolution merged; Q2.2c truncation implementation awaiting CI  
 Scope: Matrix Product State (MPS) simulation for circuits whose entanglement remains manageable  
 Compatibility: Python 3.9+, dependency-free Quenting core; optional numerical extra for decomposition
 

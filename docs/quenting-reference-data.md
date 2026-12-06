@@ -1,6 +1,6 @@
 # Quenting Reference Data Contract — Q3.2
 
-Status: implementation candidate; synthetic fixtures only. No experimental accuracy is claimed.
+Status: **Verified implementation**, merged in PR #183; CI run `47657327988` passed all ten jobs. Synthetic fixtures only; no experimental accuracy is claimed.
 
 ## Purpose
 

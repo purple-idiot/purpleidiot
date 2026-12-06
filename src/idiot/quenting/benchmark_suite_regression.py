@@ -3,7 +3,7 @@
 Case pairings and metric thresholds are supplied by the caller. No case
 matching, ordering inference, aggregation or statistical inference is done.
 """
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 
 from .device_model import _non_empty
 from .validation_benchmark import ReferenceValidationBenchmarkSuiteReport

@@ -12,6 +12,7 @@ from .models import (DensityMatrixResult, DensityNoiseModel, DeviceModel, NoiseM
 from .simulator import StateVectorSimulator
 from .sparse import SparseSimulationResult, SparseStateVectorSimulator
 from .mps import MPSDiagnostics, MPSRunResult, MPSState, MPSSimulator
+from .stabilizer import StabilizerRunResult, StabilizerSimulator, StabilizerState
 from .platforms import (NeutralAtomParameters, PhotonicParameters, SiliconSpinParameters, SuperconductingParameters, TrappedIonParameters, platform_parameters)
 from .layout import (CouplerPlacement, LayoutReport, LayoutViolation, QubitPlacement, QuantumChipLayout)
 from .fabrication import FabricationPlan, FabricationPlanReport, ProcessStep
@@ -48,4 +49,5 @@ __all__ = [
     "LayoutReport", "LayoutViolation", "QubitPlacement", "QuantumChipLayout",
     "SimulationResult", "StateVectorSimulator", "SparseSimulationResult", "SparseStateVectorSimulator",
     "MPSDiagnostics", "MPSRunResult", "MPSState", "MPSSimulator",
+    "StabilizerRunResult", "StabilizerSimulator", "StabilizerState",
 ]

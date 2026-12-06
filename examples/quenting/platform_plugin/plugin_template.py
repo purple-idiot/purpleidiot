@@ -1,36 +1,44 @@
-"""Copy this file to start a Quenting platform-model plugin.
+"""Copy this file into your plugin package and implement your model.
 
-Replace the TODOs with your model's documented inputs, implementation,
-validation rules and reference-data checks. Never label synthetic output as
-measured or physically validated.
+The platform and parameter contract are required constructor inputs. This
+starter deliberately does not choose a default hardware family.
 """
 from idiot import quenting
 
 
 class YourPlatformModelPlugin:
-    """Starter scaffold; configure the platform explicitly in your own package."""
+    """Starter scaffold; the host application supplies its platform choice."""
 
-    def __init__(self):
-        # TODO: choose a supported platform in your application/plugin config.
-        # Do not hard-code a Quenting-wide default.
+    def __init__(
+        self,
+        platform,
+        parameter_name,
+        parameter_unit,
+        output_name,
+        model_id="your-org.your-model",
+        version="0.1.0",
+    ):
         self.capabilities = quenting.PlatformModelCapabilities(
-            model_id="your-org.your-model",
-            version="0.1.0",
-            platform="REPLACE_WITH_USER_SELECTED_PLATFORM",
+            model_id=model_id,
+            version=version,
+            platform=platform,
             required_parameters=(
-                quenting.ParameterRequirement("replace_me", "replace_me"),
+                quenting.ParameterRequirement(parameter_name, parameter_unit),
             ),
             outputs=(
-                quenting.ModelOutputSpec("replace_me", "replace_me"),
+                quenting.ModelOutputSpec(output_name, parameter_unit),
             ),
         )
+        self.parameter_name = parameter_name
+        self.output_name = output_name
 
     def validate(self, device):
-        """Add model-specific checks after the shared contract validation."""
+        """Add model-specific checks after shared contract validation."""
         report = quenting.validate_platform_model_inputs(self.capabilities, device)
         if not report.valid:
             return report
-        # TODO: validate model assumptions and reference-data applicability.
+        # TODO: validate model assumptions, parameter ranges, device revision,
+        # reference-data applicability and any required calibration provenance.
         return report
 
     def evaluate(self, device):
@@ -41,5 +49,6 @@ class YourPlatformModelPlugin:
 
         # TODO: calculate declared outputs using documented model equations.
         # Preserve units, uncertainty semantics, source provenance and diagnostics.
-        # Return quenting.PlatformModelResult(...).
+        # Construct a PlatformModelResult and validate it with
+        # quenting.validate_platform_model_result before returning it.
         raise NotImplementedError("implement your model evaluation")

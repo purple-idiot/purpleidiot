@@ -10,8 +10,8 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2 and Q2.3 verified; Q2.4 optional GPU acceleration is next.
 - **Active phase:** Q2 — Advanced simulation.
 - **Active task:** Q2.3 — Stabilizer/Clifford simulator design and implementation (tableau/acceptance stage).
-- **Status:** Q1, Q2.1, Q2.2 and Q2.3 are verified. Q2.4 GPU design contract is merged; execution implementation awaits a selected GPU/CUDA target. Q2.5 backend integration is in progress.
-- **Last completed action:** Q2.4 GPU design contract merged in PR #179 (merge commit `c4b11c75769a072667d1807d52c65500b6e2e9b1`). Q2.3 stabilizer/Clifford simulator merged in PR #178 (merge commit `29be70b485d4a8860bfc95da8e2c4ab1e69b7a2e`); CI run `47639141593` passed all ten jobs across Python 3.9–3.13. Q2.2 and Q2.3 are complete.
+- **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4 GPU design contract is merged; execution implementation awaits a selected GPU/CUDA target.
+- **Last completed action:** Q2.5 backend registry integration merged in PR #180 (merge commit `805943de3830ad141b362f4c4fe1c5bd17bdf09d`). CI run `47639851478` passed all ten jobs across Python 3.9–3.13. Q2.4 GPU design contract merged in PR #179 (merge commit `c4b11c75769a072667d1807d52c65500b6e2e9b1`).
 - **Next action:** define and implement a dependency-free Aaronson–Gottesman-style stabilizer tableau for Clifford gates, with exact terminal sampling from affine GF(2) constraints and dense cross-check tests on small circuits.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
@@ -197,8 +197,7 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Acceptance: equivalent ideal-circuit measurement distributions across dense, sparse, MPS and stabilizer where their supported gate sets overlap; explicit rejection of unsupported operations/noise; registry tests for limits and optional dependencies.
 - Implementation on branch `feature/quenting-q2-backend-integration`: default registry now includes dense statevector, density matrix, sparse statevector and stabilizer adapters; MPS is opt-in via `include_mps=True` because it requires NumPy.
 - Resource estimates: dense backends retain complex128 payload estimates; sparse/MPS/stabilizer advertise `unknown_state_dependent`, and registry memory-capped selection excludes them rather than treating an unknown estimate as zero memory.
-- Tests added: capability discovery, sparse/stabilizer ideal-support checks against dense, noise/non-Clifford rejection, fail-closed memory caps, explicit MPS registration and benchmark integration. CI pending.
-- Next: run core and MPS optional-extra CI on Python 3.9–3.13, fix issues, then merge.
+- Tests: capability discovery, sparse/stabilizer and MPS exact-distribution cross-checks against dense, noise/non-Clifford rejection, fail-closed memory caps, explicit MPS registration and benchmark integration; all passed in CI.
 
 ## Blockers and decisions
 

@@ -74,7 +74,8 @@ Exit criteria: each backend declares supported operations, limits and approximat
 
 - **Q3.1 verified:** provider-neutral, versioned device digital-twin schema records parameter values, explicit units, uncertainty, provenance, qubit scope, connectivity and JSON-compatible metadata. See [device model data contract](quenting-device-model.md). PR #182 merged as `14231b9384de83b514f50a952fddd9d29802bb80`; GitHub Actions run `47656378592` passed all ten jobs, including the Python 3.9–3.13 build/test matrix and MPS optional-extra checks.
 - **Q3.2 verified:** versioned reference datasets, source/version/platform metadata, strict parameter mapping, exact unit checks and explicit uncertainty semantics. Synthetic acceptance tests and packaging audit passed in PR #183; CI run `47657327988` passed all ten jobs across Python 3.9–3.13. Merge commit `2ae8a7af28e452ff2704ee1573a04f9af39a328b`.
-- **Q3.3 in progress:** implement a provider-neutral platform-model plugin protocol with capability declarations, input requirements, output contracts and validation helpers. No platform solver or hardware dependency.
+- **Q3.3 verified:** provider-neutral platform-model plugin protocol, capability declarations, required/optional device and per-qubit inputs, signed finite outputs, declared output contracts and validation reports. PR #184 merged as `5054c39fc9e86315356e1537e32ad22054b09a76`; CI run `47657945054` passed all ten jobs across Python 3.9–3.13, including packaging and MPS optional-extra checks.
+- **Q3.4 next:** select the first target platform, then implement its initial model plugin against validated reference data. No platform is assumed in advance.
 - Implement platform-specific Hamiltonian/model plugins incrementally, beginning with one selected platform.
 - Model connectivity, coupling, decoherence and device parameter variation.
 - Support importing measured parameter sets and retaining calibration provenance.

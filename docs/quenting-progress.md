@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0 and Q1 verified; Q2 advanced simulation is next.
 - **Active phase:** Q2 — Advanced simulation.
-- **Active task:** Q2.2 — tensor-network/MPS simulator design and implementation.
+- **Active task:** Q2.2 — tensor-network/MPS simulator design and implementation (design/acceptance stage).
 - **Status:** Q1 and Q2.1 are verified. Q1.7 passed Python 3.9–3.13; Q2.1 sparse simulator PR #171 passed all five Python versions.
 - **Last completed action:** Q2.1 merged in PR #171 (merge commit `372c0b9ea732182d232525fdb14d59ee88564058`). PR CI run `47632618895` passed all five jobs on Python 3.9–3.13.
-- **Next action:** begin Q2.2 tensor-network/MPS simulator design, first defining supported circuit classes, truncation/error reporting, resource limits and dense-reference equivalence tests.
+- **Next action:** complete Q2.2a tensor ordering, gate-contraction design and analytic acceptance tests before implementing tensor evolution.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -158,6 +158,18 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Deferred: sparse backend-registry integration and sparse resource estimation. These need explicit resource semantics and separate validation.
 - Status: Q2.1 Verified. Q2 remains In progress.
 - Next: Q2.2 tensor-network/MPS simulator design and acceptance criteria.
+
+
+
+## Q2.2 — Tensor-network/MPS simulator design
+
+- Status: In progress — design and acceptance definition.
+- Branch: `feature/quenting-q2-tensor-network-design`.
+- Design note: `docs/quenting-mps.md`.
+- Proposed implementation: optional numerical extra, lazy dependency loading, explicit MPS selection, bounded bond dimension, explicit truncation policy and discarded-weight diagnostics.
+- Acceptance plan covers dense equivalence, Bell/GHZ entanglement, gate ordering, non-adjacent routing, forced truncation reporting, seeded sampling and dependency-free core imports.
+- No simulator implementation or performance claim yet.
+- Next: Q2.2a settle tensor ordering, adjacent-gate contraction and result schema with analytic tests.
 
 ## Blockers and decisions
 

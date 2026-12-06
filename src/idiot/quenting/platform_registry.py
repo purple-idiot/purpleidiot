@@ -90,6 +90,9 @@ class PlatformModelRegistry:
             raise TypeError(
                 "plugin.validate(device) must return PlatformModelValidationReport"
             )
+        if (plugin_report.model_id != plugin.capabilities.model_id
+                or plugin_report.device_id != device.device_id):
+            raise ValueError("plugin validation report identity does not match selection")
         if not plugin_report.valid:
             raise ValueError(
                 "plugin rejected device for model {}: {}".format(

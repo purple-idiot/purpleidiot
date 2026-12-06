@@ -8,11 +8,11 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 ## Current checkpoint
 
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
-- **Active phase:** Q2 — Advanced simulation.
-- **Active task:** Q3.1 — define provider-neutral, versioned device-model schemas and validation contracts; no physical hardware is required for this software work.
+- **Active phase:** Q3 — Platform physics and digital-twin foundations.
+- **Active task:** Q3.1 — provider-neutral device-model schema implementation and CI acceptance; no physical hardware is required.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
 - **Last completed action:** Q2.5 backend registry integration merged in PR #180 (merge commit `805943de3830ad141b362f4c4fe1c5bd17bdf09d`). CI run `47639851478` passed all ten jobs across Python 3.9–3.13. Q2.4 GPU design contract merged in PR #179 (merge commit `c4b11c75769a072667d1807d52c65500b6e2e9b1`).
-- **Next action:** begin Q3.1 with a provider-neutral device-model schema covering units, uncertainty, provenance, connectivity and parameter validation; test entirely with synthetic/reference data.
+- **Next action:** inspect Q3.1 CI across Python 3.9–3.13; fix any failures, then add reference-dataset validation and uncertainty handling in Q3.2.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -22,7 +22,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
 | Q2 Advanced simulation | In progress | Q2.1, Q2.2, Q2.3 and Q2.5 verified; optional GPU provider remains a non-blocking extension |
-| Q3 Platform physics and digital twin | Planned | Not started |
+| Q3 Platform physics and digital twin | In progress | Q3.1 schema implementation committed on feature/quenting-q3-device-model-schema; CI pending |
 | Q4 Pulse and control engineering | Planned | Not started |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |
 | Q6 Compiler and error-correction engineering | Planned | Not started |
@@ -32,6 +32,17 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q10 Manufacturing and quality intelligence | Planned | Not started |
 | Q11 Unified Studio | Planned | Not started |
 | Q12 Integrated reference workflow and qualification | Planned | Not started |
+
+## Q3.1 — Provider-neutral device digital-twin schema
+
+- Status: Implemented; CI acceptance pending.
+- Branch: feature/quenting-q3-device-model-schema (branched from the software-first roadmap correction).
+- Files: src/idiot/quenting/device_model.py; public exports in src/idiot/quenting/__init__.py; tests/test_quenting_device_model.py; docs/quenting-device-model.md; roadmap and this register.
+- API: DeviceParameter and DeviceDigitalTwin, schema version 1.0, explicit units, optional uncertainty, source/method/time provenance, optional confidence, optional qubit scope, normalized connectivity and JSON-safe metadata; as_dict/from_dict round-trip.
+- Scope boundary: data contract only. No physical solver, unit conversion, inferred values, hardware connection, or claim of predictive digital-twin accuracy.
+- Tests added: serialization/provenance round-trip; finite-value and uncertainty validation; timezone-aware timestamp validation; duplicate parameter/qubit scope rejection; schema-version and connectivity rejection.
+- Tests: GitHub Actions pending. Do not mark verified until the full Python 3.9–3.13 matrix passes.
+- Next: inspect CI and correct failures, then Q3.2 reference-data validation and uncertainty semantics.
 
 ## Session handoff protocol
 

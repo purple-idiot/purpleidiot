@@ -5,6 +5,7 @@ constructed. Site order follows public qubit order: site 0 is the LSB.
 """
 import math
 from dataclasses import dataclass
+from typing import Optional
 
 
 def _numpy():
@@ -30,6 +31,35 @@ class MPSDiagnostics:
     @property
     def approximate(self):
         return self.truncation_count > 0
+
+
+@dataclass(frozen=True)
+class MPSRunResult:
+    """Terminal-shot observations from MPS sampling without dense expansion."""
+    qubit_count: int
+    shots: int
+    counts: dict
+    probabilities: dict
+    seed: Optional[int]
+    diagnostics: MPSDiagnostics
+
+    @property
+    def most_likely(self):
+        return max(self.counts, key=self.counts.get) if self.counts else None
+
+    def report(self):
+        return {
+            "qubits": self.qubit_count,
+            "shots": self.shots,
+            "counts": dict(self.counts),
+            "probabilities": dict(self.probabilities),
+            "most_likely": self.most_likely,
+            "simulation": "mps_terminal_sampling",
+            "approximate": self.diagnostics.approximate,
+            "truncation_count": self.diagnostics.truncation_count,
+            "discarded_weights": list(self.diagnostics.discarded_weights),
+            "truncation_tolerance": self.diagnostics.truncation_tolerance,
+        }
 
 
 class MPSState:
@@ -261,6 +291,38 @@ class MPSSimulator:
         )
         return discarded_weight, keep_rank, was_truncated
 
+    def _apply_two_site_routed(self, tensors, operation):
+        """Move the rightmost logical target left, apply the gate, then restore order."""
+        from .circuit import GateOperation
+        first_target, second_target = operation.targets
+        if abs(first_target - second_target) == 1:
+            return [self._apply_adjacent(tensors, operation)]
+        left_site = min(first_target, second_target)
+        right_site = max(first_target, second_target)
+        # Move whichever logical wire occupies the rightmost site to left_site+1.
+        route = [
+            (position, position + 1)
+            for position in range(right_site - 1, left_site, -1)
+        ]
+        outcomes = []
+        for pair in route:
+            outcomes.append(self._apply_adjacent(
+                tensors, GateOperation("swap", pair)
+            ))
+        if first_target == left_site:
+            routed_targets = (left_site, left_site + 1)
+        else:
+            routed_targets = (left_site + 1, left_site)
+        routed_operation = GateOperation(
+            operation.name, routed_targets, operation.params
+        )
+        outcomes.append(self._apply_adjacent(tensors, routed_operation))
+        for pair in reversed(route):
+            outcomes.append(self._apply_adjacent(
+                tensors, GateOperation("swap", pair)
+            ))
+        return outcomes
+
     def state(self, circuit):
         """Evolve a circuit and return its MPS representation."""
         from .circuit import Circuit
@@ -277,10 +339,11 @@ class MPSSimulator:
             if operation.name in Circuit._SINGLE:
                 self._apply_single(tensors, operation.targets[0], operation)
             elif operation.name in {"cx", "cz", "swap"}:
-                discarded, bond, was_truncated = self._apply_adjacent(tensors, operation)
-                maximum_bond = max(maximum_bond, bond)
-                if was_truncated:
-                    discarded_weights.append(discarded)
+                outcomes = self._apply_two_site_routed(tensors, operation)
+                for discarded, bond, was_truncated in outcomes:
+                    maximum_bond = max(maximum_bond, bond)
+                    if was_truncated:
+                        discarded_weights.append(discarded)
             else:
                 raise ValueError("unsupported operation: {}".format(operation.name))
         diagnostics = MPSDiagnostics(
@@ -302,3 +365,65 @@ class MPSSimulator:
     def statevector(self, circuit, max_qubits=16):
         """Convenience dense cross-check; explicit and guarded by max_qubits."""
         return self.state(circuit).to_statevector(max_qubits=max_qubits)
+
+    @staticmethod
+    def _right_environments(tensors, np):
+        """Return suffix norm contractions for sequential conditional sampling."""
+        environments = [None] * len(tensors)
+        environment = np.ones((1, 1), dtype=complex)
+        for qubit in range(len(tensors) - 1, -1, -1):
+            environments[qubit] = environment
+            tensor = tensors[qubit]
+            environment = np.einsum(
+                "api,ij,bpj->ab", tensor.conjugate(), environment, tensor
+            )
+        return environments
+
+    def run(self, circuit, shots=1024, seed=None):
+        """Sample terminal measurements by contracting MPS conditional norms."""
+        if isinstance(shots, bool) or not isinstance(shots, int) or shots < 1:
+            raise ValueError("shots must be a positive integer")
+        if seed is not None and (
+                isinstance(seed, bool) or not isinstance(seed, int) or seed < 0):
+            raise ValueError("seed must be a non-negative integer or None")
+        state = self.state(circuit)
+        tensors = state._tensors
+        environments = self._right_environments(tensors, self._np)
+        rng = self._np.random.default_rng(seed)
+        counts = {}
+        for _ in range(shots):
+            left = self._np.ones(1, dtype=complex)
+            basis_index = 0
+            for qubit, tensor in enumerate(tensors):
+                candidates = []
+                conditional = []
+                for bit in (0, 1):
+                    candidate = self._np.dot(left, tensor[:, bit, :])
+                    probability = self._np.vdot(
+                        candidate, self._np.dot(environments[qubit], candidate)
+                    )
+                    value = float(probability.real)
+                    if not math.isfinite(value):
+                        raise ArithmeticError("MPS conditional probability is not finite")
+                    candidates.append(candidate)
+                    conditional.append(max(0.0, value))
+                total = conditional[0] + conditional[1]
+                if not math.isfinite(total) or total <= 0.0:
+                    raise ArithmeticError("MPS conditional probabilities have zero norm")
+                threshold = float(rng.random()) * total
+                bit = 0 if threshold < conditional[0] else 1
+                selected_probability = conditional[bit]
+                if selected_probability <= 0.0:
+                    bit = 1 - bit
+                    selected_probability = conditional[bit]
+                left = candidates[bit] / math.sqrt(selected_probability)
+                if bit:
+                    basis_index |= 1 << qubit
+            bitstring = format(basis_index, "0{}b".format(state.qubits))
+            counts[bitstring] = counts.get(bitstring, 0) + 1
+        probabilities = {
+            bitstring: frequency / shots for bitstring, frequency in counts.items()
+        }
+        return MPSRunResult(
+            state.qubits, shots, counts, probabilities, seed, state.diagnostics
+        )

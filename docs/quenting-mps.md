@@ -1,6 +1,6 @@
 # Quenting Tensor-Network / MPS Simulator — Design Note
 
-Status: Q2.2 in progress; Q2.2a–Q2.2c merged and verified; Q2.2d routing/sampling next  
+Status: Q2.2 in progress; Q2.2a–Q2.2c merged and verified; Q2.2d routing/sampling implementation pending CI  
 Scope: Matrix Product State (MPS) simulation for circuits whose entanglement remains manageable  
 Compatibility: Python 3.9+, dependency-free Quenting core; optional numerical extra for decomposition
 
@@ -141,3 +141,13 @@ Q2.2c adds an explicit approximation mode to `MPSSimulator`:
 - Truncated output remains normalized but is approximate. Callers must inspect diagnostics; no exactness claim is made.
 
 Acceptance tests exercise Bell-state truncation, reported 0.5 discarded weight, normalized output, a tolerance violation that must raise, canonicalization with nontrivial external environments, and preservation of exact behavior at zero tolerance.
+
+## Q2.2d — Non-adjacent routing and terminal sampling
+
+- Non-adjacent CX/CZ/SWAP operations are routed with temporary adjacent SWAP gates; the routing swaps are reversed after the requested gate so public logical-qubit ordering is restored.
+- Routing swaps are part of MPS evolution and obey the same explicit truncation policy; any truncations they cause appear in the result diagnostics.
+- `MPSSimulator.run(circuit, shots, seed)` performs sequential conditional terminal sampling using suffix norm contractions and a seeded NumPy generator.
+- Sampling does not call `to_statevector()` or allocate a dense `2**n` statevector. Counts and observed frequencies use the existing Quenting bitstring convention (q0 is the rightmost character).
+- `MPSRunResult` reports counts, observed probabilities, seed and the MPS truncation diagnostics.
+- Tests cover remote/reversed-control CX, non-adjacent SWAP, logical-order restoration, Bell sampling reproducibility and a 10-qubit remote-entanglement sampling case.
+- CI pending; do not mark Q2.2d verified until both five-version matrices pass.

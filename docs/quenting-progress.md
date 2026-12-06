@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0 and Q1 verified; Q2 advanced simulation is next.
 - **Active phase:** Q2 — Advanced simulation.
-- **Active task:** Q2.2d — non-adjacent two-qubit routing and terminal MPS sampling.
+- **Active task:** Q2.2d — non-adjacent two-qubit routing and terminal MPS sampling (implementation/acceptance stage).
 - **Status:** Q1 and Q2.1 are verified. Q1.7 passed Python 3.9–3.13; Q2.1 sparse simulator PR #171 passed all five Python versions.
 - **Last completed action:** Q2.2c controlled MPS truncation merged in PR #175 (merge commit `30b22b9b7a77532ea70c60d07eb3f0ed5b72b38a`). CI run `47637723027` passed all five core matrix jobs and all five MPS optional-extra jobs (Python 3.9–3.13). Q2.2b exact evolution merged in PR #174 (CI run `47637393397`, all ten jobs passed).
-- **Next action:** implement Q2.2d SWAP-based non-adjacent gate routing with logical qubit order restored after each gate, plus network-native seeded terminal sampling; add dense-equivalence and reproducibility tests.
+- **Next action:** inspect Q2.2d implementation and run core plus MPS optional-extra CI on Python 3.9–3.13; fix any routing, sampling or numerical failures before merge.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status

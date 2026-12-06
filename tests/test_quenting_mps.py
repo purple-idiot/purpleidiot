@@ -147,9 +147,55 @@ class QuentingMPSTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     quenting.MPSSimulator(truncation_tolerance=tolerance)
 
-    def test_nonadjacent_gate_is_rejected_until_routing_phase(self):
-        with self.assertRaisesRegex(ValueError, "adjacent two-qubit gates only"):
-            self.simulator.state(quenting.Circuit(3).h(0).cx(0, 2))
+    def test_nonadjacent_gate_is_routed(self):
+        self.assert_state_matches_dense(
+            quenting.Circuit(3).h(0).cx(0, 2)
+        )
+
+    def test_nonadjacent_cx_routes_and_restores_logical_qubit_order(self):
+        circuit = quenting.Circuit(3).h(0).cx(0, 2).x(1)
+        self.assert_state_matches_dense(circuit)
+        state = self.simulator.state(circuit)
+        root = 1.0 / math.sqrt(2.0)
+        self.assertAlmostEqual(abs(state.amplitude(2) - root), 0.0, delta=1e-10)
+        self.assertAlmostEqual(abs(state.amplitude(7) - root), 0.0, delta=1e-10)
+
+    def test_nonadjacent_reversed_control_and_swap_match_dense(self):
+        reversed_control = quenting.Circuit(3).h(2).cx(2, 0)
+        nonadjacent_swap = quenting.Circuit(3).x(0).swap(0, 2)
+        self.assert_state_matches_dense(reversed_control)
+        self.assert_state_matches_dense(nonadjacent_swap)
+        swapped = self.simulator.state(nonadjacent_swap)
+        self.assertAlmostEqual(abs(swapped.amplitude(4) - 1.0), 0.0, delta=1e-10)
+
+    def test_seeded_terminal_sampling_is_reproducible(self):
+        circuit = quenting.Circuit(2).h(0).cx(0, 1)
+        first = self.simulator.run(circuit, shots=512, seed=1234)
+        second = self.simulator.run(circuit, shots=512, seed=1234)
+        self.assertEqual(first.counts, second.counts)
+        self.assertEqual(sum(first.counts.values()), 512)
+        self.assertTrue(set(first.counts).issubset({"00", "11"}))
+        self.assertAlmostEqual(sum(first.probabilities.values()), 1.0, delta=1e-12)
+        self.assertFalse(first.diagnostics.approximate)
+        self.assertEqual(first.most_likely in {"00", "11"}, True)
+
+    def test_remote_sampling_does_not_require_dense_statevector(self):
+        circuit = quenting.Circuit(10).h(0).cx(0, 9)
+        result = quenting.MPSSimulator(max_qubits=10).run(
+            circuit, shots=128, seed=7
+        )
+        self.assertEqual(sum(result.counts.values()), 128)
+        self.assertTrue(
+            set(result.counts).issubset({"0000000000", "1000000001"})
+        )
+
+    def test_sampling_validates_shots_and_seed(self):
+        with self.assertRaises(ValueError):
+            self.simulator.run(quenting.Circuit(1), shots=0)
+        with self.assertRaises(ValueError):
+            self.simulator.run(quenting.Circuit(1), seed=-1)
+        with self.assertRaises(ValueError):
+            self.simulator.run(quenting.Circuit(1), seed=True)
 
     def test_dense_conversion_guard_and_amplitude_validation(self):
         state = self.simulator.state(quenting.Circuit(3))

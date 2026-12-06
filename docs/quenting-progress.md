@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.4 — implement platform plugin discovery, registration and explicit user selection.
+- **Active task:** Q3.5 — plugin-authoring scaffold and example extension package.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
-- **Last completed action:** Q3.3 platform-model plugin contract merged in PR [#184](https://github.com/purple-idiot/purpleidiot/pull/184), merge commit `5054c39fc9e86315356e1537e32ad22054b09a76`. GitHub Actions run `47657945054` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions. Q3.4 registry implementation is now staged on `feature/quenting-q3-platform-plugin-registry`; verification is pending.
-- **Next action:** run Q3.4 unit tests and full Python 3.9–3.13/package CI, fix any failures, then merge only after all required jobs pass. No default platform is imposed; platform-specific physics plugins remain independent extensions.
+- **Last completed action:** Q3.4 platform-model registry merged in PR [#186](https://github.com/purple-idiot/purpleidiot/pull/186), merge commit `5f5d51ed22252306580f261a3e3cbf110ade442e`. GitHub Actions run `47659608006` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
+- **Next action:** create a developer-facing plugin-authoring scaffold and synthetic example package using the Q3.3 contract and Q3.4 registry. Keep platform selection with the application/user; do not add a default physical model.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -22,7 +22,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
 | Q2 Advanced simulation | In progress | Q2.1, Q2.2, Q2.3 and Q2.5 verified; optional GPU provider remains a non-blocking extension |
-| Q3 Platform physics and digital twin | In progress | Q3.1–Q3.3 verified; Q3.4 explicit platform plugin registry implementation pending CI |
+| Q3 Platform physics and digital twin | In progress | Q3.1–Q3.4 foundations verified; physics plugins remain independently user-selected |
 | Q4 Pulse and control engineering | Planned | Not started |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |
 | Q6 Compiler and error-correction engineering | Planned | Not started |
@@ -35,13 +35,15 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 ## Q3.4 — User-selectable platform-model registry
 
-- Status: **Implemented; CI verification pending** on branch `feature/quenting-q3-platform-plugin-registry`.
+- Status: **Verified and merged** in PR [#186](https://github.com/purple-idiot/purpleidiot/pull/186).
 - Added `PlatformModelRegistry` with explicit registration, stable capability listing, exact model-ID lookup, explicit selection, optional explicit replacement and unregistration.
 - Multiple models may target the same platform. No default platform or automatic fallback is selected.
 - Selection validates Q3.3 input requirements and exact units, then requires the plugin's own validation report to pass. Selection does not execute `evaluate`.
 - Added synthetic tests for registration, same-platform coexistence, duplicate protection, explicit replacement, selection, compatibility failures, plugin rejection, unregistration and malformed plugins.
 - Added public export, API documentation and wheel/sdist required-file audit.
-- Next: inspect all CI jobs across Python 3.9–3.13 and merge only after the complete matrix passes.
+- Merge commit: `5f5d51ed22252306580f261a3e3cbf110ade442e`.
+- CI: run `47659608006` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13 and MPS optional-extra tests on all five versions.
+- Next: Q3.5 plugin-authoring scaffold and synthetic example package; no default platform.
 
 ## Q3.3 — Provider-neutral platform-model plugin contract
 

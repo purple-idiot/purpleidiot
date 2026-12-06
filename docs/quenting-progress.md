@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0 verified; Q1 simulation correctness and backend contracts is active.
 - **Active phase:** Q1 — Simulation correctness and backend contracts.
-- **Active task:** Q1.6 — backend architecture and capability discovery.
-- **Status:** In progress — backend protocol, capability metadata, dense-memory estimates, registry and built-in adapters implemented on the working branch; CI validation pending.
-- **Last completed action:** Q1.5 merged in PR #168 (merge commit `5063d2abebd0b67eb82d537208da1e0b53246ee0`). Its four cross-engine checks passed GitHub Actions on Python 3.9–3.13. Q1.6 branch `feature/quenting-q1-backend-architecture` adds the provider-neutral backend contract, built-in state-vector/density-matrix adapters, registry filtering and analytical memory estimates, plus documentation and seven new tests.
-- **Next action:** run the Q1.6 Python 3.9–3.13 CI matrix, inspect every job and correct any failures before merge.
+- **Active task:** Q1.7 — reproducible performance and memory benchmarking.
+- **Status:** In progress — Q1.6 backend architecture is merged and verified; Q1.7 benchmark harness, JSON report, documentation and smoke tests are implemented on `feature/quenting-q1-benchmark-baseline`; PR CI validation pending.
+- **Last completed action:** Q1.6 merged in PR #169 (merge commit `befee09e346eb58f60748393d3b90a1c36141195`); CI run `47611213632` passed Python 3.9–3.13. Q1.7 adds a standard-library benchmark CLI for deterministic layered/Bell-chain circuits, warmups/repetitions, wall-time summaries, Python allocation peaks, analytical backend payload estimates and explicit backend-limit skips.
+- **Next action:** open/review the Q1.7 PR, inspect all five Python CI jobs, fix failures and merge only after success.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -20,7 +20,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Phase | Status | Evidence / exit condition |
 |---|---|---|
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
-| Q1 Simulation correctness and backend contracts | In progress | Q1.1–Q1.5 verified; Q1.6 backend architecture active; Q1.7 performance baseline remains |
+| Q1 Simulation correctness and backend contracts | In progress | Q1.1–Q1.6 verified; Q1.7 benchmark harness implemented, CI acceptance pending |
 | Q2 Advanced simulation | Planned | Not started |
 | Q3 Platform physics and digital twin | Planned | Not started |
 | Q4 Pulse and control engineering | Planned | Not started |
@@ -118,6 +118,17 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Tests: documentation-only change; repository CI to be run by PR.
 - Findings: the existing foundation is a software engineering workbench, not a validated physical chip-to-production system.
 - Next: complete documentation integration, open PR, then begin Q1 simulator audit and invariant tests.
+
+
+### 2026-12-06 — Q1.7 reproducible benchmark baseline
+
+- Branch: `feature/quenting-q1-benchmark-baseline`, based on main `befee09e346eb58f60748393d3b90a1c36141195`.
+- Added: `scripts/quenting_benchmark.py`, `docs/quenting-benchmarking.md`, and three CLI/schema/limit tests in `tests/test_quenting.py`.
+- Harness: dependency-free deterministic `layered` and `bell_chain` circuit families; configurable qubits, warm-ups, repetitions, shots and seed; JSON report with Python/platform metadata, gate count/depth, minimum/median wall time, `tracemalloc` peak and backend analytical payload estimates.
+- Safety/interpretation: no timing threshold in CI; backend qubit-limit combinations are recorded as skips; `tracemalloc` is not RSS and theoretical payload excludes Python containers/native allocations/workspaces.
+- Baseline before work: main commit `befee09e346eb58f60748393d3b90a1c36141195`; main CI run `47611213632` completed success on Python 3.9–3.13.
+- Tests: PR matrix pending; no Q1.7 pass claim until all jobs are inspected.
+- Next: open PR, inspect five Python jobs and merge only after successful validation.
 
 ## Blockers and decisions
 

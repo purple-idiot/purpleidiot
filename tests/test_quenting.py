@@ -932,11 +932,14 @@ class QuentingBackendArchitectureTests(unittest.TestCase):
     def test_default_registry_discovers_backend_capabilities(self):
         registry = quenting.create_default_backend_registry()
         capabilities = {item.name: item for item in registry.available()}
-        self.assertEqual(set(capabilities), {"density_matrix", "statevector"})
+        self.assertEqual(set(capabilities), {"density_matrix", "sparse_statevector", "stabilizer", "statevector"})
         self.assertEqual(capabilities["statevector"].simulator_kind, "statevector")
         self.assertEqual(capabilities["density_matrix"].simulator_kind, "density_matrix")
         self.assertTrue(capabilities["statevector"].deterministic_seed)
+        self.assertEqual(capabilities["sparse_statevector"].simulator_kind, "sparse_statevector")
+        self.assertEqual(capabilities["stabilizer"].simulator_kind, "stabilizer")
         self.assertIn("pauli_trajectory", capabilities["statevector"].noise_models)
+        self.assertIn("pauli_trajectory", capabilities["sparse_statevector"].noise_models)
         self.assertIn("kraus_local", capabilities["density_matrix"].noise_models)
 
     def test_backend_resource_estimates_match_dense_complex128_payload(self):
@@ -990,6 +993,46 @@ class QuentingBackendArchitectureTests(unittest.TestCase):
         self.assertEqual(state.counts, density.counts)
         self.assertEqual(state.probabilities, density.probabilities)
         self.assertEqual(sum(state.counts.values()), 2048)
+
+    def test_sparse_and_stabilizer_adapters_match_dense_clifford_support(self):
+        circuit = quenting.Circuit(3).h(0).cx(0, 2)
+        registry = quenting.create_default_backend_registry()
+        dense = quenting.StateVectorSimulator().statevector(circuit)
+        expected = {
+            format(index, "03b")
+            for index, amplitude in enumerate(dense)
+            if abs(amplitude) ** 2 > 1e-10
+        }
+        sparse = registry.get("sparse_statevector").run(
+            circuit, shots=256, seed=12
+        )
+        stabilizer = registry.get("stabilizer").run(
+            circuit, shots=256, seed=12
+        )
+        self.assertTrue(set(sparse.counts).issubset(expected))
+        self.assertTrue(set(stabilizer.counts).issubset(expected))
+        self.assertEqual(sum(sparse.counts.values()), 256)
+        self.assertEqual(sum(stabilizer.counts.values()), 256)
+
+    def test_specialized_resource_estimates_fail_closed_for_memory_caps(self):
+        registry = quenting.create_default_backend_registry()
+        circuit = quenting.Circuit(3).h(0)
+        for name in ("sparse_statevector", "stabilizer"):
+            estimate = registry.get(name).estimate_resources(
+                circuit, memory_limit_bytes=1
+            )
+            self.assertTrue(estimate.estimate_kind.startswith("unknown"))
+            self.assertFalse(estimate.within_memory_limit)
+        with self.assertRaises(LookupError):
+            registry.select(qubits=3, required_operations=("h",), memory_limit_bytes=1)
+
+    def test_stabilizer_adapter_rejects_non_clifford_and_noise(self):
+        registry = quenting.create_default_backend_registry()
+        backend = registry.get("stabilizer")
+        with self.assertRaisesRegex(ValueError, "does not support operations"):
+            backend.run(quenting.Circuit(1).t(0))
+        with self.assertRaisesRegex(ValueError, "does not support noise"):
+            backend.run(quenting.Circuit(1), noise=quenting.NoiseModel())
 
     def test_backend_registry_rejects_duplicates_and_invalid_contracts(self):
         registry = quenting.BackendRegistry()
@@ -1048,11 +1091,14 @@ class QuentingBenchmarkTests(unittest.TestCase):
         self.assertIn("python", report["environment"])
         self.assertIn("observed_memory", report["measurement_notes"])
         measured = [row for row in report["results"] if row["status"] == "measured"]
-        self.assertEqual(len(measured), 4)
+        self.assertEqual(len(measured), 8)
         for row in measured:
             self.assertGreater(row["gate_count"], 0)
             self.assertGreater(row["circuit_depth"], 0)
-            self.assertGreater(row["theoretical_payload_bytes"], 0)
+            if row.get("resource_estimate_kind") == "dense_complex128_payload":
+                self.assertGreater(row["theoretical_payload_bytes"], 0)
+            else:
+                self.assertEqual(row["theoretical_payload_bytes"], 0)
             self.assertGreaterEqual(row["runtime_seconds_min"], 0.0)
             self.assertGreaterEqual(row["python_tracemalloc_peak_bytes_max"], 0)
 
@@ -1073,7 +1119,7 @@ class QuentingBenchmarkTests(unittest.TestCase):
         )
         rows = json.loads(completed.stdout)["results"]
         skipped = [row for row in rows if row["qubits"] == 99]
-        self.assertEqual(len(skipped), 2)
+        self.assertEqual(len(skipped), 4)
         self.assertTrue(all(row["status"] == "skipped_qubit_limit" for row in skipped))
 
 

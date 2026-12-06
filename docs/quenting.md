@@ -230,3 +230,8 @@ Quenting exposes a provider-neutral simulation backend interface. Use `quenting.
 `backend.estimate_resources(circuit)` reports analytical dense complex128 payload bytes: (16 × 2^n) for state vectors and (16 × 4^n) for density matrices. This excludes Python object/container overhead and temporary workspaces, so it is a lower-bound payload estimate—not a process-RAM guarantee or runtime prediction. Registry selection does not execute circuits and does not silently fall back between engines.
 
 The current default registry contains only the existing local dense simulators. GPU, sparse, stabilizer, tensor-network and remote execution backends remain future work; no acceleration or additional simulator capability is implied.
+
+
+## Reproducible simulator benchmarks
+
+Run `python scripts/quenting_benchmark.py` from the repository root to compare the built-in state-vector and density-matrix backends on deterministic small circuits. Configure `--qubits`, `--family`, `--warmups`, `--repeats`, `--shots` and `--seed`; use `--output report.json` to save the versioned report. See [Q1.7 benchmark methodology](quenting-benchmarking.md) for interpretation of wall time, Python allocation peaks and analytical payload estimates. Benchmarks are environment-specific observations, not CI speed gates or hardware-performance claims.

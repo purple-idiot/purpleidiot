@@ -628,7 +628,7 @@ class QuentingSimulatorTests(unittest.TestCase):
         second = simulator.run(circuit, shots=2048, seed=712)
         self.assertEqual(first.counts, second.counts)
         self.assertEqual(sum(first.counts.values()), 2048)
-        self.assertEqual(first.observed, second.observed)
+        self.assertEqual(first.probabilities, second.probabilities)
 
     def test_q1_statevector_qubit_order_is_little_endian(self):
         simulator = quenting.StateVectorSimulator()

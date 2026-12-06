@@ -51,7 +51,7 @@ def _validate_suite(value, name):
         raise ValueError("{} case_count does not match results".format(name))
     if not isinstance(value["all_contracts_valid"], bool):
         raise ValueError("{} all_contracts_valid must be boolean".format(name))
-    if value["tolerance_passed"] not in (True, False, None):
+    if value["tolerance_passed"] is not True and value["tolerance_passed"] is not False and value["tolerance_passed"] is not None:
         raise ValueError("{} tolerance_passed must be boolean or null".format(name))
     case_fields = (
         "case_id", "dataset_id", "dataset_version", "dataset_source",
@@ -80,10 +80,10 @@ def _validate_regression(value):
         raise ValueError("regression case IDs must be arrays")
     if isinstance(value["pair_count"], bool) or not isinstance(value["pair_count"], int):
         raise ValueError("regression pair_count must be an integer")
-    if value["pair_count"] != len(value["pair_results"]):
-        raise ValueError("regression pair_count does not match pair_results")
     if not isinstance(value["pair_results"], list):
         raise ValueError("regression pair_results must be an array")
+    if value["pair_count"] != len(value["pair_results"]):
+        raise ValueError("regression pair_count does not match pair_results")
     for index, item in enumerate(value["pair_results"]):
         _require_object(item, "regression pair {}".format(index), ("pairing", "comparison"))
         _require_object(item["pairing"], "regression pairing", (

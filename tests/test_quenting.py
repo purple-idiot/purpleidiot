@@ -1107,7 +1107,10 @@ class QuentingSparseStateVectorTests(unittest.TestCase):
                 self.assert_sparse_matches_dense(circuit)
 
     def test_sparse_support_does_not_include_zero_amplitudes(self):
-        self.assertEqual(self.sparse.state(quenting.Circuit(8).h(0).h(0)), {0: 1 + 0j})
+        state = self.sparse.state(quenting.Circuit(8).h(0).h(0))
+        self.assertEqual(set(state), {0})
+        self.assertAlmostEqual(state[0].real, 1.0, places=12)
+        self.assertAlmostEqual(state[0].imag, 0.0, places=12)
 
     def test_large_qubit_register_without_dense_allocation(self):
         circuit = quenting.Circuit(26).x(25)

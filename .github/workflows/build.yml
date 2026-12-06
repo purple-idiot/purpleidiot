@@ -78,6 +78,7 @@ jobs:
               "idiot/quenting/models.py",
               "idiot/quenting/circuit.py",
               "idiot/quenting/simulator.py",
+              "idiot/quenting/mps.py",
               "idiot/quenting/density.py",
               "idiot/quenting/platforms.py",
               "idiot/quenting/layout.py",
@@ -115,8 +116,10 @@ jobs:
               assert metadata["Version"] == "0.2.0", metadata["Version"]
               assert "otio" in metadata.get_all("Provides-Extra", []), "Wheel does not declare the otio extra"
               assert "images" in metadata.get_all("Provides-Extra", []), "Wheel does not declare the images extra"
+              assert "mps" in metadata.get_all("Provides-Extra", []), "Wheel does not declare the mps extra"
               requirements = metadata.get_all("Requires-Dist", [])
               assert any("OpenTimelineIO" in item and "extra == \"otio\"" in item for item in requirements), requirements
+              assert any("numpy" in item.lower() and "extra == \"mps\"" in item for item in requirements), requirements
               assert not any("ffmpeg" in item.lower() for item in requirements), requirements
 
           with tarfile.open(sdists[0], "r:gz") as archive:
@@ -248,3 +251,23 @@ jobs:
           path: dist/*
           if-no-files-found: error
           retention-days: 14
+
+  mps-extra:
+    name: MPS optional-extra tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package with MPS extra
+        run: python -m pip install -e ".[mps]"
+      - name: Run MPS analytic acceptance tests
+        run: python -m unittest discover -s tests -p "test_quenting_mps.py" -v

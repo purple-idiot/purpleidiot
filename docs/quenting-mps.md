@@ -1,6 +1,6 @@
 # Quenting Tensor-Network / MPS Simulator — Design Note
 
-Status: Q2.2 design in progress; Q2.2a tensor-ordering and contraction contract defined, awaiting review/implementation  
+Status: Q2.2 in progress; Q2.2a contract merged and Q2.2b exact evolution implemented pending CI  
 Scope: Matrix Product State (MPS) simulation for circuits whose entanglement remains manageable  
 Compatibility: Python 3.9+, dependency-free Quenting core; optional numerical extra for decomposition
 
@@ -117,3 +117,13 @@ Additional property tests: random normalized small dense states converted to MPS
 - These conventions are reflected in implementation docstrings and test names.
 - The analytic vectors above are encoded as executable tests when the MPS state representation lands in Q2.2b; tests must fail on reversed site/bit ordering.
 - No SVD/truncation implementation is claimed by this design checkpoint.
+
+## Q2.2b — Exact tensor evolution implementation
+
+- Added `MPSSimulator` and `MPSState` in `src/idiot/quenting/mps.py`.
+- NumPy is loaded lazily and is available through the optional `mps` extra (`pip install purple-idiot[mps]`); importing Quenting does not import NumPy.
+- Product-state initialization, all supported one-qubit gates, and adjacent CX/CZ/SWAP use rank-3 site tensors and SVD-based two-site splitting.
+- Evolution is exact/no-truncation: an explicit maximum bond dimension raises an error if exceeded; it never silently drops singular values.
+- `MPSState.amplitude()` and `norm_squared()` contract the network without dense expansion. `to_statevector()` is an explicit, qubit-limited conversion for small-system validation.
+- Non-adjacent gates, truncation, terminal sampling, noise and GPU execution are not implemented in Q2.2b.
+- CI and executable analytic tests are pending; do not mark Q2.2b verified until the optional-dependency test job and Python-version matrix pass.

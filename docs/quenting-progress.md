@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0 and Q1 verified; Q2 advanced simulation is next.
 - **Active phase:** Q2 — Advanced simulation.
-- **Active task:** Q2.2 — tensor-network/MPS simulator design and implementation (design/acceptance stage).
+- **Active task:** Q2.2b — exact/no-truncation MPS tensor evolution and analytic acceptance tests.
 - **Status:** Q1 and Q2.1 are verified. Q1.7 passed Python 3.9–3.13; Q2.1 sparse simulator PR #171 passed all five Python versions.
 - **Last completed action:** Q2.1 merged in PR #171 (merge commit `372c0b9ea732182d232525fdb14d59ee88564058`). PR CI run `47632618895` passed all five jobs on Python 3.9–3.13.
-- **Next action:** implement Q2.2b exact/no-truncation MPS tensor evolution from the frozen Q2.2a contract; encode the analytic vectors as executable tests alongside the implementation.
+- **Next action:** add/execute the Q2.2b analytic test suite and verify the optional NumPy dependency on Python 3.9–3.13; fix failures before merge.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -163,7 +163,7 @@ When resuming after a chat interruption, read this file first, then inspect the 
 
 ## Q2.2 — Tensor-network/MPS simulator design and implementation
 
-- Status: In progress — Q2.2a mathematical contract defined on branch `feature/quenting-q2-mps-contracts`; awaiting PR review/CI before treating the contract as merged.
+- Status: In progress — Q2.2a contract merged in PR #173 (merge commit `61c9d12d56ef0d2d58e961224d306e9eaf6ab856`); Q2.2b implementation on branch `feature/quenting-q2-mps-exact`.
 - Branch: `feature/quenting-q2-tensor-network-design`.
 - Design note: `docs/quenting-mps.md`.
 - Proposed implementation: optional numerical extra, lazy dependency loading, explicit MPS selection, bounded bond dimension, explicit truncation policy and discarded-weight diagnostics.

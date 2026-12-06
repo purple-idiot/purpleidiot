@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0 baseline established; Q1 is the next phase.
 - **Active phase:** Q1 — Simulation correctness and backend contracts.
-- **Active task:** Q1.1/Q1.2 — state-vector and density-matrix correctness.
-- **Status:** In progress — both deterministic test batches committed; CI validation pending.
-- **Last completed action:** added five state-vector test methods and four density-matrix test methods. Density coverage checks pure-state outer-product equivalence, Hermiticity, unit trace, positive-semidefinite quadratic-form probes, channel endpoints, probability normalization and seeded sampling reproducibility.
-- **Next action:** verify the current CI run; correct any failures before proceeding to Hamiltonian integration tests.
+- **Active task:** Q1.3 — Hamiltonian evolution validation.
+- **Status:** In progress — analytic/RK4 tests committed; CI validation pending.
+- **Last completed action:** Q1.1/Q1.2 state-vector and density-matrix test batches were included in the successful CI run before PR #165 merge. Started Q1.3 on branch `feature/quenting-q1-hamiltonian-validation`; added five Hamiltonian test methods for analytic X evolution, RK4 convergence, energy-drift refinement, zero/negative duration, and non-finite duration rejection.
+- **Next action:** run the Q1.3 test matrix, fix any failures, then validate pulse evolution.
 - **Do not assume:** tests added means tests passed; wait for CI evidence.
 
 ## Phase status
@@ -64,6 +64,14 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Next task Q1.1: add analytic gate/channel invariants and property-style deterministic tests for small circuits, then run focused tests and full CI.
 
 ## Work log
+
+### 2026-12-06 — Q1.3 Hamiltonian validation increment
+
+- Branch: `feature/quenting-q1-hamiltonian-validation` (based on merged `main` commit `fe2e9ef905b51d807d7464fdae8eae6bb2cfd475`).
+- Changed: `tests/test_quenting.py` (five new Hamiltonian validation methods).
+- Coverage: analytic one-qubit X evolution; RK4 convergence versus analytic amplitudes; energy-drift reduction under step refinement; zero-duration identity and negative-duration reversibility; rejection of NaN/infinite durations.
+- Tests: pending GitHub Actions; no pass claim yet.
+- Next: inspect CI and fix issues; then move to pulse evolution.
 
 ### 2026-12-06 — Q1.2 density-matrix validation increment
 

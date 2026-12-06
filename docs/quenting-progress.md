@@ -12,7 +12,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - **Active task:** Q2.2 — tensor-network/MPS simulator design and implementation (design/acceptance stage).
 - **Status:** Q1 and Q2.1 are verified. Q1.7 passed Python 3.9–3.13; Q2.1 sparse simulator PR #171 passed all five Python versions.
 - **Last completed action:** Q2.1 merged in PR #171 (merge commit `372c0b9ea732182d232525fdb14d59ee88564058`). PR CI run `47632618895` passed all five jobs on Python 3.9–3.13.
-- **Next action:** complete Q2.2a tensor ordering, gate-contraction design and analytic acceptance tests before implementing tensor evolution.
+- **Next action:** implement Q2.2b exact/no-truncation MPS tensor evolution from the frozen Q2.2a contract; encode the analytic vectors as executable tests alongside the implementation.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -161,15 +161,18 @@ When resuming after a chat interruption, read this file first, then inspect the 
 
 
 
-## Q2.2 — Tensor-network/MPS simulator design
+## Q2.2 — Tensor-network/MPS simulator design and implementation
 
-- Status: In progress — design and acceptance definition.
+- Status: In progress — Q2.2a mathematical contract defined on branch `feature/quenting-q2-mps-contracts`; awaiting PR review/CI before treating the contract as merged.
 - Branch: `feature/quenting-q2-tensor-network-design`.
 - Design note: `docs/quenting-mps.md`.
 - Proposed implementation: optional numerical extra, lazy dependency loading, explicit MPS selection, bounded bond dimension, explicit truncation policy and discarded-weight diagnostics.
 - Acceptance plan covers dense equivalence, Bell/GHZ entanglement, gate ordering, non-adjacent routing, forced truncation reporting, seeded sampling and dependency-free core imports.
 - No simulator implementation or performance claim yet.
-- Next: Q2.2a settle tensor ordering, adjacent-gate contraction and result schema with analytic tests.
+- Q2.2a contract: chain site order follows public qubit order (q0 is LSB); explicit amplitude-index mapping; one-site matrix orientation; two-site operator leg order; adjacent contraction/SVD reshape; analytic product, Bell and GHZ reference vectors with expected bond dimensions.
+- Tests: design-level analytic vectors specified; executable MPS tests are intentionally deferred until Q2.2b introduces the state representation. No MPS code or CI pass is claimed.
+- Branch: `feature/quenting-q2-mps-contracts`.
+- Next: implement Q2.2b exact/no-truncation tensor evolution and encode the reference vectors as executable tests.
 
 ## Blockers and decisions
 

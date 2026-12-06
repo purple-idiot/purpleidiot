@@ -7,16 +7,16 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 ## Current checkpoint
 
-- **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3, Q2.5 and Q3.1–Q3.12 foundations verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
+- **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3, Q2.5 and Q3.1–Q3.13 foundations verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.13 — explicit reference-dataset-to-device-digital-twin import mapping.
+- **Active task:** Q3.14 — versioned digital-twin revision snapshots and parameter-change reports.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
-- **Last completed action:** Q3.12 versioned benchmark evidence bundle merged in PR [#194](https://github.com/purple-idiot/purpleidiot/pull/194), merge commit `62b0b458bec246254adb73cbc0e575ce8f173fb6`. GitHub Actions run `47668368689` passed all ten jobs: build/test and wheel/sdist packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
+- **Last completed action:** Q3.13 reference dataset to device digital-twin import merged in PR [#195](https://github.com/purple-idiot/purpleidiot/pull/195), merge commit `f912107fea98bc1b7633b30b7d8c06b1d3cc401a`. GitHub Actions run `47685313599` passed all ten jobs: build/test and wheel/sdist packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
 - **Q3.8 deliverable:** `ReferenceDatasetManifest` wraps `ReferenceDataset` without changing its schema; adds deterministic canonical JSON, SHA-256 content integrity, optional provenance/license fields, explicit evidence classification and import/export verification. Missing provenance remains unknown. The digest is not source authentication or proof of accuracy/permission. Developer guide: [reference dataset manifest](quenting-reference-manifest.md).
 - **Q3.9 deliverable:** explicit `ReferenceValidationBenchmarkCase` and ordered `ReferenceValidationBenchmarkSuite`; repeated plugin evaluation and exact reference comparisons; JSON-compatible reports with manifest digest, provenance, evidence classification, per-run comparisons and observational timing. No timing thresholds, uncertainty propagation or physical-accuracy claims. Developer guide: [validation benchmark suite](quenting-validation-benchmarks.md).
 - **Q3.10 deliverable:** `BenchmarkRegressionThreshold`, `BenchmarkRegressionValue`, `BenchmarkRegressionReport` and `compare_validation_benchmarks`. Requires exact dataset/manifest/evidence/model/device/mapping/uncertainty compatibility; compares repetitions in stored order using caller-supplied exact-unit absolute-change thresholds. Missing thresholds remain unknown. No averaging, unit conversion, uncertainty propagation, statistical inference or physical-accuracy claims. Developer guide: [benchmark regression comparison](quenting-benchmark-regression.md).
 - **Q3.11 deliverable:** `BenchmarkSuiteRegressionPairing`, `BenchmarkSuiteRegressionPairResult`, `BenchmarkSuiteRegressionReport` and `compare_validation_benchmark_suites`. Requires explicit one-to-one case pairings and per-pair Q3.10 thresholds; preserves caller order and reports unknown, reused, duplicate and unpaired IDs. No automatic matching, positional matching or aggregate statistics. Developer guide: [benchmark suite regression](quenting-benchmark-suite-regression.md).
-- **Next action:** run Q3.13 focused and full CI acceptance across Python 3.9–3.13 and MPS extras; resolve failures, merge only when all ten jobs pass, then select Q3.14.
+- **Next action:** implement Q3.14 versioned digital-twin revision snapshots and explicit parameter-change reports, preserving prior/new values, units, uncertainty semantics and source provenance without automatic recalibration.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -175,14 +175,17 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - Trust boundary: digest detects content changes; it does not authenticate source, prove accuracy, establish chain of custody or grant usage rights.
 - Next: Q3.13 explicit reference-dataset-to-device-digital-twin import mapping.
 
-## Q3.13 — Reference dataset to device digital-twin import (implementation staged)
+## Q3.13 — Reference dataset to device digital-twin import (verified)
 
-- Branch: `feature/quenting-q3-reference-device-import`, based on current `main`.
-- Added `import_reference_dataset_to_device` and `ReferenceDatasetDeviceImportResult` with explicit exact-unit mappings, platform and qubit-scope validation, and fail-closed collision handling.
-- Imported parameter values, units, per-parameter uncertainty and provenance are preserved. Dataset identity/version/source/metadata, dataset-level uncertainty semantics/coverage factor, and manifest provenance/digest are retained in an append-only device metadata history. Bare datasets explicitly retain absent manifest fields and unspecified evidence classification.
-- Added synthetic tests for success, audit preservation, device round-trip, repeated history, collisions, platform/unit/mapping/qubit failures, and bare-dataset behavior. Added public exports, developer guide and wheel/sdist packaging audit entry.
-- Physical accuracy, source authenticity and data rights are not inferred.
-- CI: pending; do not mark verified until all ten jobs pass.
+- Status: **Verified and merged** in PR [#195](https://github.com/purple-idiot/purpleidiot/pull/195).
+- Merge commit: `f912107fea98bc1b7633b30b7d8c06b1d3cc401a`.
+- CI run `47685313599` passed all ten jobs: Python 3.9–3.13 build/test and wheel/sdist packaging audits, plus all five MPS optional-extra jobs.
+- Added `REFERENCE_DEVICE_IMPORT_SCHEMA_VERSION`, `ReferenceDatasetDeviceImportResult` and `import_reference_dataset_to_device`.
+- Requires explicit complete parameter mappings, exact units and platform match, valid qubit scope, and collision-free additive import. No unit conversion, overwrite or inferred values.
+- Preserves per-parameter values/units/uncertainty/provenance; dataset identity/version/source/metadata/uncertainty semantics/coverage factor; and manifest provenance/digest when supplied. Appends import history to the digital twin metadata. Bare dataset manifest-only fields remain explicitly absent.
+- Added synthetic acceptance tests, public exports, developer guide `quenting-reference-device-import.md`, and wheel/sdist packaging audit entry.
+- Trust boundary: import does not prove that the reference dataset describes the target device, authenticate the source, establish accuracy or grant data-use rights.
+- Next: Q3.14 versioned digital-twin revision snapshots and parameter-change reports.
 
 ## Session handoff protocol
 

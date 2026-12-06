@@ -9,7 +9,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1 and Q2.2 verified; Q2.3 stabilizer/Clifford simulator is next.
 - **Active phase:** Q2 — Advanced simulation.
-- **Active task:** Q2.3 — Stabilizer/Clifford simulator design and implementation.
+- **Active task:** Q2.3 — Stabilizer/Clifford simulator design and implementation (tableau/acceptance stage).
 - **Status:** Q1, Q2.1 and all Q2.2 increments are verified. Q2.3 is in progress.
 - **Last completed action:** Q2.2e MPS benchmark reporting and API documentation merged in PR #177 (merge commit `32934367d505eeb490c21911e5f10ac109a1ffab`). CI run `47638625664` passed all five core matrix jobs and all five MPS optional-extra jobs (Python 3.9–3.13). Q2.2 is complete.
 - **Next action:** define and implement a dependency-free Aaronson–Gottesman-style stabilizer tableau for Clifford gates, with exact terminal sampling from affine GF(2) constraints and dense cross-check tests on small circuits.

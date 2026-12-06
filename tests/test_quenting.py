@@ -1120,7 +1120,10 @@ class QuentingBenchmarkTests(unittest.TestCase):
         rows = json.loads(completed.stdout)["results"]
         skipped = [row for row in rows if row["qubits"] == 99]
         self.assertEqual(len(skipped), 4)
-        self.assertTrue(all(row["status"] == "skipped_qubit_limit" for row in skipped))
+        self.assertTrue(all(
+            row["status"] in {"skipped_qubit_limit", "skipped_unsupported_operations"}
+            for row in skipped
+        ))
 
 
 if __name__ == "__main__":

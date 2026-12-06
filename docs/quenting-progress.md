@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.7 — platform-neutral reference-validation harness for plugin outputs.
+- **Active task:** Q3.8 — versioned reference-dataset manifest and integrity workflow.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
-- **Last completed action:** Q3.6 installed-plugin discovery and trust lifecycle merged in PR [#188](https://github.com/purple-idiot/purpleidiot/pull/188), merge commit `6a9a53cf6702051cb6aa2788a7330fca083f96fc`. GitHub Actions run `47661364638` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
-- **Next action:** run Q3.7 focused tests and the full Python 3.9–3.13 CI/package audit matrix; fix any failures before merge. Preserve the no-default-platform rule.
+- **Last completed action:** Q3.7 reference-validation harness merged in PR [#189](https://github.com/purple-idiot/purpleidiot/pull/189), merge commit `89d4cd0a57e0bdfea3da756ac87f3f1dec529601`. GitHub Actions run `47663186041` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
+- **Next action:** implement Q3.8, a versioned reference-dataset manifest and integrity workflow with deterministic serialization, content digest, source/citation and license metadata, evidence classification, and import/export round-trip checks. Do not imply that a digest authenticates a source; preserve the no-default-platform rule.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -22,7 +22,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
 | Q2 Advanced simulation | In progress | Q2.1, Q2.2, Q2.3 and Q2.5 verified; optional GPU provider remains a non-blocking extension |
-| Q3 Platform physics and digital twin | In progress | Q3.1–Q3.6 foundations verified; physics plugins remain independently user-selected |
+| Q3 Platform physics and digital twin | In progress | Q3.1–Q3.7 foundations verified; physics plugins remain independently user-selected |
 | Q4 Pulse and control engineering | Planned | Not started |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |
 | Q6 Compiler and error-correction engineering | Planned | Not started |
@@ -45,14 +45,25 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - No physical model, solver, hardware integration or accuracy claim is included.
 - Next: Q3.6 opt-in installed-plugin metadata discovery and explicit trust/load lifecycle; listing must not import or execute plugin code.
 
-## Q3.7 — Reference validation harness (in progress)
+## Q3.7 — Reference validation harness (verified)
 
+- Status: **Verified and merged** in PR [#189](https://github.com/purple-idiot/purpleidiot/pull/189).
+- Merge commit: `89d4cd0a57e0bdfea3da756ac87f3f1dec529601`.
+- CI run `47663186041` passed all ten jobs: build/test and wheel/sdist packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions. The initial run exposed a floating-point assertion issue in the test; the assertion was corrected to use numerical tolerance and the complete rerun passed.
 - Implemented `ReferenceOutputMapping`, `ReferenceValueComparison`, `ReferenceValidationReport` and `validate_platform_model_against_reference`.
 - Requires explicit one-to-one mappings for every dataset parameter and model output, including qubit scope and exact unit strings.
 - Records signed and absolute differences; caller-supplied absolute tolerances are evaluated only in the declared unit. No tolerance means `None`, not an inferred pass.
 - Retains dataset/source/version, model/device identity, reference/model uncertainty semantics and coverage factors, plus both uncertainty values per comparison.
 - No uncertainty propagation, conversion, confidence inference or physical-validation claim. Synthetic fixtures remain clearly synthetic.
-- CI acceptance pending.
+- Developer guide: [reference validation harness](quenting-reference-validation.md).
+
+## Q3.8 — Reference dataset manifest and integrity workflow (next)
+
+- Define a versioned manifest for reference datasets with deterministic canonical serialization and a content digest.
+- Retain source URL/citation, publisher, license/usage terms, retrieval timestamp and evidence classification without inventing missing metadata.
+- Add import/export round-trip checks and reject digest mismatches or unsupported manifest versions.
+- Make clear that a digest detects content changes but does not prove source authenticity, accuracy or permission to use the data.
+- No automatic downloads or platform selection; the application/user supplies the dataset.
 
 ## Q3.6 — Installed plugin discovery and trust lifecycle (verified)
 
@@ -369,3 +380,12 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added the comparison API, public exports, ten focused acceptance tests, developer guide and wheel/sdist package audit entry.
 - Comparison semantics are explicit: exact units, complete mapping, caller-supplied absolute tolerances only; uncertainty metadata is retained but never combined or used to infer tolerance.
 - CI and merge status: pending. Next: inspect focused tests and all ten CI jobs before merge.
+
+
+### 2026-12-06 — Q3.7 verified and merged
+
+- PR: [#189](https://github.com/purple-idiot/purpleidiot/pull/189), squash-merged successfully.
+- Merge commit: `89d4cd0a57e0bdfea3da756ac87f3f1dec529601`.
+- CI run `47663186041` passed all ten jobs across Python 3.9–3.13, including packaging audits and MPS optional-extra tests.
+- The initial CI run found a brittle exact float assertion; corrected to `assertAlmostEqual` and reran the full matrix successfully.
+- Next: Q3.8 reference dataset manifest and integrity workflow.

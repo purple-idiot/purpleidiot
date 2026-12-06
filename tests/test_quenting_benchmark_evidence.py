@@ -86,7 +86,9 @@ class BenchmarkEvidenceBundleTests(unittest.TestCase):
 
     def test_digest_is_deterministic_for_same_snapshots(self):
         first = self.make_bundle()
-        second = self.make_bundle()
+        second = quenting.BenchmarkEvidenceBundle.create(
+            "release-candidate-1", self.baseline, self.candidate, self.regression,
+        )
         self.assertEqual(first.content_digest, second.content_digest)
         self.assertEqual(first.to_json(), second.to_json())
 

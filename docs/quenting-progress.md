@@ -1,153 +1,191 @@
-# Quenting Tensor-Network / MPS Simulator — Design Note
+# Quenting Development Progress Register
 
-Status: Q2.2 in progress; Q2.2a–Q2.2d merged and verified; Q2.2e benchmark and documentation acceptance next  
-Scope: Matrix Product State (MPS) simulation for circuits whose entanglement remains manageable  
-Compatibility: Python 3.9+, dependency-free Quenting core; optional numerical extra for decomposition
+Last updated: 2026-12-06
+Repository: purple-idiot/purpleidiot
+Roadmap: [Quenting Product Roadmap](quenting-roadmap.md)
+Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868f7c64a6207ff767fddca20b4d2c4d`.
 
-## Goal
+## Current checkpoint
 
-Add an explicitly selected MPS simulator that can represent some multi-qubit states with far fewer parameters than a dense state vector. MPS is not a universal cure for exponential complexity: required bond dimension can grow exponentially with entanglement, and two-qubit gates can increase it.
+- **Overall roadmap:** Q0 and Q1 verified; Q2 advanced simulation is next.
+- **Active phase:** Q2 — Advanced simulation.
+- **Active task:** Q2.2e — MPS benchmark coverage and final developer/API documentation (implementation/acceptance stage).
+- **Status:** Q1, Q2.1 and Q2.2a–Q2.2d are verified. Q2.2e benchmark/documentation acceptance is in progress.
+- **Last completed action:** Q2.2d non-adjacent routing and terminal sampling merged in PR #176 (merge commit `09522fc2f755327425728926c54521776234231b`). CI run `47638232889` passed all five core matrix jobs and all five MPS optional-extra jobs (Python 3.9–3.13). Q2.2c truncation merged in PR #175 (CI run `47637723027`, all ten jobs passed).
+- **Next action:** validate the Q2.2e optional MPS benchmark path and documentation on Python 3.9–3.13; correct any report-schema, optional-dependency or numerical issues before merge.
+- **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
-## Proposed public API
+## Phase status
 
-```python
-from idiot import quenting
+| Phase | Status | Evidence / exit condition |
+|---|---|---|
+| Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
+| Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
+| Q2 Advanced simulation | In progress | Q2.1 verified; Q2.2 next |
+| Q3 Platform physics and digital twin | Planned | Not started |
+| Q4 Pulse and control engineering | Planned | Not started |
+| Q5 Algorithms and hybrid workflows | Planned | Not started |
+| Q6 Compiler and error-correction engineering | Planned | Not started |
+| Q7 Physical design and EDA integration | Planned | Not started |
+| Q8 Laboratory and hardware integration | Planned | Not started |
+| Q9 Characterization and calibration intelligence | Planned | Not started |
+| Q10 Manufacturing and quality intelligence | Planned | Not started |
+| Q11 Unified Studio | Planned | Not started |
+| Q12 Integrated reference workflow and qualification | Planned | Not started |
 
-simulator = quenting.MPSSimulator(
-    max_bond_dimension=64,
-    truncation_tolerance=1e-10,
-)
-result = simulator.run(circuit, shots=1024, seed=7)
-```
+## Session handoff protocol
 
-The exact constructor and result names are provisional until implementation tests and API review. The simulator must be explicit; no automatic backend switching.
+Update this file at the end of every meaningful work session and after every completed phase or blocker. Always record:
 
-## Representation and conventions
+1. Date and branch.
+2. Current phase and task identifier.
+3. Status: Planned, In progress, Implemented, Verified or Blocked.
+4. Files changed and commit/PR links.
+5. Exact tests run and their results (including environment).
+6. Findings, limitations, regressions and corrective actions.
+7. Next single actionable task.
+8. Any external dependency or user decision needed.
 
-- Store a chain of rank-3 site tensors with physical dimension 2 and left/right bond dimensions.
-- Qubit 0 is the least-significant bit in the public circuit and bitstring convention. Internally document and test the tensor-chain ordering conversion.
-- Initialize the product state |0...0> as bond-dimension-one tensors.
-- Apply one-qubit gates locally.
-- Apply CX/CZ/SWAP by contracting the adjacent tensors; non-adjacent two-qubit operations require explicit SWAP routing or a clearly documented contraction path.
-- Canonicalize around the active bond before truncation and keep normalization diagnostics.
+When resuming after a chat interruption, read this file first, then inspect the branch and latest CI/PR state. Treat GitHub state and test output as authoritative; do not infer completion from this register alone.
 
-## Truncation and numerical integrity
+## Q1 initial code audit — 2026-12-06
 
-- Require explicit maximum bond dimension and/or singular-value cutoff; defaults must be conservative and documented.
-- Record discarded weight per truncation, maximum observed bond dimension, truncation count, and cumulative error indicator.
-- Never silently describe a truncated result as exact.
-- Expose whether truncation occurred and the configured cutoff in every result.
-- Validate finite tensors, normalization, and probability conservation after operations.
-- Avoid silently renormalizing away large numerical drift; expose pre/post normalization diagnostics.
-- Use a well-tested SVD implementation through an optional extra. Import the numerical dependency lazily so importing Quenting remains dependency-free.
+- Status: In progress — baseline implementation/test audit.
+- Files inspected: `simulator.py`, `density.py`, `physics.py`, `pulse.py`, and `tests/test_quenting.py`.
+- Existing strengths: single-qubit gate matrices and state-vector normalization check; deterministic seeded sampling; density trace check; Hamiltonian normalized-input validation; pulse normalization check; Bell-state and selected noise-channel tests.
+- Coverage gaps to close before advanced backends:
+  - State-vector: exhaustive one- and two-qubit gate reference matrices, inverse/identity properties, probability-sum and sampling edge cases, gate-order/bit-order conventions.
+  - Density matrix: Hermiticity, positive-semidefinite behavior, trace preservation after each channel, pure-state equivalence to state-vector output, and channel edge cases.
+  - Hamiltonian: Hermiticity/energy conservation under step refinement, RK4 convergence, negative/zero duration behavior and validation of non-finite amplitudes.
+  - Pulse: analytic unitary reference cases, zero-drive/detuning cases, sequential composition, duration and norm edge cases.
+  - Cross-engine: seeded reproducibility and exact comparison for small circuits; explicitly document where stochastic noise semantics differ.
+- Numerical concern to investigate: RK4 evolution currently renormalizes the final state before returning. Tests should quantify norm and energy drift before deciding whether to expose pre-normalization diagnostics or tighten step-size guidance; normalization must not hide an inaccurate integration result.
+- No code changes or new tests have been made in Q1 yet; this is an audit checkpoint, not a completed phase.
+- Next task Q1.1: add analytic gate/channel invariants and property-style deterministic tests for small circuits, then run focused tests and full CI.
 
-## Initial supported scope
+## Work log
 
-- Single-qubit X/Y/Z/H/S/T/RX/RY/RZ gates.
-- Adjacent CX and CZ; SWAP support with explicit bond-growth reporting.
-- Terminal computational-basis measurement with seeded sampling.
-- Exact evolution when no singular values are discarded; approximate evolution only when the configured truncation policy discards weight.
-- No density-matrix channels, mid-circuit measurement, GPU acceleration, pulse evolution or physical-device claims in Q2.2.
+### 2026-12-06 — Q1.5 cross-engine validation increment
 
-## Acceptance tests
+- Branch: `feature/quenting-q1-cross-engine-validation` (based on merged `main` commit `5860288aaebe709a848856d41c0348b83552812d`).
+- Changed: `tests/test_quenting.py` (four new cross-engine validation methods).
+- Coverage: pure-state density outer-product equivalence; Hamiltonian/RX gate equivalence; rectangular pulse/Hamiltonian equivalence; Bell-state probability agreement between state-vector amplitudes and density diagonal.
+- Tolerances: absolute amplitude/density tolerances of `1e-9` for direct gate/density checks and `2e-8` for RK4 comparisons. These are provisional software-test tolerances, not hardware accuracy claims.
+- Tests: pending GitHub Actions; no pass claim yet.
+- Next: inspect CI and resolve any model inconsistencies before Q1.6 backend contract.
 
-1. Product-state and one-qubit gate results agree with dense simulation.
-2. Bell and GHZ states agree with dense simulation and report expected bond growth.
-3. Adjacent two-qubit gates preserve amplitudes/fidelity on small circuits.
-4. Non-adjacent gate handling is deterministic and preserves semantics.
-5. Zero truncation cutoff / sufficiently large bond dimension reproduces dense results within numerical tolerance.
-6. Forced truncation reports discarded weight, truncation count and approximation status.
-7. Bond-dimension limits fail clearly or truncate only according to the explicit policy.
-8. Seeded terminal sampling is reproducible and probabilities sum to one.
-9. Qubit ordering matches the existing least-significant-bit convention.
-10. Importing `idiot.quenting` without the optional numerical extra succeeds; requesting MPS without the extra raises a clear install hint.
-11. CI covers Python 3.9–3.13; optional-extra tests run in a dedicated matrix job.
+### 2026-12-06 — Q1.4 rectangular pulse validation increment
 
-## Implementation sequence
+- Branch: `feature/quenting-q1-pulse-validation` (based on merged `main` commit `4bb80942446c236fb1e77cb2739e1eb30398c856`).
+- Changed: `tests/test_quenting.py` (five new pulse validation methods).
+- Coverage: analytic X/Y drive axes, detuning-only Z phase, zero-drive identity, sequential composition order and duration metadata, unitarity/norm and target-qubit isolation.
+- Tests: pending GitHub Actions; no pass claim yet.
+- Next: inspect CI, correct failures and then start Q1.5 cross-engine checks.
 
-- Q2.2a: settle tensor ordering, gate contraction and result schema with analytic tests.
-- Q2.2b: implement one- and adjacent two-qubit gate evolution with no truncation.
-- Q2.2c: add SVD truncation policy and diagnostics.
-- Q2.2d: add non-adjacent routing and terminal sampling.
-- Q2.2e: add optional-extra CI, benchmarks and developer documentation.
+### 2026-12-06 — Q1.3 Hamiltonian validation increment
 
-## Non-goals and claims
+- Branch: `feature/quenting-q1-hamiltonian-validation` (based on merged `main` commit `fe2e9ef905b51d807d7464fdae8eae6bb2cfd475`).
+- Changed: `tests/test_quenting.py` (five new Hamiltonian validation methods).
+- Coverage: analytic one-qubit X evolution; RK4 convergence versus analytic amplitudes; energy-drift reduction under step refinement; zero-duration identity and negative-duration reversibility; rejection of NaN/infinite durations.
+- Tests: pending GitHub Actions; no pass claim yet.
+- CI run `47602255182` failed on all five Python versions due to an invalid test assumption: normalized RK4 output showed exactly zero coarse energy drift, so asserting a strictly smaller fine drift was incorrect. Corrected the test to assert energy conservation within tolerance at both resolutions; analytic state-vector convergence remains separately tested. Re-run pending.
 
-MPS is efficient only when the state admits a manageable bond dimension under the selected ordering. A low bond dimension is not guaranteed for arbitrary circuits. Any speed or memory advantage must be demonstrated by reproducible benchmarks and reported with environment metadata. MPS simulation is a mathematical approximation when truncation discards singular-value weight; it is not a physical-device simulator or evidence of quantum advantage.
+- Next: inspect CI and fix issues; then move to pulse evolution.
+
+### 2026-12-06 — Q1.2 density-matrix validation increment
+
+- Branch: `docs/quenting-roadmap-and-progress`.
+- Changed: `tests/test_quenting.py` (four new density-matrix test methods).
+- Coverage: pure-state outer-product equivalence; Hermiticity and unit trace; positive-semidefinite quadratic-form probes; amplitude/phase damping and depolarizing endpoint/intermediate values; measurement probability normalization; seeded sampling reproducibility.
+- Tests: GitHub Actions pending for latest branch head. No passing claim yet.
+- Next: inspect matrix checks on CI and investigate any physical/channel invariant failure.
+
+### 2026-12-06 — Q1.1 first implementation increment
+
+- Branch: `docs/quenting-roadmap-and-progress`.
+- Changed: `tests/test_quenting.py` (five new state-vector invariant/reference tests).
+- Coverage added: unitary norm preservation for all supported single-qubit gates; inverse and period identities for one- and two-qubit gates; analytic Bell/GHZ probability support; probability normalization and seeded measurement reproducibility; little-endian qubit-index/bitstring convention.
+- Tests: first GitHub Actions matrix ran 909 tests on each Python version but failed on one test assertion using a nonexistent `SimulationResult.observed` attribute. The implementation exposes `probabilities`; corrected the test to compare that documented result field. Re-run pending.
+- Findings: existing simulator already checks state norm after circuit execution; this increment adds independent behavior-level regression tests.
+- Next: verify CI for the combined state-vector/density-matrix test batch; then begin Q1.3 Hamiltonian integration validation.
+
+### 2026-12-06 — Roadmap baseline
+
+- Branch: `docs/quenting-roadmap-and-progress`
+- Status: In progress — documentation setup.
+- Added a phased roadmap from simulation validation through integrated physical qualification.
+- Established Q1 as the next implementation phase.
+- Tests: documentation-only change; repository CI to be run by PR.
+- Findings: the existing foundation is a software engineering workbench, not a validated physical chip-to-production system.
+- Next: complete documentation integration, open PR, then begin Q1 simulator audit and invariant tests.
 
 
-## Q2.2a — Frozen tensor and contraction conventions
+### 2026-12-06 — Q1.7 reproducible benchmark baseline
 
-This section fixes the mathematical conventions that the implementation and tests must follow. It is a design contract, not an implementation or verification claim.
+- Branch: `feature/quenting-q1-benchmark-baseline`, based on main `befee09e346eb58f60748393d3b90a1c36141195`.
+- Added: `scripts/quenting_benchmark.py`, `docs/quenting-benchmarking.md`, and three CLI/schema/limit tests in `tests/test_quenting.py`.
+- Harness: dependency-free deterministic `layered` and `bell_chain` circuit families; configurable qubits, warm-ups, repetitions, shots and seed; JSON report with Python/platform metadata, gate count/depth, minimum/median wall time, `tracemalloc` peak and backend analytical payload estimates.
+- Safety/interpretation: no timing threshold in CI; backend qubit-limit combinations are recorded as skips; `tracemalloc` is not RSS and theoretical payload excludes Python containers/native allocations/workspaces.
+- Baseline before work: main commit `befee09e346eb58f60748393d3b90a1c36141195`; main CI run `47611213632` completed success on Python 3.9–3.13.
+- Tests: PR matrix pending; no Q1.7 pass claim until all jobs are inspected.
+- Next: open PR, inspect five Python jobs and merge only after successful validation.
 
-### Chain ordering and amplitude mapping
+## Q2.1 — Sparse state-vector implementation
 
-- The MPS chain is ordered site 0, site 1, ..., site n-1, matching public qubit indices. Site 0 is therefore the least-significant qubit.
-- Each site tensor has shape (left_bond, physical, right_bond); the physical index is 0 or 1.
-- For computational basis index x, the physical index at site q is (x >> q) & 1.
-- The amplitude is the scalar contraction A[0][0,b0,:] A[1][:,b1,:] ... A[n-1][:,b(n-1),0]. Boundary bond dimensions are one.
-- The public bitstring remains the existing Quenting convention: qubit 0 is the rightmost character. No reversal is permitted at API boundaries.
+- Status: In progress; branch feature/quenting-q2-sparse-statevector, based on main 22158ee3132d67f71324713f75a0f8d41e3fc427.
+- Design: dictionary-backed basis-index to complex-amplitude state; exact zero removal only; no thresholding, truncation or implicit approximation. Qubit 0 remains the least-significant bit.
+- Scope: single-qubit gates, CX/CZ/SWAP, existing stochastic Pauli trajectory noise, seeded terminal measurement and readout error. Dense conversion is not implicit; backend registry integration is deferred.
+- Acceptance tests cover dense-equivalence, support cleanup, 26-qubit low-support execution, deterministic noisy sampling, result accessors, readout behavior and validation.
+- Files: src/idiot/quenting/sparse.py, public exports, tests/test_quenting.py, docs/quenting-sparse.md, roadmap and this register.
+- Tests/CI: pending GitHub Actions; no pass claim until matrix results are checked.
+- Limitations: sparse support can still grow exponentially; Python dictionary overhead may exceed dense storage at high support. This is not a performance claim or physical-device validation.
+- Next action: inspect CI, fix failures, then merge only after Python 3.9–3.13 pass.
 
-### One-site and two-site gate application
 
-- A one-qubit matrix is indexed U[out_bit, in_bit]; update the selected site's physical leg by A'[l,out,r] = sum_in U[out,in] * A[l,in,r].
-- For adjacent sites q,q+1, contract their shared bond to Theta[l,bq,bq1,r].
-- Apply a two-qubit operator in site order: U[out_q,out_q1,in_q,in_q1]. The first physical leg always corresponds to the lower-numbered site, irrespective of which qubit is control.
-- CX direction is encoded in the operator matrix, not by swapping site order. For control on site q+1 and target on q, use the corresponding reversed-control matrix while preserving tensor-site order.
-- Reshape the updated two-site block as (left_bond * 2, 2 * right_bond) before SVD. With no truncation, retain the full numerical rank; distribute singular values consistently between the two resulting site tensors and record the chosen gauge convention in code.
-- Q2.2b must first prove exact/no-truncation evolution. Truncation policy is introduced only in Q2.2c.
+- First CI run `47626283646` failed on Python 3.9–3.13 in the support-cleanup test: two Hadamard gates returned amplitude `0.9999999999999998` rather than bit-exact `1.0`. The implementation correctly removed the exact-zero companion amplitude; the test incorrectly required bit-exact floating-point unity. Corrected the test to assert the exact support set and compare amplitude within 1e-12. Re-run pending.
 
-### Analytic acceptance vectors
 
-The implementation tests must compare reconstructed amplitudes (not just probabilities) against these references, up to a single global phase only where the test explicitly allows it:
 
-| Circuit | Nonzero basis amplitudes | Expected maximum bond dimension |
-|---|---|---:|
-| |000> | x=0: 1 | 1 |
-| X(0)|000> | x=1: 1 | 1 |
-| H(0)|00> | x=0: 1/sqrt(2), x=1: 1/sqrt(2) | 1 |
-| H(0); CX(0,1)|00> | x=0: 1/sqrt(2), x=3: 1/sqrt(2) | 2 |
-| H(0); CX(0,1); CX(1,2)|000> | x=0: 1/sqrt(2), x=7: 1/sqrt(2) | 2 |
-| H(0); CX(1,0)|00> | x=0: 1/sqrt(2), x=3: 1/sqrt(2) | 2 |
+### 2026-12-06 — Q2.1 sparse state-vector verified and merged
 
-Additional property tests: random normalized small dense states converted to MPS and reconstructed; one-site identity/inverse; adjacent CX twice equals identity; CZ symmetry; SWAP twice equals identity; and exact preservation of basis ordering across every supported gate. The Bell/GHZ references deliberately exercise entanglement across chain cuts; product and single-site cases catch accidental bit reversal.
+- Branch: `feature/quenting-q2-sparse-statevector`.
+- PR: [#171](https://github.com/purple-idiot/purpleidiot/pull/171), merged successfully.
+- Merge commit: `372c0b9ea732182d232525fdb14d59ee88564058`.
+- CI run: `47632618895` completed successfully; Python 3.9, 3.10, 3.11, 3.12 and 3.13 all passed.
+- Added `SparseStateVectorSimulator` and `SparseSimulationResult`, public exports, design/API documentation and acceptance tests.
+- Coverage: dense equivalence for supported gates; exact support cleanup; 26-qubit low-support execution without dense allocation; deterministic Pauli-noise trajectories and sampling; readout error; invalid-input and register-limit validation.
+- Semantics: exact-zero removal only; no thresholding, truncation, implicit approximation, or dense conversion. Sparse support may still grow exponentially; dictionary overhead may exceed dense storage at high support.
+- Deferred: sparse backend-registry integration and sparse resource estimation. These need explicit resource semantics and separate validation.
+- Status: Q2.1 Verified. Q2 remains In progress.
+- Next: Q2.2 tensor-network/MPS simulator design and acceptance criteria.
 
-### Q2.2a exit criteria
 
-- These conventions are reflected in implementation docstrings and test names.
-- The analytic vectors above are encoded as executable tests when the MPS state representation lands in Q2.2b; tests must fail on reversed site/bit ordering.
-- No SVD/truncation implementation is claimed by this design checkpoint.
 
-## Q2.2b — Exact tensor evolution implementation
+## Q2.2 — Tensor-network/MPS simulator design and implementation
 
-- Added `MPSSimulator` and `MPSState` in `src/idiot/quenting/mps.py`.
-- NumPy is loaded lazily and is available through the optional `mps` extra (`pip install purple-idiot[mps]`); importing Quenting does not import NumPy.
-- Product-state initialization, all supported one-qubit gates, and adjacent CX/CZ/SWAP use rank-3 site tensors and SVD-based two-site splitting.
-- Evolution is exact/no-truncation: an explicit maximum bond dimension raises an error if exceeded; it never silently drops singular values.
-- `MPSState.amplitude()` and `norm_squared()` contract the network without dense expansion. `to_statevector()` is an explicit, qubit-limited conversion for small-system validation.
-- Non-adjacent gates, truncation, terminal sampling, noise and GPU execution are not implemented in Q2.2b.
-- Q2.2b exact evolution, analytic tests and five-version CI are verified in PR #174 (merge commit `0a95df4099808ec2e6f7b7da30a77ccf4f765aaf`).
+- Status: In progress — Q2.2a–Q2.2d merged and verified; Q2.2e benchmark/documentation acceptance active.
+- Design note: [MPS simulator design and API](quenting-mps.md).
+- Q2.2a contract merged in PR #173 (merge commit `61c9d12d56ef0d2d58e961224d306e9eaf6ab856`): q0 is LSB, tensor/site ordering, one/two-site gate index conventions and analytic product/Bell/GHZ references.
+- Q2.2b exact evolution merged in PR #174 (merge commit `0a95df4099808ec2e6f7b7da30a77ccf4f765aaf`); CI run `47637393397` passed core and MPS optional-extra jobs on Python 3.9–3.13.
+- Q2.2c controlled truncation merged in PR #175 (merge commit `30b22b9b7a77532ea70c60d07eb3f0ed5b72b38a`); CI run `47637723027` passed all ten jobs on Python 3.9–3.13. Zero tolerance remains exact; positive tolerance opts into per-split relative discarded squared Schmidt-weight limits; external environments are canonicalized before truncation; per-split and cumulative-indicator diagnostics are exposed. The cumulative sum is not a rigorous global error bound.
+- Q2.2d routing and terminal sampling merged in PR #176 (merge commit `09522fc2f755327425728926c54521776234231b`); CI run `47638232889` passed all ten jobs on Python 3.9–3.13. Non-adjacent CX/CZ/SWAP use temporary adjacent SWAP routing and restore logical order; seeded sequential terminal sampling contracts MPS suffix norms without dense statevector expansion.
+- Q2.2e active branch: `feature/quenting-q2-mps-benchmarks`.
+- Q2.2e implementation: optional `--include-mps` benchmark path, schema v2, stored MPS tensor element/payload reporting, observed maximum bond dimension, truncation diagnostics, configured tolerance, approximation status, and updated API/benchmark documentation.
+- Tests: MPS benchmark report smoke test added to `tests/test_quenting_mps.py`; CI pending. No Q2.2e pass claim.
+- Benchmark interpretation: tensor payload excludes Python object overhead, NumPy workspaces and process RSS; tracemalloc excludes NumPy native allocations. No speedup claim or CI timing gate.
+- Next: run core and MPS optional-extra CI on Python 3.9–3.13, inspect all ten jobs and merge only after success.
 
-## Q2.2c — Controlled truncation and diagnostics
+## Blockers and decisions
 
-Q2.2c adds an explicit approximation mode to `MPSSimulator`:
+- First physical target platform not selected.
+- No real PDK/foundry, QPU provider or laboratory instrument integration selected.
+- Hardware-backed qualification requires access to the relevant equipment, process data and measurements.
 
-- `truncation_tolerance=0.0` remains exact/no-truncation by default.
-- A positive tolerance opts into truncation. It is the maximum relative discarded squared Schmidt weight allowed at each two-site SVD split, in the range `(0, 1)`.
-- `max_bond_dimension` optionally caps the retained rank. If the cap cannot meet the requested tolerance, simulation raises rather than silently exceeding the error budget.
-- Before a truncating split, the simulator canonicalizes the external left and right environments so the local singular values describe the state across that bond.
-- Retained singular values are renormalized after truncation. `MPSState.diagnostics` exposes `truncation_count`, per-split `discarded_weights`, their cumulative sum, `max_bond_dimension`, and `approximate`.
-- Each discarded weight is a local relative squared-weight measurement. The cumulative sum is a useful indicator, **not** a rigorous global fidelity/error bound.
-- Truncated output remains normalized but is approximate. Callers must inspect diagnostics; no exactness claim is made.
 
-Acceptance tests exercise Bell-state truncation, reported 0.5 discarded weight, normalized output, a tolerance violation that must raise, canonicalization with nontrivial external environments, and preservation of exact behavior at zero tolerance.
+### 2026-12-06 — Q1.7 verified and merged
 
-## Q2.2d — Non-adjacent routing and terminal sampling
-
-- Non-adjacent CX/CZ/SWAP operations are routed with temporary adjacent SWAP gates; the routing swaps are reversed after the requested gate so public logical-qubit ordering is restored.
-- Routing swaps are part of MPS evolution and obey the same explicit truncation policy; any truncations they cause appear in the result diagnostics.
-- `MPSSimulator.run(circuit, shots, seed)` performs sequential conditional terminal sampling using suffix norm contractions and a seeded NumPy generator.
-- Sampling does not call `to_statevector()` or allocate a dense `2**n` statevector. Counts and observed frequencies use the existing Quenting bitstring convention (q0 is the rightmost character).
-- `MPSRunResult` reports counts, observed probabilities, seed and the MPS truncation diagnostics.
-- Tests cover remote/reversed-control CX, non-adjacent SWAP, logical-order restoration, Bell sampling reproducibility and a 10-qubit remote-entanglement sampling case.
-- CI pending; do not mark Q2.2d verified until both five-version matrices pass.
+- PR: [#170](https://github.com/purple-idiot/purpleidiot/pull/170), merged successfully.
+- Merge commit: `8517893895b15f98507b6dd0fef5ccc917989f7a`; verified as current `main` HEAD.
+- CI run: `47614123016` completed success; Python 3.9, 3.10, 3.11, 3.12 and 3.13 all passed.
+- Q1 acceptance: Q1.1–Q1.7 complete; Q1 phase marked Verified. Benchmark timings remain observational and environment-specific; no speed threshold or hardware performance claim is made.
+- Next phase: Q2 advanced simulation, beginning with sparse state-vector design and acceptance tests.

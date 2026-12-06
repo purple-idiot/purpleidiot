@@ -147,9 +147,15 @@ class PlatformModelContractTests(unittest.TestCase):
         self.assertIn("device_id_mismatch", report.issues)
         self.assertIn("output_unit_mismatch:anharmonicity", report.issues)
 
-    def test_result_rejects_out_of_range_qubit_and_bad_uncertainty(self):
+    def test_signed_finite_outputs_are_allowed_but_nonfinite_values_are_rejected(self):
+        output = quenting.PlatformModelOutput("anharmonicity", -0.22, "GHz")
+        self.assertEqual(output.value, -0.22)
         with self.assertRaises(ValueError):
             quenting.PlatformModelOutput("x", float("inf"), "GHz")
+        with self.assertRaises(ValueError):
+            quenting.PlatformModelOutput("x", float("nan"), "GHz")
+
+    def test_result_rejects_out_of_range_qubit_and_bad_uncertainty(self):
         with self.assertRaises(ValueError):
             quenting.PlatformModelOutput("x", 1, "GHz", uncertainty=-1)
         result = self.result(outputs=(

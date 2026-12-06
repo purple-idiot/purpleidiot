@@ -27,7 +27,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q0 | Baseline audit, architecture boundaries, acceptance framework | P0 | Verified |
 | Q1 | Simulation correctness, performance baselines and extensible backend contracts | P0 | Verified |
 | Q2 | Advanced simulation: sparse states, tensor networks, stabilizer and optional GPU backend | P0 | In progress — core simulators and registry verified; optional GPU provider remains an enhancement, not a framework blocker |
-| Q3 | Platform physics and device digital-twin foundations | P0 | In progress — Q3.1–Q3.7 foundations verified; reference-backed physics plugins remain independently user-selected |
+| Q3 | Platform physics and device digital-twin foundations | P0 | In progress — Q3.1–Q3.8 foundations verified; Q3.9 benchmark suite underway; reference-backed physics plugins remain independently user-selected |
 | Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Planned |
 | Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Planned |
 | Q6 | Hardware-native compilation and error-correction resource modelling | P1 | Planned |

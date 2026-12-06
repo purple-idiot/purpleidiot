@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproducible, dependency-free Quenting simulator benchmark harness.
+"""Reproducible Quenting simulator benchmark harness; MPS measurements use an optional extra.
 
 Timings are observations for the current Python/runtime/hardware environment,
 not CI performance gates or promises of simulator throughput.

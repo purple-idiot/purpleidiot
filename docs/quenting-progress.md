@@ -1,0 +1,99 @@
+# Quenting Development Progress Register
+
+Last updated: 2026-12-06
+Repository: purple-idiot/purpleidiot
+Roadmap: [Quenting Product Roadmap](quenting-roadmap.md)
+Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868f7c64a6207ff767fddca20b4d2c4d`.
+
+## Current checkpoint
+
+- **Overall roadmap:** Q0 baseline established; Q1 is the next phase.
+- **Active phase:** Q1 — Simulation correctness and backend contracts.
+- **Active task:** Q1.1/Q1.2 — state-vector and density-matrix correctness.
+- **Status:** In progress — both deterministic test batches committed; CI validation pending.
+- **Last completed action:** added five state-vector test methods and four density-matrix test methods. Density coverage checks pure-state outer-product equivalence, Hermiticity, unit trace, positive-semidefinite quadratic-form probes, channel endpoints, probability normalization and seeded sampling reproducibility.
+- **Next action:** verify the current CI run; correct any failures before proceeding to Hamiltonian integration tests.
+- **Do not assume:** tests added means tests passed; wait for CI evidence.
+
+## Phase status
+
+| Phase | Status | Evidence / exit condition |
+|---|---|---|
+| Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
+| Q1 Simulation correctness and backend contracts | Planned | Not started |
+| Q2 Advanced simulation | Planned | Not started |
+| Q3 Platform physics and digital twin | Planned | Not started |
+| Q4 Pulse and control engineering | Planned | Not started |
+| Q5 Algorithms and hybrid workflows | Planned | Not started |
+| Q6 Compiler and error-correction engineering | Planned | Not started |
+| Q7 Physical design and EDA integration | Planned | Not started |
+| Q8 Laboratory and hardware integration | Planned | Not started |
+| Q9 Characterization and calibration intelligence | Planned | Not started |
+| Q10 Manufacturing and quality intelligence | Planned | Not started |
+| Q11 Unified Studio | Planned | Not started |
+| Q12 Integrated reference workflow and qualification | Planned | Not started |
+
+## Session handoff protocol
+
+Update this file at the end of every meaningful work session and after every completed phase or blocker. Always record:
+
+1. Date and branch.
+2. Current phase and task identifier.
+3. Status: Planned, In progress, Implemented, Verified or Blocked.
+4. Files changed and commit/PR links.
+5. Exact tests run and their results (including environment).
+6. Findings, limitations, regressions and corrective actions.
+7. Next single actionable task.
+8. Any external dependency or user decision needed.
+
+When resuming after a chat interruption, read this file first, then inspect the branch and latest CI/PR state. Treat GitHub state and test output as authoritative; do not infer completion from this register alone.
+
+## Q1 initial code audit — 2026-12-06
+
+- Status: In progress — baseline implementation/test audit.
+- Files inspected: `simulator.py`, `density.py`, `physics.py`, `pulse.py`, and `tests/test_quenting.py`.
+- Existing strengths: single-qubit gate matrices and state-vector normalization check; deterministic seeded sampling; density trace check; Hamiltonian normalized-input validation; pulse normalization check; Bell-state and selected noise-channel tests.
+- Coverage gaps to close before advanced backends:
+  - State-vector: exhaustive one- and two-qubit gate reference matrices, inverse/identity properties, probability-sum and sampling edge cases, gate-order/bit-order conventions.
+  - Density matrix: Hermiticity, positive-semidefinite behavior, trace preservation after each channel, pure-state equivalence to state-vector output, and channel edge cases.
+  - Hamiltonian: Hermiticity/energy conservation under step refinement, RK4 convergence, negative/zero duration behavior and validation of non-finite amplitudes.
+  - Pulse: analytic unitary reference cases, zero-drive/detuning cases, sequential composition, duration and norm edge cases.
+  - Cross-engine: seeded reproducibility and exact comparison for small circuits; explicitly document where stochastic noise semantics differ.
+- Numerical concern to investigate: RK4 evolution currently renormalizes the final state before returning. Tests should quantify norm and energy drift before deciding whether to expose pre-normalization diagnostics or tighten step-size guidance; normalization must not hide an inaccurate integration result.
+- No code changes or new tests have been made in Q1 yet; this is an audit checkpoint, not a completed phase.
+- Next task Q1.1: add analytic gate/channel invariants and property-style deterministic tests for small circuits, then run focused tests and full CI.
+
+## Work log
+
+### 2026-12-06 — Q1.2 density-matrix validation increment
+
+- Branch: `docs/quenting-roadmap-and-progress`.
+- Changed: `tests/test_quenting.py` (four new density-matrix test methods).
+- Coverage: pure-state outer-product equivalence; Hermiticity and unit trace; positive-semidefinite quadratic-form probes; amplitude/phase damping and depolarizing endpoint/intermediate values; measurement probability normalization; seeded sampling reproducibility.
+- Tests: GitHub Actions pending for latest branch head. No passing claim yet.
+- Next: inspect matrix checks on CI and investigate any physical/channel invariant failure.
+
+### 2026-12-06 — Q1.1 first implementation increment
+
+- Branch: `docs/quenting-roadmap-and-progress`.
+- Changed: `tests/test_quenting.py` (five new state-vector invariant/reference tests).
+- Coverage added: unitary norm preservation for all supported single-qubit gates; inverse and period identities for one- and two-qubit gates; analytic Bell/GHZ probability support; probability normalization and seeded measurement reproducibility; little-endian qubit-index/bitstring convention.
+- Tests: first GitHub Actions matrix ran 909 tests on each Python version but failed on one test assertion using a nonexistent `SimulationResult.observed` attribute. The implementation exposes `probabilities`; corrected the test to compare that documented result field. Re-run pending.
+- Findings: existing simulator already checks state norm after circuit execution; this increment adds independent behavior-level regression tests.
+- Next: verify CI for the combined state-vector/density-matrix test batch; then begin Q1.3 Hamiltonian integration validation.
+
+### 2026-12-06 — Roadmap baseline
+
+- Branch: `docs/quenting-roadmap-and-progress`
+- Status: In progress — documentation setup.
+- Added a phased roadmap from simulation validation through integrated physical qualification.
+- Established Q1 as the next implementation phase.
+- Tests: documentation-only change; repository CI to be run by PR.
+- Findings: the existing foundation is a software engineering workbench, not a validated physical chip-to-production system.
+- Next: complete documentation integration, open PR, then begin Q1 simulator audit and invariant tests.
+
+## Blockers and decisions
+
+- First physical target platform not selected.
+- No real PDK/foundry, QPU provider or laboratory instrument integration selected.
+- Hardware-backed qualification requires access to the relevant equipment, process data and measurements.

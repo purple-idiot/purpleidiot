@@ -2030,3 +2030,12 @@ This entry supersedes earlier in-progress statements in the UI.3.5 work log that
 
 
 **Test-plan artifact:** Added docs/quenting-test-plan.md with the module-by-module procedure matrix, expected results, test coverage, validation findings, pros/cons and corrective actions. It distinguishes software CI evidence from physical hardware/foundry qualification.
+
+
+## Quenting roadmap and session continuity
+
+- Quenting foundation: merged via PR #164 (merge commit `f7b8ae47868f7c64a6207ff767fddca20b4d2c4d`).
+- Product roadmap: `docs/quenting-roadmap.md`.
+- Durable progress/handoff register: `docs/quenting-progress.md`.
+- Current next phase: Q1 — Simulation correctness and backend contracts.
+- The progress register must be updated after each meaningful session, including branch/PR, changed files, tests, findings, blockers and next actionable task.

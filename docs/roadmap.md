@@ -206,3 +206,8 @@ The state-vector and dense density-matrix engines are small-system simulators. P
 
 
 **Validation checkpoint:** The latest complete code revision ff158badc6fa8ea357e92de94f745daa48b25832 passed GitHub Actions run 47556360182 across Python 3.9, 3.10, 3.11, 3.12 and 3.13. This includes QEC, pulse simulation, OpenQASM, characterization, BOM/bundle, QPU/foundry adapter contracts, design review and Studio endpoints. Subsequent branch updates are documentation-only.
+
+
+## Quenting — quantum engineering roadmap
+
+Quenting's phased product roadmap and session handoff register are maintained in [Quenting Product Roadmap](quenting-roadmap.md) and [Quenting Development Progress Register](quenting-progress.md). The merged foundation is the baseline; Q1 simulation correctness and backend contracts is the next implementation phase. See the roadmap for phase exit criteria and the progress register for the exact continuation point.

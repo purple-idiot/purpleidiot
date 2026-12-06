@@ -1,6 +1,6 @@
 # Quenting Tensor-Network / MPS Simulator — Design Note
 
-Status: Q2.2 in progress; Q2.2a–Q2.2d merged and verified; Q2.2e MPS benchmark and documentation implementation pending CI  
+Status: Q2.2 verified; Q2.2a–Q2.2e merged and verified in PRs #173–#177  
 Scope: Matrix Product State (MPS) simulation for circuits whose entanglement remains manageable  
 Compatibility: Python 3.9+, dependency-free Quenting core; optional numerical extra for decomposition
 
@@ -71,7 +71,7 @@ The default `truncation_tolerance=0.0` is exact/no-truncation. A positive tolera
 - Q2.2b: implement one- and adjacent two-qubit gate evolution with no truncation.
 - Q2.2c: add SVD truncation policy and diagnostics.
 - Q2.2d: add non-adjacent routing and terminal sampling.
-- Q2.2e: add optional-extra CI, benchmarks and developer documentation.
+- Q2.2e: optional-extra CI, benchmarks and developer documentation completed in PR #177 (merge commit `32934367d505eeb490c21911e5f10ac109a1ffab`); CI run `47638625664` passed Python 3.9–3.13.
 
 ## Non-goals and claims
 

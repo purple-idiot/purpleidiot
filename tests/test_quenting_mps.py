@@ -147,9 +147,10 @@ class QuentingMPSTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     quenting.MPSSimulator(truncation_tolerance=tolerance)
 
-    def test_nonadjacent_gate_is_rejected_until_routing_phase(self):
-        with self.assertRaisesRegex(ValueError, "adjacent two-qubit gates only"):
-            self.simulator.state(quenting.Circuit(3).h(0).cx(0, 2))
+    def test_nonadjacent_gate_is_routed(self):
+        self.assert_state_matches_dense(
+            quenting.Circuit(3).h(0).cx(0, 2)
+        )
 
     def test_nonadjacent_cx_routes_and_restores_logical_qubit_order(self):
         circuit = quenting.Circuit(3).h(0).cx(0, 2).x(1)

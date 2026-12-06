@@ -12,7 +12,8 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - **Active task:** Q3.8 — versioned reference-dataset manifest and integrity workflow.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
 - **Last completed action:** Q3.7 reference-validation harness merged in PR [#189](https://github.com/purple-idiot/purpleidiot/pull/189), merge commit `89d4cd0a57e0bdfea3da756ac87f3f1dec529601`. GitHub Actions run `47663186041` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
-- **Next action:** implement Q3.8, a versioned reference-dataset manifest and integrity workflow with deterministic serialization, content digest, source/citation and license metadata, evidence classification, and import/export round-trip checks. Do not imply that a digest authenticates a source; preserve the no-default-platform rule.
+- **Active implementation:** Q3.8 reference-dataset manifest and integrity workflow on branch `quenting-q3-8-reference-manifest`. The manifest wraps the existing dataset schema, records optional provenance without filling unknown fields, uses explicit evidence classification and deterministic SHA-256 integrity checking.
+- **Next action:** finish Q3.8 tests, public exports, packaging audit and developer documentation; open a PR, inspect all ten CI jobs, and merge only when every required job passes. Then move to Q3.9 validation benchmarks.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status

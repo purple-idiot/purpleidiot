@@ -138,7 +138,7 @@ Q2.2c adds an explicit approximation mode to `MPSSimulator`:
 - A positive tolerance opts into truncation. It is the maximum relative discarded squared Schmidt weight allowed at each two-site SVD split, in the range `(0, 1)`.
 - `max_bond_dimension` optionally caps the retained rank. If the cap cannot meet the requested tolerance, simulation raises rather than silently exceeding the error budget.
 - Before a truncating split, the simulator canonicalizes the external left and right environments so the local singular values describe the state across that bond.
-- Retained singular values are renormalized after truncation. `MPSState.diagnostics` exposes `truncation_count`, per-split `discarded_weights`, their cumulative sum, `max_bond_dimension`, and `approximate`.
+- Retained singular values are renormalized after truncation. `MPSState.diagnostics` exposes `truncation_count`, per-split `discarded_weights`, their cumulative sum, observed `max_bond_dimension`, configured `truncation_tolerance`, and `approximate`.
 - Each discarded weight is a local relative squared-weight measurement. The cumulative sum is a useful indicator, **not** a rigorous global fidelity/error bound.
 - Truncated output remains normalized but is approximate. Callers must inspect diagnostics; no exactness claim is made.
 
@@ -153,7 +153,7 @@ Acceptance tests exercise Bell-state truncation, reported 0.5 discarded weight, 
 - `MPSRunResult` reports counts, observed probabilities, seed and the MPS truncation diagnostics.
 - `MPSState.tensor_elements` and `tensor_payload_bytes` expose stored complex tensor size for diagnostics and reproducible benchmarks.
 - Tests cover remote/reversed-control CX, non-adjacent SWAP, logical-order restoration, Bell sampling reproducibility and a 10-qubit remote-entanglement sampling case.
-- CI pending; do not mark Q2.2d verified until both five-version matrices pass.
+- Q2.2d verified in PR #176 (merge commit `09522fc2f755327425728926c54521776234231b`); CI run `47638232889` passed core and MPS optional-extra jobs for Python 3.9–3.13.
 
 ## Q2.2e — Benchmark and developer documentation
 

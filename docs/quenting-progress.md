@@ -7,12 +7,12 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 ## Current checkpoint
 
-- **Overall roadmap:** Q0 verified; Q1 simulation correctness and backend contracts is active.
-- **Active phase:** Q1 — Simulation correctness and backend contracts.
-- **Active task:** Q1.7 — reproducible performance and memory benchmarking.
-- **Status:** In progress — Q1.6 backend architecture is merged and verified; Q1.7 benchmark harness, JSON report, documentation and smoke tests are implemented on `feature/quenting-q1-benchmark-baseline`; PR CI validation pending.
-- **Last completed action:** Q1.6 merged in PR #169 (merge commit `befee09e346eb58f60748393d3b90a1c36141195`); CI run `47611213632` passed Python 3.9–3.13. Q1.7 adds a standard-library benchmark CLI for deterministic layered/Bell-chain circuits, warmups/repetitions, wall-time summaries, Python allocation peaks, analytical backend payload estimates and explicit backend-limit skips.
-- **Next action:** open/review the Q1.7 PR, inspect all five Python CI jobs, fix failures and merge only after success.
+- **Overall roadmap:** Q0 and Q1 verified; Q2 advanced simulation is next.
+- **Active phase:** Q2 — Advanced simulation.
+- **Active task:** Q2.1 — sparse state-vector simulation design and implementation.
+- **Status:** Q1 complete and verified. Q1.7 benchmark harness, JSON report, documentation and smoke tests are merged in PR #170; all five CI jobs passed Python 3.9–3.13.
+- **Last completed action:** Q1.7 merged in PR #170 (merge commit `8517893895b15f98507b6dd0fef5ccc917989f7a`); CI run `47614123016` completed successfully on Python 3.9–3.13. The benchmark suite reports deterministic circuit metadata, wall-time summaries, Python allocation peaks and analytical payload estimates, with explicit backend-limit skips.
+- **Next action:** begin Q2.1 sparse state-vector simulation after auditing existing simulator APIs and defining correctness/resource acceptance tests.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -20,7 +20,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Phase | Status | Evidence / exit condition |
 |---|---|---|
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
-| Q1 Simulation correctness and backend contracts | In progress | Q1.1–Q1.6 verified; Q1.7 benchmark harness implemented, CI acceptance pending |
+| Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
 | Q2 Advanced simulation | Planned | Not started |
 | Q3 Platform physics and digital twin | Planned | Not started |
 | Q4 Pulse and control engineering | Planned | Not started |
@@ -135,3 +135,12 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - First physical target platform not selected.
 - No real PDK/foundry, QPU provider or laboratory instrument integration selected.
 - Hardware-backed qualification requires access to the relevant equipment, process data and measurements.
+
+
+### 2026-12-06 — Q1.7 verified and merged
+
+- PR: [#170](https://github.com/purple-idiot/purpleidiot/pull/170), merged successfully.
+- Merge commit: `8517893895b15f98507b6dd0fef5ccc917989f7a`; verified as current `main` HEAD.
+- CI run: `47614123016` completed success; Python 3.9, 3.10, 3.11, 3.12 and 3.13 all passed.
+- Q1 acceptance: Q1.1–Q1.7 complete; Q1 phase marked Verified. Benchmark timings remain observational and environment-specific; no speed threshold or hardware performance claim is made.
+- Next phase: Q2 advanced simulation, beginning with sparse state-vector design and acceptance tests.

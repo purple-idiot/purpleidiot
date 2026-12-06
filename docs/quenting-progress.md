@@ -141,6 +141,9 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Limitations: sparse support can still grow exponentially; Python dictionary overhead may exceed dense storage at high support. This is not a performance claim or physical-device validation.
 - Next action: inspect CI, fix failures, then merge only after Python 3.9–3.13 pass.
 
+
+- First CI run `47626283646` failed on Python 3.9–3.13 in the support-cleanup test: two Hadamard gates returned amplitude `0.9999999999999998` rather than bit-exact `1.0`. The implementation correctly removed the exact-zero companion amplitude; the test incorrectly required bit-exact floating-point unity. Corrected the test to assert the exact support set and compare amplitude within 1e-12. Re-run pending.
+
 ## Blockers and decisions
 
 - First physical target platform not selected.

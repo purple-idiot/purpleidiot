@@ -94,6 +94,7 @@ jobs:
               "idiot/quenting/validation_benchmark.py",
               "idiot/quenting/benchmark_regression.py",
               "idiot/quenting/benchmark_suite_regression.py",
+              "idiot/quenting/benchmark_evidence.py",
               "idiot/quenting/platform_model.py",
               "idiot/quenting/platform_registry.py",
               "idiot/quenting/plugin_discovery.py",

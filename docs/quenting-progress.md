@@ -7,12 +7,12 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 ## Current checkpoint
 
-- **Overall roadmap:** Q0, Q1, Q2.1, Q2.2 and Q2.3 verified; Q2.4 optional GPU acceleration is next.
+- **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q2 — Advanced simulation.
-- **Active task:** Q2.3 — Stabilizer/Clifford simulator design and implementation (tableau/acceptance stage).
-- **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4 GPU design contract is merged; execution implementation awaits a selected GPU/CUDA target.
+- **Active task:** Q3.1 — define provider-neutral, versioned device-model schemas and validation contracts; no physical hardware is required for this software work.
+- **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
 - **Last completed action:** Q2.5 backend registry integration merged in PR #180 (merge commit `805943de3830ad141b362f4c4fe1c5bd17bdf09d`). CI run `47639851478` passed all ten jobs across Python 3.9–3.13. Q2.4 GPU design contract merged in PR #179 (merge commit `c4b11c75769a072667d1807d52c65500b6e2e9b1`).
-- **Next action:** define and implement a dependency-free Aaronson–Gottesman-style stabilizer tableau for Clifford gates, with exact terminal sampling from affine GF(2) constraints and dense cross-check tests on small circuits.
+- **Next action:** begin Q3.1 with a provider-neutral device-model schema covering units, uncertainty, provenance, connectivity and parameter validation; test entirely with synthetic/reference data.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -21,7 +21,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 |---|---|---|
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
-| Q2 Advanced simulation | In progress | Q2.1 and Q2.2 verified; Q2.3 stabilizer/Clifford simulator active |
+| Q2 Advanced simulation | In progress | Q2.1, Q2.2, Q2.3 and Q2.5 verified; optional GPU provider remains a non-blocking extension |
 | Q3 Platform physics and digital twin | Planned | Not started |
 | Q4 Pulse and control engineering | Planned | Not started |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |
@@ -187,7 +187,7 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Design note: `docs/quenting-gpu.md`.
 - Candidate: CuPy-backed NVIDIA CUDA dense statevector simulator; lazy optional dependency, explicit device selection and no silent CPU fallback.
 - No CUDA dependency or GPU implementation has been added. Actual GPU execution, numerical equivalence, memory-transfer behavior and performance claims require a real supported GPU runner.
-- User decision needed before provider implementation: target NVIDIA GPU model and CUDA runtime.
+- No hardware decision is needed for Quenting core or the next software phases. A GPU model/runtime is needed only if and when a specific CUDA provider is packaged and validated.
 
 ## Q2.5 — Backend registry integration and cross-backend equivalence
 
@@ -205,6 +205,13 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - No real PDK/foundry, QPU provider or laboratory instrument integration selected.
 - Hardware-backed qualification requires access to the relevant equipment, process data and measurements.
 
+
+### 2026-12-06 — Software-first roadmap correction
+
+- Decision: Quenting is a software framework. Physical hardware is an optional execution/validation target, never a prerequisite for core development, CPU-only use, simulator work, or provider-neutral APIs.
+- Q2.4 remains an optional GPU acceleration extension. Provider-specific packaging and real-device validation can be scheduled independently; lack of a GPU must not block Q3 or other software work.
+- Corrected stale checkpoint text that incorrectly pointed back to Q2.3 and treated GPU target selection as the next global action.
+- Next: Q3.1 provider-neutral device-model schema and validation, using synthetic fixtures and documented reference data.
 
 ### 2026-12-06 — Q1.7 verified and merged
 

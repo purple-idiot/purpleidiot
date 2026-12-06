@@ -1,6 +1,6 @@
 # Quenting Optional GPU Simulator — Q2.4 Design Contract
 
-Status: Q2.4 design/feasibility checkpoint; GPU implementation and hardware validation not yet claimed  
+Status: optional acceleration design contract; Quenting core and all CPU simulators are hardware-independent  
 Core compatibility: Python 3.9+; Quenting core remains dependency-free  
 Candidate provider: CuPy on NVIDIA CUDA; final CUDA runtime and wheel matrix must be pinned before implementation
 
@@ -8,7 +8,7 @@ Candidate provider: CuPy on NVIDIA CUDA; final CUDA runtime and wheel matrix mus
 
 Add an explicitly selected GPU-accelerated dense state-vector simulator behind a separately installable extra. The GPU backend must not change existing CPU, sparse, MPS or stabilizer behavior. It must not silently fall back to CPU when a GPU is absent or unsupported.
 
-The first increment targets NVIDIA CUDA through CuPy. AMD/ROCm, Apple Metal, multi-GPU distribution and GPU MPS are out of scope until separately designed and validated.
+A concrete GPU provider may target NVIDIA CUDA through CuPy as one optional adapter. AMD/ROCm, Apple Metal, multi-GPU distribution and GPU MPS are separate optional providers. None is required for the framework.
 
 ## Proposed public API
 
@@ -65,4 +65,4 @@ Importing `idiot.quenting` must not import CuPy. Requesting the GPU backend with
 2. Pin the matching CuPy package and supported version range.
 3. Decide whether GPU execution is required in the user's target environment or is an optional developer workstation capability.
 
-Until a supported GPU runner is available, the code can be designed and CPU-only failure behavior tested, but GPU execution remains unverified and Q2.4 cannot be marked complete.
+A provider-specific GPU adapter may be implemented when its runtime/package target is selected. Real GPU execution remains unverified until tested on that provider's supported environment. This does not block Quenting's core roadmap, CPU-only installation, or later software phases.

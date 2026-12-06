@@ -183,10 +183,12 @@ When resuming after a chat interruption, read this file first, then inspect the 
 
 ## Q2.4 — Optional GPU acceleration
 
-- Status: In progress — design/feasibility stage.
-- Target: separately installable CUDA-backed simulator, lazy GPU dependency loading, explicit device selection and no silent CPU fallback.
-- Required validation: CPU-only CI verifies imports, capability reporting and clear no-device errors; actual GPU execution, numerical equivalence, memory transfer and performance must be tested on a real supported GPU runner before any GPU support/performance claim.
-- Next: freeze the backend contract and CUDA/runtime support policy; do not add a CUDA dependency to the core package or mark GPU execution verified without hardware evidence.
+- Status: In progress — design contract recorded on branch `feature/quenting-q2-gpu-contract`; hardware target not selected.
+- Design note: `docs/quenting-gpu.md`.
+- Candidate: CuPy-backed NVIDIA CUDA dense statevector simulator; explicit device selection, lazy optional dependency, no silent CPU fallback.
+- Installation: version-specific CUDA extras only after the target runtime and CuPy wheel compatibility are selected; no CuPy core dependency.
+- Validation: CPU-only CI may validate import and failure behavior; actual GPU execution, numerical equivalence, memory transfer and benchmark claims require a real supported GPU runner.
+- Next: select the target NVIDIA GPU and CUDA runtime before implementing the provider-specific adapter.
 
 ## Blockers and decisions
 

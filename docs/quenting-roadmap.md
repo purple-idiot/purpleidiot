@@ -64,7 +64,7 @@ Exit criteria: correctness suite and benchmark baseline pass; backend contract d
 - **Q2.2 in progress:** Q2.2a–Q2.2d are merged and verified; Q2.2e benchmark and developer-documentation acceptance is active. See [MPS design and acceptance criteria](quenting-mps.md).
 - Tensor-network/MPS simulation for suitable low-entanglement circuits.
 - **Q2.3 verified:** dependency-free stabilizer/Clifford tableau simulator merged in PR #178; see [stabilizer simulator design and API](quenting-stabilizer.md).
-- **Q2.4 in progress:** optional GPU acceleration behind a separately installable extra; real GPU validation remains required.
+- **Q2.4 in progress:** optional GPU acceleration design contract recorded in [GPU simulator design](quenting-gpu.md); CUDA target and real GPU runner remain to be selected.
 - Simulator selection based on declared capabilities and explicit user choice.
 - Cross-backend equivalence tests on circuits small enough for exact comparison.
 

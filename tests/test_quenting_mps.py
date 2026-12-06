@@ -206,6 +206,23 @@ class QuentingMPSTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             state.amplitude(True)
 
+    def test_mps_benchmark_reports_tensor_payload_and_exactness(self):
+        from scripts.quenting_benchmark import run_benchmarks
+        report = run_benchmarks(
+            [3], warmups=0, repeats=1, shots=16, seed=19,
+            family="bell_chain", include_mps=True,
+        )
+        rows = [row for row in report["results"] if row["backend"] == "mps"]
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row["status"], "measured")
+        self.assertGreater(row["mps_tensor_elements"], 0)
+        self.assertGreater(row["mps_tensor_payload_bytes"], 0)
+        self.assertGreaterEqual(row["max_bond_dimension"], 2)
+        self.assertEqual(row["truncation_count"], 0)
+        self.assertFalse(row["approximate"])
+        self.assertEqual(report["schema_version"], 2)
+
     def test_invalid_constructor_and_circuit_inputs(self):
         with self.assertRaises(ValueError):
             quenting.MPSSimulator(max_qubits=0)

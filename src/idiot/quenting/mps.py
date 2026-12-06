@@ -168,7 +168,10 @@ class MPSSimulator:
         left_bond, _, _, right_bond = theta.shape
         matrix = theta.reshape(left_bond * 2, 2 * right_bond)
         u, singular_values, vh = np.linalg.svd(matrix, full_matrices=False)
-        rank = len(singular_values)
+        rank = max(1, int(np.count_nonzero(singular_values)))
+        u = u[:, :rank]
+        singular_values = singular_values[:rank]
+        vh = vh[:rank, :]
         if (self.max_bond_dimension is not None and
                 rank > self.max_bond_dimension):
             raise ValueError(

@@ -105,11 +105,12 @@ class MPSState:
 
 
 class MPSSimulator:
-    """Exact MPS evolution for single-site and adjacent two-site gates.
+    """MPS evolution for single-site and adjacent two-site gates.
 
-    This Q2.2b implementation never truncates singular values. If an explicit
-    maximum bond dimension is exceeded, it raises instead of approximating.
-    Non-adjacent two-qubit gates and terminal sampling are added in later steps.
+    The default tolerance (zero) is exact and never truncates. Approximation is
+    opt-in with a positive relative discarded-weight tolerance. A bond cap that
+    cannot satisfy that tolerance raises instead of silently exceeding the error
+    budget. Non-adjacent routing and terminal sampling are added later.
     """
 
     def __init__(self, max_qubits=64, max_bond_dimension=None,
@@ -176,6 +177,28 @@ class MPSSimulator:
         from .simulator import StateVectorSimulator
         return StateVectorSimulator._single_matrix(name, params)
 
+    def _canonicalize_for_bond(self, tensors, first):
+        """Make external left/right bases orthonormal before truncating this bond."""
+        np = self._np
+        for index in range(first):
+            tensor = tensors[index]
+            left, physical, right = tensor.shape
+            q, r = np.linalg.qr(tensor.reshape(left * physical, right), mode="reduced")
+            rank = q.shape[1]
+            tensors[index] = q.reshape(left, physical, rank)
+            tensors[index + 1] = np.einsum("ab,bpc->apc", r, tensors[index + 1])
+        for index in range(len(tensors) - 1, first + 1, -1):
+            tensor = tensors[index]
+            left, physical, right = tensor.shape
+            q, r = np.linalg.qr(
+                tensor.reshape(left, physical * right).T, mode="reduced"
+            )
+            rank = q.shape[1]
+            tensors[index] = q.T.reshape(rank, physical, right)
+            tensors[index - 1] = np.einsum(
+                "apb,bc->apc", tensors[index - 1], r.T
+            )
+
     def _apply_adjacent(self, tensors, operation):
         np = self._np
         first, second = sorted(operation.targets)
@@ -189,6 +212,8 @@ class MPSSimulator:
         else:
             control = target = None
         operator = self._two_site_operator(operation.name, control, target, first)
+        if self.truncation_tolerance > 0.0:
+            self._canonicalize_for_bond(tensors, first)
         left_site, right_site = tensors[first], tensors[second]
         theta = np.einsum("lpm,mqr->lpqr", left_site, right_site)
         theta = np.einsum("abij,lijr->labr", operator, theta)

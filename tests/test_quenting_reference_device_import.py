@@ -116,7 +116,7 @@ class ReferenceDatasetDeviceImportTests(unittest.TestCase):
     def test_existing_parameter_collision_is_rejected_not_overwritten(self):
         device = quenting.DeviceDigitalTwin(
             "device-a", "superconducting", 2,
-            parameters=(quenting.DeviceParameter("t1", 1.0, "us", "existing"),),
+            parameters=(quenting.DeviceParameter("t1", 1.0, "us", "existing", qubit=0),),
         )
         with self.assertRaisesRegex(ValueError, "overwrite existing"):
             quenting.import_reference_dataset_to_device(

@@ -206,6 +206,19 @@ class QuentingMPSTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             state.amplitude(True)
 
+    def test_mps_backend_registers_only_when_explicitly_requested(self):
+        registry = quenting.create_default_backend_registry(include_mps=True)
+        backend = registry.get("mps")
+        self.assertEqual(backend.capabilities.simulator_kind, "matrix_product_state")
+        result = backend.run(
+            quenting.Circuit(2).h(0).cx(0, 1), shots=32, seed=4
+        )
+        self.assertTrue(set(result.counts).issubset({"00", "11"}))
+        estimate = backend.estimate_resources(
+            quenting.Circuit(2), memory_limit_bytes=1
+        )
+        self.assertFalse(estimate.within_memory_limit)
+
     def test_mps_benchmark_reports_tensor_payload_and_exactness(self):
         from scripts.quenting_benchmark import run_benchmarks
         report = run_benchmarks(

@@ -1017,3 +1017,66 @@ class QuentingBackendArchitectureTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+"""Q1.7 benchmark harness contract and smoke tests."""
+import json
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts" / "quenting_benchmark.py"
+
+
+class QuentingBenchmarkTests(unittest.TestCase):
+    def test_benchmark_cli_emits_versioned_reproducible_metadata(self):
+        completed = subprocess.run(
+            [
+                sys.executable, str(SCRIPT), "--qubits", "1,2",
+                "--warmups", "0", "--repeats", "1", "--shots", "16",
+                "--seed", "99", "--family", "bell_chain",
+            ],
+            cwd=str(ROOT), check=True, capture_output=True, text=True,
+        )
+        report = json.loads(completed.stdout)
+        self.assertEqual(report["schema_version"], 1)
+        self.assertEqual(report["configuration"]["seed"], 99)
+        self.assertEqual(report["configuration"]["qubits"], [1, 2])
+        self.assertEqual(report["configuration"]["circuit_family"], "bell_chain")
+        self.assertIn("python", report["environment"])
+        self.assertIn("observed_memory", report["measurement_notes"])
+        measured = [row for row in report["results"] if row["status"] == "measured"]
+        self.assertEqual(len(measured), 4)
+        for row in measured:
+            self.assertGreater(row["gate_count"], 0)
+            self.assertGreater(row["circuit_depth"], 0)
+            self.assertGreater(row["theoretical_payload_bytes"], 0)
+            self.assertGreaterEqual(row["runtime_seconds_min"], 0.0)
+            self.assertGreaterEqual(row["python_tracemalloc_peak_bytes_max"], 0)
+
+    def test_benchmark_rejects_invalid_repetition_configuration(self):
+        completed = subprocess.run(
+            [sys.executable, str(SCRIPT), "--qubits", "1",
+             "--repeats", "0"],
+            cwd=str(ROOT), capture_output=True, text=True,
+        )
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("repeats and shots must be >= 1", completed.stderr)
+
+    def test_benchmark_records_backend_limit_as_skip_not_failure(self):
+        completed = subprocess.run(
+            [sys.executable, str(SCRIPT), "--qubits", "1,99",
+             "--warmups", "0", "--repeats", "1", "--shots", "1"],
+            cwd=str(ROOT), check=True, capture_output=True, text=True,
+        )
+        rows = json.loads(completed.stdout)["results"]
+        skipped = [row for row in rows if row["qubits"] == 99]
+        self.assertEqual(len(skipped), 2)
+        self.assertTrue(all(row["status"] == "skipped_qubit_limit" for row in skipped))
+
+
+if __name__ == "__main__":
+    unittest.main()

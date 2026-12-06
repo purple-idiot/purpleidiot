@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.5 — verify the plugin-authoring scaffold and runnable example across the CI matrix.
+- **Active task:** Q3.6 — optional installed-plugin metadata discovery and explicit trust/load lifecycle.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
-- **Last completed action:** Q3.4 platform-model registry merged in PR [#186](https://github.com/purple-idiot/purpleidiot/pull/186), merge commit `5f5d51ed22252306580f261a3e3cbf110ade442e`. GitHub Actions run `47659608006` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
-- **Next action:** run the full Python 3.9–3.13 build/test and packaging matrix, inspect the plugin-authoring tests and example, fix any failures, and merge only after all ten jobs pass.
+- **Last completed action:** Q3.5 plugin-authoring kit merged in PR [#187](https://github.com/purple-idiot/purpleidiot/pull/187), merge commit `3c6eae33d7eded7777340b2ba4b89f0cddd7de81`. GitHub Actions run `47660263125` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
+- **Next action:** design and implement opt-in installed-plugin metadata discovery that can list candidates without importing them, with explicit trust and load actions controlled by the host application. Preserve the no-default-platform rule.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -35,13 +35,23 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 ## Q3.5 — Platform plugin authoring kit
 
-- Status: **Implemented; CI verification pending** on branch `feature/quenting-q3-plugin-authoring-kit`.
+- Status: **Verified and merged** in PR [#187](https://github.com/purple-idiot/purpleidiot/pull/187).
+- Merge commit: `3c6eae33d7eded7777340b2ba4b89f0cddd7de81`.
+- CI: run `47660263125` passed all ten jobs: build/test and wheel/sdist packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
 - Added a configurable starter scaffold in `examples/quenting/platform_plugin/plugin_template.py`; platform, inputs and outputs are supplied explicitly by the application.
 - Added `SyntheticParameterPassthroughPlugin`, a deliberately non-physical example that demonstrates registration, discovery, explicit selection, evaluation and output validation.
 - Added a CLI example requiring an explicit `--platform` argument; there is no default platform.
 - Added `docs/quenting-plugin-authoring.md`, example README and tests covering the full lifecycle, all five supported platform identifiers as synthetic fixtures, incompatible devices and uncertainty non-inference.
 - No physical model, solver, hardware integration or accuracy claim is included.
-- Next: complete the ten-job Python 3.9–3.13 CI matrix and merge only after every required job passes.
+- Next: Q3.6 opt-in installed-plugin metadata discovery and explicit trust/load lifecycle; listing must not import or execute plugin code.
+
+## Q3.6 — Installed plugin discovery and trust lifecycle (next)
+
+- Define a provider-neutral metadata contract for installed Quenting plugins.
+- Enumerate candidate metadata without importing or executing plugin code.
+- Require explicit host-application/user approval before loading a selected plugin.
+- Keep dependency installation, sandboxing and trust policy with the host application; never auto-load untrusted packages.
+- Do not select or prioritize any physical platform by default.
 
 ## Q3.4 — User-selectable platform-model registry
 

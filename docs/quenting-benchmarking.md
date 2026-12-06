@@ -14,7 +14,7 @@ python scripts/quenting_benchmark.py --family bell_chain --qubits 2,3,4 --output
 ```
 
 The default suite runs deterministic layered circuits on 1–4 qubits, one warm-up,
-three measured repetitions and 128 shots. The default registry contains dense statevector, density-matrix, sparse statevector and stabilizer backends; MPS is opt-in through `--include-mps`. The default registry contains dense statevector, density-matrix, sparse statevector and stabilizer backends; MPS is opt-in through `--include-mps`. The JSON schema is version 2. The alternative `bell_chain` family
+three measured repetitions and 128 shots. The default registry contains dense statevector, density-matrix, sparse statevector and stabilizer backends; MPS is opt-in through `--include-mps`. The JSON schema is version 2. The alternative `bell_chain` family
 creates a GHZ-style entangling chain. The report includes Python/runtime/platform
 metadata, seed, circuit gate count/depth, backend, theoretical dense payload,
 minimum/median wall time and peak Python allocation.

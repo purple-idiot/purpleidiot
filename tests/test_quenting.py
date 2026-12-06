@@ -1015,8 +1015,7 @@ class QuentingBackendArchitectureTests(unittest.TestCase):
             backend.estimate_resources(quenting.Circuit(1), memory_limit_bytes=True)
 
 
-if __name__ == "__main__":
-    unittest.main()
+
 
 
 """Q1.7 benchmark harness contract and smoke tests."""
@@ -1076,6 +1075,77 @@ class QuentingBenchmarkTests(unittest.TestCase):
         skipped = [row for row in rows if row["qubits"] == 99]
         self.assertEqual(len(skipped), 2)
         self.assertTrue(all(row["status"] == "skipped_qubit_limit" for row in skipped))
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class QuentingSparseStateVectorTests(unittest.TestCase):
+    def setUp(self):
+        self.sparse = quenting.SparseStateVectorSimulator()
+        self.dense = quenting.StateVectorSimulator()
+
+    def assert_sparse_matches_dense(self, circuit):
+        sparse = self.sparse.state(circuit)
+        dense = self.dense.statevector(circuit)
+        self.assertEqual(set(sparse), {i for i, value in enumerate(dense) if value != 0j})
+        for index, value in sparse.items():
+            self.assertAlmostEqual(value.real, dense[index].real, places=10)
+            self.assertAlmostEqual(value.imag, dense[index].imag, places=10)
+        self.assertAlmostEqual(sum(abs(value) ** 2 for value in sparse.values()), 1.0)
+
+    def test_sparse_matches_dense_for_supported_gate_families(self):
+        circuits = [
+            quenting.Circuit(3).x(0).h(1).y(2).s(0).t(1),
+            quenting.Circuit(3).h(0).rx(1, 0.37).ry(2, -0.81).rz(0, 1.2),
+            quenting.Circuit(3).h(0).cnot(0, 2).cz(1, 2).swap(0, 1),
+            quenting.Circuit(2).h(0).cnot(0, 1).z(1).cx(1, 0),
+        ]
+        for circuit in circuits:
+            with self.subTest(operations=circuit.count_ops()):
+                self.assert_sparse_matches_dense(circuit)
+
+    def test_sparse_support_does_not_include_zero_amplitudes(self):
+        self.assertEqual(self.sparse.state(quenting.Circuit(8).h(0).h(0)), {0: 1 + 0j})
+
+    def test_large_qubit_register_without_dense_allocation(self):
+        circuit = quenting.Circuit(26).x(25)
+        state = self.sparse.state(circuit)
+        self.assertEqual(state, {1 << 25: 1 + 0j})
+        result = self.sparse.run(circuit, shots=16, seed=9)
+        self.assertEqual(result.counts, {"1" + "0" * 25: 16})
+        self.assertEqual(result.support_size, 1)
+
+    def test_seeded_sampling_and_pauli_noise_are_reproducible(self):
+        circuit = quenting.Circuit(3).h(0).cnot(0, 1).ry(2, 0.4)
+        noise = quenting.NoiseModel(bit_flip=0.15, phase_flip=0.1)
+        first = self.sparse.run(circuit, shots=200, noise=noise, seed=17)
+        second = self.sparse.run(circuit, shots=200, noise=noise, seed=17)
+        self.assertEqual(first.counts, second.counts)
+        self.assertEqual(first.sparse_state, second.sparse_state)
+
+    def test_readout_error_and_sparse_result_accessors(self):
+        result = self.sparse.run(quenting.Circuit(2).x(1), shots=12, seed=2,
+                                 readout_error=1.0)
+        self.assertEqual(result.counts, {"01": 12})
+        self.assertEqual(result.amplitude(2), 1 + 0j)
+        self.assertEqual(result.amplitude(0), 0j)
+        self.assertEqual(result.support_size, 1)
+
+    def test_invalid_inputs_and_qubit_limit(self):
+        with self.assertRaises(ValueError):
+            quenting.SparseStateVectorSimulator(max_qubits=0)
+        with self.assertRaises(ValueError):
+            quenting.SparseStateVectorSimulator(max_qubits=2).state(quenting.Circuit(3))
+        with self.assertRaises(TypeError):
+            self.sparse.state("not a circuit")
+        with self.assertRaises(ValueError):
+            self.sparse.run(quenting.Circuit(1), shots=0)
+        with self.assertRaises(ValueError):
+            self.sparse.run(quenting.Circuit(1), readout_error=float("nan"))
+        with self.assertRaises(TypeError):
+            self.sparse.state(quenting.Circuit(1), noise=object())
 
 
 if __name__ == "__main__":

@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.2 — implement and validate reference-dataset contracts, parameter mappings and uncertainty semantics.
+- **Active task:** Q3.3 — define the provider-neutral platform-model plugin contract.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
-- **Last completed action:** Q3.1 device digital-twin schema merged in PR [#182](https://github.com/purple-idiot/purpleidiot/pull/182), merge commit `14231b9384de83b514f50a952fddd9d29802bb80`. GitHub Actions run `47656378592` passed all ten jobs; build/test jobs passed Python 3.9–3.13 and MPS optional-extra tests passed across the same versions.
-- **Next action:** complete Q3.2 tests, package audit and CI; merge only after the Python 3.9–3.13 matrix passes.
+- **Last completed action:** Q3.2 reference-data contract merged in PR [#183](https://github.com/purple-idiot/purpleidiot/pull/183), merge commit `2ae8a7af28e452ff2704ee1573a04f9af39a328b`. GitHub Actions run `47657327988` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
+- **Next action:** define the provider-neutral platform-model plugin protocol, including capability declarations, required parameter contracts, outputs and validation hooks. Keep implementation CPU-only and platform-neutral until the contract is accepted.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -22,7 +22,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
 | Q2 Advanced simulation | In progress | Q2.1, Q2.2, Q2.3 and Q2.5 verified; optional GPU provider remains a non-blocking extension |
-| Q3 Platform physics and digital twin | In progress | Q3.1 verified in PR #182; Q3.2 reference-data validation is next |
+| Q3 Platform physics and digital twin | In progress | Q3.1 and Q3.2 verified; Q3.3 platform-model plugin contract next |
 | Q4 Pulse and control engineering | Planned | Not started |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |
 | Q6 Compiler and error-correction engineering | Planned | Not started |
@@ -32,6 +32,20 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q10 Manufacturing and quality intelligence | Planned | Not started |
 | Q11 Unified Studio | Planned | Not started |
 | Q12 Integrated reference workflow and qualification | Planned | Not started |
+
+## Q3.2 — Reference dataset validation and uncertainty semantics
+
+- Status: **Verified and merged** in PR [#183](https://github.com/purple-idiot/purpleidiot/pull/183).
+- Branch: feature/quenting-q3-reference-data-validation.
+- Merge commit: `2ae8a7af28e452ff2704ee1573a04f9af39a328b`.
+- CI: run `47657327988` completed successfully with all ten jobs passing. Build/test and wheel/sdist package audits passed on Python 3.9–3.13; MPS optional-extra tests passed across all five versions.
+- API: `ReferenceDataset`, `ReferenceParameterMapping`, `REFERENCE_DATASET_SCHEMA_VERSION`, and `UNCERTAINTY_SEMANTICS`.
+- Dataset contract: versioned identity, source, platform, parameter records, JSON-safe metadata and round-trip serialization.
+- Mapping: every distinct source parameter must map exactly once; unit strings must match exactly; values, uncertainty and provenance are preserved. No conversion or dimensional inference.
+- Uncertainty labels: unspecified, standard uncertainty, expanded uncertainty (requires positive coverage factor), and interval half-width. Missing uncertainty remains unknown. No uncertainty propagation or confidence inference is performed.
+- Tests: serialization; metadata/schema/platform validation; duplicate parameter scope; complete mapping coverage; duplicate source/target mappings; unit mismatch rejection; coverage-factor semantics.
+- Scope boundary: synthetic fixtures only; no external downloads, physical solver, calibration fit, hardware dependency or experimental-accuracy claim.
+- Next: Q3.3 provider-neutral platform-model plugin protocol.
 
 ## Q3.1 — Provider-neutral device digital-twin schema
 
@@ -43,7 +57,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - API: DeviceParameter and DeviceDigitalTwin, schema version 1.0, explicit units, optional uncertainty, source/method/time provenance, optional confidence, optional qubit scope, normalized connectivity and JSON-safe metadata; as_dict/from_dict round-trip.
 - Scope boundary: data contract only. No physical solver, unit conversion, inferred values, hardware connection, or claim of predictive digital-twin accuracy.
 - Tests added: serialization/provenance round-trip; finite-value and uncertainty validation; timezone-aware timestamp validation; duplicate parameter scope and invalid qubit rejection; schema-version and connectivity rejection.
-- Next: Q3.2 reference-dataset import/validation, source/version metadata, parameter mapping and uncertainty semantics, using synthetic fixtures first.
+- Next: Q3.3 provider-neutral platform-model plugin protocol.
 
 ### 2026-12-06 — Q3.1 verified and merged
 
@@ -53,6 +67,14 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - Packaging audit now explicitly includes `idiot/quenting/device_model.py` in wheel and source-distribution required-file checks.
 - Q3.1 schema is verified as a data contract only; no physical solver or predictive accuracy claim.
 - Next single task: implement Q3.2 reference-dataset validation and uncertainty semantics with synthetic fixtures.
+
+### 2026-12-06 — Q3.2 verified and merged
+
+- PR: [#183](https://github.com/purple-idiot/purpleidiot/pull/183), merged successfully.
+- Merge commit: `2ae8a7af28e452ff2704ee1573a04f9af39a328b`.
+- CI run: `47657327988` passed all ten jobs; Python 3.9–3.13 build/test and packaging audit matrix plus MPS optional-extra matrix passed.
+- Added versioned reference data, strict canonical parameter mapping, exact unit matching and declared uncertainty semantics.
+- Next single task: define Q3.3 provider-neutral platform-model plugin protocol; no target platform selected yet.
 
 ## Session handoff protocol
 

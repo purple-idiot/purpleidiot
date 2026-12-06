@@ -1,0 +1,118 @@
+"""Q2.2b exact MPS analytic acceptance tests."""
+import math
+import unittest
+
+from idiot import quenting
+
+try:
+    import numpy  # noqa: F401
+except ImportError:
+    numpy = None
+
+
+@unittest.skipIf(numpy is None, "install purple-idiot[mps] for MPS tests")
+class QuentingMPSTests(unittest.TestCase):
+    def setUp(self):
+        self.simulator = quenting.MPSSimulator()
+
+    def assert_state_matches_dense(self, circuit, atol=1e-10):
+        mps_state = self.simulator.state(circuit)
+        dense = quenting.StateVectorSimulator().statevector(circuit)
+        reconstructed = mps_state.to_statevector(max_qubits=8)
+        self.assertEqual(len(reconstructed), len(dense))
+        for actual, expected in zip(reconstructed, dense):
+            self.assertAlmostEqual(abs(actual - expected), 0.0, delta=atol)
+        self.assertAlmostEqual(mps_state.norm_squared(), 1.0, delta=atol)
+        return mps_state
+
+    def test_product_state_and_basis_index_lsb_mapping(self):
+        state = self.simulator.state(quenting.Circuit(3).x(0).x(2))
+        self.assertAlmostEqual(abs(state.amplitude(5) - 1.0), 0.0, delta=1e-12)
+        self.assertAlmostEqual(abs(state.amplitude(0)), 0.0, delta=1e-12)
+        self.assertEqual(state.bond_dimensions, (1, 1))
+        self.assert_state_matches_dense(quenting.Circuit(3).x(0).x(2))
+
+    def test_all_single_qubit_gate_families_match_dense(self):
+        circuits = [
+            quenting.Circuit(3).x(0),
+            quenting.Circuit(3).y(1),
+            quenting.Circuit(3).z(2),
+            quenting.Circuit(3).h(0),
+            quenting.Circuit(3).s(1),
+            quenting.Circuit(3).t(2),
+            quenting.Circuit(3).rx(0, 0.37),
+            quenting.Circuit(3).ry(1, -0.81),
+            quenting.Circuit(3).rz(2, 1.2),
+        ]
+        for circuit in circuits:
+            with self.subTest(operations=circuit.count_ops()):
+                self.assert_state_matches_dense(circuit)
+
+    def test_bell_state_amplitudes_and_bond_growth(self):
+        circuit = quenting.Circuit(2).h(0).cx(0, 1)
+        state = self.assert_state_matches_dense(circuit)
+        root = 1.0 / math.sqrt(2.0)
+        self.assertAlmostEqual(abs(state.amplitude(0) - root), 0.0, delta=1e-10)
+        self.assertAlmostEqual(abs(state.amplitude(3) - root), 0.0, delta=1e-10)
+        self.assertAlmostEqual(abs(state.amplitude(1)), 0.0, delta=1e-10)
+        self.assertEqual(state.bond_dimensions, (2,))
+
+    def test_ghz_state_has_bond_dimension_two_across_chain(self):
+        circuit = quenting.Circuit(3).h(0).cx(0, 1).cx(1, 2)
+        state = self.assert_state_matches_dense(circuit)
+        root = 1.0 / math.sqrt(2.0)
+        self.assertAlmostEqual(abs(state.amplitude(0) - root), 0.0, delta=1e-10)
+        self.assertAlmostEqual(abs(state.amplitude(7) - root), 0.0, delta=1e-10)
+        self.assertEqual(state.bond_dimensions, (2, 2))
+
+    def test_reversed_control_direction_preserves_site_order(self):
+        circuit = quenting.Circuit(2).h(1).cx(1, 0)
+        self.assert_state_matches_dense(circuit)
+        state = self.simulator.state(circuit)
+        root = 1.0 / math.sqrt(2.0)
+        self.assertAlmostEqual(abs(state.amplitude(0) - root), 0.0, delta=1e-10)
+        self.assertAlmostEqual(abs(state.amplitude(3) - root), 0.0, delta=1e-10)
+
+    def test_adjacent_cz_and_swap_match_dense(self):
+        cz = quenting.Circuit(2).h(0).h(1).cz(0, 1)
+        swap = quenting.Circuit(2).x(0).swap(0, 1)
+        self.assert_state_matches_dense(cz)
+        swapped = self.assert_state_matches_dense(swap)
+        self.assertAlmostEqual(abs(swapped.amplitude(2) - 1.0), 0.0, delta=1e-10)
+
+    def test_two_site_inverse_and_identity_properties(self):
+        cx_twice = quenting.Circuit(2).h(0).cx(0, 1).cx(0, 1)
+        swap_twice = quenting.Circuit(2).x(0).swap(0, 1).swap(0, 1)
+        self.assert_state_matches_dense(cx_twice)
+        self.assert_state_matches_dense(swap_twice)
+        self.assertEqual(self.simulator.state(cx_twice).bond_dimensions, (1,))
+
+    def test_exact_bond_limit_fails_without_truncating(self):
+        simulator = quenting.MPSSimulator(max_bond_dimension=1)
+        with self.assertRaisesRegex(ValueError, "No truncation was performed"):
+            simulator.state(quenting.Circuit(2).h(0).cx(0, 1))
+
+    def test_nonadjacent_gate_is_rejected_until_routing_phase(self):
+        with self.assertRaisesRegex(ValueError, "adjacent two-qubit gates only"):
+            self.simulator.state(quenting.Circuit(3).h(0).cx(0, 2))
+
+    def test_dense_conversion_guard_and_amplitude_validation(self):
+        state = self.simulator.state(quenting.Circuit(3))
+        with self.assertRaisesRegex(ValueError, "dense conversion refused"):
+            state.to_statevector(max_qubits=2)
+        with self.assertRaises(ValueError):
+            state.amplitude(8)
+        with self.assertRaises(TypeError):
+            state.amplitude(True)
+
+    def test_invalid_constructor_and_circuit_inputs(self):
+        with self.assertRaises(ValueError):
+            quenting.MPSSimulator(max_qubits=0)
+        with self.assertRaises(ValueError):
+            quenting.MPSSimulator(max_bond_dimension=0)
+        with self.assertRaises(TypeError):
+            self.simulator.state("not a circuit")
+
+
+if __name__ == "__main__":
+    unittest.main()

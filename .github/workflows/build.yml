@@ -78,6 +78,7 @@ jobs:
               "idiot/quenting/models.py",
               "idiot/quenting/circuit.py",
               "idiot/quenting/simulator.py",
+              "idiot/quenting/stabilizer.py",
               "idiot/quenting/mps.py",
               "idiot/quenting/density.py",
               "idiot/quenting/platforms.py",

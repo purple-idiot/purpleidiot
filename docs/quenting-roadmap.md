@@ -26,7 +26,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 |---|---|---:|---|
 | Q0 | Baseline audit, architecture boundaries, acceptance framework | P0 | Verified |
 | Q1 | Simulation correctness, performance baselines and extensible backend contracts | P0 | Verified |
-| Q2 | Advanced simulation: sparse states, tensor networks, stabilizer and optional GPU backend | P0 | Planned |
+| Q2 | Advanced simulation: sparse states, tensor networks, stabilizer and optional GPU backend | P0 | In progress |
 | Q3 | Platform physics and device digital-twin foundations | P0 | Planned |
 | Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Planned |
 | Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Planned |
@@ -59,6 +59,7 @@ Exit criteria: correctness suite and benchmark baseline pass; backend contract d
 
 ### Q2 — Advanced simulation
 
+- **Q2.1 in progress:** exact sparse state-vector simulator; see [sparse simulator design and API](quenting-sparse.md).
 - Sparse state-vector execution and memory-aware circuit simulation.
 - Tensor-network/MPS simulation for suitable low-entanglement circuits.
 - Stabilizer and Clifford simulation for compatible circuits.

@@ -90,6 +90,7 @@ jobs:
               "idiot/quenting/device_model.py",
               "idiot/quenting/reference_data.py",
               "idiot/quenting/reference_manifest.py",
+              "idiot/quenting/reference_device_import.py",
               "idiot/quenting/reference_validation.py",
               "idiot/quenting/validation_benchmark.py",
               "idiot/quenting/benchmark_regression.py",

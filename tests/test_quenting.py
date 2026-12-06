@@ -859,5 +859,74 @@ class QuentingSimulatorTests(unittest.TestCase):
                     self.assertTrue(math.isclose(abs(amplitude), 0.0, abs_tol=1e-10))
 
 
+    def test_q1_cross_engine_circuit_statevector_matches_density_matrix(self):
+        circuit = (
+            quenting.Circuit(2)
+            .h(0)
+            .ry(1, 0.37)
+            .cx(0, 1)
+            .s(1)
+            .rz(0, -0.29)
+        )
+        state = quenting.StateVectorSimulator().statevector(circuit)
+        density = quenting.DensityMatrixSimulator().density_matrix(circuit)
+        for row in range(len(state)):
+            for column in range(len(state)):
+                expected = state[row] * state[column].conjugate()
+                self.assertTrue(math.isclose(
+                    abs(density[row][column] - expected), 0.0, abs_tol=1e-9
+                ))
+        self.assertTrue(math.isclose(
+            sum(density[index][index].real for index in range(len(state))),
+            1.0, abs_tol=1e-9
+        ))
+
+    def test_q1_cross_engine_hamiltonian_matches_rx_gate(self):
+        coefficient = 0.63
+        duration = 0.91
+        circuit = quenting.Circuit(1).rx(0, 2.0 * coefficient * duration)
+        gate_state = quenting.StateVectorSimulator().statevector(circuit)
+        hamiltonian = quenting.Hamiltonian(1).add_term(
+            coefficient, ((0, "X"),)
+        )
+        evolved = hamiltonian.evolve((1.0 + 0j, 0j), duration, steps=256)
+        for actual, expected in zip(evolved.statevector, gate_state):
+            self.assertTrue(math.isclose(
+                abs(actual - expected), 0.0, abs_tol=2e-8
+            ))
+
+    def test_q1_cross_engine_rectangular_pulse_matches_hamiltonian(self):
+        amplitude = 1.17
+        duration = 0.73
+        pulse = quenting.PulseSequence(1).add(
+            quenting.Pulse(0, amplitude, duration, phase_rad=0.0)
+        )
+        pulse_result = quenting.PulseSimulator().run(pulse)
+        hamiltonian = quenting.Hamiltonian(1).add_term(
+            amplitude / 2.0, ((0, "X"),)
+        )
+        physics_result = hamiltonian.evolve(
+            (1.0 + 0j, 0j), duration, steps=256
+        )
+        for actual, expected in zip(pulse_result.statevector,
+                                    physics_result.statevector):
+            self.assertTrue(math.isclose(
+                abs(actual - expected), 0.0, abs_tol=2e-8
+            ))
+
+    def test_q1_cross_engine_bell_probabilities_and_density_diagonal_agree(self):
+        circuit = quenting.Circuit(2).h(0).cx(0, 1)
+        state = quenting.StateVectorSimulator().statevector(circuit)
+        density = quenting.DensityMatrixSimulator().density_matrix(circuit)
+        state_probabilities = [abs(amplitude) ** 2 for amplitude in state]
+        density_probabilities = [density[i][i].real for i in range(len(density))]
+        for actual, expected in zip(density_probabilities, state_probabilities):
+            self.assertTrue(math.isclose(actual, expected, abs_tol=1e-9))
+        self.assertTrue(math.isclose(state_probabilities[0], 0.5, abs_tol=1e-9))
+        self.assertTrue(math.isclose(state_probabilities[3], 0.5, abs_tol=1e-9))
+        self.assertTrue(math.isclose(state_probabilities[1], 0.0, abs_tol=1e-9))
+        self.assertTrue(math.isclose(state_probabilities[2], 0.0, abs_tol=1e-9))
+
+
 if __name__ == "__main__":
     unittest.main()

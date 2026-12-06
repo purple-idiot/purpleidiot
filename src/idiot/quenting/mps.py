@@ -248,6 +248,7 @@ class MPSSimulator:
                     .format(cap, self.truncation_tolerance, keep_rank)
                 )
             keep_rank = cap
+        was_truncated = keep_rank < exact_rank
         discarded_weight = float(np.sum(weights[keep_rank:])) / total_weight
         retained = singular_values[:keep_rank]
         retained_norm = float(np.linalg.norm(retained))
@@ -258,7 +259,7 @@ class MPSSimulator:
         tensors[second] = (retained[:, None] * vh[:keep_rank, :]).reshape(
             keep_rank, 2, right_bond
         )
-        return discarded_weight, keep_rank
+        return discarded_weight, keep_rank, was_truncated
 
     def state(self, circuit):
         """Evolve a circuit and return its MPS representation."""
@@ -276,9 +277,9 @@ class MPSSimulator:
             if operation.name in Circuit._SINGLE:
                 self._apply_single(tensors, operation.targets[0], operation)
             elif operation.name in {"cx", "cz", "swap"}:
-                discarded, bond = self._apply_adjacent(tensors, operation)
+                discarded, bond, was_truncated = self._apply_adjacent(tensors, operation)
                 maximum_bond = max(maximum_bond, bond)
-                if discarded > 0.0:
+                if was_truncated:
                     discarded_weights.append(discarded)
             else:
                 raise ValueError("unsupported operation: {}".format(operation.name))

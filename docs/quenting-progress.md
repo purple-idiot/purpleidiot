@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.5 — plugin-authoring scaffold and example extension package.
+- **Active task:** Q3.5 — verify the plugin-authoring scaffold and runnable example across the CI matrix.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
 - **Last completed action:** Q3.4 platform-model registry merged in PR [#186](https://github.com/purple-idiot/purpleidiot/pull/186), merge commit `5f5d51ed22252306580f261a3e3cbf110ade442e`. GitHub Actions run `47659608006` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
-- **Next action:** create a developer-facing plugin-authoring scaffold and synthetic example package using the Q3.3 contract and Q3.4 registry. Keep platform selection with the application/user; do not add a default physical model.
+- **Next action:** run the full Python 3.9–3.13 build/test and packaging matrix, inspect the plugin-authoring tests and example, fix any failures, and merge only after all ten jobs pass.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -32,6 +32,16 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q10 Manufacturing and quality intelligence | Planned | Not started |
 | Q11 Unified Studio | Planned | Not started |
 | Q12 Integrated reference workflow and qualification | Planned | Not started |
+
+## Q3.5 — Platform plugin authoring kit
+
+- Status: **Implemented; CI verification pending** on branch `feature/quenting-q3-plugin-authoring-kit`.
+- Added a configurable starter scaffold in `examples/quenting/platform_plugin/plugin_template.py`; platform, inputs and outputs are supplied explicitly by the application.
+- Added `SyntheticParameterPassthroughPlugin`, a deliberately non-physical example that demonstrates registration, discovery, explicit selection, evaluation and output validation.
+- Added a CLI example requiring an explicit `--platform` argument; there is no default platform.
+- Added `docs/quenting-plugin-authoring.md`, example README and tests covering the full lifecycle, all five supported platform identifiers as synthetic fixtures, incompatible devices and uncertainty non-inference.
+- No physical model, solver, hardware integration or accuracy claim is included.
+- Next: complete the ten-job Python 3.9–3.13 CI matrix and merge only after every required job passes.
 
 ## Q3.4 — User-selectable platform-model registry
 
@@ -304,3 +314,10 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Registry selection is explicit by model ID, validates device/plugin compatibility, and never evaluates a model during lookup.
 - Updated wheel/sdist package audit and platform-model contract docs.
 - CI and merge status: pending; do not mark Q3.4 verified until all required jobs pass.
+
+### 2026-12-06 — Q3.5 plugin authoring kit staged
+
+- Branch: `feature/quenting-q3-plugin-authoring-kit`.
+- Added configurable plugin template, synthetic lifecycle example, required-platform CLI, authoring guide, README and acceptance tests.
+- Platform remains an explicit user/application input; synthetic example outputs are not physical predictions.
+- CI and merge status: pending; do not mark Q3.5 verified until all required jobs pass.

@@ -12,6 +12,13 @@ from .models import SUPPORTED_PLATFORMS
 from .reference_data import UNCERTAINTY_SEMANTICS
 
 
+def _finite_output_value(name, value):
+    if (isinstance(value, bool) or not isinstance(value, (int, float))
+            or not math.isfinite(value)):
+        raise ValueError("{} must be a finite number".format(name))
+    return float(value)
+
+
 @dataclass(frozen=True)
 class ParameterRequirement:
     """A named, unit-specific model input at device or per-qubit scope."""
@@ -110,7 +117,7 @@ class PlatformModelOutput:
     def __post_init__(self):
         object.__setattr__(self, "name", _non_empty("name", self.name))
         object.__setattr__(self, "unit", _non_empty("unit", self.unit))
-        object.__setattr__(self, "value", _finite_number("value", self.value))
+        object.__setattr__(self, "value", _finite_output_value("value", self.value))
         if self.uncertainty is not None:
             object.__setattr__(
                 self, "uncertainty", _finite_number("uncertainty", self.uncertainty)

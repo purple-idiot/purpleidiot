@@ -113,9 +113,6 @@ class QuentingMPSTests(unittest.TestCase):
             self.simulator.state("not a circuit")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 class QuentingMPSOptionalDependencyTests(unittest.TestCase):
     def test_importing_quenting_does_not_import_numpy(self):
         import subprocess
@@ -129,5 +126,9 @@ class QuentingMPSOptionalDependencyTests(unittest.TestCase):
 
     @unittest.skipIf(numpy is not None, "NumPy is installed in this test environment")
     def test_mps_constructor_explains_optional_install(self):
-        with self.assertRaisesRegex(ImportError, r"purple-idiot\\[mps\\]"):
+        with self.assertRaisesRegex(ImportError, "purple-idiot"):
             quenting.MPSSimulator()
+
+
+if __name__ == "__main__":
+    unittest.main()

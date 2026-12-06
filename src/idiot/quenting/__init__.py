@@ -23,6 +23,7 @@ from .device_model import (DEVICE_MODEL_SCHEMA_VERSION, DeviceDigitalTwin, Devic
 from .reference_data import (REFERENCE_DATASET_SCHEMA_VERSION, ReferenceDataset, ReferenceParameterMapping, UNCERTAINTY_SEMANTICS)
 from .reference_manifest import (REFERENCE_EVIDENCE_CLASSIFICATIONS, REFERENCE_MANIFEST_SCHEMA_VERSION, ReferenceDatasetManifest)
 from .reference_validation import (ReferenceOutputMapping, ReferenceValidationReport, ReferenceValueComparison, validate_platform_model_against_reference)
+from .validation_benchmark import (ReferenceValidationBenchmarkCase, ReferenceValidationBenchmarkReport, ReferenceValidationBenchmarkSuite, ReferenceValidationBenchmarkSuiteReport)
 from .platform_model import (ModelOutputSpec, ParameterRequirement, PlatformModelCapabilities, PlatformModelOutput, PlatformModelPlugin, PlatformModelResult, PlatformModelValidationReport, validate_platform_model_inputs, validate_platform_model_result)
 from .platform_registry import PlatformModelRegistry
 from .plugin_discovery import (PLATFORM_MODEL_ENTRY_POINT_GROUP, InstalledPlatformPlugin, PlatformPluginCatalog)
@@ -41,6 +42,7 @@ __all__ = [
     "REFERENCE_DATASET_SCHEMA_VERSION", "ReferenceDataset", "ReferenceParameterMapping", "UNCERTAINTY_SEMANTICS",
     "REFERENCE_EVIDENCE_CLASSIFICATIONS", "REFERENCE_MANIFEST_SCHEMA_VERSION", "ReferenceDatasetManifest",
     "ReferenceOutputMapping", "ReferenceValidationReport", "ReferenceValueComparison", "validate_platform_model_against_reference",
+    "ReferenceValidationBenchmarkCase", "ReferenceValidationBenchmarkReport", "ReferenceValidationBenchmarkSuite", "ReferenceValidationBenchmarkSuiteReport",
     "ModelOutputSpec", "ParameterRequirement", "PlatformModelRegistry", "PLATFORM_MODEL_ENTRY_POINT_GROUP", "InstalledPlatformPlugin", "PlatformPluginCatalog", "PlatformModelCapabilities", "PlatformModelOutput", "PlatformModelPlugin", "PlatformModelResult", "PlatformModelValidationReport", "validate_platform_model_inputs", "validate_platform_model_result",
     "BackendCapabilities", "BackendRegistry", "DensityMatrixBackend", "MPSBackend", "ResourceEstimate", "SimulationBackend", "SparseBackend", "StabilizerBackend", "StateVectorBackend", "create_default_backend_registry",
     "Chip", "Circuit", "CompilationReport", "CompilationResult", "CouplerPlacement", "DesignReport", "DensityMatrixResult", "DensityMatrixSimulator",

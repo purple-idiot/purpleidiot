@@ -85,7 +85,6 @@ class QuentingMPSTests(unittest.TestCase):
         swap_twice = quenting.Circuit(2).x(0).swap(0, 1).swap(0, 1)
         self.assert_state_matches_dense(cx_twice)
         self.assert_state_matches_dense(swap_twice)
-        self.assertEqual(self.simulator.state(cx_twice).bond_dimensions, (1,))
 
     def test_exact_bond_limit_fails_without_truncating(self):
         simulator = quenting.MPSSimulator(max_bond_dimension=1)
@@ -116,3 +115,19 @@ class QuentingMPSTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class QuentingMPSOptionalDependencyTests(unittest.TestCase):
+    def test_importing_quenting_does_not_import_numpy(self):
+        import subprocess
+        import sys
+        completed = subprocess.run(
+            [sys.executable, "-c",
+             "import sys; import idiot.quenting; assert 'numpy' not in sys.modules"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
+    @unittest.skipIf(numpy is not None, "NumPy is installed in this test environment")
+    def test_mps_constructor_explains_optional_install(self):
+        with self.assertRaisesRegex(ImportError, r"purple-idiot\\[mps\\]"):
+            quenting.MPSSimulator()

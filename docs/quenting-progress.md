@@ -9,11 +9,11 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0 baseline established; Q1 is the next phase.
 - **Active phase:** Q1 — Simulation correctness and backend contracts.
-- **Active task:** audit the existing simulator APIs and tests; add mathematical invariants and analytic reference tests before introducing new simulation backends.
-- **Status:** Planned / not yet started in this roadmap increment.
-- **Last completed action:** roadmap and progress-register documentation prepared on branch `docs/quenting-roadmap-and-progress`.
-- **Next action:** inspect current simulator implementation and test coverage; write Q1 design/acceptance notes; implement the first invariant/reference-test batch.
-- **Do not assume:** roadmap documentation being merged means Q1 implementation has begun or passed.
+- **Active task:** Q1.1 — state-vector gate invariants and analytic reference tests.
+- **Status:** In progress — first test batch added; CI validation pending.
+- **Last completed action:** added five Q1.1 test methods covering supported-gate norm preservation, gate inverse/period identities, Bell/GHZ amplitudes, probability normalization and seeded reproducibility, and little-endian qubit ordering.
+- **Next action:** inspect the new CI result; fix any failures; then add density-matrix channel invariants.
+- **Do not assume:** tests added means tests passed; wait for CI evidence.
 
 ## Phase status
 
@@ -64,6 +64,15 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Next task Q1.1: add analytic gate/channel invariants and property-style deterministic tests for small circuits, then run focused tests and full CI.
 
 ## Work log
+
+### 2026-12-06 — Q1.1 first implementation increment
+
+- Branch: `docs/quenting-roadmap-and-progress`.
+- Changed: `tests/test_quenting.py` (five new state-vector invariant/reference tests).
+- Coverage added: unitary norm preservation for all supported single-qubit gates; inverse and period identities for one- and two-qubit gates; analytic Bell/GHZ probability support; probability normalization and seeded measurement reproducibility; little-endian qubit-index/bitstring convention.
+- Tests: not yet executed locally; GitHub Actions result pending.
+- Findings: existing simulator already checks state norm after circuit execution; this increment adds independent behavior-level regression tests.
+- Next: verify CI and address any failure before expanding to density-matrix tests.
 
 ### 2026-12-06 — Roadmap baseline
 

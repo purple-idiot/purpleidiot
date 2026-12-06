@@ -30,7 +30,7 @@ Q3.3 defines a provider-neutral boundary for future platform-specific physical m
 - Results identify the model ID/version, device ID and platform.
 - Required device outputs must be present; required per-qubit outputs must be present for every qubit. Optional declared outputs may be omitted.
 - Undeclared outputs and unit mismatches are reported.
-- Output values and uncertainties must be finite and non-negative where applicable.
+- Output values may be signed but must be finite; uncertainty values must be finite and non-negative.
 - Expanded uncertainty requires a positive coverage factor; uncertainty meaning is never inferred.
 - Diagnostics must be JSON-compatible and finite.
 

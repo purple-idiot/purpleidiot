@@ -7,12 +7,12 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 ## Current checkpoint
 
-- **Overall roadmap:** Q0, Q1, Q2.1 and Q2.2a–Q2.2d verified; Q2.2e acceptance is in progress.
+- **Overall roadmap:** Q0, Q1, Q2.1 and Q2.2 verified; Q2.3 stabilizer/Clifford simulator is next.
 - **Active phase:** Q2 — Advanced simulation.
-- **Active task:** Q2.2e — MPS benchmark coverage and final developer/API documentation (implementation/acceptance stage).
-- **Status:** Q1, Q2.1 and Q2.2a–Q2.2d are verified. Q2.2e benchmark/documentation acceptance is in progress.
-- **Last completed action:** Q2.2d non-adjacent routing and terminal sampling merged in PR #176 (merge commit `09522fc2f755327425728926c54521776234231b`). CI run `47638232889` passed all five core matrix jobs and all five MPS optional-extra jobs (Python 3.9–3.13). Q2.2c truncation merged in PR #175 (CI run `47637723027`, all ten jobs passed).
-- **Next action:** validate the Q2.2e optional MPS benchmark path and documentation on Python 3.9–3.13; correct any report-schema, optional-dependency or numerical issues before merge.
+- **Active task:** Q2.3 — Stabilizer/Clifford simulator design and implementation.
+- **Status:** Q1, Q2.1 and all Q2.2 increments are verified. Q2.3 is in progress.
+- **Last completed action:** Q2.2e MPS benchmark reporting and API documentation merged in PR #177 (merge commit `32934367d505eeb490c21911e5f10ac109a1ffab`). CI run `47638625664` passed all five core matrix jobs and all five MPS optional-extra jobs (Python 3.9–3.13). Q2.2 is complete.
+- **Next action:** define and implement a dependency-free Aaronson–Gottesman-style stabilizer tableau for Clifford gates, with exact terminal sampling from affine GF(2) constraints and dense cross-check tests on small circuits.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -21,7 +21,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 |---|---|---|
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
-| Q2 Advanced simulation | In progress | Q2.1 and Q2.2a–Q2.2d verified; Q2.2e benchmark/documentation acceptance active |
+| Q2 Advanced simulation | In progress | Q2.1 and Q2.2 verified; Q2.3 stabilizer/Clifford simulator active |
 | Q3 Platform physics and digital twin | Planned | Not started |
 | Q4 Pulse and control engineering | Planned | Not started |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |
@@ -163,17 +163,22 @@ When resuming after a chat interruption, read this file first, then inspect the 
 
 ## Q2.2 — Tensor-network/MPS simulator design and implementation
 
-- Status: In progress — Q2.2a–Q2.2d merged and verified; Q2.2e benchmark/documentation acceptance active.
-- Design note: [MPS simulator design and API](quenting-mps.md).
-- Q2.2a contract merged in PR #173 (merge commit `61c9d12d56ef0d2d58e961224d306e9eaf6ab856`): q0 is LSB, tensor/site ordering, one/two-site gate index conventions and analytic product/Bell/GHZ references.
+- Status: **Verified — Q2.2a–Q2.2e complete.**
+- Design/API: [MPS simulator design and API](quenting-mps.md).
+- Q2.2a contract merged in PR #173 (merge commit `61c9d12d56ef0d2d58e961224d306e9eaf6ab856`): q0 is LSB, tensor/site ordering, gate index conventions and analytic product/Bell/GHZ references.
 - Q2.2b exact evolution merged in PR #174 (merge commit `0a95df4099808ec2e6f7b7da30a77ccf4f765aaf`); CI run `47637393397` passed core and MPS optional-extra jobs on Python 3.9–3.13.
-- Q2.2c controlled truncation merged in PR #175 (merge commit `30b22b9b7a77532ea70c60d07eb3f0ed5b72b38a`); CI run `47637723027` passed all ten jobs on Python 3.9–3.13. Zero tolerance remains exact; positive tolerance opts into per-split relative discarded squared Schmidt-weight limits; external environments are canonicalized before truncation; per-split and cumulative-indicator diagnostics are exposed. The cumulative sum is not a rigorous global error bound.
+- Q2.2c controlled truncation merged in PR #175 (merge commit `30b22b9b7a77532ea70c60d07eb3f0ed5b72b38a`); CI run `47637723027` passed all ten jobs on Python 3.9–3.13. Zero tolerance is exact; positive tolerance opts into per-split relative discarded squared Schmidt-weight limits. External environments are canonicalized before truncation. The cumulative discarded-weight sum is a diagnostic indicator, not a rigorous global error bound.
 - Q2.2d routing and terminal sampling merged in PR #176 (merge commit `09522fc2f755327425728926c54521776234231b`); CI run `47638232889` passed all ten jobs on Python 3.9–3.13. Non-adjacent CX/CZ/SWAP use temporary adjacent SWAP routing and restore logical order; seeded sequential terminal sampling contracts MPS suffix norms without dense statevector expansion.
-- Q2.2e active branch: `feature/quenting-q2-mps-benchmarks`.
-- Q2.2e implementation: optional `--include-mps` benchmark path, schema v2, stored MPS tensor element/payload reporting, observed maximum bond dimension, truncation diagnostics, configured tolerance, approximation status, and updated API/benchmark documentation.
-- Tests: MPS benchmark report smoke test added to `tests/test_quenting_mps.py`; CI pending. No Q2.2e pass claim.
-- Benchmark interpretation: tensor payload excludes Python object overhead, NumPy workspaces and process RSS; tracemalloc excludes NumPy native allocations. No speedup claim or CI timing gate.
-- Next: run core and MPS optional-extra CI on Python 3.9–3.13, inspect all ten jobs and merge only after success.
+- Q2.2e benchmark and documentation merged in PR #177 (merge commit `32934367d505eeb490c21911e5f10ac109a1ffab`); CI run `47638625664` passed all ten jobs on Python 3.9–3.13. Benchmark JSON schema v2 includes opt-in MPS rows with tensor payload, bond dimension, truncation and approximation diagnostics.
+- No performance or speedup claim is made. Tensor payload excludes Python overhead, NumPy workspaces and process RSS; tracemalloc excludes NumPy native allocations.
+
+## Q2.3 — Stabilizer and Clifford simulator
+
+- Status: In progress — design and implementation.
+- Target: dependency-free tableau simulation for Clifford circuits and exact seeded terminal sampling.
+- Supported Clifford gates planned: X/Y/Z/H/S, CX/CZ and SWAP. Non-Clifford gates (T and arbitrary rotations), noise channels and mid-circuit measurement remain unsupported in the initial increment.
+- Acceptance: small-circuit dense equivalence, Bell/GHZ and phase/sign cases, deterministic and random measurement distributions, reproducible seeds, q0-LSB bitstrings, and explicit rejection of non-Clifford operations.
+- Next: implement the tableau and GF(2) affine-sampling algorithm, then run the full Python 3.9–3.13 CI matrix.
 
 ## Blockers and decisions
 

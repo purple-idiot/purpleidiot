@@ -718,5 +718,64 @@ class QuentingSimulatorTests(unittest.TestCase):
         self.assertEqual(first.probabilities, second.probabilities)
 
 
+    def test_q1_hamiltonian_x_evolution_matches_analytic_solution(self):
+        hamiltonian = quenting.Hamiltonian(1).add_term(1.0, ((0, "X"),))
+        duration = 0.7
+        result = hamiltonian.evolve((1.0 + 0j, 0j), duration=duration, steps=200)
+        expected = (math.cos(duration), -1j * math.sin(duration))
+        for actual, reference in zip(result.statevector, expected):
+            self.assertTrue(math.isclose(
+                abs(actual - reference), 0.0, rel_tol=1e-8, abs_tol=1e-8
+            ))
+        self.assertTrue(math.isclose(result.initial_energy, 0.0, abs_tol=1e-10))
+        self.assertTrue(math.isclose(result.final_energy, 0.0, abs_tol=1e-8))
+        self.assertTrue(math.isclose(result.norm, 1.0, abs_tol=1e-12))
+
+    def test_q1_hamiltonian_rk4_convergence_against_analytic_solution(self):
+        hamiltonian = quenting.Hamiltonian(1).add_term(0.8, ((0, "X"),))
+        duration = 1.1
+        expected = (math.cos(0.8 * duration), -1j * math.sin(0.8 * duration))
+        errors = []
+        for steps in (2, 4, 8, 16):
+            result = hamiltonian.evolve((1.0 + 0j, 0j), duration=duration, steps=steps)
+            error = math.sqrt(sum(abs(a - b) ** 2
+                                  for a, b in zip(result.statevector, expected)))
+            errors.append(error)
+        self.assertTrue(all(later < earlier for earlier, later in zip(errors, errors[1:])))
+        self.assertLess(errors[-1], 1e-6)
+
+    def test_q1_hamiltonian_energy_conservation_improves_with_rk4_refinement(self):
+        hamiltonian = (
+            quenting.Hamiltonian(1)
+            .add_term(0.7, ((0, "X"),))
+            .add_term(0.4, ((0, "Z"),))
+        )
+        initial = (1.0 + 0j, 0j)
+        coarse = hamiltonian.evolve(initial, duration=2.3, steps=4)
+        fine = hamiltonian.evolve(initial, duration=2.3, steps=128)
+        coarse_drift = abs(coarse.final_energy - coarse.initial_energy)
+        fine_drift = abs(fine.final_energy - fine.initial_energy)
+        self.assertLess(fine_drift, coarse_drift)
+        self.assertLess(fine_drift, 1e-7)
+
+    def test_q1_hamiltonian_zero_and_negative_duration(self):
+        hamiltonian = quenting.Hamiltonian(1).add_term(0.6, ((0, "Y"),))
+        initial = (1 / math.sqrt(2), 1j / math.sqrt(2))
+        unchanged = hamiltonian.evolve(initial, duration=0.0, steps=4)
+        for actual, expected in zip(unchanged.statevector, initial):
+            self.assertTrue(math.isclose(abs(actual - expected), 0.0, abs_tol=1e-12))
+        forward = hamiltonian.evolve(initial, duration=0.4, steps=256)
+        backward = hamiltonian.evolve(forward.statevector, duration=-0.4, steps=256)
+        for actual, expected in zip(backward.statevector, initial):
+            self.assertTrue(math.isclose(abs(actual - expected), 0.0, abs_tol=1e-7))
+
+    def test_q1_hamiltonian_rejects_nonfinite_duration(self):
+        hamiltonian = quenting.Hamiltonian(1).add_term(1.0, ((0, "Z"),))
+        for duration in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(duration=duration):
+                with self.assertRaises(ValueError):
+                    hamiltonian.evolve((1.0 + 0j, 0j), duration=duration, steps=8)
+
+
 if __name__ == "__main__":
     unittest.main()

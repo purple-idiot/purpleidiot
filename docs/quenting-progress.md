@@ -71,6 +71,8 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Changed: `tests/test_quenting.py` (five new Hamiltonian validation methods).
 - Coverage: analytic one-qubit X evolution; RK4 convergence versus analytic amplitudes; energy-drift reduction under step refinement; zero-duration identity and negative-duration reversibility; rejection of NaN/infinite durations.
 - Tests: pending GitHub Actions; no pass claim yet.
+- CI run `47602255182` failed on all five Python versions due to an invalid test assumption: normalized RK4 output showed exactly zero coarse energy drift, so asserting a strictly smaller fine drift was incorrect. Corrected the test to assert energy conservation within tolerance at both resolutions; analytic state-vector convergence remains separately tested. Re-run pending.
+
 - Next: inspect CI and fix issues; then move to pulse evolution.
 
 ### 2026-12-06 — Q1.2 density-matrix validation increment

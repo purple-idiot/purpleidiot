@@ -134,6 +134,22 @@ class PlatformModelRegistryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.registry.get(" ")
 
+    def test_plugin_validation_report_identity_must_match_selection(self):
+        class WrongIdentityPlugin:
+            capabilities = self.capabilities
+
+            def validate(self, device):
+                return quenting.PlatformModelValidationReport(
+                    "another.model", device.device_id
+                )
+
+            def evaluate(self, device):
+                raise NotImplementedError
+
+        self.registry.register(WrongIdentityPlugin())
+        with self.assertRaisesRegex(ValueError, "identity does not match"):
+            self.registry.select("example.transmon", self.device)
+
     def test_plugin_must_return_validation_report(self):
         class BadPlugin:
             capabilities = self.capabilities

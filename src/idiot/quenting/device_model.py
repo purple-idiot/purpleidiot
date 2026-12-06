@@ -5,6 +5,7 @@ provenance. They do not infer missing values or claim physical validation.
 """
 from dataclasses import asdict, dataclass
 from datetime import datetime
+import json
 import math
 
 from .models import SUPPORTED_PLATFORMS
@@ -123,6 +124,10 @@ class DeviceDigitalTwin:
             normalized.append((_non_empty("metadata key", key), value))
         if len({item[0] for item in normalized}) != len(normalized):
             raise ValueError("metadata keys must be unique")
+        try:
+            json.dumps(dict(normalized), allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("metadata values must be finite JSON-compatible values") from exc
         object.__setattr__(self, "metadata", tuple(sorted(normalized)))
 
     def as_dict(self):

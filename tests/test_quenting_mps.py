@@ -105,6 +105,7 @@ class QuentingMPSTests(unittest.TestCase):
         self.assertAlmostEqual(
             state.diagnostics.cumulative_discarded_weight, 0.5, delta=1e-10
         )
+        self.assertAlmostEqual(state.diagnostics.truncation_tolerance, 0.51)
         self.assertEqual(state.bond_dimensions, (1,))
         self.assertAlmostEqual(state.norm_squared(), 1.0, delta=1e-10)
 

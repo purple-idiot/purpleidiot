@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.3 — define the provider-neutral platform-model plugin contract.
+- **Active task:** Q3.3 — implement and validate the provider-neutral platform-model plugin protocol.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
 - **Last completed action:** Q3.2 reference-data contract merged in PR [#183](https://github.com/purple-idiot/purpleidiot/pull/183), merge commit `2ae8a7af28e452ff2704ee1573a04f9af39a328b`. GitHub Actions run `47657327988` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
-- **Next action:** define the provider-neutral platform-model plugin protocol, including capability declarations, required parameter contracts, outputs and validation hooks. Keep implementation CPU-only and platform-neutral until the contract is accepted.
+- **Next action:** complete Q3.3 tests, packaging audit and Python 3.9–3.13 CI; merge only after all checks pass.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status

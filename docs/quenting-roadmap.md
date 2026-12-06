@@ -73,7 +73,7 @@ Exit criteria: each backend declares supported operations, limits and approximat
 ### Q3 — Platform physics and digital-twin foundations
 
 - **Q3.1 verified:** provider-neutral, versioned device digital-twin schema records parameter values, explicit units, uncertainty, provenance, qubit scope, connectivity and JSON-compatible metadata. See [device model data contract](quenting-device-model.md). PR #182 merged as `14231b9384de83b514f50a952fddd9d29802bb80`; GitHub Actions run `47656378592` passed all ten jobs, including the Python 3.9–3.13 build/test matrix and MPS optional-extra checks.
-- **Q3.2 next:** add reference-dataset import/validation, explicit source/version metadata, parameter mapping and uncertainty semantics using synthetic fixtures first.
+- **Q3.2 in progress:** implement versioned reference datasets, exact parameter mapping, unit-match validation and explicit uncertainty semantics; synthetic fixtures only.
 - Implement platform-specific Hamiltonian/model plugins incrementally, beginning with one selected platform.
 - Model connectivity, coupling, decoherence and device parameter variation.
 - Support importing measured parameter sets and retaining calibration provenance.

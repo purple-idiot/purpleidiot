@@ -195,7 +195,10 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Goal: expose sparse, MPS and stabilizer simulators through the explicit capability registry without making optional dependencies mandatory.
 - Requirements: backend-specific operation/noise capabilities; explicit backend selection; no automatic fallback; safe memory-limit behavior when a backend has no reliable static memory estimate.
 - Acceptance: equivalent ideal-circuit measurement distributions across dense, sparse, MPS and stabilizer where their supported gate sets overlap; explicit rejection of unsupported operations/noise; registry tests for limits and optional dependencies.
-- Next: add specialized adapters and update capability/estimate contracts, then test cross-backend results.
+- Implementation on branch `feature/quenting-q2-backend-integration`: default registry now includes dense statevector, density matrix, sparse statevector and stabilizer adapters; MPS is opt-in via `include_mps=True` because it requires NumPy.
+- Resource estimates: dense backends retain complex128 payload estimates; sparse/MPS/stabilizer advertise `unknown_state_dependent`, and registry memory-capped selection excludes them rather than treating an unknown estimate as zero memory.
+- Tests added: capability discovery, sparse/stabilizer ideal-support checks against dense, noise/non-Clifford rejection, fail-closed memory caps, explicit MPS registration and benchmark integration. CI pending.
+- Next: run core and MPS optional-extra CI on Python 3.9–3.13, fix issues, then merge.
 
 ## Blockers and decisions
 

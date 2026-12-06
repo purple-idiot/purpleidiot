@@ -6,6 +6,7 @@ not CI performance gates or promises of simulator throughput.
 """
 import argparse
 import json
+import math
 import platform
 import statistics
 import sys
@@ -71,6 +72,7 @@ def run_benchmarks(qubits_values, warmups=1, repeats=3, shots=128,
         raise ValueError("warmups must be >= 0; repeats and shots must be >= 1")
     if (isinstance(mps_truncation_tolerance, bool) or
             not isinstance(mps_truncation_tolerance, (int, float)) or
+            not math.isfinite(mps_truncation_tolerance) or
             not 0.0 <= mps_truncation_tolerance < 1.0):
         raise ValueError("mps_truncation_tolerance must be between 0 and 1")
     if (mps_max_bond_dimension is not None and
@@ -78,6 +80,13 @@ def run_benchmarks(qubits_values, warmups=1, repeats=3, shots=128,
              not isinstance(mps_max_bond_dimension, int) or
              mps_max_bond_dimension < 1)):
         raise ValueError("mps_max_bond_dimension must be a positive integer or None")
+    qubits_values = list(qubits_values)
+    if not qubits_values:
+        raise ValueError("qubit counts must contain at least one positive integer")
+    for qubit_count in qubits_values:
+        if (isinstance(qubit_count, bool) or not isinstance(qubit_count, int)
+                or qubit_count < 1):
+            raise ValueError("qubit counts must be positive integers")
     registry = create_default_backend_registry()
     rows = []
     mps_backend = None
@@ -93,8 +102,6 @@ def run_benchmarks(qubits_values, warmups=1, repeats=3, shots=128,
         except ImportError as exc:
             mps_unavailable = str(exc)
     for qubits in qubits_values:
-        if isinstance(qubits, bool) or not isinstance(qubits, int) or qubits < 1:
-            raise ValueError("qubit counts must be positive integers")
         circuit = build_circuit(qubits, family=family)
         for capabilities in registry.available():
             backend = registry.get(capabilities.name)

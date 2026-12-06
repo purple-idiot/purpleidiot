@@ -9,12 +9,12 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.9 — repeatable platform-model validation benchmark suite.
+- **Active task:** Q3.10 — explicit benchmark regression comparison for archived validation reports.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
-- **Last completed action:** Q3.8 reference-dataset manifest merged in PR [#190](https://github.com/purple-idiot/purpleidiot/pull/190), merge commit `b18875d9fd083b95aa713713697958d4bb33fe24`. GitHub Actions run `47664010495` passed all ten jobs: build/test and wheel/sdist packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
+- **Last completed action:** Q3.9 validation benchmark suite merged in PR [#191](https://github.com/purple-idiot/purpleidiot/pull/191), merge commit `707cbff999827ce3104e685e067f4cd1fc005f42`. GitHub Actions run `47665707649` passed all ten jobs: build/test and wheel/sdist packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
 - **Q3.8 deliverable:** `ReferenceDatasetManifest` wraps `ReferenceDataset` without changing its schema; adds deterministic canonical JSON, SHA-256 content integrity, optional provenance/license fields, explicit evidence classification and import/export verification. Missing provenance remains unknown. The digest is not source authentication or proof of accuracy/permission. Developer guide: [reference dataset manifest](quenting-reference-manifest.md).
-- **Active implementation:** Q3.9 on branch `quenting-q3-9-validation-benchmarks`. Added the explicit case/suite runner, repeated evaluation and reference comparison, machine-readable reports, manifest digest/evidence retention and observational timings. Tests, public exports, packaging audit and developer guide are staged; PR CI pending.
-- **Next action:** open Q3.9 PR, inspect all ten CI jobs and fix any failures. Merge only after the full Python 3.9–3.13 and MPS optional-extra matrix passes.
+- **Q3.9 deliverable:** explicit `ReferenceValidationBenchmarkCase` and ordered `ReferenceValidationBenchmarkSuite`; repeated plugin evaluation and exact reference comparisons; JSON-compatible reports with manifest digest, provenance, evidence classification, per-run comparisons and observational timing. No timing thresholds, uncertainty propagation or physical-accuracy claims. Developer guide: [validation benchmark suite](quenting-validation-benchmarks.md).
+- **Next action:** implement Q3.10 benchmark regression comparison for archived Q3.9 reports. Require explicit baseline/candidate pairing and caller-defined thresholds; reject or clearly flag mismatched model, dataset, units, manifest digest or evidence class.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -401,3 +401,13 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added `ReferenceDatasetManifest`, separately versioned from the underlying `ReferenceDataset`; deterministic canonical JSON and SHA-256 digest; optional source URI, citation, publisher, license terms and timezone-aware retrieval timestamp; explicit evidence classification; strict import validation and round-trip tests.
 - Missing provenance remains unknown. Digest detects content changes but does not authenticate sources, prove accuracy, establish chain of custody or grant usage rights. No downloads or physical-validation claims.
 - Next: Q3.9 repeatable platform-model validation benchmark suite.
+
+
+### 2026-12-06 — Q3.9 validation benchmark suite verified and merged
+
+- PR: [#191](https://github.com/purple-idiot/purpleidiot/pull/191), squash-merged successfully.
+- Merge commit: `707cbff999827ce3104e685e067f4cd1fc005f42`.
+- CI run `47665707649` passed all ten jobs: build/test and wheel/sdist packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
+- Added explicit benchmark case/suite APIs, repeated plugin evaluation, Q3.7 reference comparison, JSON-compatible reports, Q3.8 manifest digest and evidence retention, and observational per-run timing.
+- No automatic plugin selection, dataset download, timing thresholds, uncertainty propagation or physical-accuracy claims.
+- Next: Q3.10 explicit regression comparison between archived benchmark reports.

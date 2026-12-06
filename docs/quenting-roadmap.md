@@ -27,7 +27,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q0 | Baseline audit, architecture boundaries, acceptance framework | P0 | Verified |
 | Q1 | Simulation correctness, performance baselines and extensible backend contracts | P0 | Verified |
 | Q2 | Advanced simulation: sparse states, tensor networks, stabilizer and optional GPU backend | P0 | In progress — core simulators and registry verified; optional GPU provider remains an enhancement, not a framework blocker |
-| Q3 | Platform physics and device digital-twin foundations | P0 | In progress — Q3.1 provider-neutral data schema implemented; CI pending |
+| Q3 | Platform physics and device digital-twin foundations | P0 | In progress — Q3.1 schema verified; Q3.2 reference-data validation next |
 | Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Planned |
 | Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Planned |
 | Q6 | Hardware-native compilation and error-correction resource modelling | P1 | Planned |
@@ -72,9 +72,8 @@ Exit criteria: each backend declares supported operations, limits and approximat
 
 ### Q3 — Platform physics and digital-twin foundations
 
-- **Q3.1 implemented; verification pending:** provider-neutral, versioned device digital-twin schema records parameter values, explicit units, uncertainty, provenance, qubit scope, connectivity and JSON-compatible metadata. See [device model data contract](quenting-device-model.md).
-- Validate schema serialization, input boundaries and provenance behavior across Python 3.9–3.13.
-- Define versioned physical-device model schemas, units, uncertainty and provenance.
+- **Q3.1 verified:** provider-neutral, versioned device digital-twin schema records parameter values, explicit units, uncertainty, provenance, qubit scope, connectivity and JSON-compatible metadata. See [device model data contract](quenting-device-model.md). PR #182 merged as `14231b9384de83b514f50a952fddd9d29802bb80`; GitHub Actions run `47656378592` passed all ten jobs, including the Python 3.9–3.13 build/test matrix and MPS optional-extra checks.
+- **Q3.2 next:** add reference-dataset import/validation, explicit source/version metadata, parameter mapping and uncertainty semantics using synthetic fixtures first.
 - Implement platform-specific Hamiltonian/model plugins incrementally, beginning with one selected platform.
 - Model connectivity, coupling, decoherence and device parameter variation.
 - Support importing measured parameter sets and retaining calibration provenance.

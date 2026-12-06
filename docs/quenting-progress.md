@@ -10,8 +10,8 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2 and Q2.3 verified; Q2.4 optional GPU acceleration is next.
 - **Active phase:** Q2 — Advanced simulation.
 - **Active task:** Q2.3 — Stabilizer/Clifford simulator design and implementation (tableau/acceptance stage).
-- **Status:** Q1, Q2.1, Q2.2 and Q2.3 are verified. Q2.4 GPU acceleration is in progress.
-- **Last completed action:** Q2.3 dependency-free stabilizer/Clifford simulator merged in PR #178 (merge commit `29be70b485d4a8860bfc95da8e2c4ab1e69b7a2e`). Corrected CI run `47639141593` passed all five core matrix jobs and all five MPS optional-extra jobs (Python 3.9–3.13). Q2.2 and Q2.3 are complete.
+- **Status:** Q1, Q2.1, Q2.2 and Q2.3 are verified. Q2.4 GPU design contract is merged; execution implementation awaits a selected GPU/CUDA target. Q2.5 backend integration is in progress.
+- **Last completed action:** Q2.4 GPU design contract merged in PR #179 (merge commit `c4b11c75769a072667d1807d52c65500b6e2e9b1`). Q2.3 stabilizer/Clifford simulator merged in PR #178 (merge commit `29be70b485d4a8860bfc95da8e2c4ab1e69b7a2e`); CI run `47639141593` passed all ten jobs across Python 3.9–3.13. Q2.2 and Q2.3 are complete.
 - **Next action:** define and implement a dependency-free Aaronson–Gottesman-style stabilizer tableau for Clifford gates, with exact terminal sampling from affine GF(2) constraints and dense cross-check tests on small circuits.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
@@ -183,12 +183,19 @@ When resuming after a chat interruption, read this file first, then inspect the 
 
 ## Q2.4 — Optional GPU acceleration
 
-- Status: In progress — design contract recorded on branch `feature/quenting-q2-gpu-contract`; hardware target not selected.
+- Status: **Design contract merged** in PR #179 (merge commit `c4b11c75769a072667d1807d52c65500b6e2e9b1`); implementation awaits selection of a supported NVIDIA GPU/CUDA runtime.
 - Design note: `docs/quenting-gpu.md`.
-- Candidate: CuPy-backed NVIDIA CUDA dense statevector simulator; explicit device selection, lazy optional dependency, no silent CPU fallback.
-- Installation: version-specific CUDA extras only after the target runtime and CuPy wheel compatibility are selected; no CuPy core dependency.
-- Validation: CPU-only CI may validate import and failure behavior; actual GPU execution, numerical equivalence, memory transfer and benchmark claims require a real supported GPU runner.
-- Next: select the target NVIDIA GPU and CUDA runtime before implementing the provider-specific adapter.
+- Candidate: CuPy-backed NVIDIA CUDA dense statevector simulator; lazy optional dependency, explicit device selection and no silent CPU fallback.
+- No CUDA dependency or GPU implementation has been added. Actual GPU execution, numerical equivalence, memory-transfer behavior and performance claims require a real supported GPU runner.
+- User decision needed before provider implementation: target NVIDIA GPU model and CUDA runtime.
+
+## Q2.5 — Backend registry integration and cross-backend equivalence
+
+- Status: In progress — implementation/acceptance stage.
+- Goal: expose sparse, MPS and stabilizer simulators through the explicit capability registry without making optional dependencies mandatory.
+- Requirements: backend-specific operation/noise capabilities; explicit backend selection; no automatic fallback; safe memory-limit behavior when a backend has no reliable static memory estimate.
+- Acceptance: equivalent ideal-circuit measurement distributions across dense, sparse, MPS and stabilizer where their supported gate sets overlap; explicit rejection of unsupported operations/noise; registry tests for limits and optional dependencies.
+- Next: add specialized adapters and update capability/estimate contracts, then test cross-backend results.
 
 ## Blockers and decisions
 

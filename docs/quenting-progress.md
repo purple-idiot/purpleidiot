@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.4 — select the first target platform for the initial physical-model plugin.
+- **Active task:** Q3.4 — implement platform plugin discovery, registration and explicit user selection.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
 - **Last completed action:** Q3.3 platform-model plugin contract merged in PR [#184](https://github.com/purple-idiot/purpleidiot/pull/184), merge commit `5054c39fc9e86315356e1537e32ad22054b09a76`. GitHub Actions run `47657945054` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
-- **Next action:** select the first target platform (superconducting, trapped ion, neutral atom, silicon spin or photonic). Then implement its first plugin using the Q3.1–Q3.3 contracts and authoritative reference data.
+- **Next action:** add a provider-neutral platform plugin registry so users can discover installed plugins, select a platform explicitly, and register third-party implementations. Do not impose a default platform; platform-specific physics plugins remain independent extensions.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -22,7 +22,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
 | Q2 Advanced simulation | In progress | Q2.1, Q2.2, Q2.3 and Q2.5 verified; optional GPU provider remains a non-blocking extension |
-| Q3 Platform physics and digital twin | In progress | Q3.1–Q3.3 verified; Q3.4 first platform model awaits target selection |
+| Q3 Platform physics and digital twin | In progress | Q3.1–Q3.3 verified; Q3.4 user-selectable platform plugin management is next |
 | Q4 Pulse and control engineering | Planned | Not started |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |
 | Q6 Compiler and error-correction engineering | Planned | Not started |
@@ -44,7 +44,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - Outputs: declared device/per-qubit result fields, required/optional outputs, model/device identity and version checks, signed finite values, non-negative uncertainty and explicit uncertainty semantics.
 - Tests: required and optional input coverage; per-qubit requirements; platform/unit mismatch; output declaration, scope and unit checks; signed output values; structural plugin protocol; expanded uncertainty coverage factor.
 - Scope boundary: protocol and validation only. No platform solver, Hamiltonian generation, unit conversion, uncertainty propagation, hardware adapter or physical-accuracy claim.
-- Next: Q3.4 first platform-specific model; target platform selection is required before implementation.
+- Next: Q3.4 platform plugin discovery, registration and explicit user selection; no framework-wide target platform is assumed.
 
 ## Q3.2 — Reference dataset validation and uncertainty semantics
 

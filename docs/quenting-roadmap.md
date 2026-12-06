@@ -75,13 +75,13 @@ Exit criteria: each backend declares supported operations, limits and approximat
 - **Q3.1 verified:** provider-neutral, versioned device digital-twin schema records parameter values, explicit units, uncertainty, provenance, qubit scope, connectivity and JSON-compatible metadata. See [device model data contract](quenting-device-model.md). PR #182 merged as `14231b9384de83b514f50a952fddd9d29802bb80`; GitHub Actions run `47656378592` passed all ten jobs, including the Python 3.9–3.13 build/test matrix and MPS optional-extra checks.
 - **Q3.2 verified:** versioned reference datasets, source/version/platform metadata, strict parameter mapping, exact unit checks and explicit uncertainty semantics. Synthetic acceptance tests and packaging audit passed in PR #183; CI run `47657327988` passed all ten jobs across Python 3.9–3.13. Merge commit `2ae8a7af28e452ff2704ee1573a04f9af39a328b`.
 - **Q3.3 verified:** provider-neutral platform-model plugin protocol, capability declarations, required/optional device and per-qubit inputs, signed finite outputs, declared output contracts and validation reports. PR #184 merged as `5054c39fc9e86315356e1537e32ad22054b09a76`; CI run `47657945054` passed all ten jobs across Python 3.9–3.13, including packaging and MPS optional-extra checks.
-- **Q3.4 next:** select the first target platform, then implement its initial model plugin against validated reference data. No platform is assumed in advance.
-- Implement platform-specific Hamiltonian/model plugins incrementally, beginning with one selected platform.
+- **Q3.4 next:** make platform support user-selectable and extensible. Provide a provider-neutral registry/discovery/selection layer so applications choose among installed platform plugins and can register additional implementations without changing Quenting core. Do not select a default physical platform.
+- Implement platform-specific Hamiltonian/model plugins as independently installable extensions, driven by user-selected platform and authoritative reference data.
 - Model connectivity, coupling, decoherence and device parameter variation.
 - Support importing measured parameter sets and retaining calibration provenance.
 - Compare predictions with published or user-supplied experimental datasets.
 
-Exit criteria: at least one platform model has independent reference validation and uncertainty reporting. Other platforms remain explicitly unsupported until validated.
+Exit criteria: users can discover available platform plugins, select one explicitly, register third-party plugins, and receive clear compatibility/capability validation. Each physics plugin must independently provide reference validation and uncertainty reporting before its outputs are presented as physically validated.
 
 ### Q4 — Pulse and control engineering
 
@@ -177,7 +177,7 @@ Exit criteria: end-to-end evidence bundle is reproducible; physical/foundry clai
 
 ## Recommended implementation order
 
-Q1 is verified. Proceed with Q2 advanced simulation, then Q3 platform physics and digital-twin foundations. Do not begin a broad multi-platform physics implementation before choosing a first target platform and obtaining credible reference parameters. In parallel, define the adapter contracts needed by later phases, but avoid fake integrations that imply physical capability.
+Q1 is verified. Proceed with Q2 advanced simulation, then Q3 platform physics and digital-twin foundations. Keep Quenting core platform-agnostic. Do not hardcode a preferred platform or require a framework-wide target choice. Build provider-neutral discovery, registration and explicit user selection first; implement physics models as independently validated plugins when users or maintainers choose to add them. Avoid fake integrations that imply physical capability.
 
 ## Out of scope until explicitly selected
 

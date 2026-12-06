@@ -70,9 +70,9 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Branch: `docs/quenting-roadmap-and-progress`.
 - Changed: `tests/test_quenting.py` (five new state-vector invariant/reference tests).
 - Coverage added: unitary norm preservation for all supported single-qubit gates; inverse and period identities for one- and two-qubit gates; analytic Bell/GHZ probability support; probability normalization and seeded measurement reproducibility; little-endian qubit-index/bitstring convention.
-- Tests: not yet executed locally; GitHub Actions result pending.
+- Tests: first GitHub Actions matrix ran 909 tests on each Python version but failed on one test assertion using a nonexistent `SimulationResult.observed` attribute. The implementation exposes `probabilities`; corrected the test to compare that documented result field. Re-run pending.
 - Findings: existing simulator already checks state norm after circuit execution; this increment adds independent behavior-level regression tests.
-- Next: verify CI and address any failure before expanding to density-matrix tests.
+- Next: verify the corrected CI run; if green, continue Q1.1 with density-matrix channel invariants.
 
 ### 2026-12-06 — Roadmap baseline
 

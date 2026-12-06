@@ -25,7 +25,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Phase | Scope | Priority | Initial status |
 |---|---|---:|---|
 | Q0 | Baseline audit, architecture boundaries, acceptance framework | P0 | Verified |
-| Q1 | Simulation correctness, performance baselines and extensible backend contracts | P0 | Planned |
+| Q1 | Simulation correctness, performance baselines and extensible backend contracts | P0 | In progress |
 | Q2 | Advanced simulation: sparse states, tensor networks, stabilizer and optional GPU backend | P0 | Planned |
 | Q3 | Platform physics and device digital-twin foundations | P0 | Planned |
 | Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Planned |
@@ -51,8 +51,8 @@ Exit criteria: baseline test suite passes; API boundaries and limitations are do
 
 - Add analytic reference tests for gates, channels, measurement, Hamiltonian evolution and pulse operations.
 - Add numerical convergence, normalization, trace-preservation, positivity and probability-conservation checks.
-- Establish simulator backend protocol, capability discovery, resource estimates and deterministic seeds.
-- Add benchmark fixtures for representative circuit families and memory/runtime reporting.
+- Establish simulator backend protocol, capability discovery, resource estimates and deterministic seeds. (Q1.6 implementation active; current built-in adapters declare their actual supported operations/noise models.)
+- Add benchmark fixtures for representative circuit families and memory/runtime reporting (Q1.7 remains pending).
 - Define stable interchange for circuits, states, noise models and result metadata.
 
 Exit criteria: correctness suite and benchmark baseline pass; backend contract documented; no unsupported speed or scale claims.

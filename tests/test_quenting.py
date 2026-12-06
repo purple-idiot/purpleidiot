@@ -782,5 +782,82 @@ class QuentingSimulatorTests(unittest.TestCase):
                     hamiltonian.evolve((1.0 + 0j, 0j), duration=duration, steps=8)
 
 
+    def test_q1_pulse_rotation_phase_matches_analytic_xy_axes(self):
+        for phase, expected in (
+            (0.0, (1 / math.sqrt(2), -1j / math.sqrt(2))),
+            (math.pi / 2, (1 / math.sqrt(2), 1 / math.sqrt(2))),
+        ):
+            with self.subTest(phase=phase):
+                sequence = quenting.PulseSequence(1).add(
+                    quenting.Pulse(0, math.pi / 2, 1.0, phase_rad=phase)
+                )
+                result = quenting.PulseSimulator().run(sequence)
+                for actual, reference in zip(result.statevector, expected):
+                    self.assertTrue(math.isclose(
+                        abs(actual - reference), 0.0, abs_tol=1e-8
+                    ))
+
+    def test_q1_pulse_detuning_matches_analytic_z_phase(self):
+        detuning = 1.3
+        duration = 0.8
+        sequence = quenting.PulseSequence(1).add(
+            quenting.Pulse(0, 0.0, duration, detuning_rad_per_us=detuning)
+        )
+        result = quenting.PulseSimulator().run(sequence)
+        expected = (complex(math.cos(detuning * duration / 2),
+                            -math.sin(detuning * duration / 2)), 0j)
+        for actual, reference in zip(result.statevector, expected):
+            self.assertTrue(math.isclose(
+                abs(actual - reference), 0.0, abs_tol=1e-8
+            ))
+
+    def test_q1_pulse_zero_drive_and_detuning_is_identity(self):
+        initial = (1 / math.sqrt(2), 1j / math.sqrt(2))
+        sequence = quenting.PulseSequence(1).add(
+            quenting.Pulse(0, 0.0, 2.5, detuning_rad_per_us=0.0)
+        )
+        result = quenting.PulseSimulator().run(sequence, initial_state=initial)
+        for actual, expected in zip(result.statevector, initial):
+            self.assertTrue(math.isclose(
+                abs(actual - expected), 0.0, abs_tol=1e-12
+            ))
+        self.assertTrue(math.isclose(result.norm, 1.0, abs_tol=1e-12))
+
+    def test_q1_pulse_sequence_composes_rotations_in_order(self):
+        sequence = (
+            quenting.PulseSequence(1)
+            .add(quenting.Pulse(0, math.pi, 1.0, phase_rad=0.0))
+            .add(quenting.Pulse(0, math.pi / 2, 1.0, phase_rad=math.pi / 2))
+        )
+        result = quenting.PulseSimulator().run(sequence)
+        expected = (1j / math.sqrt(2), -1j / math.sqrt(2))
+        for actual, reference in zip(result.statevector, expected):
+            self.assertTrue(math.isclose(
+                abs(actual - reference), 0.0, abs_tol=1e-8
+            ))
+        self.assertEqual(result.pulse_count, 2)
+        self.assertTrue(math.isclose(result.duration_us, 2.0))
+
+    def test_q1_pulse_unitarity_and_target_qubit_application(self):
+        sequence = quenting.PulseSequence(2).add(
+            quenting.Pulse(1, 0.73, 0.91, phase_rad=0.37,
+                           detuning_rad_per_us=0.22)
+        )
+        simulator = quenting.PulseSimulator()
+        basis_results = [
+            simulator.run(sequence, initial_state=tuple(
+                1.0 + 0j if index == basis else 0j for index in range(4)
+            ))
+            for basis in range(4)
+        ]
+        for result in basis_results:
+            self.assertTrue(math.isclose(result.norm, 1.0, abs_tol=1e-10))
+        # A drive on qubit 1 leaves qubit 0's computational value unchanged.
+        for basis, result in enumerate(basis_results):
+            for index, amplitude in enumerate(result.statevector):
+                if index & 1 != basis & 1:
+                    self.assertTrue(math.isclose(abs(amplitude), 0.0, abs_tol=1e-10))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -123,7 +123,10 @@ def import_reference_dataset_to_device(dataset_or_manifest, device, mappings):
     mapped_parameters = dataset.map_parameters(mappings)
     existing_scopes = {(item.name, item.qubit) for item in device.parameters}
     imported_scopes = {(item.name, item.qubit) for item in mapped_parameters}
-    collisions = sorted(existing_scopes & imported_scopes)
+    collisions = sorted(
+        existing_scopes & imported_scopes,
+        key=lambda item: (item[0], -1 if item[1] is None else item[1]),
+    )
     if collisions:
         raise ValueError(
             "import would overwrite existing device parameter scopes: {}".format(collisions)

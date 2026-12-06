@@ -94,6 +94,16 @@ class MPSState:
     def bond_dimensions(self):
         return tuple(tensor.shape[2] for tensor in self._tensors[:-1])
 
+    @property
+    def tensor_elements(self):
+        """Number of stored complex tensor elements."""
+        return sum(int(tensor.size) for tensor in self._tensors)
+
+    @property
+    def tensor_payload_bytes(self):
+        """Stored NumPy tensor payload in bytes; excludes Python/native overhead."""
+        return sum(int(tensor.nbytes) for tensor in self._tensors)
+
     def amplitude(self, basis_index):
         """Return one computational-basis amplitude without dense expansion."""
         if isinstance(basis_index, bool) or not isinstance(basis_index, int):

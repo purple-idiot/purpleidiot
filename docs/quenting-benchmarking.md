@@ -1,4 +1,4 @@
-# Quenting Q1.7 — Reproducible performance and memory baseline
+# Quenting — Reproducible simulator performance and memory baseline
 
 The benchmark harness is `scripts/quenting_benchmark.py`. It uses only the Python
 standard library and the public Quenting backend registry.
@@ -14,7 +14,7 @@ python scripts/quenting_benchmark.py --family bell_chain --qubits 2,3,4 --output
 ```
 
 The default suite runs deterministic layered circuits on 1–4 qubits, one warm-up,
-three measured repetitions and 128 shots. The alternative `bell_chain` family
+three measured repetitions and 128 shots. The JSON schema is version 2. The alternative `bell_chain` family
 creates a GHZ-style entangling chain. The report includes Python/runtime/platform
 metadata, seed, circuit gate count/depth, backend, theoretical dense payload,
 minimum/median wall time and peak Python allocation.
@@ -41,3 +41,17 @@ The unit tests smoke-test the CLI, JSON schema version, required metadata,
 measurement fields, deterministic configuration reporting, invalid arguments
 and explicit backend-limit skips. Full numerical timing comparisons remain an
 opt-in developer activity; CI checks correctness and report shape, not speed.
+
+
+## Optional MPS benchmark
+
+Install the optional numerical dependency and enable MPS explicitly:
+
+```bash
+python -m pip install 'purple-idiot[mps]'
+python scripts/quenting_benchmark.py --include-mps --family bell_chain --qubits 4,8 --warmups 1 --repeats 3 --shots 128
+```
+
+The MPS row reports stored tensor element count and complex tensor payload bytes, observed maximum bond dimension, truncation count, per-split discarded weights, cumulative discarded-weight indicator, configured tolerance and approximation status. `mps_tensor_payload_bytes` is the actual stored tensor payload for the final state, not a full process-memory measurement. `tracemalloc` does not account for NumPy native allocations or RSS.
+
+With no truncation, MPS evolution is exact up to floating-point arithmetic. A positive `--mps-truncation-tolerance` explicitly enables approximation; benchmark output records this and the discarded weights. A configured bond cap that cannot satisfy the tolerance fails closed rather than silently exceeding it. MPS and dense results should only be compared on matching circuits and settings; routing can add SWAP gates and therefore runtime.

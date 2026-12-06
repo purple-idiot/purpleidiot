@@ -7,12 +7,12 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 ## Current checkpoint
 
-- **Overall roadmap:** Q0 and Q1 verified; Q2 advanced simulation is next.
+- **Overall roadmap:** Q0, Q1, Q2.1 and Q2.2a–Q2.2d verified; Q2.2e acceptance is in progress.
 - **Active phase:** Q2 — Advanced simulation.
-- **Active task:** Q2.2e — MPS benchmark coverage and final developer/API documentation.
-- **Status:** Q1 and Q2.1 are verified. Q1.7 passed Python 3.9–3.13; Q2.1 sparse simulator PR #171 passed all five Python versions.
+- **Active task:** Q2.2e — MPS benchmark coverage and final developer/API documentation (implementation/acceptance stage).
+- **Status:** Q1, Q2.1 and Q2.2a–Q2.2d are verified. Q2.2e benchmark/documentation acceptance is in progress.
 - **Last completed action:** Q2.2d non-adjacent routing and terminal sampling merged in PR #176 (merge commit `09522fc2f755327425728926c54521776234231b`). CI run `47638232889` passed all five core matrix jobs and all five MPS optional-extra jobs (Python 3.9–3.13). Q2.2c truncation merged in PR #175 (CI run `47637723027`, all ten jobs passed).
-- **Next action:** inspect Q2.2d implementation and run core plus MPS optional-extra CI on Python 3.9–3.13; fix any routing, sampling or numerical failures before merge.
+- **Next action:** validate the Q2.2e optional MPS benchmark path and documentation on Python 3.9–3.13; correct any report-schema, optional-dependency or numerical issues before merge.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -21,7 +21,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 |---|---|---|
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
-| Q2 Advanced simulation | In progress | Q2.1 verified; Q2.2 next |
+| Q2 Advanced simulation | In progress | Q2.1 and Q2.2a–Q2.2d verified; Q2.2e benchmark/documentation acceptance active |
 | Q3 Platform physics and digital twin | Planned | Not started |
 | Q4 Pulse and control engineering | Planned | Not started |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |
@@ -163,16 +163,17 @@ When resuming after a chat interruption, read this file first, then inspect the 
 
 ## Q2.2 — Tensor-network/MPS simulator design and implementation
 
-- Status: In progress — Q2.2a–Q2.2d merged; Q2.2e benchmark/documentation acceptance active.
-- Branch: `feature/quenting-q2-tensor-network-design`.
-- Design note: `docs/quenting-mps.md`.
-- Proposed implementation: optional numerical extra, lazy dependency loading, explicit MPS selection, bounded bond dimension, explicit truncation policy and discarded-weight diagnostics.
-- Acceptance plan covers dense equivalence, Bell/GHZ entanglement, gate ordering, non-adjacent routing, forced truncation reporting, seeded sampling and dependency-free core imports.
-- No simulator implementation or performance claim yet.
-- Q2.2a contract: chain site order follows public qubit order (q0 is LSB); explicit amplitude-index mapping; one-site matrix orientation; two-site operator leg order; adjacent contraction/SVD reshape; analytic product, Bell and GHZ reference vectors with expected bond dimensions.
-- Tests: design-level analytic vectors specified; executable MPS tests are intentionally deferred until Q2.2b introduces the state representation. No MPS code or CI pass is claimed.
-- Branch: `feature/quenting-q2-mps-contracts`.
-- Next: implement Q2.2b exact/no-truncation tensor evolution and encode the reference vectors as executable tests.
+- Status: In progress — Q2.2a–Q2.2d merged and verified; Q2.2e benchmark/documentation acceptance active.
+- Design note: [MPS simulator design and API](quenting-mps.md).
+- Q2.2a contract merged in PR #173 (merge commit `61c9d12d56ef0d2d58e961224d306e9eaf6ab856`): q0 is LSB, tensor/site ordering, one/two-site gate index conventions and analytic product/Bell/GHZ references.
+- Q2.2b exact evolution merged in PR #174 (merge commit `0a95df4099808ec2e6f7b7da30a77ccf4f765aaf`); CI run `47637393397` passed core and MPS optional-extra jobs on Python 3.9–3.13.
+- Q2.2c controlled truncation merged in PR #175 (merge commit `30b22b9b7a77532ea70c60d07eb3f0ed5b72b38a`); CI run `47637723027` passed all ten jobs on Python 3.9–3.13. Zero tolerance remains exact; positive tolerance opts into per-split relative discarded squared Schmidt-weight limits; external environments are canonicalized before truncation; per-split and cumulative-indicator diagnostics are exposed. The cumulative sum is not a rigorous global error bound.
+- Q2.2d routing and terminal sampling merged in PR #176 (merge commit `09522fc2f755327425728926c54521776234231b`); CI run `47638232889` passed all ten jobs on Python 3.9–3.13. Non-adjacent CX/CZ/SWAP use temporary adjacent SWAP routing and restore logical order; seeded sequential terminal sampling contracts MPS suffix norms without dense statevector expansion.
+- Q2.2e active branch: `feature/quenting-q2-mps-benchmarks`.
+- Q2.2e implementation: optional `--include-mps` benchmark path, schema v2, stored MPS tensor element/payload reporting, observed maximum bond dimension, truncation diagnostics, configured tolerance, approximation status, and updated API/benchmark documentation.
+- Tests: MPS benchmark report smoke test added to `tests/test_quenting_mps.py`; CI pending. No Q2.2e pass claim.
+- Benchmark interpretation: tensor payload excludes Python object overhead, NumPy workspaces and process RSS; tracemalloc excludes NumPy native allocations. No speedup claim or CI timing gate.
+- Next: run core and MPS optional-extra CI on Python 3.9–3.13, inspect all ten jobs and merge only after success.
 
 ## Blockers and decisions
 

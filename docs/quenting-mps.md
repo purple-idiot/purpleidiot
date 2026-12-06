@@ -1,6 +1,6 @@
 # Quenting Tensor-Network / MPS Simulator — Design Note
 
-Status: Q2.2 in progress; Q2.2a–Q2.2d merged and verified; Q2.2e benchmark and documentation acceptance next  
+Status: Q2.2 in progress; Q2.2a–Q2.2d merged and verified; Q2.2e MPS benchmark and documentation implementation pending CI  
 Scope: Matrix Product State (MPS) simulation for circuits whose entanglement remains manageable  
 Compatibility: Python 3.9+, dependency-free Quenting core; optional numerical extra for decomposition
 
@@ -8,19 +8,21 @@ Compatibility: Python 3.9+, dependency-free Quenting core; optional numerical ex
 
 Add an explicitly selected MPS simulator that can represent some multi-qubit states with far fewer parameters than a dense state vector. MPS is not a universal cure for exponential complexity: required bond dimension can grow exponentially with entanglement, and two-qubit gates can increase it.
 
-## Proposed public API
+## Public API
 
 ```python
 from idiot import quenting
 
 simulator = quenting.MPSSimulator(
+    max_qubits=64,
     max_bond_dimension=64,
     truncation_tolerance=1e-10,
 )
+state = simulator.state(circuit)
 result = simulator.run(circuit, shots=1024, seed=7)
 ```
 
-The exact constructor and result names are provisional until implementation tests and API review. The simulator must be explicit; no automatic backend switching.
+The default `truncation_tolerance=0.0` is exact/no-truncation. A positive tolerance explicitly enables approximation. The simulator is explicitly selected; there is no automatic backend switching. `MPSState.to_statevector()` is an explicit dense conversion guarded by a qubit limit.
 
 ## Representation and conventions
 
@@ -136,7 +138,7 @@ Q2.2c adds an explicit approximation mode to `MPSSimulator`:
 - A positive tolerance opts into truncation. It is the maximum relative discarded squared Schmidt weight allowed at each two-site SVD split, in the range `(0, 1)`.
 - `max_bond_dimension` optionally caps the retained rank. If the cap cannot meet the requested tolerance, simulation raises rather than silently exceeding the error budget.
 - Before a truncating split, the simulator canonicalizes the external left and right environments so the local singular values describe the state across that bond.
-- Retained singular values are renormalized after truncation. `MPSState.diagnostics` exposes `truncation_count`, per-split `discarded_weights`, their cumulative sum, `max_bond_dimension`, and `approximate`.
+- Retained singular values are renormalized after truncation. `MPSState.diagnostics` exposes `truncation_count`, per-split `discarded_weights`, their cumulative sum, observed `max_bond_dimension`, configured `truncation_tolerance`, and `approximate`.
 - Each discarded weight is a local relative squared-weight measurement. The cumulative sum is a useful indicator, **not** a rigorous global fidelity/error bound.
 - Truncated output remains normalized but is approximate. Callers must inspect diagnostics; no exactness claim is made.
 
@@ -149,5 +151,14 @@ Acceptance tests exercise Bell-state truncation, reported 0.5 discarded weight, 
 - `MPSSimulator.run(circuit, shots, seed)` performs sequential conditional terminal sampling using suffix norm contractions and a seeded NumPy generator.
 - Sampling does not call `to_statevector()` or allocate a dense `2**n` statevector. Counts and observed frequencies use the existing Quenting bitstring convention (q0 is the rightmost character).
 - `MPSRunResult` reports counts, observed probabilities, seed and the MPS truncation diagnostics.
+- `MPSState.tensor_elements` and `tensor_payload_bytes` expose stored complex tensor size for diagnostics and reproducible benchmarks.
 - Tests cover remote/reversed-control CX, non-adjacent SWAP, logical-order restoration, Bell sampling reproducibility and a 10-qubit remote-entanglement sampling case.
-- CI pending; do not mark Q2.2d verified until both five-version matrices pass.
+- Q2.2d verified in PR #176 (merge commit `09522fc2f755327425728926c54521776234231b`); CI run `47638232889` passed core and MPS optional-extra jobs for Python 3.9–3.13.
+
+## Q2.2e — Benchmark and developer documentation
+
+- The benchmark harness accepts `--include-mps` and the optional MPS extra; the default dependency-free benchmark path is unchanged.
+- MPS benchmark rows report final tensor element count/payload bytes, observed maximum bond dimension, approximation status, truncation count, per-split discarded weights, cumulative indicator and configured tolerance.
+- `tracemalloc` does not include NumPy native allocations or process RSS; tensor payload is reported separately and must not be presented as total process memory.
+- Compare MPS and dense timings only for matching circuits, shots, seeds, environment and configuration. Non-adjacent routing adds SWAP work; truncation changes the algorithm and must be reported.
+- Benchmark results are observational; no timing threshold or speedup claim is made.

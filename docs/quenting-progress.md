@@ -12,7 +12,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - **Active task:** Q3.7 — platform-neutral reference-validation harness for plugin outputs.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
 - **Last completed action:** Q3.6 installed-plugin discovery and trust lifecycle merged in PR [#188](https://github.com/purple-idiot/purpleidiot/pull/188), merge commit `6a9a53cf6702051cb6aa2788a7330fca083f96fc`. GitHub Actions run `47661364638` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
-- **Next action:** design and implement Q3.7, a platform-neutral reference-validation harness for plugin outputs against versioned reference datasets, retaining source identity, exact units and uncertainty semantics. Preserve the no-default-platform rule.
+- **Next action:** run Q3.7 focused tests and the full Python 3.9–3.13 CI/package audit matrix; fix any failures before merge. Preserve the no-default-platform rule.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -44,6 +44,15 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - Added `docs/quenting-plugin-authoring.md`, example README and tests covering the full lifecycle, all five supported platform identifiers as synthetic fixtures, incompatible devices and uncertainty non-inference.
 - No physical model, solver, hardware integration or accuracy claim is included.
 - Next: Q3.6 opt-in installed-plugin metadata discovery and explicit trust/load lifecycle; listing must not import or execute plugin code.
+
+## Q3.7 — Reference validation harness (in progress)
+
+- Implemented `ReferenceOutputMapping`, `ReferenceValueComparison`, `ReferenceValidationReport` and `validate_platform_model_against_reference`.
+- Requires explicit one-to-one mappings for every dataset parameter and model output, including qubit scope and exact unit strings.
+- Records signed and absolute differences; caller-supplied absolute tolerances are evaluated only in the declared unit. No tolerance means `None`, not an inferred pass.
+- Retains dataset/source/version, model/device identity, reference/model uncertainty semantics and coverage factors, plus both uncertainty values per comparison.
+- No uncertainty propagation, conversion, confidence inference or physical-validation claim. Synthetic fixtures remain clearly synthetic.
+- CI acceptance pending.
 
 ## Q3.6 — Installed plugin discovery and trust lifecycle (verified)
 
@@ -353,3 +362,10 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Security limitation: approval is an explicit host decision, not sandboxing; loaded Python code executes in-process.
 - CI and merge status: pending. Next: inspect focused test and all ten CI jobs; fix failures before merge.
 \n\n### 2026-12-06 — Q3.6 verified and merged\n\n- PR: [#188](https://github.com/purple-idiot/purpleidiot/pull/188), squash-merged successfully.\n- Merge commit: `6a9a53cf6702051cb6aa2788a7330fca083f96fc`.\n- CI run `47661364638` passed all ten jobs across Python 3.9–3.13, including packaging audits and MPS optional-extra tests.\n- Entry-point metadata discovery is import-free; selected plugin loading is explicit and executes code in-process. Host trust/sandbox policy remains outside Quenting.\n- Next: Q3.7 platform-neutral reference-validation harness.\n
+
+### 2026-12-06 — Q3.7 reference validation implementation
+
+- Branch: `feature/quenting-q3-reference-validation`.
+- Added the comparison API, public exports, ten focused acceptance tests, developer guide and wheel/sdist package audit entry.
+- Comparison semantics are explicit: exact units, complete mapping, caller-supplied absolute tolerances only; uncertainty metadata is retained but never combined or used to infer tolerance.
+- CI and merge status: pending. Next: inspect focused tests and all ten CI jobs before merge.

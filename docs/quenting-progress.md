@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0 baseline established; Q1 is the next phase.
 - **Active phase:** Q1 — Simulation correctness and backend contracts.
-- **Active task:** Q1.3 — Hamiltonian evolution validation.
-- **Status:** In progress — analytic/RK4 tests committed; CI validation pending.
-- **Last completed action:** Q1.1/Q1.2 state-vector and density-matrix test batches were included in the successful CI run before PR #165 merge. Started Q1.3 on branch `feature/quenting-q1-hamiltonian-validation`; added five Hamiltonian test methods for analytic X evolution, RK4 convergence, energy-drift refinement, zero/negative duration, and non-finite duration rejection.
-- **Next action:** run the Q1.3 test matrix, fix any failures, then validate pulse evolution.
+- **Active task:** Q1.4 — rectangular pulse evolution validation.
+- **Status:** In progress — analytic pulse tests committed; CI validation pending.
+- **Last completed action:** Q1.3 merged in PR #166 (merge commit `4bb80942446c236fb1e77cb2739e1eb30398c856`); all five Python versions passed. Started Q1.4 on branch `feature/quenting-q1-pulse-validation`; added five test methods for analytic X/Y phase-axis rotations, detuning Z phase, zero-drive/zero-detuning identity, sequential pulse composition, and unitarity/target-qubit behavior.
+- **Next action:** run the Q1.4 Python 3.9–3.13 CI matrix, fix failures if any, then continue Q1.5 cross-engine validation.
 - **Do not assume:** tests added means tests passed; wait for CI evidence.
 
 ## Phase status
@@ -64,6 +64,14 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Next task Q1.1: add analytic gate/channel invariants and property-style deterministic tests for small circuits, then run focused tests and full CI.
 
 ## Work log
+
+### 2026-12-06 — Q1.4 rectangular pulse validation increment
+
+- Branch: `feature/quenting-q1-pulse-validation` (based on merged `main` commit `4bb80942446c236fb1e77cb2739e1eb30398c856`).
+- Changed: `tests/test_quenting.py` (five new pulse validation methods).
+- Coverage: analytic X/Y drive axes, detuning-only Z phase, zero-drive identity, sequential composition order and duration metadata, unitarity/norm and target-qubit isolation.
+- Tests: pending GitHub Actions; no pass claim yet.
+- Next: inspect CI, correct failures and then start Q1.5 cross-engine checks.
 
 ### 2026-12-06 — Q1.3 Hamiltonian validation increment
 

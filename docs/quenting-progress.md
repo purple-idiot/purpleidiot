@@ -9,14 +9,14 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.12 — versioned benchmark evidence bundle for portable archival and restoration (implementation staged; CI pending).
+- **Active task:** Q3.13 — explicit reference-dataset-to-device-digital-twin import mapping.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
-- **Last completed action:** Q3.11 benchmark suite regression orchestration merged in PR [#193](https://github.com/purple-idiot/purpleidiot/pull/193), merge commit `1ea74fc040413990be3e083b04c11b802ee64a8e`. GitHub Actions run `47667257291` passed all ten jobs: build/test and wheel/sdist packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
+- **Last completed action:** Q3.12 versioned benchmark evidence bundle merged in PR [#194](https://github.com/purple-idiot/purpleidiot/pull/194), merge commit `62b0b458bec246254adb73cbc0e575ce8f173fb6`. GitHub Actions run `47668368689` passed all ten jobs: build/test and wheel/sdist packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
 - **Q3.8 deliverable:** `ReferenceDatasetManifest` wraps `ReferenceDataset` without changing its schema; adds deterministic canonical JSON, SHA-256 content integrity, optional provenance/license fields, explicit evidence classification and import/export verification. Missing provenance remains unknown. The digest is not source authentication or proof of accuracy/permission. Developer guide: [reference dataset manifest](quenting-reference-manifest.md).
 - **Q3.9 deliverable:** explicit `ReferenceValidationBenchmarkCase` and ordered `ReferenceValidationBenchmarkSuite`; repeated plugin evaluation and exact reference comparisons; JSON-compatible reports with manifest digest, provenance, evidence classification, per-run comparisons and observational timing. No timing thresholds, uncertainty propagation or physical-accuracy claims. Developer guide: [validation benchmark suite](quenting-validation-benchmarks.md).
 - **Q3.10 deliverable:** `BenchmarkRegressionThreshold`, `BenchmarkRegressionValue`, `BenchmarkRegressionReport` and `compare_validation_benchmarks`. Requires exact dataset/manifest/evidence/model/device/mapping/uncertainty compatibility; compares repetitions in stored order using caller-supplied exact-unit absolute-change thresholds. Missing thresholds remain unknown. No averaging, unit conversion, uncertainty propagation, statistical inference or physical-accuracy claims. Developer guide: [benchmark regression comparison](quenting-benchmark-regression.md).
 - **Q3.11 deliverable:** `BenchmarkSuiteRegressionPairing`, `BenchmarkSuiteRegressionPairResult`, `BenchmarkSuiteRegressionReport` and `compare_validation_benchmark_suites`. Requires explicit one-to-one case pairings and per-pair Q3.10 thresholds; preserves caller order and reports unknown, reused, duplicate and unpaired IDs. No automatic matching, positional matching or aggregate statistics. Developer guide: [benchmark suite regression](quenting-benchmark-suite-regression.md).
-- **Next action:** run focused and full CI acceptance for Q3.12; fix any failures, merge only when all ten jobs pass, then record the verified merge and choose Q3.13.
+- **Next action:** implement Q3.13 explicit reference-dataset-to-device-digital-twin import mapping, retaining source/version, exact units, uncertainty semantics and provenance without inferred conversions or invented values.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -26,7 +26,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
 | Q2 Advanced simulation | In progress | Q2.1, Q2.2, Q2.3 and Q2.5 verified; optional GPU provider remains a non-blocking extension |
-| Q3 Platform physics and digital twin | In progress | Q3.1–Q3.8 foundations verified; physics plugins remain independently user-selected |
+| Q3 Platform physics and digital twin | In progress | Q3.1–Q3.12 foundations verified; physics plugins remain independently user-selected |
 | Q4 Pulse and control engineering | Planned | Not started |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |
 | Q6 Compiler and error-correction engineering | Planned | Not started |
@@ -164,15 +164,16 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - First CI exposed two issues, both corrected before merge: signed model output values are valid (e.g. anharmonicity), and the finite-value helper now imports its math dependency. Final matrix passed.
 - Next single task: select the first platform for Q3.4; no platform assumption is recorded.
 
-## Q3.12 — Versioned benchmark evidence bundle (implementation staged)
+## Q3.12 — Versioned benchmark evidence bundle (verified)
 
-- Branch: `feature/quenting-q3-benchmark-evidence`, based on current `main`.
-- Added `BenchmarkEvidenceBundle` and `BENCHMARK_EVIDENCE_SCHEMA_VERSION`; typed creation snapshots Q3.9 baseline/candidate suite reports and Q3.11 suite regression output, including explicit pairings, Q3.10 thresholds and per-run comparisons.
-- Added deterministic canonical JSON, SHA-256 content digest, strict schema/structure checks, duplicate-key and non-finite JSON rejection, tamper detection, and immutable-by-interface snapshot accessors. Restore stores data only and does not load plugins.
-- Added synthetic acceptance tests, public exports, developer guide `quenting-benchmark-evidence.md`, and wheel/sdist packaging audit entry.
+- Status: **Verified and merged** in PR [#194](https://github.com/purple-idiot/purpleidiot/pull/194).
+- Merge commit: `62b0b458bec246254adb73cbc0e575ce8f173fb6`.
+- CI run `47668368689` passed all ten jobs: Python 3.9–3.13 build/test and wheel/sdist packaging audits, plus all five MPS optional-extra jobs.
+- Added `BenchmarkEvidenceBundle` and `BENCHMARK_EVIDENCE_SCHEMA_VERSION`; typed creation archives Q3.9 baseline/candidate suite reports and Q3.11 suite regression output, including explicit pairings, Q3.10 thresholds, provenance and per-run comparisons.
+- Added deterministic canonical JSON, SHA-256 integrity digest, schema/structure validation, duplicate-key and non-finite JSON rejection, tamper detection and snapshot accessors. Restore is data-only and never loads plugins.
+- Added synthetic tests, public exports, `docs/quenting-benchmark-evidence.md`, roadmap/progress updates and wheel/sdist packaging audit.
 - Trust boundary: digest detects content changes; it does not authenticate source, prove accuracy, establish chain of custody or grant usage rights.
-- Tests/CI: pending GitHub Actions; do not mark verified until all ten jobs pass.
-- Next: inspect focused tests and full Python 3.9–3.13 plus MPS optional-extra CI matrix; correct failures before merge.
+- Next: Q3.13 explicit reference-dataset-to-device-digital-twin import mapping.
 
 ## Session handoff protocol
 

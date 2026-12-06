@@ -1,9 +1,10 @@
-"""Exact, no-truncation matrix-product-state circuit simulation.
+"""Matrix-product-state circuit simulation with explicit approximation controls.
 
 NumPy is an optional dependency and is imported only when an MPS simulator is
 constructed. Site order follows public qubit order: site 0 is the LSB.
 """
 import math
+from dataclasses import dataclass
 
 
 def _numpy():
@@ -17,10 +18,24 @@ def _numpy():
     return numpy
 
 
-class MPSState:
-    """An immutable-by-convention MPS snapshot with explicit dense conversion."""
+@dataclass(frozen=True)
+class MPSDiagnostics:
+    """Diagnostics; summed discarded weight is an indicator, not a global bound."""
+    truncation_count: int = 0
+    discarded_weights: tuple = ()
+    cumulative_discarded_weight: float = 0.0
+    max_bond_dimension: int = 1
+    truncation_tolerance: float = 0.0
 
-    def __init__(self, tensors):
+    @property
+    def approximate(self):
+        return self.truncation_count > 0
+
+
+class MPSState:
+    """An MPS snapshot with explicit dense conversion and truncation diagnostics."""
+
+    def __init__(self, tensors, diagnostics=None):
         np = _numpy()
         self._tensors = tuple(np.array(tensor, dtype=complex, copy=True)
                               for tensor in tensors)
@@ -38,6 +53,12 @@ class MPSState:
                 raise ValueError("neighboring MPS bond dimensions do not match")
             if not np.all(np.isfinite(tensor)):
                 raise ValueError("MPS tensors must contain finite values")
+
+        self.diagnostics = diagnostics or MPSDiagnostics(
+            max_bond_dimension=max(
+                (tensor.shape[2] for tensor in self._tensors[:-1]), default=1
+            )
+        )
 
     @property
     def bond_dimensions(self):
@@ -85,22 +106,30 @@ class MPSState:
 
 
 class MPSSimulator:
-    """Exact MPS evolution for single-site and adjacent two-site gates.
+    """MPS evolution for single-site and adjacent two-site gates.
 
-    This Q2.2b implementation never truncates singular values. If an explicit
-    maximum bond dimension is exceeded, it raises instead of approximating.
-    Non-adjacent two-qubit gates and terminal sampling are added in later steps.
+    The default tolerance (zero) is exact and never truncates. Approximation is
+    opt-in with a positive relative discarded-weight tolerance. A bond cap that
+    cannot satisfy that tolerance raises instead of silently exceeding the error
+    budget. Non-adjacent routing and terminal sampling are added later.
     """
 
-    def __init__(self, max_qubits=64, max_bond_dimension=None):
+    def __init__(self, max_qubits=64, max_bond_dimension=None,
+                 truncation_tolerance=0.0):
         if isinstance(max_qubits, bool) or not isinstance(max_qubits, int) or max_qubits < 1:
             raise ValueError("max_qubits must be a positive integer")
         if (max_bond_dimension is not None and
                 (isinstance(max_bond_dimension, bool) or
                  not isinstance(max_bond_dimension, int) or max_bond_dimension < 1)):
             raise ValueError("max_bond_dimension must be a positive integer or None")
+        if (isinstance(truncation_tolerance, bool) or
+                not isinstance(truncation_tolerance, (int, float)) or
+                not math.isfinite(truncation_tolerance) or
+                truncation_tolerance < 0.0 or truncation_tolerance >= 1.0):
+            raise ValueError("truncation_tolerance must be a finite number in [0, 1)")
         self.max_qubits = max_qubits
         self.max_bond_dimension = max_bond_dimension
+        self.truncation_tolerance = float(truncation_tolerance)
         self._np = _numpy()
 
     @staticmethod
@@ -149,6 +178,28 @@ class MPSSimulator:
         from .simulator import StateVectorSimulator
         return StateVectorSimulator._single_matrix(name, params)
 
+    def _canonicalize_for_bond(self, tensors, first):
+        """Make external left/right bases orthonormal before truncating this bond."""
+        np = self._np
+        for index in range(first):
+            tensor = tensors[index]
+            left, physical, right = tensor.shape
+            q, r = np.linalg.qr(tensor.reshape(left * physical, right), mode="reduced")
+            rank = q.shape[1]
+            tensors[index] = q.reshape(left, physical, rank)
+            tensors[index + 1] = np.einsum("ab,bpc->apc", r, tensors[index + 1])
+        for index in range(len(tensors) - 1, first + 1, -1):
+            tensor = tensors[index]
+            left, physical, right = tensor.shape
+            q, r = np.linalg.qr(
+                tensor.reshape(left, physical * right).T, mode="reduced"
+            )
+            rank = q.shape[1]
+            tensors[index] = q.T.reshape(rank, physical, right)
+            tensors[index - 1] = np.einsum(
+                "apb,bc->apc", tensors[index - 1], r.T
+            )
+
     def _apply_adjacent(self, tensors, operation):
         np = self._np
         first, second = sorted(operation.targets)
@@ -162,24 +213,53 @@ class MPSSimulator:
         else:
             control = target = None
         operator = self._two_site_operator(operation.name, control, target, first)
+        if self.truncation_tolerance > 0.0:
+            self._canonicalize_for_bond(tensors, first)
         left_site, right_site = tensors[first], tensors[second]
         theta = np.einsum("lpm,mqr->lpqr", left_site, right_site)
         theta = np.einsum("abij,lijr->labr", operator, theta)
         left_bond, _, _, right_bond = theta.shape
         matrix = theta.reshape(left_bond * 2, 2 * right_bond)
         u, singular_values, vh = np.linalg.svd(matrix, full_matrices=False)
-        rank = max(1, int(np.count_nonzero(singular_values)))
-        u = u[:, :rank]
-        singular_values = singular_values[:rank]
-        vh = vh[:rank, :]
-        if (self.max_bond_dimension is not None and
-                rank > self.max_bond_dimension):
-            raise ValueError(
-                "exact MPS evolution requires bond dimension {}; configured limit is {}. "
-                "No truncation was performed.".format(rank, self.max_bond_dimension)
-            )
-        tensors[first] = u.reshape(left_bond, 2, rank)
-        tensors[second] = (singular_values[:, None] * vh).reshape(rank, 2, right_bond)
+        exact_rank = max(1, int(np.count_nonzero(singular_values)))
+        u = u[:, :exact_rank]
+        singular_values = singular_values[:exact_rank]
+        vh = vh[:exact_rank, :]
+        weights = np.square(singular_values)
+        total_weight = float(np.sum(weights))
+        if not math.isfinite(total_weight) or total_weight <= 0.0:
+            raise ArithmeticError("two-site SVD produced zero or invalid total weight")
+        keep_rank = exact_rank
+        if self.truncation_tolerance > 0.0 and exact_rank > 1:
+            tails = np.concatenate((np.cumsum(weights[::-1])[::-1], [0.0]))
+            candidates = [
+                candidate for candidate in range(1, exact_rank + 1)
+                if tails[candidate] <= self.truncation_tolerance * total_weight
+            ]
+            if candidates:
+                keep_rank = candidates[0]
+        if self.max_bond_dimension is not None and keep_rank > self.max_bond_dimension:
+            cap = self.max_bond_dimension
+            cap_discard = float(np.sum(weights[cap:])) / total_weight
+            if self.truncation_tolerance <= 0.0 or cap_discard > self.truncation_tolerance:
+                raise ValueError(
+                    "bond limit {} cannot satisfy truncation_tolerance {}; "
+                    "required bond dimension is at least {}. No truncation was performed."
+                    .format(cap, self.truncation_tolerance, keep_rank)
+                )
+            keep_rank = cap
+        was_truncated = keep_rank < exact_rank
+        discarded_weight = float(np.sum(weights[keep_rank:])) / total_weight
+        retained = singular_values[:keep_rank]
+        retained_norm = float(np.linalg.norm(retained))
+        if retained_norm <= 0.0 or not math.isfinite(retained_norm):
+            raise ArithmeticError("SVD truncation produced an invalid retained norm")
+        retained = retained / retained_norm
+        tensors[first] = u[:, :keep_rank].reshape(left_bond, 2, keep_rank)
+        tensors[second] = (retained[:, None] * vh[:keep_rank, :]).reshape(
+            keep_rank, 2, right_bond
+        )
+        return discarded_weight, keep_rank, was_truncated
 
     def state(self, circuit):
         """Evolve a circuit and return its MPS representation."""
@@ -191,14 +271,26 @@ class MPSSimulator:
                 "circuit exceeds MPS simulator max_qubits={}".format(self.max_qubits)
             )
         tensors = self._initial_tensors(circuit.qubits, self._np)
+        discarded_weights = []
+        maximum_bond = 1
         for operation in circuit.operations:
             if operation.name in Circuit._SINGLE:
                 self._apply_single(tensors, operation.targets[0], operation)
             elif operation.name in {"cx", "cz", "swap"}:
-                self._apply_adjacent(tensors, operation)
+                discarded, bond, was_truncated = self._apply_adjacent(tensors, operation)
+                maximum_bond = max(maximum_bond, bond)
+                if was_truncated:
+                    discarded_weights.append(discarded)
             else:
                 raise ValueError("unsupported operation: {}".format(operation.name))
-        state = MPSState(tensors)
+        diagnostics = MPSDiagnostics(
+            truncation_count=len(discarded_weights),
+            discarded_weights=tuple(discarded_weights),
+            cumulative_discarded_weight=float(sum(discarded_weights)),
+            max_bond_dimension=maximum_bond,
+            truncation_tolerance=self.truncation_tolerance,
+        )
+        state = MPSState(tensors, diagnostics=diagnostics)
         norm = state.norm_squared()
         if not math.isfinite(norm) or not math.isclose(
                 norm, 1.0, rel_tol=1e-9, abs_tol=1e-9):

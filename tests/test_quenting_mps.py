@@ -91,6 +91,62 @@ class QuentingMPSTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "No truncation was performed"):
             simulator.state(quenting.Circuit(2).h(0).cx(0, 1))
 
+    def test_explicit_truncation_reports_weight_and_keeps_state_normalized(self):
+        circuit = quenting.Circuit(2).h(0).cx(0, 1)
+        simulator = quenting.MPSSimulator(
+            max_bond_dimension=1, truncation_tolerance=0.51
+        )
+        state = simulator.state(circuit)
+        self.assertTrue(state.diagnostics.approximate)
+        self.assertEqual(state.diagnostics.truncation_count, 1)
+        self.assertAlmostEqual(
+            state.diagnostics.discarded_weights[0], 0.5, delta=1e-10
+        )
+        self.assertAlmostEqual(
+            state.diagnostics.cumulative_discarded_weight, 0.5, delta=1e-10
+        )
+        self.assertAlmostEqual(state.diagnostics.truncation_tolerance, 0.51)
+        self.assertEqual(state.bond_dimensions, (1,))
+        self.assertAlmostEqual(state.norm_squared(), 1.0, delta=1e-10)
+
+    def test_truncation_budget_is_enforced_not_silently_exceeded(self):
+        simulator = quenting.MPSSimulator(
+            max_bond_dimension=1, truncation_tolerance=0.49
+        )
+        with self.assertRaisesRegex(ValueError, "cannot satisfy truncation_tolerance"):
+            simulator.state(quenting.Circuit(2).h(0).cx(0, 1))
+
+    def test_truncation_canonicalizes_external_environments(self):
+        circuit = (
+            quenting.Circuit(4)
+            .h(0).cx(0, 1)
+            .h(2).cx(2, 3)
+            .cx(1, 2)
+        )
+        simulator = quenting.MPSSimulator(
+            max_bond_dimension=1, truncation_tolerance=0.75
+        )
+        state = simulator.state(circuit)
+        self.assertTrue(state.diagnostics.approximate)
+        self.assertAlmostEqual(state.norm_squared(), 1.0, delta=1e-10)
+        self.assertLessEqual(
+            max(state.diagnostics.discarded_weights), 0.75 + 1e-12
+        )
+
+    def test_zero_tolerance_remains_exact_and_has_no_truncation(self):
+        state = self.simulator.state(
+            quenting.Circuit(2).h(0).cx(0, 1)
+        )
+        self.assertFalse(state.diagnostics.approximate)
+        self.assertEqual(state.diagnostics.truncation_count, 0)
+        self.assertEqual(state.diagnostics.discarded_weights, ())
+
+    def test_invalid_truncation_tolerances(self):
+        for tolerance in (-0.1, 1.0, float("nan"), float("inf"), True):
+            with self.subTest(tolerance=tolerance):
+                with self.assertRaises(ValueError):
+                    quenting.MPSSimulator(truncation_tolerance=tolerance)
+
     def test_nonadjacent_gate_is_rejected_until_routing_phase(self):
         with self.assertRaisesRegex(ValueError, "adjacent two-qubit gates only"):
             self.simulator.state(quenting.Circuit(3).h(0).cx(0, 2))

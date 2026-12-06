@@ -178,7 +178,13 @@ class PlatformModelContractTests(unittest.TestCase):
                 return quenting.validate_platform_model_inputs(self.capabilities, device)
 
             def evaluate(self, device):
-                return PlatformModelContractTests.result(self)
+                return quenting.PlatformModelResult(
+                    model_id=self.capabilities.model_id,
+                    model_version=self.capabilities.version,
+                    device_id=device.device_id,
+                    platform=device.platform,
+                    outputs=(quenting.PlatformModelOutput("anharmonicity", -0.22, "GHz"),),
+                )
 
         self.assertIsInstance(ExamplePlugin(), quenting.PlatformModelPlugin)
 

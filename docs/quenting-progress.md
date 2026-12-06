@@ -48,6 +48,21 @@ Update this file at the end of every meaningful work session and after every com
 
 When resuming after a chat interruption, read this file first, then inspect the branch and latest CI/PR state. Treat GitHub state and test output as authoritative; do not infer completion from this register alone.
 
+## Q1 initial code audit — 2026-12-06
+
+- Status: In progress — baseline implementation/test audit.
+- Files inspected: `simulator.py`, `density.py`, `physics.py`, `pulse.py`, and `tests/test_quenting.py`.
+- Existing strengths: single-qubit gate matrices and state-vector normalization check; deterministic seeded sampling; density trace check; Hamiltonian normalized-input validation; pulse normalization check; Bell-state and selected noise-channel tests.
+- Coverage gaps to close before advanced backends:
+  - State-vector: exhaustive one- and two-qubit gate reference matrices, inverse/identity properties, probability-sum and sampling edge cases, gate-order/bit-order conventions.
+  - Density matrix: Hermiticity, positive-semidefinite behavior, trace preservation after each channel, pure-state equivalence to state-vector output, and channel edge cases.
+  - Hamiltonian: Hermiticity/energy conservation under step refinement, RK4 convergence, negative/zero duration behavior and validation of non-finite amplitudes.
+  - Pulse: analytic unitary reference cases, zero-drive/detuning cases, sequential composition, duration and norm edge cases.
+  - Cross-engine: seeded reproducibility and exact comparison for small circuits; explicitly document where stochastic noise semantics differ.
+- Numerical concern to investigate: RK4 evolution currently renormalizes the final state before returning. Tests should quantify norm and energy drift before deciding whether to expose pre-normalization diagnostics or tighten step-size guidance; normalization must not hide an inaccurate integration result.
+- No code changes or new tests have been made in Q1 yet; this is an audit checkpoint, not a completed phase.
+- Next task Q1.1: add analytic gate/channel invariants and property-style deterministic tests for small circuits, then run focused tests and full CI.
+
 ## Work log
 
 ### 2026-12-06 — Roadmap baseline

@@ -34,7 +34,7 @@ platform and parameter declarations with your user-configured contract. Add
 model-specific validation, implement `evaluate`, validate the returned
 `PlatformModelResult`, and document the reference datasets, assumptions,
 uncertainty semantics and limitations. See
-[the authoring guide](../../../../docs/quenting-plugin-authoring.md).
+[the authoring guide](../../../docs/quenting-plugin-authoring.md).
 
 Do not register untrusted code automatically. The registry accepts plugin
 instances supplied by the application; installation, imports, trust decisions

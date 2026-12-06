@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0 and Q1 verified; Q2 advanced simulation is next.
 - **Active phase:** Q2 — Advanced simulation.
-- **Active task:** Q2.1 — sparse state-vector simulation design and implementation.
-- **Status:** Q1 complete and verified. Q1.7 benchmark harness, JSON report, documentation and smoke tests are merged in PR #170; all five CI jobs passed Python 3.9–3.13.
-- **Last completed action:** Q1.7 merged in PR #170 (merge commit `8517893895b15f98507b6dd0fef5ccc917989f7a`); CI run `47614123016` completed successfully on Python 3.9–3.13. The benchmark suite reports deterministic circuit metadata, wall-time summaries, Python allocation peaks and analytical payload estimates, with explicit backend-limit skips.
-- **Next action:** begin Q2.1 sparse state-vector simulation after auditing existing simulator APIs and defining correctness/resource acceptance tests.
+- **Active task:** Q2.2 — tensor-network/MPS simulator design and implementation.
+- **Status:** Q1 and Q2.1 are verified. Q1.7 passed Python 3.9–3.13; Q2.1 sparse simulator PR #171 passed all five Python versions.
+- **Last completed action:** Q2.1 merged in PR #171 (merge commit `372c0b9ea732182d232525fdb14d59ee88564058`). PR CI run `47632618895` passed all five jobs on Python 3.9–3.13.
+- **Next action:** begin Q2.2 tensor-network/MPS simulator design, first defining supported circuit classes, truncation/error reporting, resource limits and dense-reference equivalence tests.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -21,7 +21,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 |---|---|---|
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
-| Q2 Advanced simulation | Planned | Not started |
+| Q2 Advanced simulation | In progress | Q2.1 verified; Q2.2 next |
 | Q3 Platform physics and digital twin | Planned | Not started |
 | Q4 Pulse and control engineering | Planned | Not started |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |
@@ -143,6 +143,21 @@ When resuming after a chat interruption, read this file first, then inspect the 
 
 
 - First CI run `47626283646` failed on Python 3.9–3.13 in the support-cleanup test: two Hadamard gates returned amplitude `0.9999999999999998` rather than bit-exact `1.0`. The implementation correctly removed the exact-zero companion amplitude; the test incorrectly required bit-exact floating-point unity. Corrected the test to assert the exact support set and compare amplitude within 1e-12. Re-run pending.
+
+
+
+### 2026-12-06 — Q2.1 sparse state-vector verified and merged
+
+- Branch: `feature/quenting-q2-sparse-statevector`.
+- PR: [#171](https://github.com/purple-idiot/purpleidiot/pull/171), merged successfully.
+- Merge commit: `372c0b9ea732182d232525fdb14d59ee88564058`.
+- CI run: `47632618895` completed successfully; Python 3.9, 3.10, 3.11, 3.12 and 3.13 all passed.
+- Added `SparseStateVectorSimulator` and `SparseSimulationResult`, public exports, design/API documentation and acceptance tests.
+- Coverage: dense equivalence for supported gates; exact support cleanup; 26-qubit low-support execution without dense allocation; deterministic Pauli-noise trajectories and sampling; readout error; invalid-input and register-limit validation.
+- Semantics: exact-zero removal only; no thresholding, truncation, implicit approximation, or dense conversion. Sparse support may still grow exponentially; dictionary overhead may exceed dense storage at high support.
+- Deferred: sparse backend-registry integration and sparse resource estimation. These need explicit resource semantics and separate validation.
+- Status: Q2.1 Verified. Q2 remains In progress.
+- Next: Q2.2 tensor-network/MPS simulator design and acceptance criteria.
 
 ## Blockers and decisions
 

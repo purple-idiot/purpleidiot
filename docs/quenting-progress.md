@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.1 — define provider-neutral, versioned device-model schemas and validation contracts; no physical hardware is required for this software work.
+- **Active task:** Q3.1 — schema implementation complete; CI acceptance pending.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
 - **Last completed action:** Q2.5 backend registry integration merged in PR #180 (merge commit `805943de3830ad141b362f4c4fe1c5bd17bdf09d`). CI run `47639851478` passed all ten jobs across Python 3.9–3.13. Q2.4 GPU design contract merged in PR #179 (merge commit `c4b11c75769a072667d1807d52c65500b6e2e9b1`).
-- **Next action:** begin Q3.1 with a provider-neutral device-model schema covering units, uncertainty, provenance, connectivity and parameter validation; test entirely with synthetic/reference data.
+- **Next action:** inspect Q3.1 CI across Python 3.9–3.13; fix any failures, then add reference-dataset validation and uncertainty handling in Q3.2.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status

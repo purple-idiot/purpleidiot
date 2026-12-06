@@ -114,6 +114,18 @@ def run_benchmarks(qubits_values, warmups=1, repeats=3, shots=128,
                     "max_qubits": capabilities.max_qubits,
                 })
                 continue
+            unsupported = sorted(
+                set(circuit.count_ops()) - set(capabilities.supported_operations)
+            )
+            if unsupported:
+                rows.append({
+                    "backend": capabilities.name,
+                    "simulator_kind": capabilities.simulator_kind,
+                    "qubits": qubits,
+                    "status": "skipped_unsupported_operations",
+                    "unsupported_operations": unsupported,
+                })
+                continue
             estimate = backend.estimate_resources(circuit)
             observed = benchmark_backend(
                 backend, circuit, shots, seed, warmups, repeats

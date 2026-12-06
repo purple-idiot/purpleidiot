@@ -63,7 +63,7 @@ Exit criteria: correctness suite and benchmark baseline pass; backend contract d
 - Sparse state-vector execution and memory-aware circuit simulation.
 - **Q2.2 in progress:** Q2.2a–Q2.2d are merged and verified; Q2.2e benchmark and developer-documentation acceptance is active. See [MPS design and acceptance criteria](quenting-mps.md).
 - Tensor-network/MPS simulation for suitable low-entanglement circuits.
-- **Q2.3 in progress:** dependency-free stabilizer and Clifford tableau simulation for compatible circuits.
+- **Q2.3 in progress:** dependency-free stabilizer and Clifford tableau simulation for compatible circuits; implementation and acceptance tests are on branch `feature/quenting-q2-stabilizer`.
 - Optional GPU acceleration behind a separately installable extra.
 - Simulator selection based on declared capabilities and explicit user choice.
 - Cross-backend equivalence tests on circuits small enough for exact comparison.

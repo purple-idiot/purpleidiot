@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.3 — implement and validate the provider-neutral platform-model plugin protocol.
+- **Active task:** Q3.4 — select the first target platform for the initial physical-model plugin.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
-- **Last completed action:** Q3.2 reference-data contract merged in PR [#183](https://github.com/purple-idiot/purpleidiot/pull/183), merge commit `2ae8a7af28e452ff2704ee1573a04f9af39a328b`. GitHub Actions run `47657327988` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
-- **Next action:** complete Q3.3 tests, packaging audit and Python 3.9–3.13 CI; merge only after all checks pass.
+- **Last completed action:** Q3.3 platform-model plugin contract merged in PR [#184](https://github.com/purple-idiot/purpleidiot/pull/184), merge commit `5054c39fc9e86315356e1537e32ad22054b09a76`. GitHub Actions run `47657945054` passed all ten jobs: build/test and packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
+- **Next action:** select the first target platform (superconducting, trapped ion, neutral atom, silicon spin or photonic). Then implement its first plugin using the Q3.1–Q3.3 contracts and authoritative reference data.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -22,7 +22,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
 | Q2 Advanced simulation | In progress | Q2.1, Q2.2, Q2.3 and Q2.5 verified; optional GPU provider remains a non-blocking extension |
-| Q3 Platform physics and digital twin | In progress | Q3.1 and Q3.2 verified; Q3.3 platform-model plugin contract next |
+| Q3 Platform physics and digital twin | In progress | Q3.1–Q3.3 verified; Q3.4 first platform model awaits target selection |
 | Q4 Pulse and control engineering | Planned | Not started |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |
 | Q6 Compiler and error-correction engineering | Planned | Not started |
@@ -32,6 +32,19 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q10 Manufacturing and quality intelligence | Planned | Not started |
 | Q11 Unified Studio | Planned | Not started |
 | Q12 Integrated reference workflow and qualification | Planned | Not started |
+
+## Q3.3 — Provider-neutral platform-model plugin contract
+
+- Status: **Verified and merged** in PR [#184](https://github.com/purple-idiot/purpleidiot/pull/184).
+- Branch: feature/quenting-q3-platform-model-contract.
+- Merge commit: `5054c39fc9e86315356e1537e32ad22054b09a76`.
+- CI: run `47657945054` completed successfully with all ten jobs passing. Build/test and wheel/sdist audits passed on Python 3.9–3.13; MPS optional-extra tests passed on all five versions.
+- API: `ParameterRequirement`, `ModelOutputSpec`, `PlatformModelCapabilities`, structural `PlatformModelPlugin`, `PlatformModelValidationReport`, `PlatformModelOutput`, `PlatformModelResult`, `validate_platform_model_inputs` and `validate_platform_model_result`.
+- Inputs: required/optional device-scoped and per-qubit parameters; exact unit matching; platform compatibility; missing fields reported without invented defaults.
+- Outputs: declared device/per-qubit result fields, required/optional outputs, model/device identity and version checks, signed finite values, non-negative uncertainty and explicit uncertainty semantics.
+- Tests: required and optional input coverage; per-qubit requirements; platform/unit mismatch; output declaration, scope and unit checks; signed output values; structural plugin protocol; expanded uncertainty coverage factor.
+- Scope boundary: protocol and validation only. No platform solver, Hamiltonian generation, unit conversion, uncertainty propagation, hardware adapter or physical-accuracy claim.
+- Next: Q3.4 first platform-specific model; target platform selection is required before implementation.
 
 ## Q3.2 — Reference dataset validation and uncertainty semantics
 
@@ -75,6 +88,14 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - CI run: `47657327988` passed all ten jobs; Python 3.9–3.13 build/test and packaging audit matrix plus MPS optional-extra matrix passed.
 - Added versioned reference data, strict canonical parameter mapping, exact unit matching and declared uncertainty semantics.
 - Next single task: define Q3.3 provider-neutral platform-model plugin protocol; no target platform selected yet.
+
+### 2026-12-06 — Q3.3 verified and merged
+
+- PR: [#184](https://github.com/purple-idiot/purpleidiot/pull/184), merged successfully.
+- Merge commit: `5054c39fc9e86315356e1537e32ad22054b09a76`.
+- CI run: `47657945054` passed all ten jobs across Python 3.9–3.13, including package audits and MPS optional-extra tests.
+- First CI exposed two issues, both corrected before merge: signed model output values are valid (e.g. anharmonicity), and the finite-value helper now imports its math dependency. Final matrix passed.
+- Next single task: select the first platform for Q3.4; no platform assumption is recorded.
 
 ## Session handoff protocol
 

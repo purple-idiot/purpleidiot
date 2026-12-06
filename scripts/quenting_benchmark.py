@@ -129,6 +129,7 @@ def run_benchmarks(qubits_values, warmups=1, repeats=3, shots=128,
                 "seed": seed,
                 "status": "measured",
                 "theoretical_payload_bytes": estimate.theoretical_payload_bytes,
+                "resource_estimate_kind": estimate.estimate_kind,
                 "warmups": warmups,
                 "repeats": repeats,
                 **observed

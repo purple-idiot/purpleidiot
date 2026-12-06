@@ -164,7 +164,17 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - First CI exposed two issues, both corrected before merge: signed model output values are valid (e.g. anharmonicity), and the finite-value helper now imports its math dependency. Final matrix passed.
 - Next single task: select the first platform for Q3.4; no platform assumption is recorded.
 
-## Q3.12 — Versioned benchmark evidence bundle (implementation staged)\n\n- Branch: `feature/quenting-q3-benchmark-evidence`, based on current `main`.\n- Added `BenchmarkEvidenceBundle` and `BENCHMARK_EVIDENCE_SCHEMA_VERSION`; typed creation snapshots Q3.9 baseline/candidate suite reports and Q3.11 suite regression output, including explicit pairings, Q3.10 thresholds and per-run comparisons.\n- Added deterministic canonical JSON, SHA-256 content digest, strict schema/structure checks, duplicate-key and non-finite JSON rejection, tamper detection, and immutable-by-interface snapshot accessors. Restore stores data only and does not load plugins.\n- Added synthetic acceptance tests, public exports, developer guide `quenting-benchmark-evidence.md`, and wheel/sdist packaging audit entry.\n- Trust boundary: digest detects content changes; it does not authenticate source, prove accuracy, establish chain of custody or grant usage rights.\n- Tests/CI: pending GitHub Actions; do not mark verified until all ten jobs pass.\n- Next: inspect focused tests and full Python 3.9–3.13 plus MPS optional-extra CI matrix; correct failures before merge.\n\n## Session handoff protocol
+## Q3.12 — Versioned benchmark evidence bundle (implementation staged)
+
+- Branch: `feature/quenting-q3-benchmark-evidence`, based on current `main`.
+- Added `BenchmarkEvidenceBundle` and `BENCHMARK_EVIDENCE_SCHEMA_VERSION`; typed creation snapshots Q3.9 baseline/candidate suite reports and Q3.11 suite regression output, including explicit pairings, Q3.10 thresholds and per-run comparisons.
+- Added deterministic canonical JSON, SHA-256 content digest, strict schema/structure checks, duplicate-key and non-finite JSON rejection, tamper detection, and immutable-by-interface snapshot accessors. Restore stores data only and does not load plugins.
+- Added synthetic acceptance tests, public exports, developer guide `quenting-benchmark-evidence.md`, and wheel/sdist packaging audit entry.
+- Trust boundary: digest detects content changes; it does not authenticate source, prove accuracy, establish chain of custody or grant usage rights.
+- Tests/CI: pending GitHub Actions; do not mark verified until all ten jobs pass.
+- Next: inspect focused tests and full Python 3.9–3.13 plus MPS optional-extra CI matrix; correct failures before merge.
+
+## Session handoff protocol
 
 Update this file at the end of every meaningful work session and after every completed phase or blocker. Always record:
 

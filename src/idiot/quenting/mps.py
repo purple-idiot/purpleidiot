@@ -292,29 +292,29 @@ class MPSSimulator:
         return discarded_weight, keep_rank, was_truncated
 
     def _apply_two_site_routed(self, tensors, operation):
-        """Apply a two-site gate, routing distant logical sites and restoring order."""
+        """Route the second logical target next to the first, then restore order."""
         from .circuit import GateOperation
-        first_target, second_target = operation.targets
-        if abs(first_target - second_target) == 1:
+        control_or_first, target_or_second = operation.targets
+        if abs(control_or_first - target_or_second) == 1:
             return [self._apply_adjacent(tensors, operation)]
         route = []
-        if first_target < second_target:
-            for position in range(first_target, second_target - 1):
+        if control_or_first < target_or_second:
+            # Move the right-hand target left until it is adjacent to control.
+            for position in range(target_or_second - 1, control_or_first, -1):
                 route.append((position, position + 1))
+            routed_target = control_or_first + 1
         else:
-            for position in range(first_target - 1, second_target, -1):
+            # Move the left-hand target right until it is adjacent to control.
+            for position in range(target_or_second, control_or_first - 1):
                 route.append((position, position + 1))
+            routed_target = control_or_first - 1
         outcomes = []
         for pair in route:
             outcomes.append(self._apply_adjacent(
                 tensors, GateOperation("swap", pair)
             ))
-        moved_control = (
-            second_target - 1 if first_target < second_target
-            else second_target + 1
-        )
         routed_operation = GateOperation(
-            operation.name, (moved_control, second_target), operation.params
+            operation.name, (control_or_first, routed_target), operation.params
         )
         outcomes.append(self._apply_adjacent(tensors, routed_operation))
         for pair in reversed(route):

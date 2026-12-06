@@ -9,7 +9,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1 and Q2.2 verified; Q2.3 stabilizer/Clifford simulator is next.
 - **Active phase:** Q2 — Advanced simulation.
-- **Active task:** Q2.3 — Stabilizer/Clifford simulator design and implementation.
+- **Active task:** Q2.3 — Stabilizer/Clifford simulator design and implementation (tableau/acceptance stage).
 - **Status:** Q1, Q2.1 and all Q2.2 increments are verified. Q2.3 is in progress.
 - **Last completed action:** Q2.2e MPS benchmark reporting and API documentation merged in PR #177 (merge commit `32934367d505eeb490c21911e5f10ac109a1ffab`). CI run `47638625664` passed all five core matrix jobs and all five MPS optional-extra jobs (Python 3.9–3.13). Q2.2 is complete.
 - **Next action:** define and implement a dependency-free Aaronson–Gottesman-style stabilizer tableau for Clifford gates, with exact terminal sampling from affine GF(2) constraints and dense cross-check tests on small circuits.
@@ -174,11 +174,12 @@ When resuming after a chat interruption, read this file first, then inspect the 
 
 ## Q2.3 — Stabilizer and Clifford simulator
 
-- Status: In progress — design and implementation.
-- Target: dependency-free tableau simulation for Clifford circuits and exact seeded terminal sampling.
-- Supported Clifford gates planned: X/Y/Z/H/S, CX/CZ and SWAP. Non-Clifford gates (T and arbitrary rotations), noise channels and mid-circuit measurement remain unsupported in the initial increment.
-- Acceptance: small-circuit dense equivalence, Bell/GHZ and phase/sign cases, deterministic and random measurement distributions, reproducible seeds, q0-LSB bitstrings, and explicit rejection of non-Clifford operations.
-- Next: implement the tableau and GF(2) affine-sampling algorithm, then run the full Python 3.9–3.13 CI matrix.
+- Status: In progress — implementation on branch `feature/quenting-q2-stabilizer`; CI pending.
+- Implementation: dependency-free stabilizer generators represented as `i^phase X^x Z^z` bitmasks; Clifford conjugation for X/Y/Z/H/S/CX/CZ/SWAP; terminal outcomes sampled uniformly from the exact affine GF(2) solution space defined by Z-only stabilizers.
+- Public API: `StabilizerSimulator`, `StabilizerState`, `StabilizerRunResult`.
+- Limitations: non-Clifford T/rotations, noise channels and mid-circuit measurement are rejected/not supported. No dense statevector is constructed during terminal sampling.
+- Tests: dense probability-distribution cross-checks, Bell/GHZ and phase-sign cases, CZ/SWAP/reversed-control cases, seeded sampling, q0-LSB bitstrings, 80-qubit GHZ sampling, distribution expansion guard and non-Clifford rejection. Initial Python 3.9 CI exposed use of `int.bit_count()` (not available on 3.9); replaced with a portable parity loop. Corrected-head CI pending.
+- Next: run Python 3.9–3.13 CI and inspect all jobs; fix any tableau phase, GF(2) or packaging errors before merge.
 
 ## Blockers and decisions
 

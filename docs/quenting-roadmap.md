@@ -59,7 +59,7 @@ Exit criteria: correctness suite and benchmark baseline pass; backend contract d
 
 ### Q2 — Advanced simulation
 
-- **Q2.1 in progress:** exact sparse state-vector simulator; see [sparse simulator design and API](quenting-sparse.md).
+- **Q2.1 verified:** exact sparse state-vector simulator merged in PR #171; see [sparse simulator design and API](quenting-sparse.md). Sparse backend-registry integration and resource estimation remain deferred.
 - Sparse state-vector execution and memory-aware circuit simulation.
 - Tensor-network/MPS simulation for suitable low-entanglement circuits.
 - Stabilizer and Clifford simulation for compatible circuits.

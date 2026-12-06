@@ -1,6 +1,6 @@
 # Quenting Tensor-Network / MPS Simulator — Design Note
 
-Status: Q2.2 design in progress  
+Status: Q2.2 design in progress; Q2.2a tensor-ordering and contraction contract defined, awaiting review/implementation  
 Scope: Matrix Product State (MPS) simulation for circuits whose entanglement remains manageable  
 Compatibility: Python 3.9+, dependency-free Quenting core; optional numerical extra for decomposition
 
@@ -74,3 +74,46 @@ The exact constructor and result names are provisional until implementation test
 ## Non-goals and claims
 
 MPS is efficient only when the state admits a manageable bond dimension under the selected ordering. A low bond dimension is not guaranteed for arbitrary circuits. Any speed or memory advantage must be demonstrated by reproducible benchmarks and reported with environment metadata. MPS simulation is a mathematical approximation when truncation discards singular-value weight; it is not a physical-device simulator or evidence of quantum advantage.
+
+
+## Q2.2a — Frozen tensor and contraction conventions
+
+This section fixes the mathematical conventions that the implementation and tests must follow. It is a design contract, not an implementation or verification claim.
+
+### Chain ordering and amplitude mapping
+
+- The MPS chain is ordered site 0, site 1, ..., site n-1, matching public qubit indices. Site 0 is therefore the least-significant qubit.
+- Each site tensor has shape (left_bond, physical, right_bond); the physical index is 0 or 1.
+- For computational basis index x, the physical index at site q is (x >> q) & 1.
+- The amplitude is the scalar contraction A[0][0,b0,:] A[1][:,b1,:] ... A[n-1][:,b(n-1),0]. Boundary bond dimensions are one.
+- The public bitstring remains the existing Quenting convention: qubit 0 is the rightmost character. No reversal is permitted at API boundaries.
+
+### One-site and two-site gate application
+
+- A one-qubit matrix is indexed U[out_bit, in_bit]; update the selected site's physical leg by A'[l,out,r] = sum_in U[out,in] * A[l,in,r].
+- For adjacent sites q,q+1, contract their shared bond to Theta[l,bq,bq1,r].
+- Apply a two-qubit operator in site order: U[out_q,out_q1,in_q,in_q1]. The first physical leg always corresponds to the lower-numbered site, irrespective of which qubit is control.
+- CX direction is encoded in the operator matrix, not by swapping site order. For control on site q+1 and target on q, use the corresponding reversed-control matrix while preserving tensor-site order.
+- Reshape the updated two-site block as (left_bond * 2, 2 * right_bond) before SVD. With no truncation, retain the full numerical rank; distribute singular values consistently between the two resulting site tensors and record the chosen gauge convention in code.
+- Q2.2b must first prove exact/no-truncation evolution. Truncation policy is introduced only in Q2.2c.
+
+### Analytic acceptance vectors
+
+The implementation tests must compare reconstructed amplitudes (not just probabilities) against these references, up to a single global phase only where the test explicitly allows it:
+
+| Circuit | Nonzero basis amplitudes | Expected maximum bond dimension |
+|---|---|---:|
+| |000> | x=0: 1 | 1 |
+| X(0)|000> | x=1: 1 | 1 |
+| H(0)|00> | x=0: 1/sqrt(2), x=1: 1/sqrt(2) | 1 |
+| H(0); CX(0,1)|00> | x=0: 1/sqrt(2), x=3: 1/sqrt(2) | 2 |
+| H(0); CX(0,1); CX(1,2)|000> | x=0: 1/sqrt(2), x=7: 1/sqrt(2) | 2 |
+| H(0); CX(1,0)|00> | x=0: 1/sqrt(2), x=3: 1/sqrt(2) | 2 |
+
+Additional property tests: random normalized small dense states converted to MPS and reconstructed; one-site identity/inverse; adjacent CX twice equals identity; CZ symmetry; SWAP twice equals identity; and exact preservation of basis ordering across every supported gate. The Bell/GHZ references deliberately exercise entanglement across chain cuts; product and single-site cases catch accidental bit reversal.
+
+### Q2.2a exit criteria
+
+- These conventions are reflected in implementation docstrings and test names.
+- The analytic vectors above are encoded as executable tests when the MPS state representation lands in Q2.2b; tests must fail on reversed site/bit ordering.
+- No SVD/truncation implementation is claimed by this design checkpoint.

@@ -9,9 +9,9 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0 and Q1 verified; Q2 advanced simulation is next.
 - **Active phase:** Q2 — Advanced simulation.
-- **Active task:** Q2.2d — non-adjacent two-qubit routing and terminal MPS sampling (implementation/acceptance stage).
+- **Active task:** Q2.2e — MPS benchmark coverage and final developer/API documentation.
 - **Status:** Q1 and Q2.1 are verified. Q1.7 passed Python 3.9–3.13; Q2.1 sparse simulator PR #171 passed all five Python versions.
-- **Last completed action:** Q2.2c controlled MPS truncation merged in PR #175 (merge commit `30b22b9b7a77532ea70c60d07eb3f0ed5b72b38a`). CI run `47637723027` passed all five core matrix jobs and all five MPS optional-extra jobs (Python 3.9–3.13). Q2.2b exact evolution merged in PR #174 (CI run `47637393397`, all ten jobs passed).
+- **Last completed action:** Q2.2d non-adjacent routing and terminal sampling merged in PR #176 (merge commit `09522fc2f755327425728926c54521776234231b`). CI run `47638232889` passed all five core matrix jobs and all five MPS optional-extra jobs (Python 3.9–3.13). Q2.2c truncation merged in PR #175 (CI run `47637723027`, all ten jobs passed).
 - **Next action:** inspect Q2.2d implementation and run core plus MPS optional-extra CI on Python 3.9–3.13; fix any routing, sampling or numerical failures before merge.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
@@ -163,7 +163,7 @@ When resuming after a chat interruption, read this file first, then inspect the 
 
 ## Q2.2 — Tensor-network/MPS simulator design and implementation
 
-- Status: In progress — Q2.2a–Q2.2c merged; Q2.2d routing and terminal sampling active.
+- Status: In progress — Q2.2a–Q2.2d merged; Q2.2e benchmark/documentation acceptance active.
 - Branch: `feature/quenting-q2-tensor-network-design`.
 - Design note: `docs/quenting-mps.md`.
 - Proposed implementation: optional numerical extra, lazy dependency loading, explicit MPS selection, bounded bond dimension, explicit truncation policy and discarded-weight diagnostics.

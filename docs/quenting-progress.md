@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0 baseline established; Q1 is the next phase.
 - **Active phase:** Q1 — Simulation correctness and backend contracts.
-- **Active task:** Q1.4 — rectangular pulse evolution validation.
-- **Status:** In progress — analytic pulse tests committed; CI validation pending.
-- **Last completed action:** Q1.3 merged in PR #166 (merge commit `4bb80942446c236fb1e77cb2739e1eb30398c856`); all five Python versions passed. Started Q1.4 on branch `feature/quenting-q1-pulse-validation`; added five test methods for analytic X/Y phase-axis rotations, detuning Z phase, zero-drive/zero-detuning identity, sequential pulse composition, and unitarity/target-qubit behavior.
-- **Next action:** run the Q1.4 Python 3.9–3.13 CI matrix, fix failures if any, then continue Q1.5 cross-engine validation.
+- **Active task:** Q1.5 — cross-engine consistency validation.
+- **Status:** In progress — cross-engine comparison tests committed; CI validation pending.
+- **Last completed action:** Q1.3 merged in PR #166 (commit `4bb8094`) and Q1.4 merged in PR #167 (commit `5860288`); each passed Python 3.9–3.13 CI. Started Q1.5 on branch `feature/quenting-q1-cross-engine-validation`; added four comparisons: circuit state-vector vs density outer product, Hamiltonian X evolution vs RX gate, rectangular X pulse vs equivalent Hamiltonian, and Bell-state probability vs density diagonal.
+- **Next action:** run the Q1.5 Python 3.9–3.13 CI matrix, fix any discrepancies and document cross-engine tolerances.
 - **Do not assume:** tests added means tests passed; wait for CI evidence.
 
 ## Phase status
@@ -64,6 +64,15 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Next task Q1.1: add analytic gate/channel invariants and property-style deterministic tests for small circuits, then run focused tests and full CI.
 
 ## Work log
+
+### 2026-12-06 — Q1.5 cross-engine validation increment
+
+- Branch: `feature/quenting-q1-cross-engine-validation` (based on merged `main` commit `5860288aaebe709a848856d41c0348b83552812d`).
+- Changed: `tests/test_quenting.py` (four new cross-engine validation methods).
+- Coverage: pure-state density outer-product equivalence; Hamiltonian/RX gate equivalence; rectangular pulse/Hamiltonian equivalence; Bell-state probability agreement between state-vector amplitudes and density diagonal.
+- Tolerances: absolute amplitude/density tolerances of `1e-9` for direct gate/density checks and `2e-8` for RK4 comparisons. These are provisional software-test tolerances, not hardware accuracy claims.
+- Tests: pending GitHub Actions; no pass claim yet.
+- Next: inspect CI and resolve any model inconsistencies before Q1.6 backend contract.
 
 ### 2026-12-06 — Q1.4 rectangular pulse validation increment
 

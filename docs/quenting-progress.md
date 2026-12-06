@@ -130,6 +130,17 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Tests: PR matrix pending; no Q1.7 pass claim until all jobs are inspected.
 - Next: open PR, inspect five Python jobs and merge only after successful validation.
 
+## Q2.1 — Sparse state-vector implementation
+
+- Status: In progress; branch feature/quenting-q2-sparse-statevector, based on main 22158ee3132d67f71324713f75a0f8d41e3fc427.
+- Design: dictionary-backed basis-index to complex-amplitude state; exact zero removal only; no thresholding, truncation or implicit approximation. Qubit 0 remains the least-significant bit.
+- Scope: single-qubit gates, CX/CZ/SWAP, existing stochastic Pauli trajectory noise, seeded terminal measurement and readout error. Dense conversion is not implicit; backend registry integration is deferred.
+- Acceptance tests cover dense-equivalence, support cleanup, 26-qubit low-support execution, deterministic noisy sampling, result accessors, readout behavior and validation.
+- Files: src/idiot/quenting/sparse.py, public exports, tests/test_quenting.py, docs/quenting-sparse.md, roadmap and this register.
+- Tests/CI: pending GitHub Actions; no pass claim until matrix results are checked.
+- Limitations: sparse support can still grow exponentially; Python dictionary overhead may exceed dense storage at high support. This is not a performance claim or physical-device validation.
+- Next action: inspect CI, fix failures, then merge only after Python 3.9–3.13 pass.
+
 ## Blockers and decisions
 
 - First physical target platform not selected.

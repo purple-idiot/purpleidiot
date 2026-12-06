@@ -10,6 +10,7 @@ from .density import DensityMatrixSimulator
 from .engineering import (Chip, CompilationReport, CompilationResult, DesignReport, Project, SUPPORTED_PLATFORMS)
 from .models import (DensityMatrixResult, DensityNoiseModel, DeviceModel, NoiseModel, SimulationResult)
 from .simulator import StateVectorSimulator
+from .sparse import SparseSimulationResult, SparseStateVectorSimulator
 from .platforms import (NeutralAtomParameters, PhotonicParameters, SiliconSpinParameters, SuperconductingParameters, TrappedIonParameters, platform_parameters)
 from .layout import (CouplerPlacement, LayoutReport, LayoutViolation, QubitPlacement, QuantumChipLayout)
 from .fabrication import FabricationPlan, FabricationPlanReport, ProcessStep
@@ -44,5 +45,5 @@ __all__ = [
     "NeutralAtomParameters", "NoiseModel", "PhotonicParameters", "Project", "Quantum", "SUPPORTED_PLATFORMS",
     "SiliconSpinParameters", "SuperconductingParameters", "TrappedIonParameters", "platform_parameters",
     "LayoutReport", "LayoutViolation", "QubitPlacement", "QuantumChipLayout",
-    "SimulationResult", "StateVectorSimulator",
+    "SimulationResult", "StateVectorSimulator", "SparseSimulationResult", "SparseStateVectorSimulator",
 ]

@@ -221,3 +221,12 @@ When a chip declares T1/T2, `chip.device_noise(gate_time_us)` derives per-gate a
 ## Product roadmap and progress tracking
 
 The forward-looking Quenting development plan is maintained in [Quenting Product Roadmap](quenting-roadmap.md). The durable session checkpoint, current phase, next task, blockers and work log are maintained in [Quenting Development Progress Register](quenting-progress.md). Update the progress register after every meaningful work session so development can resume accurately after interruptions.
+
+
+## Simulation backend discovery and resource estimates
+
+Quenting exposes a provider-neutral simulation backend interface. Use `quenting.create_default_backend_registry()` to discover the built-in state-vector and density-matrix adapters, inspect their `BackendCapabilities`, and select explicitly by qubit limit, operation set, noise-model identifier and optional memory budget. See [Simulation Backends](quenting-backends.md) for the contract and estimate semantics.
+
+`backend.estimate_resources(circuit)` reports analytical dense complex128 payload bytes: (16 × 2^n) for state vectors and (16 × 4^n) for density matrices. This excludes Python object/container overhead and temporary workspaces, so it is a lower-bound payload estimate—not a process-RAM guarantee or runtime prediction. Registry selection does not execute circuits and does not silently fall back between engines.
+
+The current default registry contains only the existing local dense simulators. GPU, sparse, stabilizer, tensor-network and remote execution backends remain future work; no acceleration or additional simulator capability is implied.

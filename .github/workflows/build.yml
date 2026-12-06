@@ -87,6 +87,7 @@ jobs:
               "idiot/quenting/lab.py",
               "idiot/quenting/production.py",
               "idiot/quenting/physics.py",
+              "idiot/quenting/device_model.py",
               "idiot/quenting/analysis.py",
               "idiot/quenting/characterization.py",
               "idiot/quenting/error_correction.py",

@@ -19,6 +19,7 @@ from .fabrication import FabricationPlan, FabricationPlanReport, ProcessStep
 from .lab import ExperimentPlan, ExperimentRunner, ExperimentSpec, LabBackend, MeasurementRecord, VirtualLab
 from .production import (DieOutcome, ProductionEvidence, ProductionReadiness, ProductionReadinessReport, ReliabilityAnalyzer, ReliabilityObservation, ReliabilityReport, YieldAnalyzer, YieldReport)
 from .physics import Hamiltonian, PauliTerm, PhysicsResult
+from .device_model import (DEVICE_MODEL_SCHEMA_VERSION, DeviceDigitalTwin, DeviceParameter)
 from .analysis import BlochVector, bloch_vector, density_bloch_vector, entanglement_entropy, state_fidelity
 from .characterization import CalibrationRecord, CalibrationSet, CharacterizationAnalyzer, DecayFit, DecaySample
 from .error_correction import BitFlipRepetitionCode, PhaseFlipRepetitionCode, SyndromeReport
@@ -30,6 +31,7 @@ from .backends import (BackendCapabilities, BackendRegistry, DensityMatrixBacken
 Quantum = Project
 
 __all__ = [
+    "DEVICE_MODEL_SCHEMA_VERSION", "DeviceDigitalTwin", "DeviceParameter",
     "BackendCapabilities", "BackendRegistry", "DensityMatrixBackend", "MPSBackend", "ResourceEstimate", "SimulationBackend", "SparseBackend", "StabilizerBackend", "StateVectorBackend", "create_default_backend_registry",
     "Chip", "Circuit", "CompilationReport", "CompilationResult", "CouplerPlacement", "DesignReport", "DensityMatrixResult", "DensityMatrixSimulator",
     "OptimizationReport", "OptimizationResult",

@@ -27,7 +27,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q0 | Baseline audit, architecture boundaries, acceptance framework | P0 | Verified |
 | Q1 | Simulation correctness, performance baselines and extensible backend contracts | P0 | Verified |
 | Q2 | Advanced simulation: sparse states, tensor networks, stabilizer and optional GPU backend | P0 | In progress — core simulators and registry verified; optional GPU provider remains an enhancement, not a framework blocker |
-| Q3 | Platform physics and device digital-twin foundations | P0 | Planned |
+| Q3 | Platform physics and device digital-twin foundations | P0 | In progress — Q3.1 provider-neutral data schema implemented; CI pending |
 | Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Planned |
 | Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Planned |
 | Q6 | Hardware-native compilation and error-correction resource modelling | P1 | Planned |
@@ -72,6 +72,8 @@ Exit criteria: each backend declares supported operations, limits and approximat
 
 ### Q3 — Platform physics and digital-twin foundations
 
+- **Q3.1 implemented; verification pending:** provider-neutral, versioned device digital-twin schema records parameter values, explicit units, uncertainty, provenance, qubit scope, connectivity and JSON-compatible metadata. See [device model data contract](quenting-device-model.md).
+- Validate schema serialization, input boundaries and provenance behavior across Python 3.9–3.13.
 - Define versioned physical-device model schemas, units, uncertainty and provenance.
 - Implement platform-specific Hamiltonian/model plugins incrementally, beginning with one selected platform.
 - Model connectivity, coupling, decoherence and device parameter variation.

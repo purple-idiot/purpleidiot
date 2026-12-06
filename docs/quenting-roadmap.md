@@ -25,7 +25,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Phase | Scope | Priority | Initial status |
 |---|---|---:|---|
 | Q0 | Baseline audit, architecture boundaries, acceptance framework | P0 | Verified |
-| Q1 | Simulation correctness, performance baselines and extensible backend contracts | P0 | In progress |
+| Q1 | Simulation correctness, performance baselines and extensible backend contracts | P0 | Verified |
 | Q2 | Advanced simulation: sparse states, tensor networks, stabilizer and optional GPU backend | P0 | Planned |
 | Q3 | Platform physics and device digital-twin foundations | P0 | Planned |
 | Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Planned |
@@ -55,7 +55,7 @@ Exit criteria: baseline test suite passes; API boundaries and limitations are do
 - Add benchmark fixtures for representative circuit families and memory/runtime reporting (Q1.7 harness implemented; acceptance awaits the five-version CI matrix).
 - Define stable interchange for circuits, states, noise models and result metadata.
 
-Exit criteria: correctness suite and benchmark baseline pass; backend contract documented; no unsupported speed or scale claims.
+Exit criteria: correctness suite and benchmark baseline pass; backend contract documented; no unsupported speed or scale claims. **Verified:** Q1.1–Q1.7 merged; PR #170 CI run `47614123016` passed Python 3.9–3.13 (merge commit `8517893895b15f98507b6dd0fef5ccc917989f7a`).
 
 ### Q2 — Advanced simulation
 
@@ -172,7 +172,7 @@ Exit criteria: end-to-end evidence bundle is reproducible; physical/foundry clai
 
 ## Recommended implementation order
 
-Start with Q1, then Q2 and Q3. Do not begin a broad multi-platform physics implementation before choosing a first target platform and obtaining credible reference parameters. In parallel, define the adapter contracts needed by later phases, but avoid fake integrations that imply physical capability.
+Q1 is verified. Proceed with Q2 advanced simulation, then Q3 platform physics and digital-twin foundations. Do not begin a broad multi-platform physics implementation before choosing a first target platform and obtaining credible reference parameters. In parallel, define the adapter contracts needed by later phases, but avoid fake integrations that imply physical capability.
 
 ## Out of scope until explicitly selected
 

@@ -63,7 +63,7 @@ class ReferenceValidationTests(unittest.TestCase):
         self.assertEqual(report.reference_uncertainty_semantics, "expanded_uncertainty")
         self.assertEqual(report.reference_coverage_factor, 2.0)
         self.assertEqual(report.model_uncertainty_semantics, "standard_uncertainty")
-        self.assertEqual(report.comparisons[0].difference, 0.01)
+        self.assertAlmostEqual(report.comparisons[0].difference, 0.01, places=12)
         self.assertEqual(report.comparisons[0].reference_uncertainty, 0.02)
         self.assertEqual(report.comparisons[0].model_uncertainty, 0.01)
 

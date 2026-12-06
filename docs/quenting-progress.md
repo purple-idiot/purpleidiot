@@ -9,7 +9,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.10 — explicit benchmark regression comparison for archived validation reports.
+- **Active task:** Q3.10 — explicit benchmark regression comparison for archived validation reports (implementation in progress on `feature/quenting-q3-benchmark-regression`).
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
 - **Last completed action:** Q3.9 validation benchmark suite merged in PR [#191](https://github.com/purple-idiot/purpleidiot/pull/191), merge commit `707cbff999827ce3104e685e067f4cd1fc005f42`. GitHub Actions run `47665707649` passed all ten jobs: build/test and wheel/sdist packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
 - **Q3.8 deliverable:** `ReferenceDatasetManifest` wraps `ReferenceDataset` without changing its schema; adds deterministic canonical JSON, SHA-256 content integrity, optional provenance/license fields, explicit evidence classification and import/export verification. Missing provenance remains unknown. The digest is not source authentication or proof of accuracy/permission. Developer guide: [reference dataset manifest](quenting-reference-manifest.md).
@@ -411,3 +411,22 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added explicit benchmark case/suite APIs, repeated plugin evaluation, Q3.7 reference comparison, JSON-compatible reports, Q3.8 manifest digest and evidence retention, and observational per-run timing.
 - No automatic plugin selection, dataset download, timing thresholds, uncertainty propagation or physical-accuracy claims.
 - Next: Q3.10 explicit regression comparison between archived benchmark reports.
+
+
+### 2026-12-06 — Q3.10 benchmark regression comparison implementation
+
+- Branch: `feature/quenting-q3-benchmark-regression`, based on current `main`.
+- Added `BenchmarkRegressionThreshold`, `BenchmarkRegressionValue`,
+  `BenchmarkRegressionReport` and `compare_validation_benchmarks`.
+- Comparisons require explicit baseline/candidate reports and exact agreement
+  on case, dataset/version/source, manifest digest, evidence classification,
+  model/device/platform identity, repetition count, mapping/tolerance
+  definitions and uncertainty semantics.
+- Caller thresholds are exact metric/unit scoped maximum absolute changes.
+  Missing thresholds remain unknown; repetitions are compared individually
+  in recorded order. No averaging, unit conversion, uncertainty propagation,
+  statistical significance or physical-accuracy claims.
+- Added synthetic acceptance tests, public exports, developer guide and
+  wheel/sdist packaging audit entry.
+- CI/merge status: pending. Next: run focused tests, resolve defects, then
+  inspect all ten CI jobs and merge only if every required job passes.

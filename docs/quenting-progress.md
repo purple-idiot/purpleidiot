@@ -9,10 +9,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.2 — reference-dataset validation and uncertainty semantics.
+- **Active task:** Q3.2 — implement and validate reference-dataset contracts, parameter mappings and uncertainty semantics.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
 - **Last completed action:** Q3.1 device digital-twin schema merged in PR [#182](https://github.com/purple-idiot/purpleidiot/pull/182), merge commit `14231b9384de83b514f50a952fddd9d29802bb80`. GitHub Actions run `47656378592` passed all ten jobs; build/test jobs passed Python 3.9–3.13 and MPS optional-extra tests passed across the same versions.
-- **Next action:** implement Q3.2 reference-dataset import/validation with explicit source/version metadata, parameter mapping and uncertainty semantics; use synthetic fixtures and do not imply physical validation.
+- **Next action:** complete Q3.2 tests, package audit and CI; merge only after the Python 3.9–3.13 matrix passes.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status

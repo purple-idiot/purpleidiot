@@ -61,7 +61,7 @@ Exit criteria: correctness suite and benchmark baseline pass; backend contract d
 
 - **Q2.1 verified:** exact sparse state-vector simulator merged in PR #171; see [sparse simulator design and API](quenting-sparse.md). Sparse backend-registry integration and resource estimation remain deferred.
 - Sparse state-vector execution and memory-aware circuit simulation.
-- **Q2.2 in progress:** tensor-network/MPS simulator; Q2.2a tensor ordering, gate contraction and analytic reference conventions are specified in [MPS design and acceptance criteria](quenting-mps.md).
+- **Q2.2 in progress:** Q2.2a design contract and Q2.2b exact MPS evolution are merged; Q2.2c controlled truncation and diagnostics are in implementation. See [MPS design and acceptance criteria](quenting-mps.md).
 - Tensor-network/MPS simulation for suitable low-entanglement circuits.
 - Stabilizer and Clifford simulation for compatible circuits.
 - Optional GPU acceleration behind a separately installable extra.

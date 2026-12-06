@@ -78,7 +78,7 @@ jobs:
               "idiot/quenting/models.py",
               "idiot/quenting/circuit.py",
               "idiot/quenting/simulator.py",
-          "idiot/quenting/mps.py",
+              "idiot/quenting/mps.py",
               "idiot/quenting/density.py",
               "idiot/quenting/platforms.py",
               "idiot/quenting/layout.py",
@@ -119,6 +119,7 @@ jobs:
               assert "mps" in metadata.get_all("Provides-Extra", []), "Wheel does not declare the mps extra"
               requirements = metadata.get_all("Requires-Dist", [])
               assert any("OpenTimelineIO" in item and "extra == \"otio\"" in item for item in requirements), requirements
+              assert any("numpy" in item.lower() and "extra == \"mps\"" in item for item in requirements), requirements
               assert not any("ffmpeg" in item.lower() for item in requirements), requirements
 
           with tarfile.open(sdists[0], "r:gz") as archive:

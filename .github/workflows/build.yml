@@ -89,6 +89,7 @@ jobs:
               "idiot/quenting/physics.py",
               "idiot/quenting/device_model.py",
               "idiot/quenting/reference_data.py",
+              "idiot/quenting/reference_validation.py",
               "idiot/quenting/platform_model.py",
               "idiot/quenting/platform_registry.py",
               "idiot/quenting/plugin_discovery.py",

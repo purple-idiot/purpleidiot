@@ -111,6 +111,29 @@ class PlatformModelContractTests(unittest.TestCase):
         self.assertIn("missing_output:anharmonicity", report.issues)
         self.assertIn("undeclared_output:unexpected", report.issues)
 
+    def test_qubit_scoped_outputs_require_one_value_per_qubit(self):
+        capabilities = quenting.PlatformModelCapabilities(
+            "transmon-reference-model", "0.1.0", "superconducting",
+            required_parameters=(),
+            outputs=(quenting.ModelOutputSpec(
+                "t1_estimate", "us", scope="qubit"
+            ),),
+        )
+        complete = self.result(outputs=(
+            quenting.PlatformModelOutput("t1_estimate", 80, "us", qubit=0),
+            quenting.PlatformModelOutput("t1_estimate", 82, "us", qubit=1),
+        ))
+        self.assertTrue(quenting.validate_platform_model_result(
+            capabilities, self.sample_device(), complete
+        ).valid)
+        incomplete = self.result(outputs=(
+            quenting.PlatformModelOutput("t1_estimate", 80, "us", qubit=0),
+        ))
+        report = quenting.validate_platform_model_result(
+            capabilities, self.sample_device(), incomplete
+        )
+        self.assertIn("missing_output:t1_estimate@qubit[1]", report.issues)
+
     def test_result_checks_model_version_device_and_output_units(self):
         result = self.result(
             model_version="9.0",

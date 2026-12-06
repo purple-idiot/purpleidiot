@@ -5,8 +5,6 @@ unit. Repetitions are paired by their recorded order; no aggregation or
 statistical inference is performed.
 """
 from dataclasses import asdict, dataclass
-import math
-
 from .device_model import _finite_number, _non_empty
 from .validation_benchmark import ReferenceValidationBenchmarkReport
 
@@ -154,9 +152,17 @@ def compare_validation_benchmarks(baseline, candidate, thresholds):
                 issues.append("{}_mismatch".format(field))
         if _mapping_signature(baseline) != _mapping_signature(candidate):
             issues.append("mapping_definition_mismatch")
+        report_identity_fields = (
+            "dataset_id", "dataset_version", "dataset_source", "model_id",
+            "model_version", "device_id", "platform",
+        )
         for index, (base_report, cand_report) in enumerate(zip(
             baseline.validation_reports, candidate.validation_reports
         )):
+            for field in report_identity_fields:
+                expected = getattr(baseline, field)
+                if getattr(base_report, field) != expected or getattr(cand_report, field) != getattr(candidate, field):
+                    issues.append("{}_report_identity_mismatch_at_repetition_{}".format(field, index + 1))
             if not base_report.valid or not cand_report.valid:
                 issues.append("invalid_validation_report_at_repetition_{}".format(index + 1))
             if (

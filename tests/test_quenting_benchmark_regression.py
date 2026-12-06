@@ -33,8 +33,8 @@ class BenchmarkRegressionTests(unittest.TestCase):
     def setUp(self):
         self.device = quenting.DeviceDigitalTwin("device-a", "superconducting", 1)
         self.dataset = quenting.ReferenceDataset(
-            "regression-data", "v1", "synthetic fixture",
-            "superconducting",
+            "regression-data", "v1", "superconducting",
+            "synthetic fixture",
             (quenting.DeviceParameter("frequency_ref", 5.0, "GHz", "fixture"),),
         )
         self.manifest = quenting.ReferenceDatasetManifest(
@@ -87,8 +87,8 @@ class BenchmarkRegressionTests(unittest.TestCase):
 
     def test_changed_manifest_digest_is_incompatible(self):
         other_dataset = quenting.ReferenceDataset(
-            "regression-data", "v1", "synthetic fixture",
-            "superconducting",
+            "regression-data", "v1", "superconducting",
+            "synthetic fixture",
             (quenting.DeviceParameter("frequency_ref", 5.001, "GHz", "fixture"),),
         )
         other_manifest = quenting.ReferenceDatasetManifest(

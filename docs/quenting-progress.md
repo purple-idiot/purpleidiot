@@ -9,12 +9,13 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3 and Q2.5 verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.10 — explicit benchmark regression comparison for archived validation reports (implementation in progress on `feature/quenting-q3-benchmark-regression`).
+- **Active task:** Q3.11 — explicit suite-level regression orchestration for Q3.9 benchmark suite reports.
 - **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
-- **Last completed action:** Q3.9 validation benchmark suite merged in PR [#191](https://github.com/purple-idiot/purpleidiot/pull/191), merge commit `707cbff999827ce3104e685e067f4cd1fc005f42`. GitHub Actions run `47665707649` passed all ten jobs: build/test and wheel/sdist packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
+- **Last completed action:** Q3.10 benchmark regression comparison merged in PR [#192](https://github.com/purple-idiot/purpleidiot/pull/192), merge commit `fc0ccd24f1cca1472834b15622b97c125bff22f3`. GitHub Actions run `47666454722` passed all ten jobs: build/test and wheel/sdist packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
 - **Q3.8 deliverable:** `ReferenceDatasetManifest` wraps `ReferenceDataset` without changing its schema; adds deterministic canonical JSON, SHA-256 content integrity, optional provenance/license fields, explicit evidence classification and import/export verification. Missing provenance remains unknown. The digest is not source authentication or proof of accuracy/permission. Developer guide: [reference dataset manifest](quenting-reference-manifest.md).
 - **Q3.9 deliverable:** explicit `ReferenceValidationBenchmarkCase` and ordered `ReferenceValidationBenchmarkSuite`; repeated plugin evaluation and exact reference comparisons; JSON-compatible reports with manifest digest, provenance, evidence classification, per-run comparisons and observational timing. No timing thresholds, uncertainty propagation or physical-accuracy claims. Developer guide: [validation benchmark suite](quenting-validation-benchmarks.md).
-- **Next action:** implement Q3.10 benchmark regression comparison for archived Q3.9 reports. Require explicit baseline/candidate pairing and caller-defined thresholds; reject or clearly flag mismatched model, dataset, units, manifest digest or evidence class.
+- **Q3.10 deliverable:** `BenchmarkRegressionThreshold`, `BenchmarkRegressionValue`, `BenchmarkRegressionReport` and `compare_validation_benchmarks`. Requires exact dataset/manifest/evidence/model/device/mapping/uncertainty compatibility; compares repetitions in stored order using caller-supplied exact-unit absolute-change thresholds. Missing thresholds remain unknown. No averaging, unit conversion, uncertainty propagation, statistical inference or physical-accuracy claims. Developer guide: [benchmark regression comparison](quenting-benchmark-regression.md).
+- **Next action:** implement Q3.11 explicit suite-level regression orchestration. Require caller-supplied baseline/candidate case pairings and per-metric thresholds; preserve declared order and flag incompatible/missing pairings without automatic matching.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -428,5 +429,6 @@ When resuming after a chat interruption, read this file first, then inspect the 
   statistical significance or physical-accuracy claims.
 - Added synthetic acceptance tests, public exports, developer guide and
   wheel/sdist packaging audit entry.
-- CI/merge status: pending. Next: run focused tests, resolve defects, then
-  inspect all ten CI jobs and merge only if every required job passes.
+- CI: run `47666454722` passed all ten jobs across Python 3.9–3.13. PR #192
+  squash-merged as `fc0ccd24f1cca1472834b15622b97c125bff22f3`.
+- Q3.10 status: Verified. Next: Q3.11 suite-level regression orchestration.

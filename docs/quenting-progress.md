@@ -33,7 +33,17 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q11 Unified Studio | Planned | Not started |
 | Q12 Integrated reference workflow and qualification | Planned | Not started |
 
-## Q3.4 — User-selectable platform-model registry\n\n- Status: **Implemented; CI verification pending** on branch `feature/quenting-q3-platform-plugin-registry`.\n- Added `PlatformModelRegistry` with explicit registration, stable capability listing, exact model-ID lookup, explicit selection, optional explicit replacement and unregistration.\n- Multiple models may target the same platform. No default platform or automatic fallback is selected.\n- Selection validates Q3.3 input requirements and exact units, then requires the plugin's own validation report to pass. Selection does not execute `evaluate`.\n- Added synthetic tests for registration, same-platform coexistence, duplicate protection, explicit replacement, selection, compatibility failures, plugin rejection, unregistration and malformed plugins.\n- Added public export, API documentation and wheel/sdist required-file audit.\n- Next: inspect all CI jobs across Python 3.9–3.13 and merge only after the complete matrix passes.\n\n## Q3.3 — Provider-neutral platform-model plugin contract
+## Q3.4 — User-selectable platform-model registry
+
+- Status: **Implemented; CI verification pending** on branch `feature/quenting-q3-platform-plugin-registry`.
+- Added `PlatformModelRegistry` with explicit registration, stable capability listing, exact model-ID lookup, explicit selection, optional explicit replacement and unregistration.
+- Multiple models may target the same platform. No default platform or automatic fallback is selected.
+- Selection validates Q3.3 input requirements and exact units, then requires the plugin's own validation report to pass. Selection does not execute `evaluate`.
+- Added synthetic tests for registration, same-platform coexistence, duplicate protection, explicit replacement, selection, compatibility failures, plugin rejection, unregistration and malformed plugins.
+- Added public export, API documentation and wheel/sdist required-file audit.
+- Next: inspect all CI jobs across Python 3.9–3.13 and merge only after the complete matrix passes.
+
+## Q3.3 — Provider-neutral platform-model plugin contract
 
 - Status: **Verified and merged** in PR [#184](https://github.com/purple-idiot/purpleidiot/pull/184).
 - Branch: feature/quenting-q3-platform-model-contract.
@@ -284,4 +294,11 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - CI run: `47614123016` completed success; Python 3.9, 3.10, 3.11, 3.12 and 3.13 all passed.
 - Q1 acceptance: Q1.1–Q1.7 complete; Q1 phase marked Verified. Benchmark timings remain observational and environment-specific; no speed threshold or hardware performance claim is made.
 - Next phase: Q2 advanced simulation, beginning with sparse state-vector design and acceptance tests.
-\n### 2026-12-06 — Q3.4 platform registry implementation staged\n\n- Branch: `feature/quenting-q3-platform-plugin-registry`.\n- Added `PlatformModelRegistry`, public exports, synthetic acceptance tests and registry documentation.\n- Registry selection is explicit by model ID, validates device/plugin compatibility, and never evaluates a model during lookup.\n- Updated wheel/sdist package audit and platform-model contract docs.\n- CI and merge status: pending; do not mark Q3.4 verified until all required jobs pass.\n
+
+### 2026-12-06 — Q3.4 platform registry implementation staged
+
+- Branch: `feature/quenting-q3-platform-plugin-registry`.
+- Added `PlatformModelRegistry`, public exports, synthetic acceptance tests and registry documentation.
+- Registry selection is explicit by model ID, validates device/plugin compatibility, and never evaluates a model during lookup.
+- Updated wheel/sdist package audit and platform-model contract docs.
+- CI and merge status: pending; do not mark Q3.4 verified until all required jobs pass.

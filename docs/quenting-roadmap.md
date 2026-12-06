@@ -75,13 +75,13 @@ Exit criteria: each backend declares supported operations, limits and approximat
 - **Q3.1 verified:** provider-neutral, versioned device digital-twin schema records parameter values, explicit units, uncertainty, provenance, qubit scope, connectivity and JSON-compatible metadata. See [device model data contract](quenting-device-model.md). PR #182 merged as `14231b9384de83b514f50a952fddd9d29802bb80`; GitHub Actions run `47656378592` passed all ten jobs, including the Python 3.9–3.13 build/test matrix and MPS optional-extra checks.
 - **Q3.2 verified:** versioned reference datasets, source/version/platform metadata, strict parameter mapping, exact unit checks and explicit uncertainty semantics. Synthetic acceptance tests and packaging audit passed in PR #183; CI run `47657327988` passed all ten jobs across Python 3.9–3.13. Merge commit `2ae8a7af28e452ff2704ee1573a04f9af39a328b`.
 - **Q3.3 verified:** provider-neutral platform-model plugin protocol, capability declarations, required/optional device and per-qubit inputs, signed finite outputs, declared output contracts and validation reports. PR #184 merged as `5054c39fc9e86315356e1537e32ad22054b09a76`; CI run `47657945054` passed all ten jobs across Python 3.9–3.13, including packaging and MPS optional-extra checks.
-- **Q3.4 next:** make platform support user-selectable and extensible. Provide a provider-neutral registry/discovery/selection layer so applications choose among installed platform plugins and can register additional implementations without changing Quenting core. Do not select a default physical platform.
+- **Q3.4 in progress:** implement a provider-neutral platform-model registry for explicit registration, discovery, exact model-ID lookup, user selection and compatibility validation. No default physical platform is selected. Implementation is on branch `feature/quenting-q3-platform-plugin-registry`; CI acceptance is pending.
 - Implement platform-specific Hamiltonian/model plugins as independently installable extensions, driven by user-selected platform and authoritative reference data.
 - Model connectivity, coupling, decoherence and device parameter variation.
 - Support importing measured parameter sets and retaining calibration provenance.
 - Compare predictions with published or user-supplied experimental datasets.
 
-Exit criteria: users can discover available platform plugins, select one explicitly, register third-party plugins, and receive clear compatibility/capability validation. Each physics plugin must independently provide reference validation and uncertainty reporting before its outputs are presented as physically validated.
+Exit criteria: users can discover registered platform plugins, select one explicitly by model ID, register/unregister plugin instances, and receive clear compatibility/capability validation. Each physics plugin must independently provide reference validation and uncertainty reporting before its outputs are presented as physically validated.
 
 ### Q4 — Pulse and control engineering
 

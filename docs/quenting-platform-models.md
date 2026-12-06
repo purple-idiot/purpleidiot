@@ -36,11 +36,11 @@ Q3.3 defines a provider-neutral boundary for future platform-specific physical m
 
 ## Plugin boundary
 
-A plugin implements `capabilities`, `validate(device)` and `evaluate(device)`. The protocol is structural: providers do not need to inherit from a Quenting base class. A future registry may discover plugins, but this increment does not load third-party code or execute a solver.
+A plugin implements `capabilities`, `validate(device)` and `evaluate(device)`. The protocol is structural: providers do not need to inherit from a Quenting base class. The Q3.4 `PlatformModelRegistry` manages plugin instances explicitly supplied by the application. It supports discovery, registration, exact model-ID lookup, explicit selection and unregistration. It does not dynamically import third-party code or execute a solver.
 
 ## Explicit non-goals
 
-No platform solver, Hamiltonian generation, coupling/decoherence calculation, unit conversion, uncertainty propagation, vendor adapter, hardware connection or physical validation is implemented. A target platform will be selected only when its reference data and intended scope are clear.
+No platform solver, Hamiltonian generation, coupling/decoherence calculation, unit conversion, uncertainty propagation, vendor adapter, hardware connection or physical validation is implemented. No framework-wide target platform is selected. Applications choose a specific registered plugin; each physical model must provide its own reference evidence before claiming experimental validation.
 
 ## Q3.3 acceptance
 

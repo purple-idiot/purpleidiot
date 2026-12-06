@@ -27,7 +27,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q0 | Baseline audit, architecture boundaries, acceptance framework | P0 | Verified |
 | Q1 | Simulation correctness, performance baselines and extensible backend contracts | P0 | Verified |
 | Q2 | Advanced simulation: sparse states, tensor networks, stabilizer and optional GPU backend | P0 | In progress — core simulators and registry verified; optional GPU provider remains an enhancement, not a framework blocker |
-| Q3 | Platform physics and device digital-twin foundations | P0 | In progress — Q3.1–Q3.4 foundations verified; physical model plugins remain independently user-selected |
+| Q3 | Platform physics and device digital-twin foundations | P0 | In progress — Q3.1–Q3.5 foundations verified; installed-plugin discovery is in progress and physical model plugins remain independently user-selected |
 | Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Planned |
 | Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Planned |
 | Q6 | Hardware-native compilation and error-correction resource modelling | P1 | Planned |
@@ -77,7 +77,7 @@ Exit criteria: each backend declares supported operations, limits and approximat
 - **Q3.3 verified:** provider-neutral platform-model plugin protocol, capability declarations, required/optional device and per-qubit inputs, signed finite outputs, declared output contracts and validation reports. PR #184 merged as `5054c39fc9e86315356e1537e32ad22054b09a76`; CI run `47657945054` passed all ten jobs across Python 3.9–3.13, including packaging and MPS optional-extra checks.
 - **Q3.4 verified:** provider-neutral `PlatformModelRegistry` supports explicit registration, discovery of registered plugins, exact model-ID lookup, user selection, compatibility validation, explicit replacement and unregistration. PR #186 merged as `5f5d51ed22252306580f261a3e3cbf110ade442e`; CI run `47659608006` passed all ten jobs, including Python 3.9–3.13 build/test and packaging audits plus all five MPS optional-extra jobs. No default platform or automatic fallback is selected.
 - **Q3.5 verified:** plugin-authoring scaffold, synthetic runnable lifecycle example, developer guide and contract tests merged in PR #187 as `3c6eae33d7eded7777340b2ba4b89f0cddd7de81`. CI run `47660263125` passed all ten jobs across Python 3.9–3.13, including wheel/sdist audits and MPS optional-extra tests. The example requires explicit platform selection and makes no physical-model claim.
-- **Q3.6 next:** define optional installed-plugin metadata discovery and an explicit trust/load lifecycle. Discovery should enumerate declared plugin metadata without importing or executing plugin code; loading must remain an explicit application/user action. Do not introduce a default platform.
+- **Q3.6 in progress:** optional installed-plugin metadata discovery and explicit trust/load lifecycle are implemented on the feature branch. Entry-point discovery reads metadata without calling `EntryPoint.load()`; loading requires explicit host approval and executes third-party code in-process. No sandbox or default platform is provided. Acceptance awaits CI.
 - Implement platform-specific Hamiltonian/model plugins as independently installable extensions, driven by user-selected platform and authoritative reference data.
 - Model connectivity, coupling, decoherence and device parameter variation.
 - Support importing measured parameter sets and retaining calibration provenance.

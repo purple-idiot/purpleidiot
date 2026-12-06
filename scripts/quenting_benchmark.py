@@ -15,7 +15,7 @@ import tracemalloc
 from idiot.quenting import Circuit, create_default_backend_registry
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 DEFAULT_SEED = 1729
 
 
@@ -65,11 +65,33 @@ def benchmark_backend(backend, circuit, shots, seed, warmups, repeats):
 
 
 def run_benchmarks(qubits_values, warmups=1, repeats=3, shots=128,
-                   seed=DEFAULT_SEED, family="layered"):
+                   seed=DEFAULT_SEED, family="layered", include_mps=False,
+                   mps_max_bond_dimension=None, mps_truncation_tolerance=0.0):
     if warmups < 0 or repeats < 1 or shots < 1:
         raise ValueError("warmups must be >= 0; repeats and shots must be >= 1")
+    if (isinstance(mps_truncation_tolerance, bool) or
+            not isinstance(mps_truncation_tolerance, (int, float)) or
+            not 0.0 <= mps_truncation_tolerance < 1.0):
+        raise ValueError("mps_truncation_tolerance must be between 0 and 1")
+    if (mps_max_bond_dimension is not None and
+            (isinstance(mps_max_bond_dimension, bool) or
+             not isinstance(mps_max_bond_dimension, int) or
+             mps_max_bond_dimension < 1)):
+        raise ValueError("mps_max_bond_dimension must be a positive integer or None")
     registry = create_default_backend_registry()
     rows = []
+    mps_backend = None
+    mps_unavailable = None
+    if include_mps:
+        try:
+            from idiot.quenting import MPSSimulator
+            mps_backend = MPSSimulator(
+                max_qubits=max(qubits_values),
+                max_bond_dimension=mps_max_bond_dimension,
+                truncation_tolerance=mps_truncation_tolerance,
+            )
+        except ImportError as exc:
+            mps_unavailable = str(exc)
     for qubits in qubits_values:
         if isinstance(qubits, bool) or not isinstance(qubits, int) or qubits < 1:
             raise ValueError("qubit counts must be positive integers")
@@ -104,6 +126,45 @@ def run_benchmarks(qubits_values, warmups=1, repeats=3, shots=128,
                 "repeats": repeats,
                 **observed
             })
+        if include_mps:
+            if mps_backend is None:
+                rows.append({
+                    "backend": "mps",
+                    "simulator_kind": "matrix_product_state",
+                    "qubits": qubits,
+                    "circuit_family": family,
+                    "status": "skipped_optional_dependency",
+                    "install_hint": "pip install purple-idiot[mps]",
+                    "reason": mps_unavailable,
+                })
+            else:
+                observed = benchmark_backend(
+                    mps_backend, circuit, shots, seed, warmups, repeats
+                )
+                state = mps_backend.state(circuit)
+                diagnostics = state.diagnostics
+                rows.append({
+                    "backend": "mps",
+                    "simulator_kind": "matrix_product_state",
+                    "qubits": qubits,
+                    "circuit_family": family,
+                    "gate_count": len(circuit.operations),
+                    "circuit_depth": circuit.depth,
+                    "shots": shots,
+                    "seed": seed,
+                    "status": "measured",
+                    "mps_tensor_elements": state.tensor_elements,
+                    "mps_tensor_payload_bytes": state.tensor_payload_bytes,
+                    "max_bond_dimension": diagnostics.max_bond_dimension,
+                    "truncation_count": diagnostics.truncation_count,
+                    "discarded_weights": list(diagnostics.discarded_weights),
+                    "cumulative_discarded_weight": diagnostics.cumulative_discarded_weight,
+                    "truncation_tolerance": diagnostics.truncation_tolerance,
+                    "approximate": diagnostics.approximate,
+                    "warmups": warmups,
+                    "repeats": repeats,
+                    **observed
+                })
     return {
         "schema_version": SCHEMA_VERSION,
         "environment": {
@@ -119,11 +180,16 @@ def run_benchmarks(qubits_values, warmups=1, repeats=3, shots=128,
             "repeats": repeats,
             "shots": shots,
             "seed": seed,
+            "include_mps": include_mps,
+            "mps_max_bond_dimension": mps_max_bond_dimension,
+            "mps_truncation_tolerance": mps_truncation_tolerance,
         },
         "measurement_notes": {
             "runtime": "perf_counter wall time; report min and median across measured repetitions",
             "observed_memory": "tracemalloc peak Python allocations; excludes native allocations and is not process RSS",
             "theoretical_memory": "dense complex128 state payload estimate from backend contract; excludes containers and workspaces",
+            "mps_memory": "mps_tensor_payload_bytes is the stored complex tensor payload only; tracemalloc does not include NumPy native buffers or full process RSS",
+            "mps_approximation": "MPS is exact when truncation_count is zero; positive truncation_tolerance permits approximation and reports per-split discarded weights",
             "comparability": "compare runs only when environment, circuit, shots, seed and configuration match",
         },
         "results": rows,
@@ -139,6 +205,12 @@ def parse_args(argv=None):
     parser.add_argument("--shots", type=int, default=128)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--family", choices=("layered", "bell_chain"), default="layered")
+    parser.add_argument("--include-mps", action="store_true",
+                        help="also benchmark MPS; requires pip install purple-idiot[mps]")
+    parser.add_argument("--mps-max-bond-dimension", type=int,
+                        help="optional MPS bond cap; fails closed if exact mode cannot meet it")
+    parser.add_argument("--mps-truncation-tolerance", type=float, default=0.0,
+                        help="explicit per-split relative discarded squared-weight tolerance (0=exact)")
     parser.add_argument("--output", help="optional JSON output path; stdout when omitted")
     return parser.parse_args(argv)
 
@@ -150,7 +222,10 @@ def main(argv=None):
         if not qubits:
             raise ValueError("--qubits must contain at least one count")
         report = run_benchmarks(
-            qubits, args.warmups, args.repeats, args.shots, args.seed, args.family
+            qubits, args.warmups, args.repeats, args.shots, args.seed, args.family,
+            include_mps=args.include_mps,
+            mps_max_bond_dimension=args.mps_max_bond_dimension,
+            mps_truncation_tolerance=args.mps_truncation_tolerance,
         )
     except ValueError as exc:
         raise SystemExit(str(exc))

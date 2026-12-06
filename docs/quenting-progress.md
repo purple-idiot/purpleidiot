@@ -7,7 +7,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 ## Current checkpoint
 
-- **Overall roadmap:** Q0 and Q1 verified; Q2 advanced simulation is next.
+- **Overall roadmap:** Q0, Q1, Q2.1 and Q2.2a–Q2.2d verified; Q2.2e acceptance is in progress.
 - **Active phase:** Q2 — Advanced simulation.
 - **Active task:** Q2.2e — MPS benchmark coverage and final developer/API documentation (implementation/acceptance stage).
 - **Status:** Q1, Q2.1 and Q2.2a–Q2.2d are verified. Q2.2e benchmark/documentation acceptance is in progress.
@@ -21,7 +21,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 |---|---|---|
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
-| Q2 Advanced simulation | In progress | Q2.1 verified; Q2.2 next |
+| Q2 Advanced simulation | In progress | Q2.1 and Q2.2a–Q2.2d verified; Q2.2e benchmark/documentation acceptance active |
 | Q3 Platform physics and digital twin | Planned | Not started |
 | Q4 Pulse and control engineering | Planned | Not started |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |

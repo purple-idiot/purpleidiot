@@ -1,0 +1,67 @@
+# Quenting Development Progress Register
+
+Last updated: 2026-12-06
+Repository: purple-idiot/purpleidiot
+Roadmap: [Quenting Product Roadmap](quenting-roadmap.md)
+Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868f7c64a6207ff767fddca20b4d2c4d`.
+
+## Current checkpoint
+
+- **Overall roadmap:** Q0 baseline established; Q1 is the next phase.
+- **Active phase:** Q1 — Simulation correctness and backend contracts.
+- **Active task:** audit the existing simulator APIs and tests; add mathematical invariants and analytic reference tests before introducing new simulation backends.
+- **Status:** Planned / not yet started in this roadmap increment.
+- **Last completed action:** roadmap and progress-register documentation prepared on branch `docs/quenting-roadmap-and-progress`.
+- **Next action:** inspect current simulator implementation and test coverage; write Q1 design/acceptance notes; implement the first invariant/reference-test batch.
+- **Do not assume:** roadmap documentation being merged means Q1 implementation has begun or passed.
+
+## Phase status
+
+| Phase | Status | Evidence / exit condition |
+|---|---|---|
+| Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
+| Q1 Simulation correctness and backend contracts | Planned | Not started |
+| Q2 Advanced simulation | Planned | Not started |
+| Q3 Platform physics and digital twin | Planned | Not started |
+| Q4 Pulse and control engineering | Planned | Not started |
+| Q5 Algorithms and hybrid workflows | Planned | Not started |
+| Q6 Compiler and error-correction engineering | Planned | Not started |
+| Q7 Physical design and EDA integration | Planned | Not started |
+| Q8 Laboratory and hardware integration | Planned | Not started |
+| Q9 Characterization and calibration intelligence | Planned | Not started |
+| Q10 Manufacturing and quality intelligence | Planned | Not started |
+| Q11 Unified Studio | Planned | Not started |
+| Q12 Integrated reference workflow and qualification | Planned | Not started |
+
+## Session handoff protocol
+
+Update this file at the end of every meaningful work session and after every completed phase or blocker. Always record:
+
+1. Date and branch.
+2. Current phase and task identifier.
+3. Status: Planned, In progress, Implemented, Verified or Blocked.
+4. Files changed and commit/PR links.
+5. Exact tests run and their results (including environment).
+6. Findings, limitations, regressions and corrective actions.
+7. Next single actionable task.
+8. Any external dependency or user decision needed.
+
+When resuming after a chat interruption, read this file first, then inspect the branch and latest CI/PR state. Treat GitHub state and test output as authoritative; do not infer completion from this register alone.
+
+## Work log
+
+### 2026-12-06 — Roadmap baseline
+
+- Branch: `docs/quenting-roadmap-and-progress`
+- Status: In progress — documentation setup.
+- Added a phased roadmap from simulation validation through integrated physical qualification.
+- Established Q1 as the next implementation phase.
+- Tests: documentation-only change; repository CI to be run by PR.
+- Findings: the existing foundation is a software engineering workbench, not a validated physical chip-to-production system.
+- Next: complete documentation integration, open PR, then begin Q1 simulator audit and invariant tests.
+
+## Blockers and decisions
+
+- First physical target platform not selected.
+- No real PDK/foundry, QPU provider or laboratory instrument integration selected.
+- Hardware-backed qualification requires access to the relevant equipment, process data and measurements.

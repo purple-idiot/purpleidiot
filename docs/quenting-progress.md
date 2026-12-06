@@ -7,12 +7,12 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 ## Current checkpoint
 
-- **Overall roadmap:** Q0 verified; Q1 simulation correctness and backend contracts is active.
-- **Active phase:** Q1 — Simulation correctness and backend contracts.
-- **Active task:** Q1.7 — reproducible performance and memory benchmarking.
-- **Status:** In progress — Q1.6 backend architecture is merged and verified; Q1.7 benchmark harness, JSON report, documentation and smoke tests are implemented on `feature/quenting-q1-benchmark-baseline`; PR CI validation pending.
-- **Last completed action:** Q1.6 merged in PR #169 (merge commit `befee09e346eb58f60748393d3b90a1c36141195`); CI run `47611213632` passed Python 3.9–3.13. Q1.7 adds a standard-library benchmark CLI for deterministic layered/Bell-chain circuits, warmups/repetitions, wall-time summaries, Python allocation peaks, analytical backend payload estimates and explicit backend-limit skips.
-- **Next action:** open/review the Q1.7 PR, inspect all five Python CI jobs, fix failures and merge only after success.
+- **Overall roadmap:** Q0 and Q1 verified; Q2 advanced simulation is next.
+- **Active phase:** Q2 — Advanced simulation.
+- **Active task:** Q2.1 — advanced simulator architecture and implementation scoping.
+- **Status:** Q1 complete and verified. Q1.7 benchmark harness, versioned JSON report, methodology documentation and smoke tests merged in PR #170; five-version CI passed.
+- **Last completed action:** Q1.7 merged in PR #170 (merge commit `8517893895b15f98507b6dd0fef5ccc917989f7a`). CI run `47614123016` completed successfully on Python 3.9, 3.10, 3.11, 3.12 and 3.13. Q1.1–Q1.7 acceptance increments are now merged; benchmark timings remain environment-specific observations, not hardware-performance claims.
+- **Next action:** begin Q2 with a focused audit of advanced-simulation requirements and backend architecture; select the first advanced engine only after defining numerical correctness tests and practical resource limits.
 - **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
 
 ## Phase status
@@ -20,8 +20,8 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Phase | Status | Evidence / exit condition |
 |---|---|---|
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
-| Q1 Simulation correctness and backend contracts | In progress | Q1.1–Q1.6 verified; Q1.7 benchmark harness implemented, CI acceptance pending |
-| Q2 Advanced simulation | Planned | Not started |
+| Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; PR #170 CI run `47614123016` passed Python 3.9–3.13; benchmark method and limitations documented |
+| Q2 Advanced simulation | In progress | Q1 acceptance complete; next audit sparse-state, tensor-network and stabilizer approaches before selecting implementation scope |
 | Q3 Platform physics and digital twin | Planned | Not started |
 | Q4 Pulse and control engineering | Planned | Not started |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |
@@ -127,8 +127,8 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Harness: dependency-free deterministic `layered` and `bell_chain` circuit families; configurable qubits, warm-ups, repetitions, shots and seed; JSON report with Python/platform metadata, gate count/depth, minimum/median wall time, `tracemalloc` peak and backend analytical payload estimates.
 - Safety/interpretation: no timing threshold in CI; backend qubit-limit combinations are recorded as skips; `tracemalloc` is not RSS and theoretical payload excludes Python containers/native allocations/workspaces.
 - Baseline before work: main commit `befee09e346eb58f60748393d3b90a1c36141195`; main CI run `47611213632` completed success on Python 3.9–3.13.
-- Tests: PR matrix pending; no Q1.7 pass claim until all jobs are inspected.
-- Next: open PR, inspect five Python jobs and merge only after successful validation.
+- Tests: PR #170 CI run `47614123016` passed on Python 3.9–3.13; PR merged with merge commit `8517893895b15f98507b6dd0fef5ccc917989f7a`, verified as main HEAD.
+- Next: Q1 complete; start Q2 requirements audit.
 
 ## Blockers and decisions
 

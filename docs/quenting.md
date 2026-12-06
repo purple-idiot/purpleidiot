@@ -216,3 +216,8 @@ When a chip declares T1/T2, `chip.device_noise(gate_time_us)` derives per-gate a
 ## External QPU and foundry adapter contracts
 
 `chip.hardware_runner(backend)` creates a `HardwareRunner`, which accepts a caller-supplied `QuantumHardwareBackend` that receives OpenQASM and shot settings and returns validated hardware counts/job metadata. Without a backend, it refuses to submit a job. `chip.foundry_handoff(backend)` creates a `FoundryHandoff`, which accepts a caller-supplied `FoundryBackend` and a Quenting ZIP bundle; without a backend, it refuses to submit the package. These are integration contracts only—no vendor or foundry adapter is included or invoked by default.
+
+
+## Product roadmap and progress tracking
+
+The forward-looking Quenting development plan is maintained in [Quenting Product Roadmap](quenting-roadmap.md). The durable session checkpoint, current phase, next task, blockers and work log are maintained in [Quenting Development Progress Register](quenting-progress.md). Update the progress register after every meaningful work session so development can resume accurately after interruptions.

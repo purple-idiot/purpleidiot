@@ -9,7 +9,7 @@ Q3.3 defines a provider-neutral boundary for future platform-specific physical m
 ## Public API
 
 - `ParameterRequirement`: input parameter name, exact unit and device/per-qubit scope.
-- `ModelOutputSpec`: declared model output name, unit and required/optional status.
+- `ModelOutputSpec`: declared model output name, unit, device/per-qubit scope and required/optional status.
 - `PlatformModelCapabilities`: model identity/version, supported platform, required and optional inputs, and declared outputs.
 - `PlatformModelPlugin`: structural protocol exposing capabilities, validation and evaluation methods.
 - `PlatformModelValidationReport`: structured list of contract issues.
@@ -28,7 +28,7 @@ Q3.3 defines a provider-neutral boundary for future platform-specific physical m
 ## Output rules
 
 - Results identify the model ID/version, device ID and platform.
-- Required declared outputs must be present; optional declared outputs may be omitted.
+- Required device outputs must be present; required per-qubit outputs must be present for every qubit. Optional declared outputs may be omitted.
 - Undeclared outputs and unit mismatches are reported.
 - Output values and uncertainties must be finite and non-negative where applicable.
 - Expanded uncertainty requires a positive coverage factor; uncertainty meaning is never inferred.

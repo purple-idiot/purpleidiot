@@ -34,12 +34,15 @@ class ModelOutputSpec:
     name: str
     unit: str
     required: bool = True
+    scope: str = "device"
 
     def __post_init__(self):
         object.__setattr__(self, "name", _non_empty("name", self.name))
         object.__setattr__(self, "unit", _non_empty("unit", self.unit))
         if not isinstance(self.required, bool):
             raise TypeError("required must be a boolean")
+        if self.scope not in ("device", "qubit"):
+            raise ValueError("output scope must be 'device' or 'qubit'")
 
 
 @dataclass(frozen=True)
@@ -271,18 +274,29 @@ def validate_platform_model_result(capabilities, device, result):
         issues.append("platform_mismatch")
 
     specs = {item.name: item for item in capabilities.outputs}
-    values = {item.name: item for item in result.outputs}
+    values = {(item.name, item.qubit): item for item in result.outputs}
     for name, spec in specs.items():
-        output = values.get(name)
-        if output is None:
-            if spec.required:
+        if spec.scope == "device":
+            output = values.get((name, None))
+            if output is None and spec.required:
                 issues.append("missing_output:{}".format(name))
-        elif output.unit != spec.unit:
-            issues.append("output_unit_mismatch:{}".format(name))
-    for name in values:
-        if name not in specs:
-            issues.append("undeclared_output:{}".format(name))
+            elif output is not None and output.unit != spec.unit:
+                issues.append("output_unit_mismatch:{}".format(name))
+        else:
+            for qubit in range(device.qubits):
+                output = values.get((name, qubit))
+                if output is None and spec.required:
+                    issues.append("missing_output:{}@qubit[{}]".format(name, qubit))
+                elif output is not None and output.unit != spec.unit:
+                    issues.append("output_unit_mismatch:{}@qubit[{}]".format(name, qubit))
     for output in result.outputs:
+        spec = specs.get(output.name)
+        if spec is None:
+            issues.append("undeclared_output:{}".format(output.name))
+        elif spec.scope == "device" and output.qubit is not None:
+            issues.append("output_scope_mismatch:{}".format(output.name))
+        elif spec.scope == "qubit" and output.qubit is None:
+            issues.append("output_scope_mismatch:{}".format(output.name))
         if output.qubit is not None and output.qubit >= device.qubits:
             issues.append("output_qubit_out_of_range:{}@qubit[{}]".format(
                 output.name, output.qubit

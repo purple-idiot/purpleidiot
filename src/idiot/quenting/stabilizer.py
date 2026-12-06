@@ -13,7 +13,11 @@ _CLIFFORD_GATES = frozenset({"x", "y", "z", "h", "s", "cx", "cz", "swap"})
 
 
 def _parity(value):
-    return value.bit_count() & 1
+    parity = 0
+    while value:
+        value &= value - 1
+        parity ^= 1
+    return parity
 
 
 def _multiply_paulis(left, right):

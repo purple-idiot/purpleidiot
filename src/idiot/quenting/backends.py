@@ -1,8 +1,8 @@
 """Provider-neutral simulation backend contracts and capability discovery.
 
-Resource estimates describe dense complex128 payload sizes, not measured Python
-process RSS or guaranteed runtime. Optional accelerators can implement the same
-small protocol without becoming core dependencies.
+Dense adapters report analytical complex128 payload estimates. Sparse, MPS and
+stabilizer adapters mark state-dependent memory estimates as unknown; memory-capped
+selection rejects unknown estimates rather than treating them as zero bytes.
 """
 from dataclasses import dataclass
 from typing import Protocol, Tuple
@@ -56,7 +56,7 @@ class BackendCapabilities:
 
 @dataclass(frozen=True)
 class ResourceEstimate:
-    """Analytical dense-memory estimate for a circuit/backend pair."""
+    """Analytical payload estimate with an explicit estimate-kind label."""
 
     backend_name: str
     simulator_kind: str

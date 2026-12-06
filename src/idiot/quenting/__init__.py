@@ -22,6 +22,7 @@ from .physics import Hamiltonian, PauliTerm, PhysicsResult
 from .device_model import (DEVICE_MODEL_SCHEMA_VERSION, DeviceDigitalTwin, DeviceParameter)
 from .reference_data import (REFERENCE_DATASET_SCHEMA_VERSION, ReferenceDataset, ReferenceParameterMapping, UNCERTAINTY_SEMANTICS)
 from .reference_manifest import (REFERENCE_EVIDENCE_CLASSIFICATIONS, REFERENCE_MANIFEST_SCHEMA_VERSION, ReferenceDatasetManifest)
+from .reference_device_import import (REFERENCE_DEVICE_IMPORT_SCHEMA_VERSION, ReferenceDatasetDeviceImportResult, import_reference_dataset_to_device)
 from .reference_validation import (ReferenceOutputMapping, ReferenceValidationReport, ReferenceValueComparison, validate_platform_model_against_reference)
 from .validation_benchmark import (ReferenceValidationBenchmarkCase, ReferenceValidationBenchmarkReport, ReferenceValidationBenchmarkSuite, ReferenceValidationBenchmarkSuiteReport)
 from .benchmark_regression import (BenchmarkRegressionReport, BenchmarkRegressionThreshold, BenchmarkRegressionValue, compare_validation_benchmarks)
@@ -44,6 +45,7 @@ __all__ = [
     "DEVICE_MODEL_SCHEMA_VERSION", "DeviceDigitalTwin", "DeviceParameter",
     "REFERENCE_DATASET_SCHEMA_VERSION", "ReferenceDataset", "ReferenceParameterMapping", "UNCERTAINTY_SEMANTICS",
     "REFERENCE_EVIDENCE_CLASSIFICATIONS", "REFERENCE_MANIFEST_SCHEMA_VERSION", "ReferenceDatasetManifest",
+    "REFERENCE_DEVICE_IMPORT_SCHEMA_VERSION", "ReferenceDatasetDeviceImportResult", "import_reference_dataset_to_device",
     "ReferenceOutputMapping", "ReferenceValidationReport", "ReferenceValueComparison", "validate_platform_model_against_reference",
     "ReferenceValidationBenchmarkCase", "ReferenceValidationBenchmarkReport", "ReferenceValidationBenchmarkSuite", "ReferenceValidationBenchmarkSuiteReport",
     "BenchmarkRegressionReport", "BenchmarkRegressionThreshold", "BenchmarkRegressionValue", "compare_validation_benchmarks",

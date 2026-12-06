@@ -23,6 +23,7 @@ from .device_model import (DEVICE_MODEL_SCHEMA_VERSION, DeviceDigitalTwin, Devic
 from .reference_data import (REFERENCE_DATASET_SCHEMA_VERSION, ReferenceDataset, ReferenceParameterMapping, UNCERTAINTY_SEMANTICS)
 from .platform_model import (ModelOutputSpec, ParameterRequirement, PlatformModelCapabilities, PlatformModelOutput, PlatformModelPlugin, PlatformModelResult, PlatformModelValidationReport, validate_platform_model_inputs, validate_platform_model_result)
 from .platform_registry import PlatformModelRegistry
+from .plugin_discovery import (PLATFORM_MODEL_ENTRY_POINT_GROUP, InstalledPlatformPlugin, PlatformPluginCatalog)
 from .analysis import BlochVector, bloch_vector, density_bloch_vector, entanglement_entropy, state_fidelity
 from .characterization import CalibrationRecord, CalibrationSet, CharacterizationAnalyzer, DecayFit, DecaySample
 from .error_correction import BitFlipRepetitionCode, PhaseFlipRepetitionCode, SyndromeReport
@@ -36,7 +37,7 @@ Quantum = Project
 __all__ = [
     "DEVICE_MODEL_SCHEMA_VERSION", "DeviceDigitalTwin", "DeviceParameter",
     "REFERENCE_DATASET_SCHEMA_VERSION", "ReferenceDataset", "ReferenceParameterMapping", "UNCERTAINTY_SEMANTICS",
-    "ModelOutputSpec", "ParameterRequirement", "PlatformModelRegistry", "PlatformModelCapabilities", "PlatformModelOutput", "PlatformModelPlugin", "PlatformModelResult", "PlatformModelValidationReport", "validate_platform_model_inputs", "validate_platform_model_result",
+    "ModelOutputSpec", "ParameterRequirement", "PlatformModelRegistry", "PLATFORM_MODEL_ENTRY_POINT_GROUP", "InstalledPlatformPlugin", "PlatformPluginCatalog", "PlatformModelCapabilities", "PlatformModelOutput", "PlatformModelPlugin", "PlatformModelResult", "PlatformModelValidationReport", "validate_platform_model_inputs", "validate_platform_model_result",
     "BackendCapabilities", "BackendRegistry", "DensityMatrixBackend", "MPSBackend", "ResourceEstimate", "SimulationBackend", "SparseBackend", "StabilizerBackend", "StateVectorBackend", "create_default_backend_registry",
     "Chip", "Circuit", "CompilationReport", "CompilationResult", "CouplerPlacement", "DesignReport", "DensityMatrixResult", "DensityMatrixSimulator",
     "OptimizationReport", "OptimizationResult",

@@ -5,6 +5,7 @@ solver and makes no claim that a model predicts measured device behavior.
 """
 from dataclasses import dataclass
 import json
+import math
 from typing import Protocol, runtime_checkable
 
 from .device_model import DeviceDigitalTwin, _finite_number, _non_empty

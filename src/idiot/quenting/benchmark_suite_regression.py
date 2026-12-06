@@ -6,7 +6,10 @@ matching, ordering inference, aggregation or statistical inference is done.
 from dataclasses import dataclass
 
 from .device_model import _non_empty
-from .validation_benchmark import ReferenceValidationBenchmarkSuiteReport
+from .validation_benchmark import (
+    ReferenceValidationBenchmarkReport,
+    ReferenceValidationBenchmarkSuiteReport,
+)
 from .benchmark_regression import (
     BenchmarkRegressionReport,
     BenchmarkRegressionThreshold,
@@ -109,6 +112,10 @@ def compare_validation_benchmark_suites(baseline, candidate, pairings):
             raise TypeError(
                 "{} must be a ReferenceValidationBenchmarkSuiteReport".format(name)
             )
+    if any(not isinstance(item, ReferenceValidationBenchmarkReport) for item in baseline.results):
+        raise TypeError("baseline suite results must contain ReferenceValidationBenchmarkReport values")
+    if any(not isinstance(item, ReferenceValidationBenchmarkReport) for item in candidate.results):
+        raise TypeError("candidate suite results must contain ReferenceValidationBenchmarkReport values")
     pairings = tuple(pairings)
     if any(not isinstance(item, BenchmarkSuiteRegressionPairing) for item in pairings):
         raise TypeError("pairings must contain BenchmarkSuiteRegressionPairing values")

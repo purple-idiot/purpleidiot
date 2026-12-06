@@ -1927,3 +1927,106 @@ The delivered baseline is a local, opt-in, single-user product-engineering workf
 ### Documentation reconciliation
 
 This entry supersedes earlier in-progress statements in the UI.3.5 work log that PR #161 was open or merge-pending. Those statements remain as historical execution notes; the final state is the merged commit and green post-merge run recorded above.
+
+
+---
+
+## 36. Quenting quantum engineering module — initial simulator foundation
+
+**Work branch:** `feature/quenting-quantum-engineering-mainline`  
+**Base branch:** `main`  
+**Date:** 5 December 2026
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| QNT-01 | Public `from idiot import quenting` namespace; Project/Chip facade; circuit model; X/Y/Z/H/S/T/RX/RY/RZ/CNOT/CX/CZ; dependency-free state-vector and dense density-matrix simulators; seeded shot sampling | Implementation committed on the independent Quenting branch; full CI passed on code revision b035bc3 (run 47554025922, Python 3.9–3.13) |
+| QNT-02 | Stochastic Pauli bit-/phase-flip trajectories, amplitude/phase damping and depolarizing Kraus channels, readout-error sampling; validated device metadata and connectivity for superconducting, trapped-ion, neutral-atom, silicon-spin and photonic platform labels | Implementation committed; physical platform solvers are not included |
+| QNT-03 | Structural design checks, verification summary and JSON engineering-manifest export | Implementation committed; manifest is explicitly not fabrication-ready |
+
+**Test procedure:** Run `python -m pytest tests/test_quenting.py`; verify Bell-state correlations; verify deterministic X measurement and seeded shots; verify RY state amplitudes; validate platform and connectivity rejection; verify stochastic bit-flip and readout-error behaviour; verify Bell-state density matrix, purity, phase damping and amplitude damping; exercise chip-level density-simulator facade; enforce simulator qubit bounds; and confirm manifest export and its scope marker. Then run the repository's complete supported Python 3.9–3.13 CI matrix, package build/install checks and regression suite.
+
+**Findings / fixes during implementation:** The public namespace was added without registering Quenting as a default runtime module. The package remains independent of TACTO. The Project facade received a default project name, and Chip supports both direct construction and Project-managed construction, with state-vector and density-matrix simulator access. Device metadata validation rejects invalid connectivity and out-of-range error parameters.
+
+**Pros:** No mandatory third-party numerical or quantum SDK dependency; small-circuit simulation can run offline; explicit platform metadata; testable public API; engineering scope is clearly labelled.
+
+**Cons / limitations:** State-vector execution is exponential and capped at 20 qubits by default. Dense density-matrix execution is O(4^n) and capped at five qubits by default. The state-vector noise model is a simple stochastic Pauli approximation; density-matrix channels are exact mathematical Kraus maps with user-supplied, not hardware-calibrated, parameters. Density-matrix dynamics, calibrated physical models, pulse simulation, platform-specific Hamiltonians, physical layout, EDA/PDK, DRC/LVS, fabrication, hardware adapters, laboratory measurement, yield qualification and production release are not implemented by this initial slice. `optimize()` is currently a no-op with an explicit status; export is metadata-only.
+
+**Validation status:** Implementation and documentation are committed to the feature branch. Do not mark QNT-01–QNT-03 validated or complete until CI results are reviewed. No merge, release, version bump or tag is authorized by this entry.
+
+
+**Platform parameter extension:** Validated platform-specific schemas are now included for superconducting/transmon, trapped-ion, neutral-atom, silicon-spin and photonic devices. The transmon schema exposes an approximate transition-frequency calculation from declared EJ/EC inputs. These schemas validate and preserve parameters; they do not replace platform-specific physics solvers or hardware calibration.
+
+
+**Parametric layout extension:** Added qubit-site and coupler placement, chip-outline and minimum-spacing checks, JSON/SVG planning exports, and integration of layout findings into chip design verification. These are generic geometry checks, not a foundry PDK, DRC/LVS, mask editor or fabrication sign-off.
+
+
+**Engineering workflow extension:** Added ordered fabrication process-traveler drafts, a virtual-lab facade, a host-supplied laboratory backend contract with validated measurement records, T1/T2 exponential characterization and calibration records, die-yield analysis with Wilson confidence bounds, and a production-evidence checklist. No fabrication equipment, physical instrument, foundry, certification body or factory system is controlled by these records.
+
+
+**Studio UI extension:** Added a Quenting workbench route, navigation entry, platform list endpoint and validated simulation endpoint for state-vector/density-matrix runs. The UI displays gate diagrams, shot counts and state summaries. The page and JavaScript assets are included in the package audit; API tests exercise Bell-state simulation through both engines. The workbench is local simulation only and does not control quantum hardware.
+
+
+**Reliability extension:** Added validated exposure/failure observation records and aggregate failure-rate/observed-MTBF analysis, including an explicit unavailable MTBF when no failures are observed. The output is descriptive evidence only and is not a reliability qualification or life-test result.
+
+
+**Quantum dynamics extension:** Added a matrix-free Pauli-sum Hamiltonian, expectation-energy calculation and fourth-order Runge–Kutta state evolution, exposed through the chip facade and covered by analytic one-qubit checks. This is a generic mathematical dynamics engine; no platform-calibrated Hamiltonian or pulse-level device solver is claimed.
+
+
+**Quantum-state analysis extension:** Added Bloch coordinates for pure and one-qubit density states, pure-state fidelity and selected-qubit reduced-state entanglement entropy, with Bell-state and analytic Bloch-vector tests. The entropy helper is scoped to one qubit reduced from a pure state, not general mixed-state entanglement.
+
+
+**Circuit optimization extension:** Added non-mutating local rewrites for adjacent self-inverse gates, same-axis rotation merging, T/T and S/S simplification. Tests compare pre/post state fidelity and verify original-circuit preservation. This is not a topology-aware compiler or globally optimal optimizer.
+
+
+**Studio layout extension:** Added a layout-planner UI and `POST /api/quenting/layout` endpoint, with API tests for qubit/coupler placement, geometry/design checks and SVG preview generation. These remain generic planning checks, not PDK-aware DRC or fabrication sign-off.
+
+
+### Additional Quenting milestones
+
+| Milestone | Delivered scope | Evidence / status |
+| --- | --- | --- |
+| QNT-04 | Density-matrix simulator, amplitude/phase damping and depolarizing Kraus channels, matrix-free Pauli Hamiltonian/RK4 dynamics, rectangular pulse simulation, Bloch/fidelity/entanglement metrics, conservative optimizer, connectivity-aware SWAP compiler, OpenQASM 2.0 export and bit-/phase-flip repetition-code helpers | Implemented and covered by focused tests; full CI passed on code revision b035bc3 (run 47554025922, Python 3.9–3.13) |
+| QNT-05 | Five platform parameter schemas, parametric qubit/coupler layout, generic bounds/spacing checks, JSON/SVG planning exports, independent material catalog/BOM and ZIP engineering bundle | Implemented; not a PDK-aware physical solver or DRC/LVS |
+| QNT-06 | Fabrication traveler drafts, virtual lab, host-supplied lab backend contract, validated measurement records, T1/T2 characterization fits and calibration records | Implemented; no physical equipment or instrument is controlled |
+| QNT-07 | Die-yield analysis with Wilson interval, reliability/MTBF summaries and production-evidence checklist | Implemented; no qualification or certification is claimed |
+| QNT-08 | Studio simulator/layout workbench, state-vector and density-matrix simulation API, SVG layout preview API | Implemented; full CI passed on code revision b035bc3 (run 47554025922, Python 3.9–3.13); human UI review pending |
+
+**Expanded validation procedure:** Run the complete python -m unittest discover -s tests -v suite and the Python 3.9–3.13 CI matrix. Check state-vector Bell correlations and seeded shot sampling; OpenQASM 2.0 round-trip content; bit-/phase-flip repetition-code syndrome and correction; rectangular pi-pulse equivalence; T1/T2 synthetic exponential fitting; density-matrix Bell coherence/purity and amplitude-/phase-damping; Pauli Hamiltonian expectation/evolution; Bloch coordinates, fidelity and entanglement entropy; optimizer state-fidelity equivalence and original-circuit immutability; platform-schema validation; layout bounds/spacing and SVG export; fabrication traveler validation; virtual-lab and explicit hardware-backend failure boundary; yield confidence interval and reliability MTBF calculations; production evidence checks; Studio simulator and layout API tests; JavaScript syntax; wheel/sdist content; clean installation and import smoke tests.
+
+**Current release boundary:** Quenting is an engineering software foundation and simulator workbench. It is not a calibrated quantum-device simulator, a foundry design kit, a mask/GDSII/OASIS generator, a hardware controller, a measured test laboratory, or a production certification system. Those integrations require platform-specific validated models, foundry PDKs, instrument adapters, measured calibration data and external qualification evidence.
+
+
+**CI verification checkpoints:** GitHub Actions run 47554025922 passed all five Python versions (3.9–3.13) for the initial complete simulator/Studio baseline. Later checkpoints also passed, including runs 47555704302, 47555730177, 47555740153, 47555742868 and 47555860730, covering subsequent QEC, pulse, OpenQASM, characterization, BOM and bundle additions. The latest QPU/foundry adapter and chip-facade code revision ff158badc6fa8ea357e92de94f745daa48b25832 passed run 47556360182 on all five Python versions (3.9–3.13). All matrix jobs completed successfully, including package build/audit, compile checks, JavaScript syntax, unit/API tests, clean wheel/source installs and import smoke tests. The subsequent test-plan and register/roadmap updates are documentation-only.
+
+
+**Connectivity compiler extension:** Added SWAP gate simulation and a shortest-path topology-aware router for non-adjacent two-qubit gates. The compiler inserts adjacent SWAP gates, preserves the original circuit and has regression coverage comparing original and compiled state fidelity. It is a local routing pass, not a globally optimized mapper or pulse compiler.
+
+
+**Characterization extension:** Added single-exponential T1/T2 decay fitting from caller-supplied measurement samples and traceable calibration records (value, unit, uncertainty, method, source and timestamp). Synthetic exponential regression and invalid-fit cases are tested. The fitter assumes a zero-offset single exponential and does not acquire or calibrate physical hardware.
+
+
+**Error-correction extension:** Added a three-qubit bit-flip repetition-code encoder, syndrome-probability analysis and explicit single-bit-flip state correction, with GHZ/logical-superposition regression tests. This is an idealized code helper; noisy syndrome extraction, measurement back-action, repeated rounds, phase-flip correction and fault-tolerance analysis remain future work.
+
+
+**Phase-flip extension:** Added a Hadamard-conjugated three-qubit phase-flip repetition code, syndrome analysis and explicit correction, with a logical-state regression test. Both repetition-code helpers remain idealized; noisy syndrome circuits and full fault-tolerant QEC are deferred.
+
+
+**Pulse simulation extension:** Added a sequential rectangular-pulse simulator using exact two-level rotating-frame unitaries with drive amplitude, duration, phase and detuning. A pi-pulse regression test checks equivalence to an X gate up to global phase. Simultaneous/shaped pulses, leakage, cross-resonance, crosstalk and hardware calibration remain out of scope.
+
+
+**Circuit interchange extension:** Added OpenQASM 2.0 serialization for supported one- and two-qubit gates with optional all-qubit measurement statements, exposed through the chip facade and covered by export tests. This is circuit interchange, not physical layout or foundry output.
+
+
+**Engineering bundle extension:** Added a ZIP export containing the engineering manifest, optional layout JSON/SVG, process traveler, calibration records and supplied OpenQASM circuits, with an explicit non-fabrication-ready scope notice. A bundle-content regression test verifies expected archive entries.
+
+
+**Device-coherence noise extension:** Device T1/T2 values can now be converted to per-gate amplitude- and pure-dephasing probabilities and applied by the density-matrix backend. T2 is checked against 2*T1; synthetic tests verify the derived decay. The conversion assumes constant gate duration and Markovian exponential channels, not a platform-calibrated pulse solver.
+
+
+**Materials/BOM extension:** Added a Quenting-owned material catalog and BOM with quantity validation, material-reference checks, JSON export and inclusion in chip manifests/engineering ZIP bundles. This is independent of TACTO and does not place procurement orders.
+
+
+**External integration contracts:** Added explicit QPU and foundry backend protocols. HardwareRunner serializes OpenQASM, requires an injected backend and validates returned counts/job metadata. FoundryHandoff requires a ZIP engineering bundle and an injected backend. Fake-adapter tests verify both boundaries; no physical hardware or foundry service is invoked by default.
+
+
+**Test-plan artifact:** Added docs/quenting-test-plan.md with the module-by-module procedure matrix, expected results, test coverage, validation findings, pros/cons and corrective actions. It distinguishes software CI evidence from physical hardware/foundry qualification.

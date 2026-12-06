@@ -1,0 +1,552 @@
+import ast
+import math
+import tempfile
+import unittest
+from pathlib import Path
+import zipfile
+
+import idiot
+from idiot import quenting
+
+
+class QuentingSimulatorTests(unittest.TestCase):
+    def test_public_import_and_bell_state_simulation(self):
+        project = quenting.Project("Bell demo")
+        chip = project.chip("QP-2", "superconducting", 2, connectivity=((0, 1),))
+        circuit = chip.circuit()
+        circuit.h(0).cnot(0, 1)
+        result = chip.simulate(circuit, shots=512, seed=7)
+        self.assertLessEqual(set(result.counts), {"00", "11"})
+        self.assertEqual(sum(result.counts.values()), 512)
+        self.assertTrue(math.isclose(sum(abs(value) ** 2 for value in result.statevector), 1.0))
+        self.assertIn(result.most_likely, {"00", "11"})
+
+    def test_module_is_opt_in_and_has_no_tacto_import_dependency(self):
+        runtime = idiot.create()
+        self.assertNotIn("quenting", runtime.modules.names())
+        package = Path(quenting.__file__).parent
+        for source in package.glob("*.py"):
+            tree = ast.parse(source.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ImportFrom):
+                    self.assertFalse(
+                        node.module and node.module.startswith("idiot.tacto"),
+                        "Quenting must not import TACTO",
+                    )
+
+    def test_default_quantum_and_direct_chip_constructors(self):
+        project = quenting.Quantum()
+        chip = quenting.Chip("Standalone")
+        self.assertEqual(project.name, "QuantumProject")
+        self.assertEqual(chip.device.platform, "superconducting")
+        self.assertEqual(chip.circuit().qubits, 1)
+        self.assertEqual(chip.architecture("photonic").device.platform, "photonic")
+
+    def test_single_qubit_gate_and_seeded_measurement(self):
+        result = quenting.StateVectorSimulator().run(
+            quenting.Circuit(1).x(0), shots=20, seed=1
+        )
+        self.assertEqual(result.counts, {"1": 20})
+
+    def test_rotation_gate_produces_balanced_state(self):
+        state = quenting.StateVectorSimulator().statevector(
+            quenting.Circuit(1).ry(0, math.pi / 2)
+        )
+        self.assertTrue(math.isclose(abs(state[0]) ** 2, 0.5, rel_tol=1e-8))
+        self.assertTrue(math.isclose(abs(state[1]) ** 2, 0.5, rel_tol=1e-8))
+
+    def test_device_platform_and_connectivity_validation(self):
+        with self.assertRaises(ValueError):
+            quenting.DeviceModel("unknown", 2)
+        with self.assertRaises(ValueError):
+            quenting.DeviceModel("photonic", 2, connectivity=((0, 2),))
+
+    def test_noise_validation_and_simulation(self):
+        noise = quenting.NoiseModel(bit_flip=1.0)
+        result = quenting.StateVectorSimulator().run(
+            quenting.Circuit(1).z(0), shots=8, noise=noise, seed=3
+        )
+        self.assertEqual(result.counts, {"1": 8})
+
+    def test_circuit_rejects_bad_indices_and_simulator_bounds(self):
+        with self.assertRaises(ValueError):
+            quenting.Circuit(1).h(1)
+        with self.assertRaises(ValueError):
+            quenting.StateVectorSimulator(max_qubits=1).statevector(quenting.Circuit(2))
+
+    def test_readout_error_and_result_histogram(self):
+        chip = quenting.Project("Readout").chip(
+            "Q", "superconducting", 1, readout_error=1.0
+        )
+        result = chip.simulate(chip.circuit(), shots=12, seed=2)
+        self.assertEqual(result.counts, {"1": 12})
+        self.assertIn("1 |", result.histogram())
+
+    def test_circuit_analysis_and_drawing(self):
+        circuit = quenting.Circuit(2).h(0).cnot(0, 1).z(1)
+        self.assertEqual(circuit.depth, 3)
+        self.assertEqual(circuit.count_ops(), {"h": 1, "cx": 1, "z": 1})
+        self.assertIn("q0:", circuit.draw())
+        self.assertIn("q1:", circuit.draw())
+
+    def test_chip_facade_exposes_density_simulator(self):
+        chip = quenting.Chip("density-chip", qubits=2, readout_error=0.0)
+        circuit = chip.circuit().h(0).cnot(0, 1)
+        result = chip.simulate_density(circuit, shots=64, seed=4)
+        self.assertTrue(math.isclose(result.purity, 1.0, abs_tol=1e-8))
+        self.assertIsInstance(chip.density_simulator(), quenting.DensityMatrixSimulator)
+
+    def test_device_t1_t2_generate_density_noise(self):
+        chip = quenting.Chip("coherence", qubits=1, t1_us=50.0, t2_us=100.0)
+        noise = chip.device_noise(50.0)
+        self.assertTrue(math.isclose(noise.amplitude_damping, 1.0 - math.exp(-1.0)))
+        self.assertTrue(math.isclose(noise.phase_damping, 0.0, abs_tol=1e-12))
+        result = chip.simulate_density(
+            quenting.Circuit(1).x(0), shots=128, seed=4, gate_time_us=50.0
+        )
+        self.assertTrue(math.isclose(result.density_matrix[1][1].real, math.exp(-1.0), abs_tol=1e-8))
+        with self.assertRaises(ValueError):
+            chip.simulate_density(
+                quenting.Circuit(1), noise=quenting.DensityNoiseModel(), gate_time_us=1.0
+            )
+        with self.assertRaises(ValueError):
+            quenting.DeviceModel("superconducting", 1, t1_us=50.0, t2_us=101.0)
+
+    def test_density_matrix_bell_state_and_purity(self):
+        circuit = quenting.Circuit(2).h(0).cnot(0, 1)
+        result = quenting.DensityMatrixSimulator().run(circuit, shots=128, seed=5)
+        matrix = result.density_matrix
+        self.assertTrue(math.isclose(matrix[0][0].real, 0.5, abs_tol=1e-8))
+        self.assertTrue(math.isclose(matrix[0][3].real, 0.5, abs_tol=1e-8))
+        self.assertTrue(math.isclose(result.purity, 1.0, abs_tol=1e-8))
+        self.assertLessEqual(set(result.counts), {"00", "11"})
+
+    def test_density_phase_damping_removes_bell_coherence(self):
+        circuit = quenting.Circuit(2).h(0).cnot(0, 1)
+        result = quenting.DensityMatrixSimulator().run(
+            circuit, shots=128,
+            noise=quenting.DensityNoiseModel(phase_damping=1.0), seed=5,
+        )
+        self.assertTrue(math.isclose(abs(result.density_matrix[0][3]), 0.0, abs_tol=1e-8))
+        self.assertTrue(math.isclose(result.purity, 0.5, abs_tol=1e-8))
+
+    def test_density_amplitude_damping_relaxes_excited_state(self):
+        circuit = quenting.Circuit(1).x(0)
+        result = quenting.DensityMatrixSimulator().run(
+            circuit, shots=16,
+            noise=quenting.DensityNoiseModel(amplitude_damping=1.0), seed=2,
+        )
+        self.assertEqual(result.counts, {"0": 16})
+        self.assertTrue(math.isclose(result.purity, 1.0, abs_tol=1e-8))
+
+    def test_platform_parameter_models_and_transmon_estimate(self):
+        chip = quenting.Chip("transmon", qubits=1)
+        model = chip.configure_platform(ej_ghz=20.0, ec_ghz=0.3, coupling_mhz=12.0)
+        self.assertIsInstance(model, quenting.SuperconductingParameters)
+        self.assertGreater(model.approximate_transmon_frequency_ghz, 0.0)
+        manifest = chip.export_design()
+        self.assertEqual(manifest["platform_parameters"]["ej_ghz"], 20.0)
+
+    def test_all_platform_parameter_families_validate(self):
+        samples = (
+            ("trapped_ion", {"ion_species": "Yb171", "trap_frequency_mhz": 1.0, "rabi_rate_khz": 20.0}),
+            ("neutral_atom", {"atom_species": "Rb87", "wavelength_nm": 780.0, "rabi_frequency_mhz": 2.0}),
+            ("silicon_spin", {"material": "Si/SiGe", "valley_splitting_uev": 100.0, "exchange_coupling_mhz": 10.0, "magnetic_field_t": 0.5}),
+            ("photonic", {"wavelength_nm": 1550.0, "transmission": 0.9, "indistinguishability": 0.95, "detector_efficiency": 0.8}),
+        )
+        for platform, values in samples:
+            with self.subTest(platform=platform):
+                self.assertEqual(quenting.platform_parameters(platform, **values).platform, platform)
+
+    def test_platform_parameter_validation_fails_closed(self):
+        with self.assertRaises(ValueError):
+            quenting.platform_parameters("photonic", wavelength_nm=1550, transmission=1.1,
+                                         indistinguishability=0.9, detector_efficiency=0.8)
+
+    def test_parametric_layout_checks_and_exports(self):
+        chip = quenting.Chip("layout-chip", qubits=2)
+        layout = chip.layout(100, 80, min_spacing_um=5)
+        layout.place_qubit("q0", 20, 20, diameter_um=10)
+        layout.place_qubit("q1", 60, 20, diameter_um=10)
+        layout.connect("c01", "q0", "q1", width_um=2)
+        self.assertTrue(chip.layout_report().passed)
+        self.assertTrue(chip.verify().passed)
+        self.assertIn("svg", layout.export_svg())
+        self.assertEqual(chip.export_design()["layout"]["qubits"][0]["identifier"], "q0")
+
+    def test_layout_flags_spacing_and_bounds_violations(self):
+        layout = quenting.QuantumChipLayout(50, 50, min_spacing_um=10)
+        layout.place_qubit("q0", 10, 10, diameter_um=20)
+        layout.place_qubit("q1", 29, 10, diameter_um=20)
+        report = layout.check()
+        self.assertFalse(report.passed)
+        self.assertIn("MIN_SPACING", [item.code for item in report.violations])
+        outside = quenting.QuantumChipLayout(20, 20)
+        outside.place_qubit("edge", 1, 1, diameter_um=10)
+        self.assertIn("OUT_OF_BOUNDS", [item.code for item in outside.check().violations])
+
+    def test_fabrication_plan_is_a_non_executing_traveler(self):
+        chip = quenting.Chip("fab-chip")
+        plan = chip.fabrication_plan("demo-process")
+        self.assertFalse(plan.validate().passed)
+        plan.add_step(quenting.ProcessStep(
+            "s1", "substrate", "clean", materials=("silicon",), duration_minutes=10
+        ))
+        plan.add_step(quenting.ProcessStep(
+            "s2", "deposition", "deposit", materials=("aluminium",), duration_minutes=30
+        ))
+        self.assertTrue(plan.validate().passed)
+        self.assertEqual(chip.export_design()["fabrication_plan"]["scope"],
+                         "process_traveler_draft_not_fabrication_execution")
+
+    def test_virtual_lab_and_hardware_runner_boundaries(self):
+        chip = quenting.Chip("lab-chip")
+        circuit = chip.circuit().h(0)
+        result = chip.virtual_lab().run_circuit(circuit, shots=32, seed=1)
+        self.assertEqual(sum(result.counts.values()), 32)
+        plan = quenting.ExperimentPlan.create("coherence", (
+            quenting.ExperimentSpec("t1", "T1", "relaxation_time", "us"),
+        ))
+        with self.assertRaises(RuntimeError):
+            quenting.ExperimentRunner().run(plan)
+
+        class FakeLab:
+            def execute(self, experiment):
+                return quenting.MeasurementRecord(
+                    "m1", experiment.identifier, 12.5, experiment.unit,
+                    "instrument-1", "operator-1", "2026-12-05T00:00:00Z", 0.2
+                )
+        records = quenting.ExperimentRunner(FakeLab()).run(plan)
+        self.assertEqual(records[0].value, 12.5)
+
+    def test_yield_analysis_and_production_readiness(self):
+        outcomes = (
+            quenting.DieOutcome("d1", True),
+            quenting.DieOutcome("d2", True),
+            quenting.DieOutcome("d3", False, ("readout",)),
+            quenting.DieOutcome("d4", True),
+        )
+        report = quenting.YieldAnalyzer().analyze(outcomes)
+        self.assertEqual(report.total, 4)
+        self.assertEqual(report.passed, 3)
+        self.assertEqual(report.failure_codes, {"readout": 1})
+        self.assertAlmostEqual(report.yield_fraction, 0.75)
+        readiness = quenting.ProductionReadiness()
+        self.assertFalse(readiness.evaluate(quenting.ProductionEvidence()).ready)
+        evidence = quenting.ProductionEvidence(
+            process_flow_reviewed=True, physical_characterization_complete=True,
+            reliability_assessment_complete=True, quality_system_reviewed=True,
+            foundry_process_qualified=True, independent_approval=True,
+        )
+        self.assertTrue(readiness.evaluate(evidence).ready)
+
+    def test_reliability_analysis_reports_mtbf_without_claiming_qualification(self):
+        observations = (
+            quenting.ReliabilityObservation("d1", 100.0, 1, "room-temperature"),
+            quenting.ReliabilityObservation("d2", 200.0, 1, "cryogenic"),
+        )
+        report = quenting.ReliabilityAnalyzer().analyze(observations)
+        self.assertEqual(report.failures, 2)
+        self.assertAlmostEqual(report.observed_mtbf_hours, 150.0)
+        no_failures = quenting.ReliabilityAnalyzer().analyze((
+            quenting.ReliabilityObservation("d3", 100.0, 0, "cryogenic"),
+        ))
+        self.assertIsNone(no_failures.observed_mtbf_hours)
+
+    def test_pauli_hamiltonian_energy_and_time_evolution(self):
+        chip = quenting.Chip("dynamics", qubits=1)
+        hamiltonian = chip.hamiltonian().add_term(1.0, ((0, "Z"),))
+        initial = (1 + 0j, 0j)
+        result = chip.simulate_dynamics(hamiltonian, initial, duration=0.5, steps=100)
+        self.assertTrue(math.isclose(result.initial_energy, 1.0, abs_tol=1e-8))
+        self.assertTrue(math.isclose(result.final_energy, 1.0, abs_tol=1e-7))
+        self.assertTrue(math.isclose(sum(abs(value) ** 2 for value in result.statevector), 1.0))
+
+        x_hamiltonian = quenting.Hamiltonian(1).add_term(1.0, ((0, "X"),))
+        evolved = x_hamiltonian.evolve(initial, duration=0.5, steps=200)
+        self.assertTrue(math.isclose(abs(evolved.statevector[1]), math.sin(0.5), rel_tol=1e-5))
+
+    def test_hamiltonian_rejects_invalid_terms(self):
+        with self.assertRaises(ValueError):
+            quenting.Hamiltonian(1).add_term(1.0, ((1, "X"),))
+        with self.assertRaises(ValueError):
+            quenting.Hamiltonian(1).add_term(float("nan"), ((0, "Z"),))
+
+    def test_bloch_vector_and_density_coordinates(self):
+        plus = quenting.StateVectorSimulator().statevector(
+            quenting.Circuit(1).h(0)
+        )
+        bloch = quenting.bloch_vector(plus)
+        self.assertTrue(math.isclose(bloch.x, 1.0, abs_tol=1e-8))
+        self.assertTrue(math.isclose(bloch.y, 0.0, abs_tol=1e-8))
+        self.assertTrue(math.isclose(bloch.z, 0.0, abs_tol=1e-8))
+        density = quenting.DensityMatrixSimulator().density_matrix(
+            quenting.Circuit(1).h(0)
+        )
+        density_bloch = quenting.density_bloch_vector(density)
+        self.assertTrue(math.isclose(density_bloch.x, 1.0, abs_tol=1e-8))
+
+    def test_state_fidelity_and_bell_entanglement_entropy(self):
+        simulator = quenting.StateVectorSimulator()
+        zero = simulator.statevector(quenting.Circuit(1))
+        one = simulator.statevector(quenting.Circuit(1).x(0))
+        self.assertTrue(math.isclose(quenting.state_fidelity(zero, zero), 1.0))
+        self.assertTrue(math.isclose(quenting.state_fidelity(zero, one), 0.0))
+        bell = simulator.statevector(quenting.Circuit(2).h(0).cnot(0, 1))
+        self.assertTrue(math.isclose(quenting.entanglement_entropy(bell, 0), 1.0, abs_tol=1e-8))
+
+    def test_optimizer_cancels_gates_and_merges_rotations_without_mutation(self):
+        chip = quenting.Chip("optimizer", qubits=1)
+        circuit = chip.circuit().h(0).h(0).rx(0, 0.2).rx(0, 0.3).x(0).x(0)
+        before = chip.simulator().statevector(circuit)
+        optimized = chip.optimize(circuit)
+        after = chip.simulator().statevector(optimized.circuit)
+        self.assertEqual(len(circuit.operations), 6)
+        self.assertEqual(len(optimized.circuit.operations), 1)
+        self.assertEqual(optimized.report.gates_removed, 5)
+        self.assertTrue(math.isclose(quenting.state_fidelity(before, after), 1.0, abs_tol=1e-8))
+
+    def test_optimizer_rewrites_t_and_s_pairs(self):
+        circuit = quenting.Circuit(1).t(0).t(0).s(0).s(0)
+        optimized = circuit.optimize()
+        self.assertEqual([gate.name for gate in optimized.circuit.operations], ["z", "s"])
+
+    def test_swap_gate_and_topology_aware_compilation_preserve_state(self):
+        chip = quenting.Chip(
+            "linear-array", platform="superconducting", qubits=3,
+            connectivity=((0, 1), (1, 2)),
+        )
+        circuit = chip.circuit().x(0).cnot(0, 2)
+        original = chip.simulator().statevector(circuit)
+        compiled = chip.compile(circuit)
+        self.assertEqual(compiled.report.routed_gates, 1)
+        self.assertEqual(compiled.report.inserted_swaps, 2)
+        self.assertEqual(compiled.circuit.count_ops()["swap"], 2)
+        routed = chip.simulator().statevector(compiled.circuit)
+        self.assertTrue(math.isclose(quenting.state_fidelity(original, routed), 1.0, abs_tol=1e-8))
+
+        swap_result = quenting.StateVectorSimulator().run(
+            quenting.Circuit(2).x(0).swap(0, 1), shots=12, seed=3
+        )
+        self.assertEqual(swap_result.counts, {"10": 12})
+
+    def test_stochastic_gate_noise_applies_to_both_swap_targets(self):
+        result = quenting.StateVectorSimulator().run(
+            quenting.Circuit(2).swap(0, 1), shots=12,
+            noise=quenting.NoiseModel(bit_flip=1.0), seed=9,
+        )
+        self.assertEqual(result.counts, {"11": 12})
+
+    def test_compiler_rejects_disconnected_qubits(self):
+        chip = quenting.Chip("disconnected", qubits=3, connectivity=((0, 1),))
+        with self.assertRaises(ValueError):
+            chip.compile(chip.circuit().cnot(0, 2))
+
+    def test_t1_t2_characterization_and_calibration_records(self):
+        samples = tuple(
+            quenting.DecaySample(time, math.exp(-time / 50.0))
+            for time in (0, 10, 20, 30, 40)
+        )
+        chip = quenting.Chip("characterization")
+        fit = chip.characterize_t1(samples)
+        self.assertTrue(math.isclose(fit.time_constant_us, 50.0, rel_tol=1e-8))
+        self.assertTrue(math.isclose(fit.r_squared, 1.0, abs_tol=1e-8))
+        record = quenting.CalibrationRecord(
+            "T1", fit.time_constant_us, "us", 0.1,
+            "single_exponential_fit", "measurement-set-01", "2026-12-05T00:00:00Z",
+        )
+        chip.add_calibration(record)
+        self.assertEqual(chip.calibrations.latest("T1"), record)
+        self.assertEqual(chip.calibrations.records(), (record,))
+        self.assertEqual(chip.export_design()["calibrations"][0]["parameter"], "T1")
+
+    def test_decay_fit_rejects_non_decaying_and_insufficient_samples(self):
+        analyzer = quenting.CharacterizationAnalyzer()
+        with self.assertRaises(ValueError):
+            analyzer.fit_t1((quenting.DecaySample(0, 0.5), quenting.DecaySample(1, 0.6),
+                             quenting.DecaySample(2, 0.7)))
+        with self.assertRaises(ValueError):
+            analyzer.fit_t2((quenting.DecaySample(0, 1.0),))
+
+    def test_three_qubit_repetition_code_detects_and_corrects_bit_flip(self):
+        code = quenting.BitFlipRepetitionCode()
+        circuit = quenting.Circuit(3).h(0)
+        code.encode(circuit)
+        encoded = quenting.StateVectorSimulator().statevector(circuit)
+        noisy = quenting.StateVectorSimulator().statevector(
+            quenting.Circuit(3).h(0).cnot(0, 1).cnot(0, 2).x(1)
+        )
+        report = code.analyze(noisy)
+        self.assertEqual(report.most_likely, (1, 1))
+        self.assertEqual(report.correction_qubit, 1)
+        corrected = code.correct(noisy, report.most_likely)
+        self.assertTrue(math.isclose(quenting.state_fidelity(encoded, corrected), 1.0, abs_tol=1e-8))
+
+    def test_phase_flip_repetition_code_detects_and_corrects_phase_error(self):
+        code = quenting.PhaseFlipRepetitionCode()
+        encoded_circuit = quenting.Circuit(3).h(0)
+        code.encode(encoded_circuit)
+        encoded = quenting.StateVectorSimulator().statevector(encoded_circuit)
+        noisy_circuit = quenting.Circuit(3).h(0)
+        code.encode(noisy_circuit)
+        noisy_circuit.z(1)
+        noisy = quenting.StateVectorSimulator().statevector(noisy_circuit)
+        report = code.analyze(noisy)
+        self.assertEqual(report.most_likely, (1, 1))
+        self.assertEqual(report.correction_qubit, 1)
+        corrected = code.correct(noisy, report.most_likely)
+        self.assertTrue(math.isclose(quenting.state_fidelity(encoded, corrected), 1.0, abs_tol=1e-8))
+
+    def test_repetition_code_validates_syndrome_and_state(self):
+        code = quenting.BitFlipRepetitionCode()
+        with self.assertRaises(ValueError):
+            code.correction_qubit((2, 0))
+        with self.assertRaises(ValueError):
+            code.syndrome_distribution((1 + 0j, 0j))
+
+    def test_rectangular_pi_pulse_matches_x_gate(self):
+        chip = quenting.Chip("pulse-chip", qubits=1)
+        sequence = chip.pulse_sequence().add(
+            quenting.Pulse(target=0, amplitude_rad_per_us=math.pi,
+                           duration_us=1.0, phase_rad=0.0)
+        )
+        result = chip.simulate_pulses(sequence)
+        target = quenting.StateVectorSimulator().statevector(
+            quenting.Circuit(1).x(0)
+        )
+        self.assertTrue(math.isclose(quenting.state_fidelity(result.statevector, target), 1.0, abs_tol=1e-8))
+        self.assertEqual(result.pulse_count, 1)
+        self.assertTrue(math.isclose(result.duration_us, 1.0))
+
+    def test_pulse_simulator_rejects_invalid_target(self):
+        sequence = quenting.PulseSequence(1)
+        with self.assertRaises(ValueError):
+            sequence.add(quenting.Pulse(1, 1.0, 1.0))
+
+    def test_openqasm_export_contains_gates_and_measurements(self):
+        chip = quenting.Chip("qasm", qubits=2)
+        circuit = chip.circuit().h(0).cx(0, 1).rz(1, 0.25).swap(0, 1)
+        qasm = chip.export_qasm(circuit)
+        self.assertIn("OPENQASM 2.0;", qasm)
+        self.assertIn("cx q[0],q[1];", qasm)
+        self.assertIn("rz(0.25) q[1];", qasm)
+        self.assertIn("swap q[0],q[1];", qasm)
+        self.assertIn("measure q[1] -> c[1];", qasm)
+
+    def test_engineering_bundle_contains_reviewable_artifacts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            chip = quenting.Chip("bundle-chip", qubits=2)
+            layout = chip.layout(200, 100)
+            layout.place_qubit("q0", 40, 50, diameter_um=20)
+            layout.place_qubit("q1", 120, 50, diameter_um=20)
+            layout.connect("c01", "q0", "q1")
+            plan = chip.fabrication_plan("demo")
+            plan.add_step(quenting.ProcessStep("s1", "clean", "surface_clean"))
+            circuit = chip.circuit().h(0).cx(0, 1)
+            bundle = Path(directory) / "quenting.zip"
+            result = chip.export_bundle(bundle, circuits=(circuit,))
+            self.assertEqual(result["scope"], "engineering_bundle_not_fabrication_ready")
+            with zipfile.ZipFile(bundle) as archive:
+                names = set(archive.namelist())
+                self.assertIn("design/engineering-manifest.json", names)
+                self.assertIn("layout/layout.svg", names)
+                self.assertIn("fabrication/process-traveler.json", names)
+                self.assertIn("circuits/circuit-001.qasm", names)
+                self.assertIn("not a foundry-ready package", archive.read("README.txt").decode())
+
+    def test_chip_bill_of_materials_and_bundle_export(self):
+        chip = quenting.Chip("materials-chip", qubits=1)
+        bom = chip.bill_of_materials()
+        bom.add_material(quenting.MaterialSpec(
+            "substrate-si", "Silicon substrate", "high-resistivity", "wafer",
+            supplier="Foundry A", specification="100 mm",
+        ))
+        bom.add_line(quenting.BOMLine("MAT-001", "substrate-si", 1, "wafer", "critical"))
+        self.assertTrue(bom.validate().passed)
+        self.assertTrue(chip.verify().passed)
+        self.assertEqual(chip.export_design()["bill_of_materials"]["lines"][0]["reference"], "MAT-001")
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = Path(directory) / "materials.zip"
+            chip.export_bundle(bundle)
+            with zipfile.ZipFile(bundle) as archive:
+                self.assertIn("materials/bill-of-materials.json", archive.namelist())
+
+    def test_bom_rejects_missing_material_references(self):
+        empty = quenting.BillOfMaterials("empty-bom")
+        self.assertFalse(empty.validate().passed)
+        bom = quenting.BillOfMaterials("bad-bom")
+        bom.add_line(quenting.BOMLine("R1", "missing", 1, "piece"))
+        self.assertFalse(bom.validate().passed)
+        self.assertEqual(bom.validate().missing_materials, ("missing",))
+
+    def test_hardware_runner_requires_backend_and_validates_results(self):
+        chip = quenting.Chip("hardware-facade", qubits=2)
+        circuit = chip.circuit().h(0).cx(0, 1)
+        with self.assertRaises(RuntimeError):
+            chip.hardware_runner().run(circuit, shots=32)
+
+        class FakeQPU:
+            def run(self, qasm, shots, options):
+                self.qasm = qasm
+                return quenting.HardwareExecutionResult(
+                    "job-01", "fake-qpu", shots, {"00": shots},
+                    "2026-12-05T00:00:00Z", "cal-01",
+                )
+        backend = FakeQPU()
+        result = chip.hardware_runner(backend).run(circuit, shots=32)
+        self.assertEqual(result.counts, {"00": 32})
+        self.assertIn("OPENQASM 2.0", backend.qasm)
+
+        class BadQPU:
+            def run(self, qasm, shots, options):
+                return quenting.HardwareExecutionResult(
+                    "job-02", "bad-qpu", shots, {"0": shots},
+                    "2026-12-05T00:00:00Z",
+                )
+        with self.assertRaises(ValueError):
+            chip.hardware_runner(BadQPU()).run(circuit, shots=32)
+
+    def test_foundry_handoff_requires_explicit_backend_and_bundle(self):
+        with tempfile.TemporaryDirectory() as directory:
+            chip = quenting.Chip("handoff", qubits=1)
+            bundle = Path(directory) / "handoff.zip"
+            chip.export_bundle(bundle)
+            chip = quenting.Chip("foundry-facade", qubits=1)
+            with self.assertRaises(RuntimeError):
+                chip.foundry_handoff().submit(bundle, "Example Foundry")
+
+            class FakeFoundry:
+                def submit(self, bundle_path, foundry, options):
+                    return quenting.FoundrySubmission(
+                        "submission-01", foundry, "received",
+                        "2026-12-05T00:00:00Z", Path(bundle_path).name,
+                    )
+            submission = chip.foundry_handoff(FakeFoundry()).submit(
+                bundle, "Example Foundry"
+            )
+            self.assertEqual(submission.status, "received")
+            invalid_bundle = Path(directory) / "not-quenting.zip"
+            with zipfile.ZipFile(invalid_bundle, "w") as archive:
+                archive.writestr("other.txt", "not a Quenting package")
+            with self.assertRaises(ValueError):
+                chip.foundry_handoff(FakeFoundry()).submit(
+                    invalid_bundle, "Example Foundry"
+                )
+
+    def test_design_manifest_is_explicit_about_scope(self):
+        import tempfile
+        from pathlib import Path
+
+        chip = quenting.Project("P").chip("C", "silicon_spin", 2)
+        self.assertTrue(chip.verify().passed)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "design.json"
+            manifest = chip.export_design(output)
+            self.assertEqual(
+                manifest["scope"], "engineering_manifest_only_not_fabrication_ready"
+            )
+            self.assertTrue(output.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

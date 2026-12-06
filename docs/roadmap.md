@@ -187,3 +187,22 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
 - Procurement prices, validity dates and lead times are manual snapshots. Comparisons rank only within the same currency; no exchange rate or tax/freight landed-cost calculation is inferred.
 - Inventory and procurement remain local-workspace/single-user records. No live supplier, accounting, ERP, warehouse, or payment integration is connected.
 - Deferred: authenticated multi-user permissions, invoices/accounting, stock valuation, multi-level MRP, bulk import/export, and external ERP/PLM/MES integration.
+
+
+## Quantum engineering module — Quenting
+
+Quenting is an independent opt-in module, developed on `feature/quenting-quantum-engineering-mainline`.
+
+- QNT-01 — public Python namespace, Project/Chip facade, circuit/gate model, state-vector simulator, seeded shot sampling and stochastic Pauli/readout noise: implemented; full CI passed on Python 3.9–3.13 (run 47554025922).
+- QNT-02 — three-qubit bit-flip/phase-flip repetition-code helpers, density-matrix simulator with Kraus channels, matrix-free Pauli Hamiltonian dynamics, Bloch/fidelity/entanglement metrics and conservative circuit optimization, connectivity-aware SWAP routing, OpenQASM 2.0 export and generic sequential rectangular-pulse simulation: implemented.
+- QNT-03 — validated parameter schemas for five hardware families, parametric qubit/coupler layout, generic bounds/spacing checks, JSON/SVG planning exports, ZIP engineering bundles and independent material/BOM registers: implemented.
+- QNT-04 — fabrication traveler drafts, virtual lab, explicit hardware-lab, QPU and foundry backend contracts, measurement records, T1/T2 characterization/calibration and T1/T2-derived density noise, yield/reliability analysis and production-evidence checklist: implemented.
+- QNT-05 — Studio simulator and layout-planner UI with local API endpoints: implemented; full CI and human UI review pending.
+- QNT-06 — calibrated platform Hamiltonians, simultaneous/shaped pulses and full electromagnetic/optical/ion-trap physical models: planned; a generic sequential rectangular-pulse engine is implemented.
+- QNT-07 — technology-specific EDA, PDK integration, GDSII/OASIS generation, DRC/LVS and foundry handoff: planned.
+- QNT-08 — vendor instrument adapters, physical calibration, measured characterization, reliability qualification and production certification: planned.
+
+The state-vector and dense density-matrix engines are small-system simulators. Platform parameter schemas are validated inputs, not calibrated physical solvers. Layout and fabrication records are planning artifacts only. No actual hardware measurement, fabrication, yield qualification or production certification is claimed.
+
+
+**Validation checkpoint:** The latest complete code revision ff158badc6fa8ea357e92de94f745daa48b25832 passed GitHub Actions run 47556360182 across Python 3.9, 3.10, 3.11, 3.12 and 3.13. This includes QEC, pulse simulation, OpenQASM, characterization, BOM/bundle, QPU/foundry adapter contracts, design review and Studio endpoints. Subsequent branch updates are documentation-only.

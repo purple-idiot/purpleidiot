@@ -20,6 +20,10 @@ The AI module supports hosted and local OpenAI-compatible inference endpoints. A
 
 TACTO's public entry point is `from idiot import Tacto`. See the [TACTO developer guide](docs/user-guide.md#tacto-product-engineering-module), [architecture](docs/architecture.md#tacto), and [Phase 1–9 review evidence](docs/master-repository-review-register.md#15-tacto-development-record--phase-9-and-initial-studio-ui).
 
+## Opt-in quantum engineering module
+
+- **Quenting** is an independent quantum engineering module available through `from idiot import quenting`. It includes dependency-free state-vector and density-matrix circuit simulators, common quantum gates, seeded shot sampling, Kraus noise channels, matrix-free Pauli Hamiltonian dynamics and rectangular pulse simulation, Bloch/fidelity/entanglement metrics, conservative circuit optimization, connectivity-aware circuit compilation and OpenQASM 2.0 circuit export, three-qubit bit-flip and phase-flip repetition-code helpers, validated parameter schemas for five hardware families, parametric qubit/coupler layout planning, ZIP engineering-bundle export, independent material catalog/BOM, fabrication traveler drafts, virtual-lab, host-supplied QPU/foundry adapter contracts and hardware-test interfaces, T1/T2 characterization, calibration records and T1/T2-derived density noise, yield/reliability analysis, production-evidence checks, and a local Studio simulator/layout workbench. Quenting has no TACTO imports or workflow dependency. Its layout and fabrication exports are planning artifacts, not foundry-ready masks or fabrication sign-off. See [Quenting documentation](docs/quenting.md).
+
 ## Package
 
 The distribution package is `purple-idiot`. The Python import namespace is `idiot`.

@@ -84,6 +84,120 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     async def health():
         return {"status": "ok", "application": "purple-idiot-studio"}
 
+    @app.get("/quenting", include_in_schema=False)
+    async def quenting_index():
+        return FileResponse(_STATIC_DIR / "quenting.html")
+
+    @app.get("/api/quenting/platforms")
+    async def quenting_platforms():
+        from ..quenting import SUPPORTED_PLATFORMS
+        return {"platforms": list(SUPPORTED_PLATFORMS)}
+
+    @app.post("/api/quenting/layout")
+    async def quenting_layout(payload: dict):
+        from ..quenting import Chip
+        placements = payload.get("qubits", payload.get("placements", []))
+        couplers = payload.get("couplers", [])
+        if not isinstance(placements, list) or not isinstance(couplers, list):
+            raise ValueError("qubits and couplers must be lists")
+        qubit_count = payload.get("qubit_count", len(placements))
+        chip = Chip("Studio Layout", platform=payload.get("platform", "superconducting"),
+                    qubits=qubit_count)
+        layout = chip.layout(payload.get("width_um"), payload.get("height_um"),
+                             payload.get("min_spacing_um", 5.0))
+        for item in placements:
+            if not isinstance(item, dict):
+                raise ValueError("each qubit placement must be an object")
+            layout.place_qubit(
+                item.get("id"), item.get("x_um"), item.get("y_um"),
+                item.get("diameter_um", 20.0), item.get("kind", "qubit"),
+            )
+        for item in couplers:
+            if not isinstance(item, dict):
+                raise ValueError("each coupler must be an object")
+            layout.connect(
+                item.get("id"), item.get("source"), item.get("target"),
+                item.get("width_um", 2.0),
+            )
+        return {
+            "layout_report": layout.check().as_dict(),
+            "design_report": chip.verify().as_dict(),
+            "manifest": chip.export_design(),
+            "svg": layout.export_svg(),
+        }
+
+    @app.post("/api/quenting/simulate")
+    async def quenting_simulate(payload: dict):
+        from ..quenting import Chip, DensityNoiseModel, NoiseModel
+        platform = payload.get("platform", "superconducting")
+        qubits = payload.get("qubits", 2)
+        shots = payload.get("shots", 1024)
+        backend = payload.get("backend", "statevector")
+        if not isinstance(payload.get("gates", []), list):
+            raise ValueError("gates must be a list")
+        chip = Chip("Studio Quantum Circuit", platform=platform, qubits=qubits)
+        circuit = chip.circuit()
+        allowed_single = {"x", "y", "z", "h", "s", "t"}
+        allowed_rotation = {"rx", "ry", "rz"}
+        allowed_controlled = {"cx", "cnot", "cz", "swap"}
+        for index, gate in enumerate(payload.get("gates", [])):
+            if not isinstance(gate, dict):
+                raise ValueError("gate {} must be an object".format(index))
+            name = gate.get("gate")
+            targets = gate.get("targets", [])
+            if not isinstance(targets, list):
+                raise ValueError("gate targets must be a list")
+            if name in allowed_single:
+                if len(targets) != 1:
+                    raise ValueError("{} requires one qubit".format(name))
+                getattr(circuit, name)(targets[0])
+            elif name in allowed_rotation:
+                if len(targets) != 2:
+                    raise ValueError("{} requires a qubit and angle".format(name))
+                getattr(circuit, name)(targets[0], targets[1])
+            elif name in allowed_controlled:
+                if len(targets) != 2:
+                    raise ValueError("{} requires control and target qubits".format(name))
+                getattr(circuit, "cnot" if name == "cnot" else name)(targets[0], targets[1])
+            else:
+                raise ValueError("unsupported gate: {}".format(name))
+        if backend == "statevector":
+            noise_payload = payload.get("noise", {})
+            if not isinstance(noise_payload, dict):
+                raise ValueError("noise must be an object")
+            noise = NoiseModel(**noise_payload)
+            result = chip.simulate(circuit, shots=shots, noise=noise, seed=payload.get("seed"))
+            summary = "\n".join(
+                "{}: amplitude={:.6f}{:+.6f}j, probability={:.6f}".format(
+                    format(index, "0{}b".format(qubits)), amplitude.real,
+                    amplitude.imag, abs(amplitude) ** 2
+                )
+                for index, amplitude in enumerate(result.statevector)
+                if abs(amplitude) > 1e-10
+            )
+        elif backend == "density_matrix":
+            noise_payload = payload.get("density_noise", {})
+            if not isinstance(noise_payload, dict):
+                raise ValueError("density_noise must be an object")
+            noise = DensityNoiseModel(**noise_payload)
+            result = chip.simulate_density(circuit, shots=shots, noise=noise, seed=payload.get("seed"))
+            summary = "Density matrix purity: {:.6f}\nNon-zero basis populations:\n{}".format(
+                result.purity,
+                "\n".join(
+                    "{}: {:.6f}".format(format(index, "0{}b".format(qubits)), result.density_matrix[index][index].real)
+                    for index in range(len(result.density_matrix))
+                    if abs(result.density_matrix[index][index]) > 1e-10
+                ),
+            )
+        else:
+            raise ValueError("backend must be 'statevector' or 'density_matrix'")
+        return {
+            "platform": platform, "qubits": qubits, "shots": shots,
+            "backend": backend, "depth": circuit.depth, "diagram": circuit.draw(),
+            "counts": result.counts, "probabilities": result.probabilities,
+            "state_summary": summary,
+        }
+
     @app.get("/api/project")
     async def get_project():
         return workspace.project_payload()

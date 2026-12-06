@@ -1151,3 +1151,86 @@ The built-in FRS module exposes validated RTSP camera configuration and a backen
     ))
 
 A concrete backend implementing `start(config, event_handler)` and `stop()` must be attached with `frs.use_backend(backend)` before calling `frs.start()`. The module currently supplies configuration, contracts, and lifecycle integration only; it does not itself decode streams or perform inference. Backends own camera reconnects, decoding, detection, recognition, tracking, and event delivery. Do not put credentials in camera URLs. Biometric enrollment, template storage, access control, retention, and audit policy must be designed explicitly before production deployment.
+
+
+## Quenting quantum engineering module
+
+Quenting is an independent package namespace and is not registered by default in `idiot.create()`.
+
+    from idiot import quenting
+
+    project = quenting.Project("QuantumProcessor")
+    chip = project.chip(
+        "QP-01", platform="superconducting", qubits=2,
+        connectivity=((0, 1),),
+    )
+    circuit = chip.circuit()
+    circuit.h(0).cnot(0, 1)
+    result = chip.simulate(circuit, shots=1024, seed=42)
+
+The `Circuit` API supports X/Y/Z/H/S/T, RX/RY/RZ, CNOT/CX and CZ. `StateVectorSimulator` executes small circuits and returns sampled counts, observed frequencies and the final state vector. Qubit 0 is the least-significant state-index bit. The default simulator limit is 20 qubits because state-vector memory grows exponentially. `NoiseModel` supplies stochastic Pauli bit-/phase-flip trajectories; it is an educational approximation, not a calibrated device channel.
+
+`DeviceModel` accepts superconducting, trapped-ion, neutral-atom, silicon-spin and photonic platform identifiers, connectivity and declared parameters. These identifiers do not activate platform-specific physical solvers. `Chip.design()` / `verify()` perform structural metadata checks. `export_design()` writes an engineering manifest only, not a fabrication-ready layout or foundry package. Physical simulation, EDA/PDK integration, DRC/LVS, lab control, measured characterization, yield and production qualification remain future work. See `docs/quenting.md`.
+
+
+Circuit inspection is available through `circuit.depth`, `circuit.count_ops()` and `circuit.draw()`. Simulation results provide `result.histogram()`. When a device declares `readout_error`, `Chip.simulate()` applies that per-bit classical readout-flip probability during sampling; it is not a calibrated detector model.
+
+
+For small noisy circuits, `DensityMatrixSimulator` evolves a dense density operator and supports `DensityNoiseModel(amplitude_damping=..., phase_damping=..., depolarizing=...)` through trace-preserving Kraus channels. Its default bound is five qubits due to O(4^n) memory growth. `DensityMatrixResult` exposes the density matrix and purity. Noise values are user-supplied model parameters, not device-calibrated measurements.
+
+
+`chip.configure_platform(**parameters)` validates and stores a platform-specific parameter record. Public schemas are `SuperconductingParameters`, `TrappedIonParameters`, `NeutralAtomParameters`, `SiliconSpinParameters` and `PhotonicParameters`; `platform_parameters(platform, **values)` constructs one directly. These are validated engineering inputs, not full physical models. The transmon helper estimate uses `sqrt(8 * EJ * EC) - EC` for GHz-valued EJ/EC inputs.
+
+
+The chip-layout API is `chip.layout(width_um, height_um, min_spacing_um=5.0)`, returning a `QuantumChipLayout`. Add qubit sites with `place_qubit(id, x_um, y_um, diameter_um=...)`, couplers with `connect(id, source, target, width_um=...)`, then call `chip.layout_report()`. `export_json()` and `export_svg()` emit planning artifacts. Generic spacing/bounds checks are included in `chip.design()`; no foundry PDK or fabrication sign-off is implied.
+
+
+The chip facade also exposes `chip.fabrication_plan(process_name=...)`, `chip.virtual_lab()`, `chip.yield_analyzer()` and `chip.production_readiness(evidence)`. Fabrication plans are process-traveler drafts. `ExperimentRunner` requires a host-supplied `LabBackend`; no instrument calls occur without one. `YieldAnalyzer` computes observed yield and Wilson 95% bounds from `DieOutcome` records. `ProductionReadiness` checks a supplied evidence checklist and is not a certification authority.
+
+
+The local Studio host serves the Quenting workbench at `GET /quenting`, lists platform identifiers at `GET /api/quenting/platforms`, and accepts validated circuit simulations at `POST /api/quenting/simulate`. The endpoint supports state-vector and density-matrix backends and does not access physical quantum hardware.
+
+
+`ReliabilityAnalyzer` accepts `ReliabilityObservation` records and returns exposure, failures, observed MTBF and failure-condition counts. A sample with zero failures reports MTBF as unavailable. This is descriptive analysis, not reliability qualification.
+
+
+`chip.hamiltonian()` creates a matrix-free `Hamiltonian` for the chip's qubit count. Add real-coefficient Pauli terms with `add_term(coefficient, ((qubit, axis), ...))`, calculate `energy(statevector)`, or call `chip.simulate_dynamics(hamiltonian, initial_state, duration, steps=...)`. Dynamics use fourth-order Runge–Kutta integration; users should perform step-size convergence checks. This is a generic Pauli-sum simulator, not a calibrated physical-device model.
+
+
+Quantum-state helpers include `bloch_vector(statevector)`, `density_bloch_vector(density_matrix)`, `state_fidelity(first, second)` and `entanglement_entropy(statevector, qubit=0)`. Entanglement entropy computes the selected qubit's reduced-state von Neumann entropy for a pure multi-qubit input.
+
+
+Call `optimized = circuit.optimize()` to receive a non-mutating `OptimizationResult` containing the rewritten circuit and `OptimizationReport`. The current local rewrite set cancels adjacent self-inverse gates, merges adjacent same-axis rotations, and simplifies T/T and S/S pairs. It does not yet route circuits to device connectivity or guarantee globally minimal depth.
+
+
+The Studio layout planner submits qubit placements and couplers to `POST /api/quenting/layout`. The response includes generic layout/design checks, an engineering manifest and an SVG preview; no PDK or mask sign-off is performed.
+
+
+`Circuit.swap(a, b)` adds a SWAP operation. `chip.compile(circuit)` performs shortest-path routing for non-adjacent CNOT/CX/CZ and SWAP operations using declared device connectivity, returning a non-mutating `CompilationResult` and `CompilationReport`. Disconnected endpoints raise an error. With no connectivity map, the compiler preserves gates and adds a warning rather than inventing topology.
+
+
+For supplied decay measurements, `chip.characterize_t1(samples)` and `chip.characterize_t2(samples)` return a `DecayFit` with time constant, amplitude and R-squared. Store traceable calibration evidence with `chip.add_calibration(CalibrationRecord(...))`; inspect `chip.calibrations.latest(parameter)`. The fit assumes a zero-offset single exponential and is not a hardware acquisition/calibration system.
+
+
+`BitFlipRepetitionCode` supports three-qubit encoding, syndrome distribution/analysis and explicit bit-flip correction of a supplied normalized state vector. It is an educational ideal-code helper, not a full fault-tolerant QEC stack.
+
+
+`PhaseFlipRepetitionCode` provides Hadamard-conjugated three-qubit phase-flip encoding, syndrome analysis and explicit phase-error correction on supplied pure state vectors. Like `BitFlipRepetitionCode`, it is an ideal educational helper, not a fault-tolerant QEC implementation.
+
+
+`Pulse`, `PulseSequence` and `PulseSimulator` provide sequential single-qubit rectangular pulse evolution with drive amplitude, duration, phase and detuning. Use `chip.pulse_sequence()` and `chip.simulate_pulses(sequence)`. This is a two-level rotating-frame model, not a calibrated pulse-control stack.
+
+
+`Circuit.to_qasm(measure_all=True)`, `Circuit.export_qasm(path=...)` and `Chip.export_qasm(circuit, ...)` serialize the supported gate subset as OpenQASM 2.0. The export is quantum-circuit interchange, not a chip-layout or fabrication file.
+
+
+`Chip.export_bundle(path, circuits=...)` writes a ZIP engineering bundle with manifest, available layout/process artifacts, calibration records and optional OpenQASM circuits. The bundle is explicitly marked as non-fabrication-ready.
+
+
+When `DeviceModel` includes T1/T2, `chip.device_noise(gate_time_us)` derives amplitude- and pure-dephasing probabilities for a constant per-gate duration. Pass `gate_time_us` to `chip.simulate_density()` to apply the derived model, or pass an explicit `DensityNoiseModel`; the two inputs are mutually exclusive. The conversion assumes Markovian exponential decay and is an approximation.
+
+
+The independent BOM API consists of `MaterialSpec`, `BOMLine`, `BillOfMaterials` and `BOMReport`. Attach it with `chip.bill_of_materials()`; add materials and lines, then call `validate()` or `export()`. The BOM is included in the chip manifest and engineering ZIP when attached. It is not connected to TACTO or procurement systems.
+
+
+`HardwareRunner(backend)` implements the `QuantumHardwareBackend` contract for explicitly configured QPU adapters; it validates returned shots, bitstrings and job metadata. `FoundryHandoff(backend)` implements the `FoundryBackend` contract for explicitly configured foundry handoff services and requires a valid ZIP engineering bundle. Neither submits anything without a supplied backend.

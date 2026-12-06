@@ -1,0 +1,85 @@
+# Quenting test plan and validation record
+
+## Scope
+
+This document records the repeatable software validation for the Quenting module. It does not claim physical quantum hardware, foundry, laboratory or production qualification.
+
+## Test matrix
+
+| Area | Procedure | Expected result | Test coverage |
+| --- | --- | --- | --- |
+| Import and isolation | Import `from idiot import quenting`; inspect default runtime module names and Quenting imports | Public namespace works; Quenting remains opt-in and imports no TACTO modules | `test_module_is_opt_in_and_has_no_tacto_import_dependency` |
+| State-vector simulation | Run Bell circuit with seeded shots and inspect state/probabilities | Correlated `00/11` outcomes; deterministic replay for fixed seed | `test_public_import_and_bell_state_simulation`, `test_single_qubit_gate_and_seeded_measurement` |
+| Density-matrix simulation | Run Bell state and Kraus noise channels | Unit trace, expected purity/coherence and valid sampled counts | `test_density_matrix_bell_state_and_purity`, `test_density_phase_damping_removes_bell_coherence`, `test_density_amplitude_damping_relaxes_excited_state` |
+| Device coherence | Convert T1/T2 and gate duration to amplitude/phase damping | Derived probabilities match exponential model; T2 respects 2*T1 bound | `test_device_t1_t2_generate_density_noise` |
+| Hamiltonian dynamics | Apply Pauli Z/X Hamiltonians to known states | Energy and evolved amplitudes match analytic one-qubit results within tolerance | `test_pauli_hamiltonian_energy_and_time_evolution` |
+| Pulse simulation | Apply a rectangular pi pulse | X-axis pi pulse matches X gate up to global phase; norm preserved | `test_rectangular_pi_pulse_matches_x_gate` |
+| State analysis | Calculate Bloch coordinates, fidelity and Bell entanglement entropy | Expected unit Bloch vector, orthogonal-state fidelity and one-ebit Bell entropy | `test_bloch_vector_and_density_coordinates`, `test_state_fidelity_and_bell_entanglement_entropy` |
+| Error correction | Encode GHZ/logical state, inject X or Z error, derive syndrome and correct | Bit-/phase-flip syndrome identifies the injected data qubit; correction restores state fidelity | repetition-code tests |
+| Circuit optimizer | Optimize adjacent inverse gates and same-axis rotations | Original circuit unchanged; optimized state fidelity equals original | optimizer tests |
+| Connectivity compiler | Route non-adjacent CNOT across linear topology | Adjacent SWAP insertion preserves logical state; disconnected graph rejected | compiler tests |
+| Circuit interchange | Export supported gates and measurements as OpenQASM 2.0 | Gate names, angles, registers and measurement statements are serialized | `test_openqasm_export_contains_gates_and_measurements` |
+| Platform schemas | Validate declared parameter sets for five architecture families | Valid inputs accepted; invalid values rejected | platform parameter tests |
+| Layout planning | Place qubits/couplers; test bounds and spacing; export SVG/JSON | Valid geometry passes; violations are reported; SVG is generated | layout tests |
+| BOM and engineering bundle | Add material/quantity lines; validate references; create ZIP bundle | Valid BOM passes; missing/empty BOM fails; archive contains manifest/layout/BOM/process/QASM artifacts | BOM and bundle tests |
+| Fabrication process | Add ordered process steps and validate traveler | Empty plan fails; valid process steps pass; no equipment is invoked | fabrication tests |
+| Virtual and physical lab boundary | Run circuit in virtual lab; call hardware runner without backend; inject fake backend | Simulation runs; physical job fails closed without adapter; fake result validated | lab and hardware adapter tests |
+| Characterization | Fit synthetic exponential decay and store calibration record | T1/T2 recovered within tolerance; non-decaying/insufficient data rejected | characterization tests |
+| Yield and reliability | Analyze die outcomes and exposure/failure records | Wilson confidence interval, observed yield and MTBF are computed | production tests |
+| Production readiness | Evaluate incomplete and complete evidence sets | Incomplete evidence fails; complete supplied checklist passes; no certification is implied | production readiness tests |
+| Foundry handoff | Submit valid Quenting ZIP with no backend and with fake backend | No-backend submission fails closed; fake backend receives valid manifest bundle; unrelated ZIP rejected | foundry handoff tests |
+| Studio UI/API | Serve workbench, simulate Bell circuit, validate layout and SVG preview | HTTP responses and UI assets work; invalid operations return client errors | `test_quenting_workbench_and_simulation_api`, `test_quenting_layout_validation_and_svg_export` |
+
+## Test execution
+
+Focused module tests:
+
+```bash
+python -m unittest discover -s tests -p 'test_quenting.py' -v
+python -m unittest discover -s tests -p 'test_studio_server.py' -v
+```
+
+Complete repository suite:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The GitHub Actions build matrix runs Python 3.9–3.13 and checks package contents, compile/import behavior, Studio JavaScript syntax, unit/API tests, wheel/source builds, clean installs and import smoke tests.
+
+## Validation findings
+
+- The software simulator and engineering-record APIs pass the tested mathematical and structural cases.
+- Small-system limits are intentional: state-vector simulation defaults to at most 20 qubits; dense density-matrix simulation defaults to at most five.
+- The local circuit compiler performs shortest-path SWAP insertion and restores logical placement after routed controlled gates; it is not a globally optimized transpiler.
+- T1/T2 conversion assumes constant gate duration and Markovian exponential channels.
+- The pulse engine supports sequential rectangular two-level pulses only.
+- The QEC helpers are idealized three-qubit repetition-code examples, not fault-tolerant syndrome circuits.
+- Layout checks are generic geometry; no foundry PDK, DRC/LVS, mask, GDSII or OASIS sign-off is provided.
+- Fabrication, QPU, foundry and physical-lab interfaces require explicit host-supplied backends; tests use fake adapters and do not contact external hardware.
+- Yield, reliability, characterization and production-readiness outputs summarize supplied data and are not certification.
+
+## Pros, cons and corrective actions
+
+**Pros**
+- Dependency-free core simulator and deterministic testability.
+- Clear separation between mathematical simulation and physical execution.
+- One Python facade covers circuit design, simulation, compilation, layout, materials, fabrication planning, lab interfaces and production evidence.
+- Export formats include JSON, SVG, OpenQASM 2.0 and a reviewable ZIP engineering bundle.
+
+**Cons / remaining gaps**
+- No calibrated device physics for the five hardware families.
+- No simultaneous shaped pulses, leakage levels, crosstalk or hardware-specific control.
+- No PDK-aware EDA, GDSII/OASIS, DRC/LVS or real foundry workflow.
+- No vendor QPU, instrument or foundry adapters are shipped.
+- No real physical measurements, accelerated-life tests, yield qualification or production certification.
+
+**Corrective action / next stage**
+- Add validated platform-specific models only when authoritative device/process parameters are available.
+- Implement real adapters against selected QPU, instrument and foundry vendor APIs.
+- Integrate PDK-backed physical layout and sign-off before claiming fabrication readiness.
+- Validate all physical models against laboratory measurements and external qualification evidence.
+
+## CI checkpoint
+
+The complete five-version matrix passed on code revision `ff158badc6fa8ea357e92de94f745daa48b25832` (run `47556360182`). This includes the QPU/foundry adapter contracts and fake-backend boundary tests. Subsequent changes to the test plan, roadmap and register are documentation-only.

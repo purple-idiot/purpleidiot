@@ -36,7 +36,7 @@ from .characterization import CalibrationRecord, CalibrationSet, Characterizatio
 from .error_correction import BitFlipRepetitionCode, PhaseFlipRepetitionCode, SyndromeReport
 from .pulse import Pulse, PulseResult, PulseSequence, PulseSimulator
 from .materials import BOMLine, BOMReport, BillOfMaterials, MaterialSpec
-from .hardware import FoundryBackend, FoundryHandoff, FoundrySubmission, HardwareExecutionResult, HardwareRunner, QuantumHardwareBackend
+from .hardware import (HARDWARE_CAPABILITIES_SCHEMA_VERSION, FoundryBackend, FoundryHandoff, FoundrySubmission, HardwareBackendCapabilities, HardwareExecutionResult, HardwareRunner, QuantumHardwareBackend)
 from .backends import (BackendCapabilities, BackendRegistry, DensityMatrixBackend, MPSBackend, ResourceEstimate, SimulationBackend, SparseBackend, StabilizerBackend, StateVectorBackend, create_default_backend_registry)
 
 Quantum = Project
@@ -61,7 +61,7 @@ __all__ = [
     "BitFlipRepetitionCode", "PhaseFlipRepetitionCode", "SyndromeReport",
     "Pulse", "PulseResult", "PulseSequence", "PulseSimulator",
     "BOMLine", "BOMReport", "BillOfMaterials", "MaterialSpec",
-    "FoundryBackend", "FoundryHandoff", "FoundrySubmission", "HardwareExecutionResult", "HardwareRunner", "QuantumHardwareBackend",
+    "HARDWARE_CAPABILITIES_SCHEMA_VERSION", "FoundryBackend", "FoundryHandoff", "FoundrySubmission", "HardwareBackendCapabilities", "HardwareExecutionResult", "HardwareRunner", "QuantumHardwareBackend",
     "density_bloch_vector", "entanglement_entropy", "state_fidelity",
     "ExperimentSpec", "LabBackend", "MeasurementRecord", "VirtualLab", "DieOutcome",
     "ProductionEvidence", "ProductionReadiness", "ProductionReadinessReport", "ReliabilityAnalyzer", "ReliabilityObservation", "ReliabilityReport", "YieldAnalyzer", "YieldReport",

@@ -476,3 +476,11 @@ The gate is software/model integration only. It does not validate physical leaka
 - Corrected-head PR CI run [#47827097952](https://github.com/purple-idiot/purpleidiot/actions/runs/47827097952) passed all ten jobs: five full build/test matrix jobs for Python 3.9–3.13 and five MPS optional-extra jobs.
 - Python 3.11 full repository suite: 1,331 tests, 23 skipped, all passing; the Q8.1 instrument SDK module contributed 22 passing tests.
 - Wheel/sdist package-content audits, clean installation checks and optional-extra package checks passed.
+
+
+### Q8.1 post-merge verification
+
+- PR #252 squash-merged as `6869cb61096a36dc874dd36e518ad47ed87feef5`.
+- Post-merge main CI run [#47827729949](https://github.com/purple-idiot/purpleidiot/actions/runs/47827729949) passed all ten Python 3.9–3.13 and MPS optional-extra jobs.
+- Tracker deployment run [#47827730457](https://github.com/purple-idiot/purpleidiot/actions/runs/47827730457) succeeded.
+- Q8.1 acceptance is verified; Q8.2 remains planned and is not started by this checkpoint.

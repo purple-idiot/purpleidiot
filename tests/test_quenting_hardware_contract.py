@@ -69,8 +69,25 @@ class QuentingHardwareAdapterContractTests(unittest.TestCase):
         backend = _FakeBackend(self.make_capabilities(max_shots=10))
         runner = quenting.HardwareRunner(backend)
         with self.assertRaisesRegex(ValueError, "max_shots"):
-            runner.run(quenting.Circuit(1), shots=11)
+            runner.run(quenting.Circuit(1), shots=11, target_platform="superconducting")
         self.assertEqual(backend.calls, [])
+
+    def test_runner_requires_and_enforces_declared_platform_before_submission(self):
+        backend = _FakeBackend(self.make_capabilities())
+        runner = quenting.HardwareRunner(backend)
+        with self.assertRaisesRegex(ValueError, "target_platform is required"):
+            runner.run(quenting.Circuit(1), shots=10)
+        with self.assertRaisesRegex(ValueError, "not supported"):
+            runner.run(quenting.Circuit(1), shots=10, target_platform="photonic")
+        self.assertEqual(backend.calls, [])
+
+    def test_runner_accepts_an_explicit_supported_platform(self):
+        backend = _FakeBackend(self.make_capabilities())
+        result = quenting.HardwareRunner(backend).run(
+            quenting.Circuit(1), shots=10, target_platform="superconducting"
+        )
+        self.assertEqual(result.shots, 10)
+        self.assertEqual(len(backend.calls), 1)
 
     def test_runner_preserves_legacy_adapter_compatibility(self):
         backend = _FakeBackend()

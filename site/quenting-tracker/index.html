@@ -23,7 +23,7 @@ button{background:var(--panel2);border:1px solid var(--line);border-radius:9px;p
 </style></head>
 <body><main class="wrap">
 <header><div><div class="eyebrow">Engineering delivery · Review workspace</div><h1>Quenting Milestone Tracker</h1><div class="sub">One review surface for the approved Q0–Q12 roadmap, milestone evidence, open gaps and the next engineering action. Statuses are evidence-based, not completion estimates.</div></div><div class="stamp">Repository: <a href="https://github.com/purple-idiot/purpleidiot">purple-idiot/purpleidiot</a><br>Tracker revision: initial baseline · 2026-12-07</div></header>
-<div class="notice"><strong>Review note:</strong> The repository roadmap and progress register contain conflicting Q2/Q3 status and numbering. This tracker preserves the original Goal Lock numbering (Q3.1–Q3.12), lists PRs #192–#195 separately as engineering extensions, and marks unresolved acceptance/status items for review rather than silently reconciling them.</div>
+<div class="notice"><strong>Review note:</strong> The repository roadmap and progress register contain conflicting Q3 status and numbering. This tracker preserves the original Goal Lock numbering (Q3.1–Q3.12), lists PRs #192–#195 separately as engineering extensions, and marks unresolved acceptance/status items for review rather than silently reconciling them.</div>
 <section class="cards" id="metrics"></section>
 <div class="progress"><span id="overallbar"></span></div>
 <div class="section-head"><div><h2>Milestone register</h2><div class="muted">Expand a phase to inspect its deliverables and evidence.</div></div><button id="expand">Expand all</button></div>
@@ -40,7 +40,7 @@ button{background:var(--panel2);border:1px solid var(--line);border-radius:9px;p
 const phases=[
 {code:"Q0",name:"Baseline audit and acceptance framework",status:"Verified",summary:"Architecture boundaries, baseline tests and acceptance framework.",items:[["Q0","Baseline audit, architecture boundaries and acceptance framework","Verified","Foundation, test plan and limitations are documented."]]},
 {code:"Q1",name:"Simulation correctness and backend contracts",status:"Verified",summary:"Analytic validation, backend contracts and reproducible baseline.",items:[["Q1.1–Q1.7","Simulation correctness, backend contracts and benchmark baseline","Verified","PR #170 · CI run 47614123016 · merge 8517893895b15f98507b6dd0fef5ccc917989f7a."]]},
-{code:"Q2",name:"Advanced simulation",status:"Review required",summary:"Sparse, MPS, stabilizer, optional GPU and backend registry.",items:[
+{code:"Q2",name:"Advanced simulation",status:"Verified",summary:"Sparse, MPS, stabilizer, optional GPU and backend registry.",items:[
 ["Q2.1","Sparse state-vector simulator","Verified","PR #171 merged; exact sparse evolution, tests and documented limits."],
 ["Q2.2","Tensor-network / MPS simulator","Verified","Q2.2a–e recorded complete; PRs #173–#177 and benchmark/documentation included."],
 ["Q2.3","Stabilizer / Clifford simulator","Verified","PR #178 merged; dense-distribution cross-checks and documented unsupported operations."],

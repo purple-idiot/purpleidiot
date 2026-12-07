@@ -35,12 +35,17 @@ are not renumbered or treated as substitutes for this gate.
 1. Declare versioned hardware adapter capabilities.
 2. Inspect the configured adapter's declared formats, supported platforms
    and shot limit.
-3. Keep adapter selection and provider configuration explicit; no default
+3. Require an explicit `target_platform` when `supported_platforms` is non-empty,
+   and reject an unsupported platform before adapter submission.
+4. Keep adapter selection and provider configuration explicit; no default
    provider or silent fallback is introduced.
-4. Submit a circuit only through an explicitly configured adapter.
-5. Validate the returned execution result, including shot count, measurement
+5. Submit a circuit only through an explicitly configured adapter and an
+   explicitly compatible target platform.
+6. Validate the returned execution result, including shot count, measurement
    counts and bitstring width.
-6. Fail closed when no adapter is configured or declared limits are exceeded.
+7. Fail closed when no adapter is configured, a declared platform is missing or
+   mismatched, or declared limits are exceeded. Empty platform declarations are
+   treated as no declared platform restriction, not as inferred compatibility.
 
 The integration test uses a synthetic adapter to exercise the complete
 software contract without credentials, network calls, or a physical QPU.
@@ -69,8 +74,9 @@ specific qualification; they are not implied by this software gate.
   physical accuracy.
 - Plugin loading executes third-party Python code in-process; approval is not
   a sandbox or cryptographic trust mechanism.
-- Hardware capabilities are declarations by the adapter. The generic contract
-  does not independently verify provider claims.
+- Hardware capabilities are declarations by the adapter. The runner enforces a
+  declared platform identifier match, but does not independently verify provider
+  claims or physical suitability.
 - The fake hardware adapter verifies contract integration only. It does not
   connect to or qualify a real QPU.
 - No default platform, provider, adapter, unit conversion, uncertainty

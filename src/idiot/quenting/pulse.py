@@ -244,6 +244,32 @@ class PulseResult:
     norm: float
 
 
+@dataclass(frozen=True)
+class PulseCrosstalkModel:
+    """Explicit real-valued source-to-spectator drive-amplitude transfer matrix."""
+    coefficients: tuple
+
+    def __post_init__(self):
+        try:
+            matrix = tuple(tuple(row) for row in self.coefficients)
+        except TypeError:
+            raise TypeError("crosstalk coefficients must be a square matrix")
+        if not matrix or any(len(row) != len(matrix) for row in matrix):
+            raise ValueError("crosstalk coefficients must form a non-empty square matrix")
+        for i, row in enumerate(matrix):
+            for j, value in enumerate(row):
+                if (isinstance(value, bool) or not isinstance(value, (int, float))
+                        or not math.isfinite(value)):
+                    raise ValueError("crosstalk coefficients must be finite real numbers")
+                if i == j and value != 0:
+                    raise ValueError("crosstalk matrix diagonal must be zero")
+        object.__setattr__(self, "coefficients", matrix)
+
+    @property
+    def qubits(self):
+        return len(self.coefficients)
+
+
 class PulseSimulator:
     """Sequential single-qubit rotating-frame evolution.
 
@@ -315,12 +341,17 @@ class PulseSimulator:
         return PulseResult(tuple(state), len(sequence.pulses),
                            sum(pulse.duration_us for pulse in sequence.pulses), norm)
 
-    def run_schedule(self, schedule, initial_state=None):
+    def run_schedule(self, schedule, initial_state=None, crosstalk_model=None):
         """Run an absolute-time schedule; distinct-qubit drives may overlap."""
         if not isinstance(schedule, PulseSchedule):
             raise TypeError("schedule must be a PulseSchedule")
         if schedule.qubits > self.max_qubits:
             raise ValueError("pulse schedule exceeds simulator max_qubits={}".format(self.max_qubits))
+        if crosstalk_model is not None:
+            if not isinstance(crosstalk_model, PulseCrosstalkModel):
+                raise TypeError("crosstalk_model must be a PulseCrosstalkModel or None")
+            if crosstalk_model.qubits != schedule.qubits:
+                raise ValueError("crosstalk model qubit count must match pulse schedule")
         dimension = 1 << schedule.qubits
         if initial_state is None:
             state = [0j] * dimension
@@ -355,10 +386,21 @@ class PulseSimulator:
                 segment_duration = pulse.duration_us / len(samples)
                 index = min(int(relative / segment_duration), len(samples) - 1)
                 amplitude = pulse.amplitude_rad_per_us * samples[index]
+                drive_x = amplitude * math.cos(pulse.phase_rad)
+                drive_y = amplitude * math.sin(pulse.phase_rad)
                 control = controls.setdefault(pulse.target, [0.0, 0.0, 0.0])
-                control[0] += amplitude * math.cos(pulse.phase_rad)
-                control[1] += amplitude * math.sin(pulse.phase_rad)
+                control[0] += drive_x
+                control[1] += drive_y
                 control[2] += pulse.detuning_rad_per_us
+                if crosstalk_model is not None:
+                    for spectator, coefficient in enumerate(
+                        crosstalk_model.coefficients[pulse.target]
+                    ):
+                        if coefficient == 0:
+                            continue
+                        leaked = controls.setdefault(spectator, [0.0, 0.0, 0.0])
+                        leaked[0] += coefficient * drive_x
+                        leaked[1] += coefficient * drive_y
             for target, (drive_x, drive_y, detuning) in controls.items():
                 amplitude = math.hypot(drive_x, drive_y)
                 phase = math.atan2(drive_y, drive_x) if amplitude else 0.0

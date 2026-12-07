@@ -409,7 +409,16 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added the new module to wheel/sdist packaging audit.
 - Security limitation: approval is an explicit host decision, not sandboxing; loaded Python code executes in-process.
 - CI and merge status: pending. Next: inspect focused test and all ten CI jobs; fix failures before merge.
-\n\n### 2026-12-06 — Q3.6 verified and merged\n\n- PR: [#188](https://github.com/purple-idiot/purpleidiot/pull/188), squash-merged successfully.\n- Merge commit: `6a9a53cf6702051cb6aa2788a7330fca083f96fc`.\n- CI run `47661364638` passed all ten jobs across Python 3.9–3.13, including packaging audits and MPS optional-extra tests.\n- Entry-point metadata discovery is import-free; selected plugin loading is explicit and executes code in-process. Host trust/sandbox policy remains outside Quenting.\n- Next: Q3.7 platform-neutral reference-validation harness.\n
+
+
+### 2026-12-06 — Q3.6 verified and merged
+
+- PR: [#188](https://github.com/purple-idiot/purpleidiot/pull/188), squash-merged successfully.
+- Merge commit: `6a9a53cf6702051cb6aa2788a7330fca083f96fc`.
+- CI run `47661364638` passed all ten jobs across Python 3.9–3.13, including packaging audits and MPS optional-extra tests.
+- Entry-point metadata discovery is import-free; selected plugin loading is explicit and executes code in-process. Host trust/sandbox policy remains outside Quenting.
+- Next: Q3.7 platform-neutral reference-validation harness.
+
 
 ### 2026-12-06 — Q3.7 reference validation implementation
 
@@ -755,4 +764,33 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Latest-head PR CI [#47797445112](https://github.com/purple-idiot/purpleidiot/actions/runs/47797445112) completed successfully: all ten jobs passed, including Python 3.9–3.13 build/test and all five MPS optional-extra jobs.
 - Post-merge main CI [#47797719048](https://github.com/purple-idiot/purpleidiot/actions/runs/47797719048) completed successfully: all ten jobs passed. Tracker deployment [#47797718751](https://github.com/purple-idiot/purpleidiot/actions/runs/47797718751) succeeded.
 - Public API: `LOGICAL_RESOURCE_SCHEMA_VERSION`, `LogicalResourceEstimate`, `estimate_logical_resources`. The first model is explicitly caller-calibrated `rotated_surface_code`; it selects the smallest odd distance meeting the block-error target or returns `target_met=False` at the maximum. Physical-qubit overhead is calculated from caller-supplied coefficients. This is a scaling estimate, not decoder simulation, threshold validation or hardware guarantee.
-\n\n## 2026-12-07 — Q6.7 implementation started\n\n- Branch: `quenting/q6-7-syndrome-decoder-contracts`, based on the verified `main` checkpoint after Q6.6 documentation reconciliation.\n- Added `StabilizerCheck`, `SyndromeCircuit`, `SyndromeRecord`, `SyndromeDecoder`, `PauliCorrection`, `DecoderResult`, `build_syndrome_circuit` and `decode_syndrome`; exported the public API.\n- Builder creates one terminally measured ancilla per pairwise-commuting X/Z check; signed check outcomes are normalized into a stable record. Decoder selection remains caller-owned; proposals are validated but not applied.\n- Added focused tests for bit-/phase-error syndromes, sign handling, serialization, invalid checks, measurement parsing and decoder validation.\n- Explicit limitations: no Y check factors, noisy or mid-circuit measurement, repeated rounds, built-in decoder, correction execution or hardware/fault-tolerance claim.\n- Status: implementation and focused test source committed; run the complete CI matrix and packaging checks before marking Q6.7 verified.\n\n\n## 2026-12-07 — Q6.7 verified: syndrome circuits and decoder contracts\n\n- PR #234 squash-merged as `ea2d5b39177a2788648cedacb734edaab73ff1e1`.\n- PR CI #47799409182 passed all ten jobs across Python 3.9–3.13 and MPS optional extras. Post-merge main CI #47799646703 also passed all ten jobs; tracker deployment #47799646603 succeeded.\n- Focused tests validate bit-flip and phase-flip syndrome extraction, signed checks, deterministic record serialization, invalid/non-commuting checks, malformed measurement input, decoder return type, correction bounds and metadata.\n- Public API: `StabilizerCheck`, `SyndromeCircuit`, `SyndromeRecord`, `SyndromeDecoder`, `PauliCorrection`, `DecoderResult`, `build_syndrome_circuit` and `decode_syndrome`.\n- Limitations remain explicit: ideal terminal measurement only; X/Z check factors only; no noisy or mid-circuit measurement, repeated rounds, built-in decoder, correction application or hardware fault-tolerance claim.\n- Next task: Q6.8 — integrated compiler/QEC release gate.\n\n\n## 2026-12-07 — Q6.8 integrated compiler/QEC release gate started\n\n- Branch: `quenting/q6-8-integrated-compiler-qec-release-gate`, based on the merged Q6.7 acceptance record.\n- Added `tests/test_quenting_q6_8_release_gate.py`: deterministic end-to-end fixture covers compiler IR serialization/digests and pass provenance, target compilation and compatibility, statevector fidelity, explicit-duration scheduling, caller-supplied noise comparison, ideal syndrome extraction, caller-supplied decoder validation and logical-resource estimation.\n- The fixture assembles canonical JSON evidence and checks repeatability; it uses synthetic inputs and explicit caller-supplied assumptions only.\n- Added [Q6.8 integrated release-gate design](quenting-q6-8-integrated-release-gate.md), and updated roadmap, test plan and tracker.\n- Acceptance remains pending full Python 3.9–3.13/MPS CI, wheel/sdist audit, PR merge, post-merge main CI and tracker deployment.\n- Q6.8 is the final numbered Q6 checkpoint; no Q6.9 is planned. No hardware execution, decoder optimality, logical-error suppression or external qualification is claimed.\n
+
+
+## 2026-12-07 — Q6.7 implementation started
+
+- Branch: `quenting/q6-7-syndrome-decoder-contracts`, based on the verified `main` checkpoint after Q6.6 documentation reconciliation.
+- Added `StabilizerCheck`, `SyndromeCircuit`, `SyndromeRecord`, `SyndromeDecoder`, `PauliCorrection`, `DecoderResult`, `build_syndrome_circuit` and `decode_syndrome`; exported the public API.
+- Builder creates one terminally measured ancilla per pairwise-commuting X/Z check; signed check outcomes are normalized into a stable record. Decoder selection remains caller-owned; proposals are validated but not applied.
+- Added focused tests for bit-/phase-error syndromes, sign handling, serialization, invalid checks, measurement parsing and decoder validation.
+- Explicit limitations: no Y check factors, noisy or mid-circuit measurement, repeated rounds, built-in decoder, correction execution or hardware/fault-tolerance claim.
+- Status: implementation and focused test source committed; run the complete CI matrix and packaging checks before marking Q6.7 verified.
+
+
+## 2026-12-07 — Q6.7 verified: syndrome circuits and decoder contracts
+
+- PR #234 squash-merged as `ea2d5b39177a2788648cedacb734edaab73ff1e1`.
+- PR CI #47799409182 passed all ten jobs across Python 3.9–3.13 and MPS optional extras. Post-merge main CI #47799646703 also passed all ten jobs; tracker deployment #47799646603 succeeded.
+- Focused tests validate bit-flip and phase-flip syndrome extraction, signed checks, deterministic record serialization, invalid/non-commuting checks, malformed measurement input, decoder return type, correction bounds and metadata.
+- Public API: `StabilizerCheck`, `SyndromeCircuit`, `SyndromeRecord`, `SyndromeDecoder`, `PauliCorrection`, `DecoderResult`, `build_syndrome_circuit` and `decode_syndrome`.
+- Limitations remain explicit: ideal terminal measurement only; X/Z check factors only; no noisy or mid-circuit measurement, repeated rounds, built-in decoder, correction application or hardware fault-tolerance claim.
+- Next task: Q6.8 — integrated compiler/QEC release gate.
+
+
+## 2026-12-07 — Q6.8 integrated compiler/QEC release gate started
+
+- Branch: `quenting/q6-8-integrated-compiler-qec-release-gate`, based on the merged Q6.7 acceptance record.
+- Added `tests/test_quenting_q6_8_release_gate.py`: deterministic end-to-end fixture covers compiler IR serialization/digests and pass provenance, target compilation and compatibility, statevector fidelity, explicit-duration scheduling, caller-supplied noise comparison, ideal syndrome extraction, caller-supplied decoder validation and logical-resource estimation.
+- The fixture assembles canonical JSON evidence and checks repeatability; it uses synthetic inputs and explicit caller-supplied assumptions only.
+- Added [Q6.8 integrated release-gate design](quenting-q6-8-integrated-release-gate.md), and updated roadmap, test plan and tracker.
+- Acceptance remains pending full Python 3.9–3.13/MPS CI, wheel/sdist audit, PR merge, post-merge main CI and tracker deployment.
+- Q6.8 is the final numbered Q6 checkpoint; no Q6.9 is planned. No hardware execution, decoder optimality, logical-error suppression or external qualification is claimed.

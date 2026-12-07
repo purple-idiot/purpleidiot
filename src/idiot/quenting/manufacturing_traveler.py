@@ -392,7 +392,7 @@ class ProcessTravelerLedger:
         step = route.step(execution.step_id)
         if step.requires_operator and execution.operator_id is None:
             raise ValueError("this process step requires an operator reference")
-        if step.requires_approval and execution.approval_reference is None:
+        if execution.status in ("completed", "rework") and step.requires_approval and execution.approval_reference is None:
             raise ValueError("this process step requires an approval reference")
         missing = sorted(set(execution.evidence_ids) - set(self._evidence))
         if missing:

@@ -39,7 +39,7 @@ class NetlistPin:
 
     def __post_init__(self):
         object.__setattr__(self, "name", _non_empty(self.name, "pin name"))
-        if self.direction not in _PIN_DIRECTIONS:
+        if not isinstance(self.direction, str) or self.direction not in _PIN_DIRECTIONS:
             raise ValueError("pin direction must be input, output, inout or passive")
         object.__setattr__(self, "signal_type", _non_empty(self.signal_type, "signal_type"))
 
@@ -131,7 +131,7 @@ class NetlistPort:
     def __post_init__(self):
         object.__setattr__(self, "name", _non_empty(self.name, "port name"))
         object.__setattr__(self, "net_name", _non_empty(self.net_name, "port net_name"))
-        if self.direction not in _PORT_DIRECTIONS:
+        if not isinstance(self.direction, str) or self.direction not in _PORT_DIRECTIONS:
             raise ValueError("port direction must be input, output or inout")
 
     def as_dict(self):
@@ -306,8 +306,6 @@ class Netlist:
             ],
             "nets": [item.as_dict() for item in sorted(self.nets, key=lambda item: item.name)],
             "ports": [item.as_dict() for item in sorted(self.ports, key=lambda item: item.name)],
-            "validation": self.validate().as_dict(),
-            "scope": "technology_neutral_logical_netlist_not_pdk_or_fabrication_signoff",
         }
 
     def canonical_json(self):

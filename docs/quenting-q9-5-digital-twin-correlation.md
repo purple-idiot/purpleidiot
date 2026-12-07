@@ -2,6 +2,8 @@
 
 ## Purpose
 
+<badge>Verified · PR #262 · CI 10/10 · merged 2026-12-07</badge>
+
 Q9.5 is the final Q9 checkpoint. It composes the existing device digital-twin, reference manifest, platform-model validation, Q9.2 statistical outputs, Q9.3 calibration revision references and Q9.4 reproducibility manifests into one explicit correlation and release-evidence workflow.
 
 ## Correlation API

@@ -653,3 +653,102 @@ def analyze_pulse_calibration_scenarios(
         ))
     return PulseCalibrationAnalysis(nominal, tuple(results))
 
+@dataclass(frozen=True)
+class PulseTimingScenario:
+    """Explicit deterministic per-event timing perturbation for a pulse schedule."""
+    name: str
+    start_time_offsets_us: tuple
+    duration_scales: tuple
+
+    def __post_init__(self):
+        if not isinstance(self.name, str) or not self.name.strip():
+            raise ValueError("scenario name must be a non-empty string")
+        for field_name in ("start_time_offsets_us", "duration_scales"):
+            try:
+                values = tuple(getattr(self, field_name))
+            except TypeError:
+                raise TypeError("{} must be an iterable of finite numbers".format(field_name))
+            for value in values:
+                if (isinstance(value, bool) or not isinstance(value, (int, float))
+                        or not math.isfinite(value)):
+                    raise ValueError("{} must contain only finite real numbers".format(field_name))
+            object.__setattr__(self, field_name, values)
+        if len(self.start_time_offsets_us) != len(self.duration_scales):
+            raise ValueError("scenario timing arrays must have equal lengths")
+        if any(value <= 0 for value in self.duration_scales):
+            raise ValueError("duration scales must be positive")
+
+
+@dataclass(frozen=True)
+class PulseTimingScenarioResult:
+    name: str
+    pulse_result: PulseResult
+    fidelity_to_nominal: float
+
+
+@dataclass(frozen=True)
+class PulseTimingAnalysis:
+    nominal_result: PulseResult
+    scenarios: tuple
+
+
+def analyze_pulse_timing_scenarios(
+    schedule, scenarios, initial_state=None, simulator=None
+):
+    """Compare explicit schedule timing variations against nominal evolution.
+
+    Offsets and duration scales are deterministic caller inputs. They are not
+    probability distributions, measured jitter, confidence intervals or
+    hardware timing specifications.
+    """
+    if not isinstance(schedule, PulseSchedule):
+        raise TypeError("schedule must be a PulseSchedule")
+    try:
+        scenarios = tuple(scenarios)
+    except TypeError:
+        raise TypeError("scenarios must be an iterable of PulseTimingScenario")
+    if any(not isinstance(item, PulseTimingScenario) for item in scenarios):
+        raise TypeError("every scenario must be a PulseTimingScenario")
+    names = [item.name for item in scenarios]
+    if len(set(names)) != len(names):
+        raise ValueError("scenario names must be unique")
+    if simulator is None:
+        simulator = PulseSimulator()
+    if not isinstance(simulator, PulseSimulator):
+        raise TypeError("simulator must be a PulseSimulator")
+
+    nominal = simulator.run_schedule(schedule, initial_state=initial_state)
+    from .analysis import state_fidelity
+    results = []
+    for scenario in scenarios:
+        if len(scenario.start_time_offsets_us) != len(schedule.events):
+            raise ValueError("scenario parameter count must match schedule event count")
+        varied = PulseSchedule(
+            schedule.qubits,
+            combine_same_qubit_drives=schedule.combine_same_qubit_drives,
+        )
+        for event, offset, duration_scale in zip(
+            schedule.events,
+            scenario.start_time_offsets_us,
+            scenario.duration_scales,
+        ):
+            start = event.start_time_us + offset
+            if start < 0:
+                raise ValueError("scenario produces a negative pulse start time")
+            pulse = event.pulse
+            varied_pulse = Pulse(
+                target=pulse.target,
+                amplitude_rad_per_us=pulse.amplitude_rad_per_us,
+                duration_us=pulse.duration_us * duration_scale,
+                phase_rad=pulse.phase_rad,
+                detuning_rad_per_us=pulse.detuning_rad_per_us,
+                envelope=pulse.envelope,
+            )
+            varied.add(varied_pulse, start_time_us=start)
+        result = simulator.run_schedule(varied, initial_state=initial_state)
+        results.append(PulseTimingScenarioResult(
+            scenario.name, result,
+            state_fidelity(nominal.statevector, result.statevector),
+        ))
+    return PulseTimingAnalysis(nominal, tuple(results))
+

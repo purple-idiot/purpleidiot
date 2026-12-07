@@ -1494,3 +1494,37 @@ if __name__ == "__main__":
         with self.assertRaisesRegex(ValueError, "combine_same_qubit_drives=True"):
             restored.add(quenting.Pulse(0, 1.0, 1.0), start_time_us=0.5)
 
+
+    def test_q4_timing_scenarios_measure_explicit_schedule_variations(self):
+        schedule = (
+            quenting.PulseSchedule(1, combine_same_qubit_drives=True)
+            .add(quenting.Pulse(0, math.pi, 1.0, phase_rad=0.0), 0.0)
+            .add(quenting.Pulse(0, math.pi, 1.0, phase_rad=math.pi / 2.0), 1.0)
+        )
+        scenario = quenting.PulseTimingScenario(
+            "half-overlap", (0.0, -0.5), (1.0, 1.0)
+        )
+        analysis = quenting.analyze_pulse_timing_scenarios(schedule, (scenario,))
+        self.assertEqual(len(analysis.scenarios), 1)
+        self.assertLess(analysis.scenarios[0].fidelity_to_nominal, 0.999999)
+        self.assertEqual(analysis.scenarios[0].pulse_result.pulse_count, 2)
+        self.assertTrue(math.isclose(
+            analysis.nominal_result.norm, 1.0, abs_tol=1e-10
+        ))
+
+    def test_q4_timing_scenarios_validate_inputs_and_duration_scale(self):
+        with self.assertRaises(ValueError):
+            quenting.PulseTimingScenario("bad", (0.0,), (0.0,))
+        with self.assertRaises(ValueError):
+            quenting.PulseTimingScenario("bad", (float("nan"),), (1.0,))
+        schedule = quenting.PulseSchedule(1).add(
+            quenting.Pulse(0, math.pi, 1.0), 0.0
+        )
+        scenario = quenting.PulseTimingScenario("slower", (0.0,), (1.1,))
+        result = quenting.analyze_pulse_timing_scenarios(schedule, (scenario,))
+        self.assertTrue(math.isclose(
+            result.scenarios[0].pulse_result.duration_us, 1.1
+        ))
+        negative = quenting.PulseTimingScenario("negative", (-0.1,), (1.0,))
+        with self.assertRaisesRegex(ValueError, "negative pulse start"):
+            quenting.analyze_pulse_timing_scenarios(schedule, (negative,))

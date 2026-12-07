@@ -35,8 +35,8 @@
     <section class="panel">
       <p class="eyebrow">01 / CIRCUIT SETUP</p>
       <label for="platform">HARDWARE ARCHITECTURE</label>
-      <select id="platform">
-        <option value="superconducting">Superconducting</option>
+      <select id="platform" required>
+        <option value="" selected disabled>Select an architecture</option>\n        <option value="superconducting">Superconducting</option>
         <option value="trapped_ion">Trapped ion</option>
         <option value="neutral_atom">Neutral atom</option>
         <option value="silicon_spin">Silicon spin</option>
@@ -61,7 +61,7 @@ cx 0 1</textarea>
       <label>STATE / DENSITY SUMMARY</label><pre id="state">No result yet.</pre>
     </section>
   </div>
-  <section class="panel" style="margin-top:20px">
+  <section class="panel" id="layout-workspace" style="margin-top:20px">
     <p class="eyebrow">03 / CHIP LAYOUT PLANNER</p>
     <p>Place qubit footprints and couplers, then run generic bounds and spacing checks. This is a planning preview, not foundry DRC.</p>
     <label for="layout-json">LAYOUT DEFINITION (JSON)</label>

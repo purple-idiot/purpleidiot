@@ -108,6 +108,7 @@ jobs:
               "idiot/quenting/pulse.py",
               "idiot/quenting/materials.py",
               "idiot/quenting/hardware.py",
+              "idiot/quenting/instrument.py",
               "idiot/quenting/target.py",
               "idiot/quenting/compiler_ir.py",
               "idiot/quenting/transpiler.py",

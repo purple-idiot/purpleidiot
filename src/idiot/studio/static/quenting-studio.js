@@ -128,14 +128,16 @@
     if(!window.confirm("Archive this project? Its metadata and revision history will be retained.")) return;
     try{
       await request("/api/quenting/projects/"+encodeURIComponent(projectId)+"/archive",{method:"POST"});
-      await loadProjects();$("project-status").textContent="Project archived. Revision history retained.";
+      await loadProjects();await selectProject(projectId);
+      $("project-status").textContent="Project archived. Revision history retained.";
     }catch(error){$("project-status").textContent=error.message;}
   }
 
   async function restoreProject(projectId){
     try{
       await request("/api/quenting/projects/"+encodeURIComponent(projectId)+"/restore",{method:"POST"});
-      await loadProjects();$("project-status").textContent="Project restored. Activate it explicitly when ready.";
+      await loadProjects();await selectProject(projectId);
+      $("project-status").textContent="Project restored. Activate it explicitly when ready.";
     }catch(error){$("project-status").textContent=error.message;}
   }
 

@@ -20,6 +20,7 @@ except ImportError as exc:  # pragma: no cover
 
 from .workspace import StudioWorkspace
 from .tacto import TactoStudioWorkspace
+from ..quenting.studio_projects import QuentingProjectNotFoundError, QuentingProjectStore
 from ..creative import CharacterNotFoundError, CharacterRuntimeError
 
 logger = logging.getLogger("idiot.studio")
@@ -53,6 +54,8 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
 
     app = FastAPI(title="Purple Idiot Studio", version="0.2.0", docs_url=None, redoc_url=None)
     app.state.studio_workspace = workspace
+    quenting_projects = QuentingProjectStore(root / "quenting-projects")
+    app.state.quenting_projects = quenting_projects
     tacto_workspace = TactoStudioWorkspace(root / "tacto")
     app.state.tacto_workspace = tacto_workspace
 
@@ -80,9 +83,46 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
         logger.exception("Unhandled Studio exception", exc_info=(type(exc), exc, exc.__traceback__))
         return JSONResponse(status_code=500, content=_error_payload(exc))
 
+    @app.exception_handler(QuentingProjectNotFoundError)
+    async def quenting_project_not_found_handler(request, exc):
+        logger.warning("%s: %s", type(exc).__name__, exc)
+        return JSONResponse(status_code=404, content=_error_payload(exc))
+
     @app.get("/health")
     async def health():
         return {"status": "ok", "application": "purple-idiot-studio"}
+
+    @app.get("/api/quenting/projects")
+    async def list_quenting_projects():
+        return quenting_projects.list_projects()
+
+    @app.post("/api/quenting/projects")
+    async def create_quenting_project(payload: dict):
+        return quenting_projects.create_project(payload)
+
+    @app.get("/api/quenting/projects/{project_id}")
+    async def get_quenting_project(project_id: str):
+        return quenting_projects.get_project(project_id)
+
+    @app.patch("/api/quenting/projects/{project_id}")
+    async def update_quenting_project(project_id: str, payload: dict):
+        return quenting_projects.update_project(project_id, payload)
+
+    @app.get("/api/quenting/projects/{project_id}/revisions")
+    async def quenting_project_revisions(project_id: str):
+        return quenting_projects.get_revisions(project_id)
+
+    @app.post("/api/quenting/projects/{project_id}/activate")
+    async def activate_quenting_project(project_id: str):
+        return quenting_projects.activate_project(project_id)
+
+    @app.post("/api/quenting/projects/{project_id}/archive")
+    async def archive_quenting_project(project_id: str):
+        return quenting_projects.archive_project(project_id)
+
+    @app.post("/api/quenting/projects/{project_id}/restore")
+    async def restore_quenting_project(project_id: str):
+        return quenting_projects.restore_project(project_id)
 
     @app.get("/quenting", include_in_schema=False)
     async def quenting_index():

@@ -727,11 +727,19 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Tracker deployment [#47779095048](https://github.com/purple-idiot/purpleidiot/actions/runs/47779095048) succeeded. Post-merge main CI [#47779095358](https://github.com/purple-idiot/purpleidiot/actions/runs/47779095358) passed all ten jobs.
 - Adds explicit native-basis translation, topology-aware routing, directed-CX constraints, logical-to-physical placement and statevector equivalence tests. No vendor or physical-execution claim is implied.
 
-### Q6.4 — Scheduling and resource-aware reports (active)
+### Q6.4 — Scheduling and resource-aware reports (merged; post-merge verification pending)
 - Add a deterministic list scheduler that preserves source order on each qubit and overlaps independent operations.
 - Require caller-supplied positive finite gate durations and an explicit time-unit label; allow per-operation duration overrides over gate-name defaults.
 - Support named resource capacities and per-operation resource assignments; schedule each operation at the earliest feasible time after its qubit dependencies and resource availability.
 - Report dependency depth, makespan, total gate time, critical-path time, average and peak parallelism, and per-resource busy time, peak usage and utilization.
 - Optional target-profile validation rejects circuits that violate declared gate, capacity, coupler or directed-CX constraints.
 - Keep duration and resource data explicit. No vendor timing, calibration, pulse duration, cost or hardware performance is inferred.
-- Q6.4 PR [#230](https://github.com/purple-idiot/purpleidiot/pull/230) is open; latest-head CI [#47779920596](https://github.com/purple-idiot/purpleidiot/actions/runs/47779920596) passed all ten jobs across Python 3.9–3.13 and MPS optional extras. Merge, post-merge CI and tracker deployment remain pending.
+- Q6.4 PR [#230](https://github.com/purple-idiot/purpleidiot/pull/230) merged as `b2eace99d8b3f96057e759361443463956971b8a`. Pre-merge CI [#47780202462](https://github.com/purple-idiot/purpleidiot/actions/runs/47780202462) passed all ten jobs across Python 3.9–3.13 and MPS optional extras. A post-merge main-branch run and tracker deployment have not yet been observed.
+
+
+### Q6.5 — Noise-aware compilation model comparison (in progress)
+- Add an explicit caller-data model for per-gate error probabilities, optional uncertainty and cost metadata.
+- Compare source and candidate circuits using multiplicative independent-gate survival; retain provenance and model assumptions.
+- Report expected success/error and uncertainty indicators without treating them as confidence intervals.
+- Fail closed for missing gate data and invalid probabilities, uncertainty or costs. No inferred vendor data, automatic rewrite, semantic-equivalence claim or physical-improvement claim.
+- Implementation branch: `quenting/q6-5-noise-aware-compilation`.

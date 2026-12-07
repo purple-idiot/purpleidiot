@@ -341,7 +341,7 @@ class PulseSimulator:
         return PulseResult(tuple(state), len(sequence.pulses),
                            sum(pulse.duration_us for pulse in sequence.pulses), norm)
 
-    def run_schedule(self, schedule, initial_state=None, crosstalk_model=None):
+    def run_schedule(self, schedule, initial_state=None, crosstalk_model=None, idle_detunings_rad_per_us=None):
         """Run an absolute-time schedule; distinct-qubit drives may overlap."""
         if not isinstance(schedule, PulseSchedule):
             raise TypeError("schedule must be a PulseSchedule")
@@ -352,6 +352,19 @@ class PulseSimulator:
                 raise TypeError("crosstalk_model must be a PulseCrosstalkModel or None")
             if crosstalk_model.qubits != schedule.qubits:
                 raise ValueError("crosstalk model qubit count must match pulse schedule")
+        if idle_detunings_rad_per_us is None:
+            idle_detunings = (0.0,) * schedule.qubits
+        else:
+            try:
+                idle_detunings = tuple(idle_detunings_rad_per_us)
+            except TypeError:
+                raise TypeError("idle detunings must be an iterable of finite numbers")
+            if len(idle_detunings) != schedule.qubits:
+                raise ValueError("idle detuning count must match schedule qubit count")
+            for value in idle_detunings:
+                if (isinstance(value, bool) or not isinstance(value, (int, float))
+                        or not math.isfinite(value)):
+                    raise ValueError("idle detunings must contain finite real numbers")
         dimension = 1 << schedule.qubits
         if initial_state is None:
             state = [0j] * dimension
@@ -377,11 +390,13 @@ class PulseSimulator:
                 continue
             midpoint = (left + right) / 2.0
             controls = {}
+            directly_active = set()
             for event in schedule.events:
                 pulse = event.pulse
                 relative = midpoint - event.start_time_us
                 if relative < 0 or relative >= pulse.duration_us:
                     continue
+                directly_active.add(pulse.target)
                 samples = pulse.envelope.samples if pulse.envelope is not None else (1.0,)
                 segment_duration = pulse.duration_us / len(samples)
                 index = min(int(relative / segment_duration), len(samples) - 1)
@@ -401,6 +416,10 @@ class PulseSimulator:
                         leaked = controls.setdefault(spectator, [0.0, 0.0, 0.0])
                         leaked[0] += coefficient * drive_x
                         leaked[1] += coefficient * drive_y
+            for target, idle_detuning in enumerate(idle_detunings):
+                if target not in directly_active and idle_detuning != 0:
+                    control = controls.setdefault(target, [0.0, 0.0, 0.0])
+                    control[2] += idle_detuning
             for target, (drive_x, drive_y, detuning) in controls.items():
                 amplitude = math.hypot(drive_x, drive_y)
                 phase = math.atan2(drive_y, drive_x) if amplitude else 0.0

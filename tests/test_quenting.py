@@ -1400,3 +1400,41 @@ if __name__ == "__main__":
         with self.assertRaises(TypeError):
             quenting.optimize_pulse_sequence("not a pulse sequence")
 
+
+    def test_q4_calibration_scenarios_compare_explicit_perturbations(self):
+        sequence = quenting.PulseSequence(1).add(
+            quenting.Pulse(0, math.pi, 1.0, phase_rad=0.0)
+        )
+        scenarios = (
+            quenting.PulseCalibrationScenario(
+                "nominal", (1.0,), (0.0,)
+            ),
+            quenting.PulseCalibrationScenario(
+                "amplitude-low", (0.9,), (0.0,)
+            ),
+            quenting.PulseCalibrationScenario(
+                "detuning-offset", (1.0,), (0.2,)
+            ),
+        )
+        analysis = quenting.analyze_pulse_calibration_scenarios(
+            sequence, scenarios
+        )
+        self.assertEqual(len(analysis.scenarios), 3)
+        self.assertTrue(math.isclose(
+            analysis.scenarios[0].fidelity_to_nominal, 1.0, abs_tol=1e-12
+        ))
+        self.assertLess(analysis.scenarios[1].fidelity_to_nominal, 1.0)
+        self.assertLess(analysis.scenarios[2].fidelity_to_nominal, 1.0)
+
+    def test_q4_calibration_scenarios_require_explicit_complete_values(self):
+        with self.assertRaises(ValueError):
+            quenting.PulseCalibrationScenario("bad", (1.0,), ())
+        sequence = quenting.PulseSequence(1).add(
+            quenting.Pulse(0, 1.0, 1.0)
+        )
+        scenario = quenting.PulseCalibrationScenario("missing", (), ())
+        with self.assertRaisesRegex(ValueError, "parameter count"):
+            quenting.analyze_pulse_calibration_scenarios(sequence, (scenario,))
+        with self.assertRaises(ValueError):
+            quenting.PulseCalibrationScenario("invalid", (float("nan"),), (0.0,))
+

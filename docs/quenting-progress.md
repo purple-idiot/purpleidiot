@@ -662,3 +662,24 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Packaging: wheel/sdist audits, clean installs and optional-extra checks passed.
 - Tracker: Q5.6 is marked in progress on the deployed milestone tracker; post-merge deployment will be rechecked after approval.
 - No merge performed.
+
+
+## 2026-12-07 — Q5.6 verified; Q5.7 chemistry reference implementation started
+
+### Q5.6 post-merge evidence
+
+- PR #224 squash-merged to `main` as `274db219181c7311b2feedaf6aa4a7364c942191`.
+- Post-merge main CI run `47750547053` completed successfully: all ten jobs passed, including build/test and packaging on Python 3.9–3.13 and MPS optional-extra tests on Python 3.9–3.13.
+- Q5.6 status: **Verified**. The tracker is being updated with the Q5.7 milestone change in this branch; its deployment will be verified after merge.
+
+### Q5.7 — Quantum chemistry reference examples
+
+- Branch: `quenting/q5-7-chemistry-reference`, based on verified Q5.6 main commit `274db219181c7311b2feedaf6aa4a7364c942191`.
+- Scope: provide a reproducible, dependency-free, two-qubit electronic-structure teaching fixture using the existing `Hamiltonian`, `Circuit`, `StateVectorSimulator` and VQE APIs.
+- The fixture defines its Pauli coefficients explicitly. It is synthetic and is not represented as a real molecule, a measured dataset, an ab initio integral result or a chemically accurate energy prediction.
+- The Hartree–Fock reference is `|01>`; the two-qubit singlet-style ansatz spans `cos(theta/2)|01> + sin(theta/2)|10>` and preserves the one-excitation subspace.
+- The analytic reference point `theta=-pi/2` is checked against the Hamiltonian eigen-equation and energy `-1.2` in the fixture's arbitrary model units. The Hartree–Fock reference energy is `-1.0`.
+- A runnable sampled VQE helper uses an explicitly supplied grid-search optimizer, `StateVectorBackend`, shot count and seed. It does not select a provider, external optimizer or physical backend.
+- Added focused tests for model construction, reference state, ansatz subspace, exact eigenstate/energy and invalid parameters, plus a developer guide and tracker update.
+- Remaining acceptance: focused tests, full Python 3.9–3.13/MPS CI, packaging checks, review, explicit merge authorization, post-merge CI and tracker deployment.
+- Status: **In progress**.

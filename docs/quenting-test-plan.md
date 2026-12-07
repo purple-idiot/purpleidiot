@@ -178,3 +178,14 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify invalid vertex counts, empty/malformed edges, invalid endpoints, self-loops, duplicate undirected edges, non-positive/non-finite weights, malformed assignments and more than 20 baseline vertices fail closed.
 - Run focused MaxCut tests and full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging checks.
 - Keep graph parsing, approximate classical solvers, QAOA parameter optimization, provider execution and performance/quantum-advantage claims out of scope.
+
+
+## Q5.7 — Quantum chemistry reference examples
+
+- Verify the example builds a fresh two-qubit Pauli Hamiltonian with documented synthetic coefficients and no hidden molecular-integral assumptions.
+- Verify the Hartree–Fock reference circuit prepares `|01>` and its exact energy matches the documented fixture value.
+- Verify the singlet-style ansatz remains in the one-excitation subspace and the documented reference parameter produces an eigenstate of the fixture Hamiltonian with the expected energy.
+- Verify non-finite, boolean and malformed ansatz parameters fail closed.
+- Verify the sampled VQE demonstration keeps optimizer, backend, shots, seed and grid resolution explicit; do not assert exact finite-shot energy.
+- Run focused Q5.7 tests and the full Python 3.9–3.13 CI matrix, including MPS optional-extra jobs and wheel/sdist packaging checks.
+- Explicitly label the fixture as synthetic. Real molecular integrals, basis-set construction, fermion-to-qubit mapping, molecular geometry, chemical accuracy claims and external chemistry-provider integrations remain out of scope.

@@ -36,6 +36,12 @@ def _text(value, name):
     return value
 
 
+def _device_identifier(value):
+    if not isinstance(value, str) or not value or value != value.strip():
+        raise ValueError("device_id must be a non-empty exact provider identifier")
+    return value
+
+
 def _configuration(value):
     if value is None:
         return {}
@@ -85,7 +91,7 @@ class QPUDevice:
 
     def __post_init__(self):
         _identifier(self.provider_id, "provider_id")
-        _identifier(self.device_id, "device_id")
+        _device_identifier(self.device_id)
         _text(self.display_name, "display_name")
         if self.status not in _DEVICE_STATUSES:
             raise ValueError("unsupported device status")
@@ -176,7 +182,7 @@ class QPUProviderRegistry:
     def create_runner(self, provider_id, device_id, configuration=None):
         """Create a runner for an explicitly selected provider/device; never connect."""
         _identifier(provider_id, "provider_id")
-        _identifier(device_id, "device_id")
+        _device_identifier(device_id)
         provider = self.get_provider(provider_id)
         adapter = provider.create_instrument_adapter(
             device_id, _configuration(configuration)

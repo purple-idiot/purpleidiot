@@ -440,7 +440,7 @@ class ProcessTravelerLedger:
                 continue
             if step.requires_operator and execution.operator_id is None:
                 issues.append("execution {} has no operator".format(execution.execution_id))
-            if step.requires_approval and execution.approval_reference is None:
+            if execution.status in ("completed", "rework") and step.requires_approval and execution.approval_reference is None:
                 issues.append("execution {} has no approval".format(execution.execution_id))
             for evidence_id in execution.evidence_ids:
                 if evidence_id not in self._evidence:

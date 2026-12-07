@@ -98,3 +98,16 @@ The complete five-version matrix passed on code revision `ff158badc6fa8ea357e92d
 | Compatibility | Run the existing Quenting test suite and Python 3.9–3.13 CI matrix including MPS extras | All required CI jobs and packaging checks pass |
 
 The gate is software/model integration only. It does not validate physical leakage, multilevel dynamics, measured control response, hardware timing, calibration distributions or instrument execution.
+
+
+## Q5.1 — Versioned Algorithm Library & QFT
+
+- Verify public import and algorithm-library schema version.
+- Verify QFT for one qubit against the Hadamard reference.
+- Verify a known two-qubit computational-basis QFT output, including complex phase and bit ordering.
+- Verify inverse QFT round-trip for every two-qubit computational basis state.
+- Verify optional omission of final bit-reversal swaps.
+- Verify structural resource estimates against circuit gate counts, two-qubit operation counts, depth and operation histogram.
+- Verify invalid qubit counts, option types, circuit inputs and algorithm labels fail closed.
+- Run the focused Q5 test module and full supported CI matrix (Python 3.9–3.13 plus MPS optional-extra jobs and packaging checks).
+- Keep runtime, shots, physical error budgets and target-specific estimates explicitly out of scope for Q5.1.

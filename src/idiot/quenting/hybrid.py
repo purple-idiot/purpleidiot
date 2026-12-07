@@ -114,6 +114,15 @@ class HybridBenchmarkReport:
                 "shots": item.shots,
                 "seed": item.seed,
                 "sense": item.sense,
+                "resource_estimate": {
+                    field: getattr(item.resource_estimate, field, None)
+                    for field in (
+                        "backend_name", "simulator_kind", "qubits",
+                        "operation_count", "circuit_depth", "state_elements",
+                        "theoretical_payload_bytes", "memory_limit_bytes",
+                        "estimate_kind",
+                    )
+                },
             } for item in self.results],
         }
 

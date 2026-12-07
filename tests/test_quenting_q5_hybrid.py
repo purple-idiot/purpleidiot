@@ -1,5 +1,6 @@
 import math
 import unittest
+from types import SimpleNamespace
 
 from idiot.quenting import (
     Hamiltonian, StateVectorBackend, HybridBenchmarkCase,
@@ -52,7 +53,9 @@ class QuentingQ58HybridTests(unittest.TestCase):
         self.assertEqual(report.case_id, "single-edge")
         self.assertEqual(report.seeds, (10, 11, 12))
         self.assertEqual(len(report.results), 3)
-        self.assertEqual(report.as_dict()["schema_version"], "1.0")
+        payload = report.as_dict()
+        self.assertEqual(payload["schema_version"], "1.0")
+        self.assertEqual(payload["results"][0]["resource_estimate"]["backend_name"], "statevector")
 
     def test_classical_comparison_preserves_explicit_reference(self):
         result = optimize_qaoa(
@@ -79,6 +82,31 @@ class QuentingQ58HybridTests(unittest.TestCase):
             compare_hybrid_to_classical(
                 optimize_qaoa(self.cost(), (0.1,), (0.2,), optimizer, StateVectorBackend()),
                 float("nan"),
+            )
+
+
+    def test_malformed_backend_counts_and_qubit_capability_fail_closed(self):
+        class FakeBackend:
+            def __init__(self, max_qubits=2, counts=None):
+                self.capabilities = SimpleNamespace(name="fake", max_qubits=max_qubits)
+                self._counts = counts
+
+            def run(self, _circuit, shots=1024, seed=None):
+                return SimpleNamespace(counts=self._counts or {"bad": shots})
+
+            def estimate_resources(self, _circuit):
+                return SimpleNamespace(operation_count=0)
+
+        with self.assertRaises(ValueError):
+            optimize_qaoa(
+                self.cost(), (0.1,), (0.2,),
+                lambda objective, initial: (objective(initial), initial)[1],
+                FakeBackend(counts={"not-a-bitstring": 32}), shots=32,
+            )
+        with self.assertRaises(ValueError):
+            optimize_qaoa(
+                self.cost(), (0.1,), (0.2,),
+                lambda _objective, initial: initial, FakeBackend(max_qubits=1),
             )
 
     def test_optimizer_must_return_correct_parameter_count(self):

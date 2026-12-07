@@ -188,6 +188,7 @@ def validate_netlist_placement(netlist, layout, bindings):
         "Bindings are caller-declared; no placement inference, electrical sign-off or PDK rule evaluation is performed."
     )
 
+    errors = sorted(errors, key=lambda item: (item.code, item.objects, item.message))
     ordered_bindings = tuple(sorted(
         bindings,
         key=lambda item: (

@@ -24,6 +24,7 @@ This document records the repeatable software validation for the Quenting module
 | BOM and engineering bundle | Add material/quantity lines; validate references; create ZIP bundle | Valid BOM passes; missing/empty BOM fails; archive contains manifest/layout/BOM/process/QASM artifacts | BOM and bundle tests |
 | Fabrication process | Add ordered process steps and validate traveler | Empty plan fails; valid process steps pass; no equipment is invoked | fabrication tests |
 | Virtual and physical lab boundary | Run circuit in virtual lab; call hardware runner without backend; inject fake backend | Simulation runs; physical job fails closed without adapter; fake result validated | lab and hardware adapter tests |
+| Multi-provider QPU registry | Register multiple fake providers; list typed devices; select exact provider/device; reject mismatched adapters and malformed metadata | Providers coexist without a default; selection returns a disconnected Q8.1 runner; no implicit connection or fallback | `test_quenting_q8_3_provider_adapters.py` |
 | Characterization | Fit synthetic exponential decay and store calibration record | T1/T2 recovered within tolerance; non-decaying/insufficient data rejected | characterization tests |
 | Yield and reliability | Analyze die outcomes and exposure/failure records | Wilson confidence interval, observed yield and MTBF are computed | production tests |
 | Production readiness | Evaluate incomplete and complete evidence sets | Incomplete evidence fails; complete supplied checklist passes; no certification is implied | production readiness tests |
@@ -46,6 +47,13 @@ python -m unittest discover -s tests -v
 ```
 
 The GitHub Actions build matrix runs Python 3.9–3.13 and checks package contents, compile/import behavior, Studio JavaScript syntax, unit/API tests, wheel/source builds, clean installs and import smoke tests.
+
+## Q8.3 initial acceptance evidence
+
+- Latest-head PR CI [#47833150009](https://github.com/purple-idiot/purpleidiot/actions/runs/47833150009): all ten jobs passed across Python 3.9–3.13 and five MPS optional-extra jobs.
+- Python 3.11 full suite: 1,364 tests, 23 skipped; all 16 focused Q8.3 provider-registry tests passed.
+- Wheel/sdist audits, clean installs and public import smoke tests passed.
+- Provider-specific sandbox evidence, merge, post-merge CI and tracker deployment remain pending.
 
 ## Validation findings
 

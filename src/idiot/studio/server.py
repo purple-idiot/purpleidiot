@@ -99,6 +99,11 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
         logger.warning("%s: %s", type(exc).__name__, exc)
         return JSONResponse(status_code=404, content=_error_payload(exc))
 
+    @app.exception_handler(QuentingJobNotFoundError)
+    async def quenting_job_not_found_handler(request, exc):
+        logger.warning("%s: %s", type(exc).__name__, exc)
+        return JSONResponse(status_code=404, content=_error_payload(exc))
+
     @app.get("/health")
     async def health():
         return {"status": "ok", "application": "purple-idiot-studio"}

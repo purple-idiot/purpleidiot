@@ -31,8 +31,8 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Verified |
 | Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Verified |
 | Q6 | Hardware-native compilation and error-correction resource modelling | P1 | Verified — Q6.1–Q6.8 accepted; final numbered Q6 checkpoint |
-| Q7 | Physical design and EDA/PDK integration | P1 | Verified — Q7.1–Q7.8 merged; final Q7 checkpoint |
-| Q8 | Laboratory automation and real QPU/instrument adapters | P1 | Planned |
+| Q7 | Physical design and EDA/PDK integration | P1 | Verified — Q7.1–Q7.8 merged and accepted; final numbered Q7 checkpoint |
+| Q8 | Laboratory automation and real QPU/instrument adapters | P1 | In progress — Q8.1 active; Q8.2–Q8.5 planned |
 | Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
 | Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | Planned |
 | Q11 | Unified Quenting Studio and project lifecycle | P1 | Planned |
@@ -153,24 +153,28 @@ Exit criteria met: compiler preserves semantics on deterministic reference circu
 
 Q7 is decomposed into eight bounded increments. Q7.8 is the final numbered checkpoint; no Q7.9 is planned.
 
-- **Q7.1 in progress — Technology-neutral schematic/netlist foundation:** logical components, pin interfaces, nets, top-level ports, strict versioned serialization, structural validation and deterministic digest. See [Q7.1 netlist foundation](quenting-q7-1-netlist.md).
+- **Q7.1 verified — Technology-neutral schematic/netlist foundation:** logical components, pin interfaces, nets, top-level ports, strict versioned serialization, structural validation and deterministic digest. See [Q7.1 netlist foundation](quenting-q7-1-netlist.md).
 - **Q7.2 verified — Logical-to-physical placement integration:** PR #240 merged as `52f4164e77a18715a0240310f65510ca5c2102cd`; PR CI #47805965189 and post-merge main CI #47806190987 passed all ten jobs across Python 3.9–3.13 and MPS optional extras; tracker deployment #47806191102 succeeded. Adds explicit caller-declared mapping from logical netlist references to existing qubit/coupler geometry, complete coverage, unique assignment, propagated logical/layout validation and deterministic placement evidence. No inferred mapping or PDK rules. See [Q7.2 placement binding](quenting-q7-2-placement-binding.md).
 - **Q7.3 verified — PDK import contract:** PR #242 merged as `082fc0c09f1ab9fdd213b05a182b2f6b1999df60`; PR CI #47807362503 and post-merge main CI #47807599151 passed all ten jobs across Python 3.9–3.13 and MPS optional extras; tracker deployment #47807599056 succeeded. Adds strict versioned manifest import with explicit PDK/revision/units/source provenance, technology-layer numbers/datatype/purpose metadata, duplicate-map validation and deterministic digest. Source provenance remains caller-declared; no rule-deck execution. See [Q7.3 PDK import contract](quenting-q7-3-pdk-import.md).
 - **Q7.4 verified — Design-rule metadata:** PR #244 merged as `edad9ee1bcb490207c90ff39ba481acc7a724091`; PR CI #47808848493 and post-merge main CI #47809092296 passed all ten jobs across Python 3.9–3.13 and MPS optional extras; tracker deployment #47809092174 succeeded. Adds versioned rule declarations with explicit values, units, scopes, severities and source references, bound to an exact Q7.3 PDK manifest digest. Validates duplicate IDs, PDK identity/digest and layer references. No geometry evaluation or DRC/LVS execution. See [Q7.4 design-rule metadata](quenting-q7-4-design-rule-metadata.md).
 - **Q7.5 verified — DRC/LVS adapter contracts:** PR #247 merged as `9f9bbefe7157d4718968e6416fd881d407e11c5e`; PR CI #47812315724 and post-merge main CI #47812531553 passed all ten jobs across Python 3.9–3.13 and MPS optional extras; tracker deployment #47812531583 succeeded. Adds explicit provider-neutral DRC/LVS requests, selected-adapter capabilities, exact PDK/deck/input digests, report/log evidence references, request/result digests and fail-closed identity/status validation. No engine or foundry sign-off is included. See [Q7.5 DRC/LVS adapter contracts](quenting-q7-5-eda-adapters.md).
 - **Q7.6 verified — Validated geometry and GDSII/OASIS export boundary:** PR #248 squash-merged as `71ea975979513658d2a28c3437af92b4bf9f0b19`; PR CI #47818409897 and post-merge main CI #47819608073 passed all ten jobs across Python 3.9–3.13 and MPS optional extras; tracker deployment #47819607998 succeeded. Explicit mapping from existing qubit/coupler geometry to caller-supplied PDK layers, exact unit/purpose checks, deterministic geometry evidence, generic bounds checks and an explicit optional export-adapter contract. No built-in writer, rule-deck evaluation or foundry sign-off. See [Q7.6 geometry export boundary](quenting-q7-6-geometry-export.md).
 - **Q7.7 verified — Multiphysics and packaging adapter contracts:** PR #249 merged as `753b7e7b8c1b1808f7d805821e5a0a5fe32a79be`; PR CI #47820344678 and post-merge main CI #47822657556 passed all ten jobs; tracker deployment #47822657856 succeeded. Adds provider-neutral electromagnetic, optical, thermal and packaging requests/results, explicit required inputs, geometry/PDK/package-profile digests, provenance, artifact references and fail-closed adapter identity validation. No solver or physical qualification is included. See [Q7.7 contract](quenting-q7-7-multiphysics-packaging.md).
-- **Q7.8 in progress — Integrated physical-design/manufacturability release gate (PR #250):** deterministic revision-bound evidence manifest integrating netlist, placement, PDK, rule-deck, geometry, DRC/LVS, export, multiphysics/packaging, regression, package audit and external review/sign-off records. Enforces exact design/PDK identity and completeness; does not authenticate sources or authorize fabrication. This is the final numbered Q7 checkpoint; no Q7.9. See [Q7.8 release gate](quenting-q7-8-physical-design-release.md).
+- **Q7.8 verified — Integrated physical-design/manufacturability release gate (PR #250):** PR #250 squash-merged as `933dc11d938c5fe926bc3676470a6229f4610f5d`; latest-head PR CI #47823594283 passed all ten jobs, post-merge main CI #47824590255 passed 10/10 and tracker deployment #47824590251 succeeded. The deterministic evidence gate checks revision/PDK identity and evidence completeness; it does not authenticate sources or authorize fabrication. Final numbered Q7 checkpoint; no Q7.9. See [Q7.8 release gate](quenting-q7-8-physical-design-release.md).
 
 Exit criteria: one selected technology flow passes a real PDK-backed test fixture and independent sign-off. Generic layout checks must never be presented as foundry DRC/LVS.
 
 ### Q8 — Laboratory and hardware integration
 
-- Instrument adapter SDK with capability, safety, timeout and provenance contracts.
-- Experiment scheduling, queueing, cancellation and result capture.
-- QPU provider adapters selected by actual API access and user configuration.
-- Hardware-in-the-loop tests using simulators or vendor sandboxes before live equipment.
-- Credential isolation, audit logging and fail-closed behavior.
+Q8 is decomposed into five bounded milestones. Q8.5 is the final numbered Q8 checkpoint; no Q8.6 is planned.
+
+- **Q8.1 in progress — Instrument Adapter SDK (PR #252):** provider-neutral asynchronous instrument lifecycle, capability and identity declarations, explicit operation requests, operator/authorization and required safety-check metadata, bounded timeouts, cancellation, typed measurements and execution provenance. A deterministic software simulator supports contract tests; it is not a hardware integration. PR #252 is open; corrected-head CI run #47827097952 passed all ten Python 3.9–3.13 and MPS jobs, including wheel/sdist audits; merge and post-merge verification remain pending.
+- **Q8.2 planned — Experiment Scheduler:** deterministic queueing, priority/order policy, cancellation and durable result capture. Scheduling must not submit work to an instrument without the Q8.1 authorization boundary.
+- **Q8.3 planned — QPU Provider Adapters:** isolated provider-specific adapters only when an actual supported API, documentation and authorized test access are available. No vendor is assumed.
+- **Q8.4 planned — Hardware-in-the-Loop Testing:** simulator and vendor-sandbox contract suites first; live hardware tests remain opt-in and separately evidenced.
+- **Q8.5 planned — Security, Credentials and Audit:** host-managed secret references, least-privilege access, redaction, append-only audit events and fail-closed credential/authorization behavior.
+
+Q8.1 acceptance: public typed API; async connect/identify/configure/execute/cancel/disconnect lifecycle; strict capability, identity, request, measurement and provenance validation; explicit operator and authorization identifiers; required safety-check enforcement; adapter-bounded timeout and cancellation; deterministic simulator tests; negative-path coverage; API documentation; package audit; Python 3.9–3.13 and MPS optional-extra CI. No vendor SDK, credential store, network transport or physical instrument is bundled.
 
 Exit criteria: each adapter has contract tests and sandbox evidence; live execution requires explicit configuration and user authorization.
 
@@ -224,8 +228,3 @@ Q1 is verified. Proceed with Q2 advanced simulation, then Q3 platform physics an
 - No assumption that a particular QPU vendor, foundry, PDK, instrument or GPU platform is selected. Quenting core development and CPU-only use must never wait for physical hardware.
 - No automatic purchasing, fabrication submission or instrument operation.
 - No claim of quantum advantage, fault tolerance, foundry sign-off or production certification without independent evidence.
-
-
-## Q7.8 merge status — 2026-12-07
-
-Q7.8 PR [#250](https://github.com/purple-idiot/purpleidiot/pull/250) was squash-merged to main as `933dc11d938c5fe926bc3676470a6229f4610f5d`. Its latest-head PR CI [#47823594283](https://github.com/purple-idiot/purpleidiot/actions/runs/47823594283) passed all ten jobs. Post-merge main CI [#47824590255](https://github.com/purple-idiot/purpleidiot/actions/runs/47824590255) passed all ten jobs across Python 3.9–3.13 and MPS optional extras; tracker deployment [#47824590251](https://github.com/purple-idiot/purpleidiot/actions/runs/47824590251) succeeded. Q7.8 is verified and Q7 is closed. Q7.8 is the final numbered Q7 checkpoint; no Q7.9 is planned. The evidence gate is not physical qualification or manufacturing authorization.

@@ -12,6 +12,7 @@ from .scheduler import (CircuitScheduleReport, CircuitScheduleResult, ResourceUs
 from .noise_aware import (NOISE_COST_SCHEMA_VERSION, GateNoiseEstimate, NoiseAwareCompilationReport, compare_compilation_noise)
 from .logical_resources import (LOGICAL_RESOURCE_SCHEMA_VERSION, LogicalResourceEstimate, estimate_logical_resources)
 from .syndrome import (SYNDROME_SCHEMA_VERSION, DecoderResult, PauliCorrection, StabilizerCheck, SyndromeCircuit, SyndromeDecoder, SyndromeRecord, build_syndrome_circuit, decode_syndrome)
+from .netlist import (NETLIST_SCHEMA_VERSION, NetConnection, Netlist, NetlistComponent, NetlistNet, NetlistPin, NetlistPort, NetlistValidationReport)
 from .compiler_ir import (COMPILER_IR_SCHEMA_VERSION, CircuitIR, CompilerPass, CompilerPassRecord, CompilerPipeline, CompilerPipelineResult, IRInstruction)
 from .algorithms import (ALGORITHM_LIBRARY_SCHEMA_VERSION, AlgorithmResourceEstimate, estimate_algorithm_resources, grover_search, quantum_fourier_transform, quantum_phase_estimation)
 from .vqe import VQEResult, variational_quantum_eigensolver
@@ -58,6 +59,7 @@ __all__ = [
     "NOISE_COST_SCHEMA_VERSION", "GateNoiseEstimate", "NoiseAwareCompilationReport", "compare_compilation_noise",
     "LOGICAL_RESOURCE_SCHEMA_VERSION", "LogicalResourceEstimate", "estimate_logical_resources",
     "SYNDROME_SCHEMA_VERSION", "DecoderResult", "PauliCorrection", "StabilizerCheck", "SyndromeCircuit", "SyndromeDecoder", "SyndromeRecord", "build_syndrome_circuit", "decode_syndrome",
+    "NETLIST_SCHEMA_VERSION", "NetConnection", "Netlist", "NetlistComponent", "NetlistNet", "NetlistPin", "NetlistPort", "NetlistValidationReport",
     "COMPILER_IR_SCHEMA_VERSION", "CircuitIR", "CompilerPass", "CompilerPassRecord", "CompilerPipeline", "CompilerPipelineResult", "IRInstruction", "TARGET_PROFILE_SCHEMA_VERSION", "TargetCompatibilityIssue", "TargetCompatibilityReport", "TargetProfile", "validate_circuit_for_target", "TargetCompilationReport", "TargetCompilationResult", "compile_circuit_for_target", "ALGORITHM_LIBRARY_SCHEMA_VERSION", "AlgorithmResourceEstimate", "estimate_algorithm_resources", "grover_search", "quantum_fourier_transform", "quantum_phase_estimation", "VQEResult", "variational_quantum_eigensolver", "quantum_approximate_optimization", "MaxCutResult", "maxcut_hamiltonian", "maxcut_value", "solve_maxcut_bruteforce",
     "HybridBenchmarkCase", "HybridBenchmarkReport", "HybridClassicalComparison", "QAOAResult", "compare_hybrid_to_classical", "optimize_qaoa",
     "DEVICE_MODEL_SCHEMA_VERSION", "DeviceDigitalTwin", "DeviceParameter",

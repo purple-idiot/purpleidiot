@@ -1063,3 +1063,13 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Existing `CharacterizationAnalyzer` and `DecaySample` APIs remain unchanged. New statistical APIs are additive and use only the Python standard library.
 - Added AICc model comparison between constant and linear trends with a minimum sample-size guard; the candidate set is explicit and does not imply automatic multi-exponential physical model selection.
 - Focused Q9.2 tests cover Student-t quantiles, weighted/unweighted fits, known uncertainty propagation, confidence intervals, residual diagnostics and AICc selection. Public exports, wheel/sdist package audit coverage and design documentation are added. PR and CI acceptance pending.
+
+
+## 2026-12-07 — Q9.2 merged; Q9.3 calibration lifecycle started
+
+- Q9.2 PR #259 squash-merged to `main` as `d85dd12afa5d9fe6771e13c6b098c46f9ed09e12`; its latest-head CI #47862715752 passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs.
+- Q9.3 branch: `quenting/q9-3-calibration-lifecycle`, based on Q9.2 merge `d85dd12afa5d9fe6771e13c6b098c46f9ed09e12`.
+- Added append-only calibration revision snapshots with canonical SHA-256 identifiers and parent ancestry; approvals/rejections are append-only, and activation requires the latest decision to be approved.
+- Rollback creates a new revision referencing an approved historical revision; it never rewrites history and requires its own approval before activation.
+- Added unit-safe revision comparisons and explicit caller-threshold percentage drift alerts. No unit conversion, inferred thresholds, hardware calibration, operator authentication or device-twin mutation is claimed.
+- Added public exports, focused Q9.3 tests, package audit coverage, design documentation and test-plan coverage. PR and CI acceptance are pending.

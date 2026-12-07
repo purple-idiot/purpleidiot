@@ -70,6 +70,8 @@ class PhysicalDesignEvidence:
     status: str
     design_id: str
     design_revision: str
+    pdk_id: str
+    pdk_revision: str
     pdk_manifest_digest: str
     source: str
     artifact_name: str
@@ -80,8 +82,8 @@ class PhysicalDesignEvidence:
     schema_version: str = PHYSICAL_RELEASE_SCHEMA_VERSION
 
     def __post_init__(self):
-        for key in ("evidence_id", "design_id", "design_revision", "source",
-                    "artifact_name", "artifact_location"):
+        for key in ("evidence_id", "design_id", "design_revision", "pdk_id",
+                    "pdk_revision", "source", "artifact_name", "artifact_location"):
             object.__setattr__(self, key, _text(getattr(self, key), key))
         if self.schema_version != PHYSICAL_RELEASE_SCHEMA_VERSION:
             raise ValueError("unsupported physical release evidence schema")
@@ -107,6 +109,8 @@ class PhysicalDesignEvidence:
             "status": self.status,
             "design_id": self.design_id,
             "design_revision": self.design_revision,
+            "pdk_id": self.pdk_id,
+            "pdk_revision": self.pdk_revision,
             "pdk_manifest_digest": self.pdk_manifest_digest,
             "source": self.source,
             "artifact_name": self.artifact_name,
@@ -241,8 +245,10 @@ class PhysicalDesignReleaseGate:
         failed = []
         covered = set()
         for item in records:
-            if (item.design_id, item.design_revision, item.pdk_manifest_digest) != (
-                    request.design_id, request.design_revision, request.pdk_manifest_digest):
+            if (item.design_id, item.design_revision, item.pdk_id, item.pdk_revision,
+                    item.pdk_manifest_digest) != (
+                    request.design_id, request.design_revision, request.pdk_id,
+                    request.pdk_revision, request.pdk_manifest_digest):
                 mismatches.append(item.evidence_id)
             if item.status == "failed":
                 failed.append(item.evidence_id)

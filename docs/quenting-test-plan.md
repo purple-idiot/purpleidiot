@@ -398,3 +398,18 @@ The gate is software/model integration only. It does not validate physical leaka
 - Run focused Q7.4 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging audits.
 
 - Q7.4 acceptance evidence: PR #244 merged as `edad9ee1bcb490207c90ff39ba481acc7a724091`; PR CI #47808848493 and post-merge main CI #47809092296 passed all ten jobs; tracker deployment #47809092174 succeeded.
+
+
+## Q7.5 — DRC/LVS adapter contracts
+
+- Verify public exports for schema version, adapter protocol/capabilities, request/result/artifact/report and runner.
+- Verify DRC requires a valid rule deck bound to the exact supplied PDK manifest and LVS requires explicit layout and netlist SHA-256 digests.
+- Verify request digest deterministically covers operation, design identity/revision, PDK digest, layout/netlist/rule-deck digests and canonical options.
+- Verify only the explicitly supplied adapter is invoked; unsupported operations do not call the adapter.
+- Verify adapter ID/version, underlying tool name/version, operation and request digest must match exactly.
+- Verify passed, violations, failed, cancelled and unknown statuses remain distinct; violations and non-passed statuses never become passes.
+- Verify report artifacts are required for completed pass/violation outcomes and log artifacts are required for every provider result; malformed digests and inconsistent violation counts fail closed.
+- Verify provider exceptions, malformed return types and identity/digest mismatches produce rejected reports without fallback.
+- Verify result digest and evidence references are deterministic; document that declared artifact hashes do not authenticate artifact bytes or provider execution.
+- Run focused Q7.5 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging audits.
+- No concrete vendor adapter, DRC/LVS engine, rule-deck parser, subprocess execution, physical geometry verification or foundry sign-off is included.

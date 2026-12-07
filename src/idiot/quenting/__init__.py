@@ -16,6 +16,7 @@ from .netlist import (NETLIST_SCHEMA_VERSION, NetConnection, Netlist, NetlistCom
 from .netlist_placement import (NetlistLayoutBinding, NetlistPlacementIssue, NetlistPlacementReport, validate_netlist_placement)
 from .pdk import (PDKImportIssue, PDKImportReport, PDKImportResult, PDKManifest, PDK_MANIFEST_SCHEMA_VERSION, TechnologyLayer, import_pdk_manifest, validate_pdk_manifest)
 from .design_rules import (DESIGN_RULE_SCHEMA_VERSION, DesignRule, DesignRuleDeck, DesignRuleIssue, DesignRuleValidationReport, validate_design_rule_deck)
+from .eda import (EDA_ADAPTER_SCHEMA_VERSION, EDAAdapter, EDAAdapterCapabilities, EDAArtifact, EDARunIssue, EDARunReport, EDARunRequest, EDARunResult, EDARunner)
 from .compiler_ir import (COMPILER_IR_SCHEMA_VERSION, CircuitIR, CompilerPass, CompilerPassRecord, CompilerPipeline, CompilerPipelineResult, IRInstruction)
 from .algorithms import (ALGORITHM_LIBRARY_SCHEMA_VERSION, AlgorithmResourceEstimate, estimate_algorithm_resources, grover_search, quantum_fourier_transform, quantum_phase_estimation)
 from .vqe import VQEResult, variational_quantum_eigensolver
@@ -66,6 +67,7 @@ __all__ = [
     "NetlistLayoutBinding", "NetlistPlacementIssue", "NetlistPlacementReport", "validate_netlist_placement",
     "PDKImportIssue", "PDKImportReport", "PDKImportResult", "PDKManifest", "PDK_MANIFEST_SCHEMA_VERSION", "TechnologyLayer", "import_pdk_manifest", "validate_pdk_manifest",
     "DESIGN_RULE_SCHEMA_VERSION", "DesignRule", "DesignRuleDeck", "DesignRuleIssue", "DesignRuleValidationReport", "validate_design_rule_deck",
+    "EDA_ADAPTER_SCHEMA_VERSION", "EDAAdapter", "EDAAdapterCapabilities", "EDAArtifact", "EDARunIssue", "EDARunReport", "EDARunRequest", "EDARunResult", "EDARunner",
     "COMPILER_IR_SCHEMA_VERSION", "CircuitIR", "CompilerPass", "CompilerPassRecord", "CompilerPipeline", "CompilerPipelineResult", "IRInstruction", "TARGET_PROFILE_SCHEMA_VERSION", "TargetCompatibilityIssue", "TargetCompatibilityReport", "TargetProfile", "validate_circuit_for_target", "TargetCompilationReport", "TargetCompilationResult", "compile_circuit_for_target", "ALGORITHM_LIBRARY_SCHEMA_VERSION", "AlgorithmResourceEstimate", "estimate_algorithm_resources", "grover_search", "quantum_fourier_transform", "quantum_phase_estimation", "VQEResult", "variational_quantum_eigensolver", "quantum_approximate_optimization", "MaxCutResult", "maxcut_hamiltonian", "maxcut_value", "solve_maxcut_bruteforce",
     "HybridBenchmarkCase", "HybridBenchmarkReport", "HybridClassicalComparison", "QAOAResult", "compare_hybrid_to_classical", "optimize_qaoa",
     "DEVICE_MODEL_SCHEMA_VERSION", "DeviceDigitalTwin", "DeviceParameter",

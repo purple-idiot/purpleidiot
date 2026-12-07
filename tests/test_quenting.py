@@ -1217,3 +1217,34 @@ class QuentingSparseStateVectorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_q4_sampled_envelope_matches_rectangular_pulse_by_equal_area(self):
+        shaped = quenting.PulseSequence(1).add(
+            quenting.Pulse(
+                0, math.pi, 2.0, phase_rad=0.0,
+                envelope=quenting.PulseEnvelope((0.25, 0.75, 0.75, 0.25)),
+            )
+        )
+        rectangular = quenting.PulseSequence(1).add(
+            quenting.Pulse(0, math.pi * 0.5, 2.0, phase_rad=0.0)
+        )
+        simulator = quenting.PulseSimulator()
+        shaped_result = simulator.run(shaped)
+        rectangular_result = simulator.run(rectangular)
+        self.assertTrue(math.isclose(
+            quenting.state_fidelity(shaped_result.statevector,
+                                    rectangular_result.statevector),
+            1.0, abs_tol=1e-10
+        ))
+        self.assertEqual(shaped_result.pulse_count, 1)
+        self.assertTrue(math.isclose(shaped_result.duration_us, 2.0))
+        self.assertTrue(math.isclose(shaped_result.norm, 1.0, abs_tol=1e-12))
+
+    def test_q4_sampled_envelope_validation(self):
+        for samples in ((), (1.0, float("nan")), (1.0, float("inf")), (True,)):
+            with self.subTest(samples=samples):
+                with self.assertRaises((TypeError, ValueError)):
+                    quenting.PulseEnvelope(samples)
+        with self.assertRaises(TypeError):
+            quenting.Pulse(0, 1.0, 1.0, envelope=(0.5, 1.0))
+

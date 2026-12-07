@@ -80,7 +80,7 @@ class PhysicalDesignReleaseGateTests(unittest.TestCase):
 
     def test_pdk_digest_mismatch_is_rejected(self):
         records = list(complete_evidence())
-        records[0] = evidence(records[0].evidence_kind, pdk_revision="wrong-revision", pdk_digest="c" * 64)
+        records[0] = evidence(records[0].evidence_kind, pdk_digest="c" * 64)
         report = PhysicalDesignReleaseGate().evaluate(request(), records)
         self.assertFalse(report.accepted)
         self.assertTrue(report.identity_mismatch_ids)

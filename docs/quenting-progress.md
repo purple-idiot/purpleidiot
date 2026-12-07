@@ -36,7 +36,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - Geometry maps existing circular qubit footprints and straight coupler centerlines to caller-supplied PDK layers. Exact PDK units, layer names and purposes are required; no conversion or layer inference.
 - Generic bounds/spacing checks and coupler width bounds are enforced. Optional Q7.4 rule-deck metadata must bind to the exact PDK digest, but numeric rules are not evaluated.
 - Export requires a passing validation report and one explicitly supplied adapter. No built-in writer, automatic adapter discovery, artifact-byte verification or foundry sign-off.
-- Focused tests: `tests/test_quenting_q7_6_geometry_export.py`. Full Python 3.9–3.13/MPS CI, packaging audit, PR review, post-merge main CI and tracker deployment are pending.
+- Focused tests: `tests/test_quenting_q7_6_geometry_export.py`. PR CI run [#47818409897](https://github.com/purple-idiot/purpleidiot/actions/runs/47818409897) passed all ten jobs across Python 3.9–3.13, MPS optional extras and wheel/sdist packaging audits. Merge authorization, post-merge main CI and tracker deployment remain pending.
 
 ## Phase status
 

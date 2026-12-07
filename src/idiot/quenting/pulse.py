@@ -130,7 +130,8 @@ class PulseSchedule:
         if set(data) != {"schema_version", "qubits", "events"}:
             raise ValueError("pulse schedule data has missing or unknown fields")
         version = data["schema_version"]
-        if isinstance(version, bool) or version != PULSE_SCHEDULE_SCHEMA_VERSION:
+        if (isinstance(version, bool) or not isinstance(version, int)
+                or version != PULSE_SCHEDULE_SCHEMA_VERSION):
             raise ValueError("unsupported pulse schedule schema_version")
         if not isinstance(data["events"], list):
             raise TypeError("pulse schedule events must be a list")

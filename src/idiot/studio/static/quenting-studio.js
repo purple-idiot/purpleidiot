@@ -183,7 +183,7 @@
     const project=selectedProject();
     const active=project && project.project_id===state.activeProjectId && project.status!=="archived";
     $("workspace-notice").textContent = active
-      ? "Active project: "+project.name+". Interactive workspaces open with this project context. Results are not yet persisted as project artifacts; that is Q11.3."
+      ? "Active project: "+project.name+". Interactive workspaces open with this project context. Results & evidence are available as a project-aware workspace."
       : "Select and activate a project before opening a project-aware workspace. Hardware connections remain separate and require explicit adapter selection.";
     state.workspaces.forEach(workspace=>{
       const card=element("article","workspace");

@@ -1073,3 +1073,15 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Rollback creates a new revision referencing an approved historical revision; it never rewrites history and requires its own approval before activation.
 - Added unit-safe revision comparisons and explicit caller-threshold percentage drift alerts. No unit conversion, inferred thresholds, hardware calibration, operator authentication or device-twin mutation is claimed.
 - Added public exports, focused Q9.3 tests, package audit coverage, design documentation and test-plan coverage. PR and CI acceptance are pending.
+
+
+## 2026-12-07 — Q9.3 calibration lifecycle verified; Q9.4 started
+
+- Q9.3 PR #260 squash-merged as `a8e41e54d361dc64048548f32246b5e47bbd8a6a`.
+- Latest-head PR CI #47863689644 passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs.
+- Post-merge main CI #47863966905 passed all ten jobs; tracker deployment #47863966866 succeeded.
+- Q9.3 provides deeply immutable, content-addressed calibration snapshots, append-only approvals/rejections, approval-gated activation, rollback-as-new-revision, unit-safe comparisons and explicit percentage drift alerts. No hardware calibration, operator authentication or device-twin mutation is claimed.
+- Q9.4 branch: `quenting/q9-4-benchmarking-reproducibility`, based on verified Q9.3 merge `a8e41e54d361dc64048548f32246b5e47bbd8a6a`.
+- Q9.4 adds fixed characterization protocols, raw measurement digests, explicit evidence classification, required Python/Quenting/platform/adapter/device metadata, calibration revision references, fair paired-run comparisons and a portable SHA-256 manifest.
+- Comparison requires matching protocol digest, evidence classification and exact units; unspecified evidence is not comparable. Relative change is null for a zero baseline.
+- Added public exports, focused tests, package wheel/sdist audit coverage, design documentation, roadmap and test-plan updates. PR and CI acceptance are pending.

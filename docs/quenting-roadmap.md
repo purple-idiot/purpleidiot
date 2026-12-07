@@ -32,7 +32,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Verified |
 | Q6 | Hardware-native compilation and error-correction resource modelling | P1 | Verified — Q6.1–Q6.8 accepted; final numbered Q6 checkpoint |
 | Q7 | Physical design and EDA/PDK integration | P1 | Verified — Q7.1–Q7.8 merged and accepted; final numbered Q7 checkpoint |
-| Q8 | Laboratory automation and real QPU/instrument adapters | P1 | In progress — Q8.1 active; Q8.2–Q8.5 planned |
+| Q8 | Laboratory automation and real QPU/instrument adapters | P1 | In progress — Q8.1 verified; Q8.2–Q8.5 planned |
 | Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
 | Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | Planned |
 | Q11 | Unified Quenting Studio and project lifecycle | P1 | Planned |
@@ -168,7 +168,7 @@ Exit criteria: one selected technology flow passes a real PDK-backed test fixtur
 
 Q8 is decomposed into five bounded milestones. Q8.5 is the final numbered Q8 checkpoint; no Q8.6 is planned.
 
-- **Q8.1 in progress — Instrument Adapter SDK (PR #252):** provider-neutral asynchronous instrument lifecycle, capability and identity declarations, explicit operation requests, operator/authorization and required safety-check metadata, bounded timeouts, cancellation, typed measurements and execution provenance. A deterministic software simulator supports contract tests; it is not a hardware integration. PR #252 is open; corrected-head CI run #47827097952 passed all ten Python 3.9–3.13 and MPS jobs, including wheel/sdist audits; merge and post-merge verification remain pending.
+- **Q8.1 verified — Instrument Adapter SDK (PR #252):** squash-merged as `6869cb61096a36dc874dd36e518ad47ed87feef5`. Corrected-head PR CI #47827447734 and post-merge main CI #47827729949 each passed all ten jobs across Python 3.9–3.13 and MPS optional extras; tracker deployment #47827730457 succeeded. Adds provider-neutral asynchronous instrument lifecycle, capability/identity/request/result contracts, explicit operator/authorization/safety-check declarations, bounded timeouts/cancellation and a deterministic software-only simulator. No vendor adapter or physical hardware execution is claimed.
 - **Q8.2 planned — Experiment Scheduler:** deterministic queueing, priority/order policy, cancellation and durable result capture. Scheduling must not submit work to an instrument without the Q8.1 authorization boundary.
 - **Q8.3 planned — QPU Provider Adapters:** isolated provider-specific adapters only when an actual supported API, documentation and authorized test access are available. No vendor is assumed.
 - **Q8.4 planned — Hardware-in-the-Loop Testing:** simulator and vendor-sandbox contract suites first; live hardware tests remain opt-in and separately evidenced.

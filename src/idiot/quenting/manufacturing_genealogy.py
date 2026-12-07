@@ -245,7 +245,7 @@ class ManufacturingTraceabilityGraph:
         self._events = {}
 
     def entities(self):
-        return tuple(self._entities[key] for key in sorted(self._entities))
+        return tuple(self._entities.values())
 
     def events(self):
         return tuple(self._events[key] for key in sorted(self._events))
@@ -321,17 +321,18 @@ class ManufacturingTraceabilityGraph:
 
     def validate(self):
         issues = []
-        referenced = set()
+        root_entities = set()
         for entity in self._entities.values():
+            if not entity.parent_entity_ids:
+                root_entities.add(entity.entity_id)
             for parent in entity.parent_entity_ids:
                 if parent not in self._entities:
                     issues.append("entity {} has missing parent {}".format(entity.entity_id, parent))
-                referenced.add(parent)
         for event in self._events.values():
             for entity_id in event.input_entity_ids + event.output_entity_ids:
                 if entity_id not in self._entities:
                     issues.append("event {} has missing entity {}".format(event.event_id, entity_id))
-        unreferenced = tuple(sorted(set(self._entities) - referenced))
+        unreferenced = tuple(sorted(root_entities))
         return TraceabilityReport(
             not issues, len(self._entities), len(self._events), unreferenced,
             tuple(issues),

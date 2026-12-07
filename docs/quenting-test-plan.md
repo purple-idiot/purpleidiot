@@ -427,7 +427,7 @@ The gate is software/model integration only. It does not validate physical leaka
 - Reject export requests without a passing geometry report or with unsupported formats.
 - Exercise explicit adapter capability selection, exact request/tool identity, adapter exceptions, unknown/failed statuses and malformed artifacts.
 - Confirm no implicit writer, artifact-byte validation, DRC/LVS execution or foundry sign-off is claimed.
-- PR acceptance evidence: run [#47818409897](https://github.com/purple-idiot/purpleidiot/actions/runs/47818409897) passed all ten jobs across Python 3.9–3.13, MPS optional extras and wheel/sdist packaging audits; post-merge main CI and tracker deployment remain pending.
+- PR acceptance evidence: run [#47818409897](https://github.com/purple-idiot/purpleidiot/actions/runs/47818409897) passed all ten jobs across Python 3.9–3.13, MPS optional extras and wheel/sdist packaging audits; post-merge main CI #47819608073 passed all ten jobs across Python 3.9–3.13 and MPS optional extras; tracker deployment #47819607998 succeeded.
 
 
 ## Q7.7 — Multiphysics and packaging adapter contracts

@@ -37,7 +37,7 @@ class LogicalResourceEstimationTests(unittest.TestCase):
             1.0 - (1.0 - result.estimated_logical_error_per_qubit) ** 10,
         )
         if result.code_distance > 3:
-            prior_error = 0.1 * (0.001 / 0.01) ** ((result.code_distance - 2) / 2.0)
+            prior_error = 0.1 * (0.001 / 0.01) ** ((result.code_distance - 1) / 2.0)
             prior_block = 1.0 - (1.0 - prior_error) ** 10
             self.assertGreater(prior_block, result.target_block_error_rate)
 
@@ -88,6 +88,7 @@ class LogicalResourceEstimationTests(unittest.TestCase):
             {"target_block_error_rate": 1.0},
             {"threshold_error_rate": 0.0},
             {"code_family": "surface-code"},
+            {"code_family": None},
             {"logical_error_prefactor": 0.0},
             {"area_coefficient": -1.0},
             {"linear_coefficient": -1.0},

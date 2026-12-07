@@ -1278,3 +1278,39 @@ if __name__ == "__main__":
                 quenting.Pulse(0, 1.0, 1.0), start_time_us=-0.1
             )
 
+
+    def test_q4_pulse_schedule_json_round_trip_is_deterministic(self):
+        schedule = (
+            quenting.PulseSchedule(2)
+            .add(quenting.Pulse(
+                0, 2.5, 1.0, phase_rad=0.2,
+                envelope=quenting.PulseEnvelope((0.0, 0.5, 1.0, 0.5)),
+            ), start_time_us=0.25)
+            .add(quenting.Pulse(1, 1.2, 0.75), start_time_us=0.5)
+        )
+        encoded = schedule.to_json()
+        restored = quenting.PulseSchedule.from_json(encoded)
+        self.assertEqual(restored.to_json(), encoded)
+        self.assertEqual(
+            quenting.PULSE_SCHEDULE_SCHEMA_VERSION,
+            restored.to_dict()["schema_version"],
+        )
+        original_result = quenting.PulseSimulator().run_schedule(schedule)
+        restored_result = quenting.PulseSimulator().run_schedule(restored)
+        self.assertTrue(math.isclose(
+            quenting.state_fidelity(original_result.statevector,
+                                    restored_result.statevector),
+            1.0, abs_tol=1e-12
+        ))
+
+    def test_q4_pulse_schedule_import_rejects_unknown_schema_and_fields(self):
+        schedule = quenting.PulseSchedule(1).add(quenting.Pulse(0, 1.0, 1.0))
+        data = schedule.to_dict()
+        data["schema_version"] = 999
+        with self.assertRaisesRegex(ValueError, "schema_version"):
+            quenting.PulseSchedule.from_dict(data)
+        data = schedule.to_dict()
+        data["unexpected"] = True
+        with self.assertRaisesRegex(ValueError, "unknown fields"):
+            quenting.PulseSchedule.from_dict(data)
+

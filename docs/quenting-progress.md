@@ -1,23 +1,23 @@
 # Quenting Development Progress Register
 
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 Repository: purple-idiot/purpleidiot
 Roadmap: [Quenting Product Roadmap](quenting-roadmap.md)
 Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868f7c64a6207ff767fddca20b4d2c4d`.
 
 ## Current checkpoint
 
-- **Overall roadmap:** Q0, Q1, Q2.1, Q2.2, Q2.3, Q2.5 and Q3.1–Q3.13 foundations verified; Q2.4 GPU is an optional acceleration extension, not a prerequisite for core development.
+- **Overall roadmap:** Q0, Q1 and Q2 are verified. Q2.4 GPU remains an optional acceleration extension. Original Q3.1–Q3.11 implementations are merged; Q3.12 is in focused follow-up for hardware platform compatibility enforcement.
 - **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** Q3.14 — versioned digital-twin revision snapshots and parameter-change reports.
-- **Status:** Q1, Q2.1, Q2.2, Q2.3 and Q2.5 are verified. Q2.4's GPU design is documented; a provider-specific implementation is optional and hardware validation is a later qualification step, not a blocker.
-- **Last completed action:** Q3.13 reference dataset to device digital-twin import merged in PR [#195](https://github.com/purple-idiot/purpleidiot/pull/195), merge commit `f912107fea98bc1b7633b30b7d8c06b1d3cc401a`. GitHub Actions run `47685313599` passed all ten jobs: build/test and wheel/sdist packaging audits on Python 3.9–3.13, plus MPS optional-extra tests on all five versions.
-- **Q3.8 deliverable:** `ReferenceDatasetManifest` wraps `ReferenceDataset` without changing its schema; adds deterministic canonical JSON, SHA-256 content integrity, optional provenance/license fields, explicit evidence classification and import/export verification. Missing provenance remains unknown. The digest is not source authentication or proof of accuracy/permission. Developer guide: [reference dataset manifest](quenting-reference-manifest.md).
-- **Q3.9 deliverable:** explicit `ReferenceValidationBenchmarkCase` and ordered `ReferenceValidationBenchmarkSuite`; repeated plugin evaluation and exact reference comparisons; JSON-compatible reports with manifest digest, provenance, evidence classification, per-run comparisons and observational timing. No timing thresholds, uncertainty propagation or physical-accuracy claims. Developer guide: [validation benchmark suite](quenting-validation-benchmarks.md).
-- **Q3.10 deliverable:** `BenchmarkRegressionThreshold`, `BenchmarkRegressionValue`, `BenchmarkRegressionReport` and `compare_validation_benchmarks`. Requires exact dataset/manifest/evidence/model/device/mapping/uncertainty compatibility; compares repetitions in stored order using caller-supplied exact-unit absolute-change thresholds. Missing thresholds remain unknown. No averaging, unit conversion, uncertainty propagation, statistical inference or physical-accuracy claims. Developer guide: [benchmark regression comparison](quenting-benchmark-regression.md).
-- **Q3.11 deliverable:** `BenchmarkSuiteRegressionPairing`, `BenchmarkSuiteRegressionPairResult`, `BenchmarkSuiteRegressionReport` and `compare_validation_benchmark_suites`. Requires explicit one-to-one case pairings and per-pair Q3.10 thresholds; preserves caller order and reports unknown, reused, duplicate and unpaired IDs. No automatic matching, positional matching or aggregate statistics. Developer guide: [benchmark suite regression](quenting-benchmark-suite-regression.md).
-- **Next action:** implement Q3.14 versioned digital-twin revision snapshots and explicit parameter-change reports, preserving prior/new values, units, uncertainty semantics and source provenance without automatic recalibration.
-- **Do not assume:** implementation or test additions are verified until the corresponding GitHub Actions run passes. Resource estimates are analytical complex128 payload sizes, not process-memory guarantees.
+- **Active task:** close the Q3.12 platform compatibility enforcement gap in `HardwareRunner`.
+- **Status:** Q2.5 is verified by PR #180 and its passing CI run; the roadmap phase table was stale and has been reconciled to Q2 Verified. Q3.12 remains in progress until the new runner enforcement and integration tests pass the full CI matrix.
+- **Latest repository checkpoint:** tracker PR #200 merged as `5be84330f3250b2727fb2e9d0adc8a05fbddf9e0`; GitHub Pages deployment run [#47725657771](https://github.com/purple-idiot/purpleidiot/actions/runs/47725657771) succeeded and the [live tracker](https://purple-idiot.github.io/purpleidiot/quenting-tracker/) is available.
+- **Q2 acceptance evidence:** PR #180 merged as `805943de3830ad141b362f4c4fe1c5bd17bdf09d`; CI run `47639966953` passed. Q2.2a–e are verified in PRs #173–#177; Q2.5 registry integration is verified in #180. Q2.4 is optional and does not block core development.
+- **Original Q3 numbering:** `PROJECT_GOAL_LOCK.md` is authoritative. Q3.10 is Device Calibration Data (PR #197), Q3.11 is Hardware Adapter Contract (PR #198), and Q3.12 is Q3 Integration & Release Gate (PR #199 plus the current compatibility fix).
+- **Separate engineering extensions:** PRs #192–#195 (benchmark regression, suite regression, evidence bundle and reference-to-device import) remain preserved outside original Q3 numbering.
+- **Q3.12 gap being closed:** `HardwareRunner.run` now accepts explicit `target_platform`; when an adapter declares non-empty `supported_platforms`, the runner requires an exact supported identifier and rejects missing/mismatched targets before submission. Focused contract and integration tests were added. Full CI is pending.
+- **Next action after Q3.12 verification:** proceed to Q4 pulse/control engineering, with platform/model selection remaining explicit and user-controlled.
+- **Do not assume:** synthetic hardware adapter tests are not real QPU execution; declared platform compatibility is not independent physical validation. No real provider, lab, foundry or qualification evidence is implied.
 
 ## Phase status
 
@@ -25,15 +25,15 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 |---|---|---|
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
-| Q2 Advanced simulation | In progress | Q2.1, Q2.2, Q2.3 and Q2.5 verified; optional GPU provider remains a non-blocking extension |
-| Q3 Platform physics and digital twin | In progress | Q3.1–Q3.12 foundations verified; physics plugins remain independently user-selected |
-| Q4 Pulse and control engineering | Planned | Not started |
+| Q2 Advanced simulation | Verified | Q2.1–Q2.3 and Q2.5 merged and tested; Q2.4 GPU provider is optional |
+| Q3 Platform physics and digital twin | In progress | Original Q3.1–Q3.11 implemented; Q3.12 platform-compatibility integration follow-up pending CI |
+| Q4 Pulse and control engineering | Planned | Begins after Q3.12 acceptance |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |
 | Q6 Compiler and error-correction engineering | Planned | Not started |
 | Q7 Physical design and EDA integration | Planned | Not started |
 | Q8 Laboratory and hardware integration | Planned | Not started |
 | Q9 Characterization and calibration intelligence | Planned | Not started |
-| Q10 Manufacturing and quality intelligence | Planned | Not started |
+| Q10 Manufacturing and quality analytics | Planned | Not started |
 | Q11 Unified Studio | Planned | Not started |
 | Q12 Integrated reference workflow and qualification | Planned | Not started |
 

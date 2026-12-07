@@ -522,14 +522,24 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Q4.12 remains the final numbered Q4 checkpoint; no Q4.13 is planned. Leakage/multilevel physics and physical instrument validation remain out of scope.
 - Status: **Verified**. Q4 is closed on repository CI and tracker-deployment evidence.
 
-## Q5.1 — Versioned Algorithm Library & Quantum Fourier Transform (in progress)
+## Q5.1 — Versioned Algorithm Library & Quantum Fourier Transform (verified)
 
-- Branch: `quenting/q5-1-versioned-algorithm-library-qft`, based on Q4-verified `main` commit `f985443c5921f6db5fa2eada36fff29fd80eb240`.
-- Added `ALGORITHM_LIBRARY_SCHEMA_VERSION = 1`, immutable `AlgorithmResourceEstimate`, `estimate_algorithm_resources` and `quantum_fourier_transform`.
-- QFT is built from existing H/RZ/CX/SWAP gates, uses the established least-significant-bit qubit convention, supports inverse QFT and optional bit-reversal swaps, and does not select a backend or platform.
-- Added focused tests for the one-qubit Hadamard case, a known two-qubit Fourier basis vector, inverse round-trip over every two-qubit basis state, optional swap omission, resource-report consistency and invalid inputs.
-- Added [Q5.1 algorithm library and QFT documentation](quenting-q5-1-algorithm-library-qft.md).
-- Resource reports describe circuit structure only; they do not estimate runtime, shots, physical errors or hardware resources.
-- Remaining acceptance: focused tests, full Python 3.9–3.13/MPS CI and packaging checks; then merge and update the tracker.
-- Grover, phase estimation, VQE, QAOA, chemistry/optimization examples and hybrid orchestration remain planned Q5 work.
+- PR #219 merged to `main` as `4cbace281f6f3be3dff9b96e5aa8f2036fa27be3`.
+- Pre-merge CI run `47734867362` and post-merge main CI run `47735277282` passed all ten jobs across Python 3.9–3.13, including MPS optional-extra tests.
+- Tracker deployment run `47735277304` completed successfully.
+- Added schema version 1, immutable structural resource reports and backend-neutral forward/inverse QFT builders with optional bit-reversal swaps.
+- Tests cover Hadamard reference behavior, a two-qubit Fourier basis vector, inverse round-trip, swap omission, resource counts and invalid inputs.
+- Resource reports remain structural only; no runtime, shots, physical error budget or hardware estimate is inferred.
+- Status: **Verified**.
+
+## Q5.2 — Grover Search (in progress)
+
+- Branch: `quenting/q5-2-grover-search`, based on Q5.1-verified `main`.
+- Added `grover_search(qubits, marked_states, iterations=None)` to the versioned algorithm library.
+- The caller supplies unique computational-basis indices; a Walsh-parity expansion builds the phase oracle using CX/RZ operations, and H/X/phase-oracle operations build the diffusion reflection.
+- Automatic iteration count is derived from the marked-state count; callers may override it explicitly.
+- The reference oracle builder is limited to ten qubits because its synthesis is exponential. No application predicate, backend, provider or hardware target is selected.
+- Added tests for single/multiple marked states, zero iterations, all-states-marked behavior, resource reports and invalid inputs.
+- Added [Q5.2 Grover search documentation](quenting-q5-2-grover-search.md).
+- Remaining acceptance: focused tests, full Python 3.9–3.13/MPS CI, packaging checks, merge and tracker deployment.
 - Status: **In progress**.

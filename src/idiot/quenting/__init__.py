@@ -130,3 +130,4 @@ from .characterization_templates import (CHARACTERIZATION_TEMPLATE_SCHEMA_VERSIO
 from .statistical_analysis import (STATISTICAL_ANALYSIS_SCHEMA_VERSION, ExponentialDecayStatisticalFit, LinearFit, LinearModelSelection, StatisticalCharacterizationAnalyzer)
 
 from .manufacturing_genealogy import (MANUFACTURING_GENEALOGY_SCHEMA_VERSION, GenealogyEvent, ManufacturingEntity, ManufacturingTraceabilityGraph, TraceabilityReport)
+from .manufacturing_traveler import (PROCESS_TRAVELER_SCHEMA_VERSION, OperatorEvidence, ProcessRouteRevision, ProcessStepDefinition, ProcessStepExecution, ProcessTravelerLedger, ProcessTravelerReport)

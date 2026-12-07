@@ -138,8 +138,8 @@ Exit criteria: reference algorithms have correctness tests, reproducible example
 
 ### Q6 — Compiler and error-correction engineering
 
-- **Q6.1 in progress — Target profiles and native-gate compatibility:** immutable, provider-neutral target profiles declare qubit capacity, native gates, couplers and optional directed CX orientation. Circuit compatibility reports are diagnostic-only and do not rewrite or execute circuits.
-- **Q6.2 planned — Compiler IR and pass pipeline:** typed, validated intermediate representation; deterministic pass contracts; source-to-output provenance and semantic-equivalence test hooks.
+- **Q6.1 CI verified, merge pending — Target profiles and native-gate compatibility:** immutable, provider-neutral target profiles declare qubit capacity, native gates, couplers and optional directed CX orientation. Circuit compatibility reports are diagnostic-only and do not rewrite or execute circuits.
+- **Q6.2 in progress — Compiler IR and pass pipeline:** immutable, versioned gate IR; strict interchange; deterministic explicit pass pipeline with per-pass digest/count provenance. The first IR is limited to the current unitary Circuit gate subset; no default transformations.
 - **Q6.3 planned — Gate decomposition and connectivity routing:** explicit basis translation and topology-aware routing with bounded search, placement tracking and statevector equivalence tests.
 - **Q6.4 planned — Scheduling and cost reports:** dependency-aware scheduling, declared gate durations and resource estimates; no inferred hardware timing.
 - **Q6.5 planned — Noise-aware compilation:** consume explicitly supplied noise/cost data, preserve uncertainty/provenance and compare before/after models without claiming physical improvement.

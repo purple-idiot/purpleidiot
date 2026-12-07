@@ -7,6 +7,7 @@ Physical-device and foundry workflows are not claims of hardware validation.
 """
 from .circuit import Circuit, GateOperation, OptimizationReport, OptimizationResult
 from .target import (TARGET_PROFILE_SCHEMA_VERSION, TargetCompatibilityIssue, TargetCompatibilityReport, TargetProfile, validate_circuit_for_target)
+from .compiler_ir import (COMPILER_IR_SCHEMA_VERSION, CircuitIR, CompilerPass, CompilerPassRecord, CompilerPipeline, CompilerPipelineResult, IRInstruction)
 from .algorithms import (ALGORITHM_LIBRARY_SCHEMA_VERSION, AlgorithmResourceEstimate, estimate_algorithm_resources, grover_search, quantum_fourier_transform, quantum_phase_estimation)
 from .vqe import VQEResult, variational_quantum_eigensolver
 from .qaoa import quantum_approximate_optimization
@@ -48,7 +49,7 @@ from .backends import (BackendCapabilities, BackendRegistry, DensityMatrixBacken
 Quantum = Project
 
 __all__ = [
-    "TARGET_PROFILE_SCHEMA_VERSION", "TargetCompatibilityIssue", "TargetCompatibilityReport", "TargetProfile", "validate_circuit_for_target", "ALGORITHM_LIBRARY_SCHEMA_VERSION", "AlgorithmResourceEstimate", "estimate_algorithm_resources", "grover_search", "quantum_fourier_transform", "quantum_phase_estimation", "VQEResult", "variational_quantum_eigensolver", "quantum_approximate_optimization", "MaxCutResult", "maxcut_hamiltonian", "maxcut_value", "solve_maxcut_bruteforce",
+    "COMPILER_IR_SCHEMA_VERSION", "CircuitIR", "CompilerPass", "CompilerPassRecord", "CompilerPipeline", "CompilerPipelineResult", "IRInstruction", "TARGET_PROFILE_SCHEMA_VERSION", "TargetCompatibilityIssue", "TargetCompatibilityReport", "TargetProfile", "validate_circuit_for_target", "ALGORITHM_LIBRARY_SCHEMA_VERSION", "AlgorithmResourceEstimate", "estimate_algorithm_resources", "grover_search", "quantum_fourier_transform", "quantum_phase_estimation", "VQEResult", "variational_quantum_eigensolver", "quantum_approximate_optimization", "MaxCutResult", "maxcut_hamiltonian", "maxcut_value", "solve_maxcut_bruteforce",
     "HybridBenchmarkCase", "HybridBenchmarkReport", "HybridClassicalComparison", "QAOAResult", "compare_hybrid_to_classical", "optimize_qaoa",
     "DEVICE_MODEL_SCHEMA_VERSION", "DeviceDigitalTwin", "DeviceParameter",
     "REFERENCE_DATASET_SCHEMA_VERSION", "ReferenceDataset", "ReferenceParameterMapping", "UNCERTAINTY_SEMANTICS",

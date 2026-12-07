@@ -58,6 +58,8 @@ class StudioServerTests(unittest.TestCase):
         page = self.client.get("/quenting")
         self.assertEqual(page.status_code, 200)
         self.assertIn("Quenting", page.text)
+        self.assertIn('value="" selected disabled', page.text)
+        self.assertIn('id="project-context"', page.text)
         script = self.client.get("/static/quenting.js")
         self.assertEqual(script.status_code, 200)
         self.assertIn("/api/quenting/simulate", script.text)

@@ -275,75 +275,49 @@ class Chip:
             raise ValueError("circuit uses more qubits than the chip model")
         return circuit.export_qasm(path=path, measure_all=measure_all)
 
-    def compile(self, circuit):
-        """Route two-qubit gates over the declared undirected chip connectivity."""
+    def compile(self, circuit, target_profile=None, initial_layout=None, restore_layout=True):
+        """Compile through the shared target-aware decomposition and routing engine.
+
+        Without target_profile, retain the legacy Chip facade by constructing an
+        explicit profile from this chip's declared connectivity and the complete
+        built-in Circuit gate set. Supplying a TargetProfile opts into its native
+        gate basis and physical placement constraints.
+        """
         if not isinstance(circuit, Circuit):
             raise TypeError("circuit must be a Circuit")
         if circuit.qubits > self.device.qubits:
             raise ValueError("circuit uses more qubits than the chip model")
-        graph = {index: set() for index in range(self.device.qubits)}
-        for first, second in self.device.connectivity:
-            graph[first].add(second)
-            graph[second].add(first)
 
-        def shortest_path(start, goal):
-            queue = [start]
-            parent = {start: None}
-            for current in queue:
-                if current == goal:
-                    break
-                for neighbor in sorted(graph[current]):
-                    if neighbor not in parent:
-                        parent[neighbor] = current
-                        queue.append(neighbor)
-            if goal not in parent:
-                raise ValueError("no declared connectivity path between qubits {} and {}".format(start, goal))
-            path = []
-            current = goal
-            while current is not None:
-                path.append(current)
-                current = parent[current]
-            return list(reversed(path))
+        from .target import SUPPORTED_CIRCUIT_GATES, TargetProfile
+        from .transpiler import compile_circuit_for_target
 
-        compiled = Circuit(circuit.qubits)
-        inserted_swaps = routed_gates = 0
-        warnings = []
-        for operation in circuit.operations:
-            if len(operation.targets) != 2:
-                compiled.operations.append(operation)
-                continue
-            first, second = operation.targets
-            if not self.device.connectivity:
-                compiled.operations.append(operation)
-                warnings.append("No connectivity map declared; two-qubit routing was not checked.")
-                continue
-            if (min(first, second), max(first, second)) in self.device.connectivity:
-                compiled.operations.append(operation)
-                continue
-            path = shortest_path(first, second)
-            if operation.name == "swap":
-                forward = list(zip(path[:-1], path[1:]))
-                sequence = forward + list(reversed(forward[:-1]))
-                for a, b in sequence:
-                    compiled.swap(a, b)
-                inserted_swaps += len(sequence)
-                routed_gates += 1
-            elif operation.name in Circuit._CONTROLLED:
-                forward = list(zip(path[:-2], path[1:-1]))
-                for a, b in forward:
-                    compiled.swap(a, b)
-                compiled._add(operation.name, (path[-2], path[-1]), operation.params)
-                for a, b in reversed(forward):
-                    compiled.swap(a, b)
-                inserted_swaps += 2 * len(forward)
-                routed_gates += 1
-            else:
-                compiled.operations.append(operation)
-                warnings.append("Unknown two-qubit operation '{}' was not routed.".format(operation.name))
-        return CompilationResult(
-            compiled,
-            CompilationReport(len(circuit.operations), len(compiled.operations),
-                              inserted_swaps, routed_gates, tuple(dict.fromkeys(warnings))),
+        if target_profile is None:
+            connectivity = tuple(sorted({
+                tuple(sorted((first, second)))
+                for first, second in self.device.connectivity
+                if first < circuit.qubits and second < circuit.qubits
+            }))
+            target_profile = TargetProfile(
+                "chip:{}".format(self.name), circuit.qubits,
+                tuple(sorted(SUPPORTED_CIRCUIT_GATES)), connectivity,
+            )
+            result = compile_circuit_for_target(
+                circuit, target_profile, initial_layout=initial_layout,
+                restore_layout=restore_layout,
+            )
+            return CompilationResult(
+                result.circuit,
+                CompilationReport(
+                    len(circuit.operations), len(result.circuit.operations),
+                    result.report.inserted_swaps, result.report.routed_gates,
+                    result.report.warnings,
+                ),
+            )
+        if not isinstance(target_profile, TargetProfile):
+            raise TypeError("target_profile must be a TargetProfile")
+        return compile_circuit_for_target(
+            circuit, target_profile, initial_layout=initial_layout,
+            restore_layout=restore_layout,
         )
 
     def optimize(self, circuit=None):

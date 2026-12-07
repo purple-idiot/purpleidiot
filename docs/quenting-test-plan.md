@@ -628,3 +628,15 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - Canonical JSON export/restore verifies schema version, SHA-256 digest and all category/nonconformance references.
 - Acceptance requires focused Q10.3 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.
 - No automated root-cause inference, evidence authentication, QMS workflow, disposition decision, MES integration, database persistence or production authorization is implied.
+
+## Q10.4 statistical process and yield control acceptance
+
+- Process measurements preserve unique IDs, exact metric/unit, finite value, timezone-aware observation time, source reference, explicit evidence classification, optional lot/wafer/die/process-step references and finite JSON metadata.
+- Measurement IDs and first-pass yield observation IDs are append-only and unique. Each subject can have only one first-pass outcome; outcomes are pass, fail, rework or scrap.
+- Individuals/moving-range control charts sort by observation time, require one exact metric/unit, estimate sigma using average moving range divided by d2=1.128, and report caller-selected rules: point beyond 3 sigma, eight on one side, six trending, two of three beyond 2 sigma, and four of five beyond 1 sigma.
+- Capability summaries require explicit lower/upper specification limits and at least two observations; Cp/Cpk use overall sample standard deviation and state this method explicitly. They are descriptive, not a within-subgroup capability study or qualification.
+- Yield summaries report pass/total first-pass yield, outcome counts and a Wilson confidence interval at an explicit confidence level, overall or for one exact lot.
+- Exact units are never converted; records from different metrics/units cannot be combined. Evidence classification and provenance are retained and never inferred or upgraded.
+- Canonical JSON export/restore verifies schema version, SHA-256 digest, record schemas and duplicate/reference constraints.
+- Acceptance requires focused Q10.4 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.
+- No automatic process adjustment, root-cause inference, evidence authentication, lot disposition, production release, MES connection or certification is implied.

@@ -352,3 +352,14 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify strict schema import/export round-trip and deterministic canonical JSON/digest independent of component/net/port insertion order.
 - Verify no PDK, electrical, geometric, DRC/LVS or fabrication sign-off is inferred.
 - Run focused Q7.1 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging audits.
+
+
+## Q7.1 — Technology-neutral schematic/netlist
+
+- Validate declared component references, pin interfaces, named nets and top-level ports.
+- Reject duplicate component/pin/net/port identifiers, unknown component/pin/net references, repeated endpoints, pin assignments to multiple nets and under-connected nets.
+- Surface unconnected component pins as warnings rather than inventing connectivity.
+- Verify strict schema-version and field validation, finite JSON-compatible component properties, and schema round-trip.
+- Verify canonical JSON and SHA-256 digest are stable across insertion-order changes.
+- Run full Python 3.9–3.13 CI, MPS optional-extra jobs, wheel/sdist package audits, post-merge main CI and tracker deployment.
+- Keep logical-connectivity validation distinct from electrical checks, geometric checks, PDK rules, DRC/LVS and fabrication sign-off.

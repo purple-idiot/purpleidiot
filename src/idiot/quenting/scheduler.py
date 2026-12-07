@@ -232,13 +232,26 @@ def schedule_circuit(
         # are available for the complete operation interval.
         while True:
             conflicts = []
+            proposed_finish = start + duration
             for resource in resources:
-                active = [
-                    finish for reserved_start, finish in reservations[resource]
-                    if reserved_start <= start < finish
-                ]
-                if len(active) >= capacities[resource]:
-                    conflicts.extend(active)
+                intervals = reservations[resource]
+                breakpoints = {start}
+                for reserved_start, reserved_finish in intervals:
+                    if start < reserved_start < proposed_finish:
+                        breakpoints.add(reserved_start)
+                    if start < reserved_finish < proposed_finish:
+                        breakpoints.add(reserved_finish)
+                for point in sorted(breakpoints):
+                    if point >= proposed_finish:
+                        continue
+                    active = [
+                        reserved_finish
+                        for reserved_start, reserved_finish in intervals
+                        if reserved_start <= point < reserved_finish
+                    ]
+                    if len(active) >= capacities[resource]:
+                        conflicts.append(min(active))
+                        break
             if not conflicts:
                 break
             next_start = min(conflicts)

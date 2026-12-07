@@ -56,6 +56,18 @@ class CircuitSchedulingTests(unittest.TestCase):
         self.assertEqual(result.report.peak_parallel_gates, 2)
         self.assertEqual(result.report.makespan, 4.0)
 
+    def test_resource_conflict_later_in_candidate_interval_is_detected(self):
+        circuit = Circuit(3).h(1).x(1).z(2)
+        result = schedule_circuit(
+            circuit, {"h": 5.0, "x": 5.0, "z": 10.0}, "ns",
+            resource_capacities={"shared-control": 1},
+            operation_resources={1: ("shared-control",), 2: ("shared-control",)},
+        )
+        by_index = {item.operation_index: item for item in result.operations}
+        self.assertEqual(by_index[1].start_time, 5.0)
+        self.assertEqual(by_index[2].start_time, 10.0)
+        self.assertEqual(by_index[2].finish_time, 20.0)
+
     def test_operation_duration_overrides_gate_default(self):
         circuit = Circuit(2).h(0).h(1).cx(0, 1)
         result = schedule_circuit(

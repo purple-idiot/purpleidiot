@@ -21,6 +21,7 @@ except ImportError as exc:  # pragma: no cover
 from .workspace import StudioWorkspace
 from .tacto import TactoStudioWorkspace
 from ..quenting.studio_projects import QuentingProjectNotFoundError, QuentingProjectStore
+from ..quenting.studio_results import QuentingResultNotFoundError, QuentingResultStore
 from ..creative import CharacterNotFoundError, CharacterRuntimeError
 
 logger = logging.getLogger("idiot.studio")
@@ -56,6 +57,8 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     app.state.studio_workspace = workspace
     quenting_projects = QuentingProjectStore(root / "quenting-projects")
     app.state.quenting_projects = quenting_projects
+    quenting_results = QuentingResultStore(root / "quenting-results", quenting_projects)
+    app.state.quenting_results = quenting_results
     tacto_workspace = TactoStudioWorkspace(root / "tacto")
     app.state.tacto_workspace = tacto_workspace
 
@@ -85,6 +88,11 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
 
     @app.exception_handler(QuentingProjectNotFoundError)
     async def quenting_project_not_found_handler(request, exc):
+        logger.warning("%s: %s", type(exc).__name__, exc)
+        return JSONResponse(status_code=404, content=_error_payload(exc))
+
+    @app.exception_handler(QuentingResultNotFoundError)
+    async def quenting_result_not_found_handler(request, exc):
         logger.warning("%s: %s", type(exc).__name__, exc)
         return JSONResponse(status_code=404, content=_error_payload(exc))
 
@@ -123,6 +131,31 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     @app.post("/api/quenting/projects/{project_id}/restore")
     async def restore_quenting_project(project_id: str):
         return quenting_projects.restore_project(project_id)
+
+    @app.post("/api/quenting/projects/{project_id}/results")
+    async def create_quenting_result(project_id: str, payload: dict):
+        return quenting_results.create_artifact(project_id, payload)
+
+    @app.get("/api/quenting/projects/{project_id}/results")
+    async def list_quenting_results(project_id: str):
+        return quenting_results.list_artifacts(project_id)
+
+    @app.get("/api/quenting/results/{artifact_id}")
+    async def get_quenting_result(artifact_id: str):
+        return quenting_results.get_artifact(artifact_id)
+
+    @app.get("/api/quenting/projects/{project_id}/results/export")
+    async def export_quenting_results(project_id: str):
+        bundle = quenting_results.export_project(project_id)
+        filename = "quenting-results-{}.json".format(project_id)
+        return JSONResponse(
+            content=bundle,
+            headers={"Content-Disposition": 'attachment; filename="{}"'.format(filename)},
+        )
+
+    @app.get("/quenting/results", include_in_schema=False)
+    async def quenting_results_index():
+        return FileResponse(_STATIC_DIR / "quenting-results.html")
 
     @app.get("/quenting/studio", include_in_schema=False)
     async def quenting_studio_index():
@@ -206,6 +239,15 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
                     "execution": "records",
                     "module": "idiot.quenting.manufacturing_genealogy",
                     "summary": "Manufacturing genealogy, process, defect, yield and qualification records are available through Python APIs.",
+                },
+                {
+                    "id": "results",
+                    "name": "Results & evidence",
+                    "status": "interactive",
+                    "execution": "project_artifact_store",
+                    "module": "idiot.quenting.studio_results",
+                    "summary": "Archive project-scoped result snapshots, diagnostics, benchmark comparisons, provenance and digest-checked exports.",
+                    "href": "/quenting/results",
                 },
             ]
         }

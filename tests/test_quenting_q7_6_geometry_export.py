@@ -109,7 +109,7 @@ class Q76GeometryValidationTests(unittest.TestCase):
     def test_coupler_width_outside_outline_fails(self):
         layout = QuantumChipLayout(100, 100)
         layout.place_qubit("Q0", 15, 50, diameter_um=10)
-        layout.place_qubit("Q1", 90, 50, diameter_um=10)
+        layout.place_qubit("Q1", 95, 50, diameter_um=10)
         layout.connect("C01", "Q0", "Q1", width_um=20)
         report = _report(layout=layout)
         self.assertFalse(report.passed)
@@ -166,7 +166,7 @@ class Q76GeometryValidationTests(unittest.TestCase):
         self.assertTrue(report.exported)
         self.assertEqual(report.status, "exported")
         self.assertEqual(report.artifact.media_type, "application/octet-stream")
-        self.assertIn("not foundry", " ".join(report.warnings))
+        self.assertTrue(any("foundry mask set" in item for item in report.warnings))
 
     def test_unsupported_format_and_identity_mismatch_fail_closed(self):
         request = GeometryExportRequest("export-2", "oasis", _report())

@@ -111,6 +111,7 @@ jobs:
               "idiot/quenting/manufacturing_traveler.py",
               "idiot/quenting/manufacturing_defects.py",
               "idiot/quenting/manufacturing_process_analytics.py",
+              "idiot/quenting/manufacturing_reliability_qualification.py",
               "idiot/quenting/characterization_benchmark.py",
               "idiot/quenting/characterization_release.py",
               "idiot/quenting/error_correction.py",

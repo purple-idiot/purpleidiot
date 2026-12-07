@@ -102,7 +102,7 @@ Exit criteria: users can discover registered platform plugins, select one explic
 
 ### Q4 — Pulse and control engineering
 
-- **Q4.1 in progress:** sampled piecewise-constant amplitude envelopes added to the sequential rotating-frame simulator. The rectangular pulse API remains backward compatible; each sample is propagated with an exact constant-Hamiltonian segment update. Acceptance and limits are documented in [sampled pulse envelopes](quenting-q4-pulse-envelopes.md). CI and merge acceptance are pending.
+- **Q4.1 verified:** sampled piecewise-constant amplitude envelopes merged in PR #202 as `7bb165fe12b72afabeac9a1af872eed4589c4688`; CI run `47727091650` passed all ten jobs across Python 3.9–3.13, including MPS optional-extra tests. The rectangular pulse API remains backward compatible; each sample is propagated with an exact constant-Hamiltonian segment update. Acceptance and limits are documented in [sampled pulse envelopes](quenting-q4-pulse-envelopes.md).
 - Arbitrary and shaped pulse envelopes, simultaneous drives and rotating-frame models.
 - Add leakage and multilevel models where supported by validated physics.
 - Add crosstalk, control distortion, timing and calibration uncertainty.

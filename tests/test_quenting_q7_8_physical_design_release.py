@@ -116,6 +116,14 @@ class PhysicalDesignReleaseGateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             PhysicalDesignReleaseRequest("x", "d", "r", "p", "r", "bad")
 
+    def test_provenance_and_metadata_must_be_mappings(self):
+        with self.assertRaises(TypeError):
+            PhysicalDesignEvidence("x", "drc", "passed", "d", "r", D, "src",
+                                   "a", "loc", P, ["not", "a", "mapping"])
+        with self.assertRaises(TypeError):
+            PhysicalDesignReleaseRequest("x", "d", "r", "p", "r", D,
+                                         metadata=["not", "a", "mapping"])
+
     def test_provenance_is_required_and_finite_json(self):
         with self.assertRaises(ValueError):
             PhysicalDesignEvidence("x", "drc", "passed", "d", "r", D, "src",

@@ -942,7 +942,7 @@ When resuming after a chat interruption, read this file first, then inspect the 
 
 ## Q7.8 — Integrated physical-design/manufacturability release gate (in progress)
 
-- Branch: `quenting/q7-8-physical-design-release-gate`.
+- Branch: `quenting/q7-8-physical-design-release-gate`; PR #250 is open and CI acceptance is pending.
 - Added `PhysicalDesignReleaseRequest`, `PhysicalDesignEvidence`, `PhysicalDesignReleaseGate`, and deterministic `PhysicalDesignEvidenceBundle`.
 - Gate consolidates mandatory Q7 core evidence categories: netlist, placement, PDK, design-rule deck, geometry, DRC, LVS, layout export, packaging, regression, package audit, independent review and foundry sign-off.
 - Enforces exact design ID/revision and PDK ID/revision/digest identity, unique evidence IDs, required evidence coverage, failed/missing evidence handling, SHA-256 references and finite JSON provenance.

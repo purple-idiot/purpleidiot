@@ -32,7 +32,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Verified |
 | Q6 | Hardware-native compilation and error-correction resource modelling | P1 | Verified — Q6.1–Q6.8 accepted; final numbered Q6 checkpoint |
 | Q7 | Physical design and EDA/PDK integration | P1 | Verified — Q7.1–Q7.8 merged and accepted; final numbered Q7 checkpoint |
-| Q8 | Laboratory automation and real QPU/instrument adapters | P1 | In progress — Q8.1 verified; Q8.2–Q8.5 planned |
+| Q8 | Laboratory automation and real QPU/instrument adapters | P1 | In progress — Q8.1 verified; Q8.2 active; Q8.3–Q8.5 planned |
 | Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
 | Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | Planned |
 | Q11 | Unified Quenting Studio and project lifecycle | P1 | Planned |
@@ -169,7 +169,7 @@ Exit criteria: one selected technology flow passes a real PDK-backed test fixtur
 Q8 is decomposed into five bounded milestones. Q8.5 is the final numbered Q8 checkpoint; no Q8.6 is planned.
 
 - **Q8.1 verified — Instrument Adapter SDK (PR #252):** squash-merged as `6869cb61096a36dc874dd36e518ad47ed87feef5`. Corrected-head PR CI #47827447734 and post-merge main CI #47827729949 each passed all ten jobs across Python 3.9–3.13 and MPS optional extras; tracker deployment #47827730457 succeeded after the Q8.1 code merge; tracker publication PR #253 subsequently merged and deployment #47828510467 succeeded. Adds provider-neutral asynchronous instrument lifecycle, capability/identity/request/result contracts, explicit operator/authorization/safety-check declarations, bounded timeouts/cancellation and a deterministic software-only simulator. No vendor adapter or physical hardware execution is claimed.
-- **Q8.2 planned — Experiment Scheduler:** deterministic queueing, priority/order policy, cancellation and durable result capture. Scheduling must not submit work to an instrument without the Q8.1 authorization boundary.
+- **Q8.2 in progress — Experiment Scheduler:** deterministic priority queue (lower integer first, FIFO ties), single-instrument serialized execution through an already connected Q8.1 runner, SQLite WAL/FULL durable request and typed result capture, queued/running/completed/failed/cancelled states, queued and active cancellation, queued-job restart recovery, and no automatic replay of interrupted running hardware requests. Operator/authorization/safety declarations are persisted and forwarded unchanged. Single-process only; no distributed queue or multi-device routing.
 - **Q8.3 planned — QPU Provider Adapters:** isolated provider-specific adapters only when an actual supported API, documentation and authorized test access are available. No vendor is assumed.
 - **Q8.4 planned — Hardware-in-the-Loop Testing:** simulator and vendor-sandbox contract suites first; live hardware tests remain opt-in and separately evidenced.
 - **Q8.5 planned — Security, Credentials and Audit:** host-managed secret references, least-privilege access, redaction, append-only audit events and fail-closed credential/authorization behavior.

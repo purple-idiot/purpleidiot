@@ -48,12 +48,22 @@ python -m unittest discover -s tests -v
 
 The GitHub Actions build matrix runs Python 3.9–3.13 and checks package contents, compile/import behavior, Studio JavaScript syntax, unit/API tests, wheel/source builds, clean installs and import smoke tests.
 
-## Q8.3 initial acceptance evidence
+## Q8.3 verified acceptance evidence
 
-- Latest-head PR CI [#47833150009](https://github.com/purple-idiot/purpleidiot/actions/runs/47833150009): all ten jobs passed across Python 3.9–3.13 and five MPS optional-extra jobs.
-- Python 3.11 full suite: 1,364 tests, 23 skipped; all 16 focused Q8.3 provider-registry tests passed.
-- Wheel/sdist audits, clean installs and public import smoke tests passed.
-- Provider-specific sandbox evidence, merge, post-merge CI and tracker deployment remain pending.
+- PR #255 squash-merged as `9326aa7b0e95c4ff75a70d27d1e94dad34524f7e`.
+- Latest-head PR CI [#47833561340](https://github.com/purple-idiot/purpleidiot/actions/runs/47833561340) passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs.
+- Post-merge main CI [#47841270914](https://github.com/purple-idiot/purpleidiot/actions/runs/47841270914) passed all ten jobs; tracker deployment [#47841271014](https://github.com/purple-idiot/purpleidiot/actions/runs/47841271014) succeeded.
+- Provider-neutral registry contract is verified; no vendor sandbox or physical QPU execution is claimed.
+
+## Q8.4 hardware-in-the-loop acceptance
+
+- Simulator mode must accept only `execution=software_simulation` provenance.
+- Provider-sandbox mode is disabled by default and requires explicit opt-in plus `execution=provider_sandbox`.
+- Live hardware mode is disabled by default and requires explicit opt-in, the exact acknowledgement constant and `execution=live_hardware`.
+- Every suite requires an already-connected Q8.1 runner and exact provider/device/identified-instrument agreement.
+- Required measurements must be present, use exact unit strings and satisfy caller-supplied inclusive bounds. Per-case failures do not prevent later cases from running; cancellation propagates.
+- Provider exception text is not copied into suite diagnostics. Adapter-reported classification is not independently authenticated.
+- No vendor sandbox, live instrument, physical safety interlock or independent hardware qualification is part of core CI.
 
 ## Validation findings
 

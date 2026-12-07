@@ -53,6 +53,7 @@ from .platform_registry import PlatformModelRegistry
 from .plugin_discovery import (PLATFORM_MODEL_ENTRY_POINT_GROUP, InstalledPlatformPlugin, PlatformPluginCatalog)
 from .analysis import BlochVector, bloch_vector, density_bloch_vector, entanglement_entropy, state_fidelity
 from .characterization import CalibrationRecord, CalibrationSet, CharacterizationAnalyzer, DecayFit, DecaySample
+from .calibration_lifecycle import (CALIBRATION_LIFECYCLE_SCHEMA_VERSION, CalibrationApproval, CalibrationDifference, CalibrationDriftAlert, CalibrationLifecycle, CalibrationRevision)
 from .error_correction import BitFlipRepetitionCode, PhaseFlipRepetitionCode, SyndromeReport
 from .pulse import PULSE_SCHEDULE_SCHEMA_VERSION, Pulse, PulseCalibrationAnalysis, PulseCalibrationScenario, PulseCalibrationScenarioResult, PulseCrosstalkModel, PulseDistortionModel, PulseConstraints, PulseConstraintIssue, PulseConstraintReport, PulseEnvelope, PulseResult, PulseOptimizationResult, PulseSchedule, PulseSequence, PulseSimulator, PulseTimingAnalysis, PulseTimingScenario, PulseTimingScenarioResult, ScheduledPulse, analyze_pulse_calibration_scenarios, analyze_pulse_timing_scenarios, optimize_pulse_sequence, validate_pulse_schedule
 from .materials import BOMLine, BOMReport, BillOfMaterials, MaterialSpec
@@ -97,6 +98,7 @@ __all__ = [
     "FabricationPlan", "FabricationPlanReport", "ProcessStep", "ExperimentPlan", "ExperimentRunner",
     "Hamiltonian", "PauliTerm", "PhysicsResult", "BlochVector", "bloch_vector",
     "CalibrationRecord", "CalibrationSet", "CharacterizationAnalyzer", "DecayFit", "DecaySample",
+    "CALIBRATION_LIFECYCLE_SCHEMA_VERSION", "CalibrationApproval", "CalibrationDifference", "CalibrationDriftAlert", "CalibrationLifecycle", "CalibrationRevision",
     "BitFlipRepetitionCode", "PhaseFlipRepetitionCode", "SyndromeReport",
     "PULSE_SCHEDULE_SCHEMA_VERSION", "Pulse", "PulseCalibrationAnalysis", "PulseCalibrationScenario", "PulseCalibrationScenarioResult", "PulseCrosstalkModel", "PulseDistortionModel", "PulseConstraints", "PulseConstraintIssue", "PulseConstraintReport", "PulseEnvelope", "PulseResult", "PulseOptimizationResult", "PulseSchedule", "PulseSequence", "PulseSimulator", "PulseTimingAnalysis", "PulseTimingScenario", "PulseTimingScenarioResult", "ScheduledPulse", "analyze_pulse_calibration_scenarios", "analyze_pulse_timing_scenarios", "optimize_pulse_sequence", "validate_pulse_schedule",
     "BOMLine", "BOMReport", "BillOfMaterials", "MaterialSpec",

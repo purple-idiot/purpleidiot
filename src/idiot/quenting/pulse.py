@@ -1,4 +1,5 @@
 """Sequential rotating-frame pulse simulation with sampled envelopes."""
+import json
 import math
 from dataclasses import dataclass
 
@@ -77,6 +78,9 @@ class ScheduledPulse:
             raise ValueError("pulse start_time_us must be finite and non-negative")
 
 
+PULSE_SCHEDULE_SCHEMA_VERSION = 1
+
+
 class PulseSchedule:
     """Absolute-time schedule for independent, potentially simultaneous drives.
 
@@ -88,6 +92,85 @@ class PulseSchedule:
             raise ValueError("pulse schedule qubits must be a positive integer")
         self.qubits = qubits
         self.events = []
+
+    def to_dict(self):
+        """Return a deterministic, JSON-compatible schedule representation."""
+        events = []
+        for event in self.events:
+            pulse = event.pulse
+            events.append({
+                "start_time_us": event.start_time_us,
+                "pulse": {
+                    "target": pulse.target,
+                    "amplitude_rad_per_us": pulse.amplitude_rad_per_us,
+                    "duration_us": pulse.duration_us,
+                    "phase_rad": pulse.phase_rad,
+                    "detuning_rad_per_us": pulse.detuning_rad_per_us,
+                    "envelope": (
+                        None if pulse.envelope is None
+                        else {"samples": list(pulse.envelope.samples)}
+                    ),
+                },
+            })
+        return {
+            "schema_version": PULSE_SCHEDULE_SCHEMA_VERSION,
+            "qubits": self.qubits,
+            "events": events,
+        }
+
+    def to_json(self):
+        return json.dumps(
+            self.to_dict(), sort_keys=True, separators=(",", ":"), allow_nan=False
+        )
+
+    @classmethod
+    def from_dict(cls, data):
+        if not isinstance(data, dict):
+            raise TypeError("pulse schedule data must be a mapping")
+        if set(data) != {"schema_version", "qubits", "events"}:
+            raise ValueError("pulse schedule data has missing or unknown fields")
+        version = data["schema_version"]
+        if (isinstance(version, bool) or not isinstance(version, int)
+                or version != PULSE_SCHEDULE_SCHEMA_VERSION):
+            raise ValueError("unsupported pulse schedule schema_version")
+        if not isinstance(data["events"], list):
+            raise TypeError("pulse schedule events must be a list")
+        schedule = cls(data["qubits"])
+        required = {
+            "target", "amplitude_rad_per_us", "duration_us",
+            "phase_rad", "detuning_rad_per_us", "envelope",
+        }
+        for item in data["events"]:
+            if not isinstance(item, dict) or set(item) != {"start_time_us", "pulse"}:
+                raise ValueError("scheduled event has missing or unknown fields")
+            fields = item["pulse"]
+            if not isinstance(fields, dict) or set(fields) != required:
+                raise ValueError("pulse data has missing or unknown fields")
+            envelope_data = fields["envelope"]
+            if envelope_data is None:
+                envelope = None
+            else:
+                if (not isinstance(envelope_data, dict)
+                        or set(envelope_data) != {"samples"}
+                        or not isinstance(envelope_data["samples"], list)):
+                    raise ValueError("pulse envelope data is invalid")
+                envelope = PulseEnvelope(tuple(envelope_data["samples"]))
+            pulse = Pulse(
+                target=fields["target"],
+                amplitude_rad_per_us=fields["amplitude_rad_per_us"],
+                duration_us=fields["duration_us"],
+                phase_rad=fields["phase_rad"],
+                detuning_rad_per_us=fields["detuning_rad_per_us"],
+                envelope=envelope,
+            )
+            schedule.add(pulse, start_time_us=item["start_time_us"])
+        return schedule
+
+    @classmethod
+    def from_json(cls, value):
+        if not isinstance(value, str):
+            raise TypeError("pulse schedule JSON must be text")
+        return cls.from_dict(json.loads(value))
 
     def add(self, pulse, start_time_us=0.0):
         event = ScheduledPulse(pulse, start_time_us)

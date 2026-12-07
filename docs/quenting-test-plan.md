@@ -413,3 +413,6 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify result digest and evidence references are deterministic; document that declared artifact hashes do not authenticate artifact bytes or provider execution.
 - Run focused Q7.5 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging audits.
 - No concrete vendor adapter, DRC/LVS engine, rule-deck parser, subprocess execution, physical geometry verification or foundry sign-off is included.
+
+
+- Q7.5 acceptance evidence: PR #247 merged as `9f9bbefe7157d4718968e6416fd881d407e11c5e`; PR CI #47812315724 and post-merge main CI #47812531553 passed all ten jobs; tracker deployment #47812531583 succeeded.

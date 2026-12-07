@@ -43,8 +43,9 @@ are not renumbered or treated as substitutes for this gate.
    explicitly compatible target platform.
 6. Validate the returned execution result, including shot count, measurement
    counts and bitstring width.
-7. Fail closed when no adapter is configured, platform compatibility is unknown
-   or mismatched, or declared limits are exceeded.
+7. Fail closed when no adapter is configured, a declared platform is missing or
+   mismatched, or declared limits are exceeded. Empty platform declarations are
+   treated as no declared platform restriction, not as inferred compatibility.
 
 The integration test uses a synthetic adapter to exercise the complete
 software contract without credentials, network calls, or a physical QPU.

@@ -71,6 +71,25 @@ class StatisticalCharacterizationTests(unittest.TestCase):
         self.assertGreater(fit.time_constant_standard_error_us, 0.0)
         self.assertGreater(fit.reduced_chi_square, 0.0)
 
+    def test_aicc_model_selection_identifies_trend_and_constant_data(self):
+        trend = self.analyzer.compare_constant_and_linear(
+            (0, 1, 2, 3, 4, 5), (1, 3, 5, 7, 9, 11)
+        )
+        self.assertEqual(trend.selected_model, "linear")
+        constant = self.analyzer.compare_constant_and_linear(
+            (0, 1, 2, 3, 4, 5), (4.0, 4.1, 3.9, 4.0, 4.05, 3.95)
+        )
+        self.assertEqual(constant.selected_model, "constant")
+        self.assertGreaterEqual(trend.delta_aicc, 0.0)
+
+    def test_aicc_model_selection_requires_sufficient_data_and_valid_weights(self):
+        with self.assertRaisesRegex(ValueError, "at least five"):
+            self.analyzer.compare_constant_and_linear((0, 1, 2, 3), (1, 2, 3, 4))
+        with self.assertRaisesRegex(ValueError, "positive"):
+            self.analyzer.compare_constant_and_linear(
+                (0, 1, 2, 3, 4), (1, 2, 3, 4, 5), (1, 1, 0, 1, 1)
+            )
+
     def test_invalid_data_and_model_diagnostics_fail_clearly(self):
         with self.assertRaisesRegex(ValueError, "at least three"):
             self.analyzer.fit_weighted_linear((1, 2), (3, 4))

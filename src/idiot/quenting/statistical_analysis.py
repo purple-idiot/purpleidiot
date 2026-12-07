@@ -186,6 +186,26 @@ class ExponentialDecayStatisticalFit:
         }
 
 
+@dataclass(frozen=True)
+class LinearModelSelection:
+    selected_model: str
+    constant_aicc: float
+    linear_aicc: float
+    delta_aicc: float
+    weighting: str
+    sample_count: int
+
+    def as_dict(self):
+        return {
+            "selected_model": self.selected_model,
+            "constant_aicc": self.constant_aicc,
+            "linear_aicc": self.linear_aicc,
+            "delta_aicc": self.delta_aicc,
+            "weighting": self.weighting,
+            "sample_count": self.sample_count,
+        }
+
+
 class StatisticalCharacterizationAnalyzer:
     """Weighted least-squares analysis with explicit assumptions and diagnostics."""
 
@@ -260,6 +280,58 @@ class StatisticalCharacterizationAnalyzer:
             degrees_of_freedom=dof,
             confidence_level=confidence,
             weighting=weighting,
+        )
+
+    def compare_constant_and_linear(self, x_values, y_values, sigma_y=None):
+        """Select constant versus linear trend with small-sample corrected AIC.
+
+        With known standard deviations, the Gaussian chi-square likelihood is
+        used. Otherwise residual variance is estimated from each candidate.
+        At least five observations are required for finite AICc in both cases.
+        """
+        xs = tuple(_finite(value, "x value") for value in x_values)
+        ys = tuple(_finite(value, "y value") for value in y_values)
+        if len(xs) != len(ys):
+            raise ValueError("x_values and y_values must have equal lengths")
+        if len(xs) < 5:
+            raise ValueError("at least five observations are required for AICc model selection")
+        if sigma_y is None:
+            weights = [1.0] * len(xs)
+            weighting = "unweighted"
+        else:
+            sigmas = tuple(_finite(value, "sigma_y") for value in sigma_y)
+            if len(sigmas) != len(xs):
+                raise ValueError("sigma_y must match the observation count")
+            if any(value <= 0.0 for value in sigmas):
+                raise ValueError("sigma_y values must be positive")
+            weights = [1.0 / (value * value) for value in sigmas]
+            weighting = "known_standard_deviation"
+        linear = self.fit_weighted_linear(xs, ys, sigma_y=sigma_y)
+        mean = sum(weight * value for weight, value in zip(weights, ys)) / sum(weights)
+        constant_chi_square = sum(
+            weight * (value - mean) ** 2 for weight, value in zip(weights, ys)
+        )
+        linear_chi_square = linear.chi_square
+        if sigma_y is None:
+            def aicc(score, parameters):
+                safe_score = max(score, 1.0e-300)
+                k = parameters + 1  # mean/trend parameters plus estimated variance
+                return (len(xs) * math.log(safe_score / len(xs))
+                        + 2.0 * k + 2.0 * k * (k + 1) / (len(xs) - k - 1))
+        else:
+            def aicc(score, parameters):
+                k = parameters
+                return score + 2.0 * k + 2.0 * k * (k + 1) / (len(xs) - k - 1)
+        constant_score = aicc(constant_chi_square, 1)
+        linear_score = aicc(linear_chi_square, 2)
+        selected = "linear" if linear_score < constant_score else "constant"
+        return LinearModelSelection(
+            selected_model=selected,
+            constant_aicc=constant_score,
+            linear_aicc=linear_score,
+            delta_aicc=abs(linear_score - constant_score),
+            weighting=weighting,
+            sample_count=len(xs),
         )
 
     def fit_exponential_decay(self, samples, signal_uncertainties=None,

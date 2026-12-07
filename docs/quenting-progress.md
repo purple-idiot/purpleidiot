@@ -31,12 +31,12 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 ## Q7.6 — Validated geometry and GDSII/OASIS export boundary
 
-- Implementation branch: `quenting/q7-6-validated-geometry-export-boundary`.
+- PR #248 squash-merged to `main` as `71ea975979513658d2a28c3437af92b4bf9f0b19` on 2026-12-07. Implementation branch: `quenting/q7-6-validated-geometry-export-boundary`.
 - Added `GeometryLayerBinding`, `validate_layout_geometry`, structured validation reports, deterministic layout digest, and explicit GDSII/OASIS export request/capability/result/runner contracts.
 - Geometry maps existing circular qubit footprints and straight coupler centerlines to caller-supplied PDK layers. Exact PDK units, layer names and purposes are required; no conversion or layer inference.
 - Generic bounds/spacing checks and coupler width bounds are enforced. Optional Q7.4 rule-deck metadata must bind to the exact PDK digest, but numeric rules are not evaluated.
 - Export requires a passing validation report and one explicitly supplied adapter. No built-in writer, automatic adapter discovery, artifact-byte verification or foundry sign-off.
-- Focused tests: `tests/test_quenting_q7_6_geometry_export.py`. PR CI run [#47818409897](https://github.com/purple-idiot/purpleidiot/actions/runs/47818409897) passed all ten jobs across Python 3.9–3.13, MPS optional extras and wheel/sdist packaging audits. Merge authorization, post-merge main CI and tracker deployment remain pending.
+- Focused tests: `tests/test_quenting_q7_6_geometry_export.py`. PR CI run [#47818409897](https://github.com/purple-idiot/purpleidiot/actions/runs/47818409897) passed all ten jobs across Python 3.9–3.13, MPS optional extras and wheel/sdist packaging audits. PR #248 is merged. Post-merge main CI has not yet reported a run; tracker deployment #47819520146 is queued.
 
 ## Phase status
 

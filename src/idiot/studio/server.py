@@ -21,7 +21,8 @@ except ImportError as exc:  # pragma: no cover
 from .workspace import StudioWorkspace
 from .tacto import TactoStudioWorkspace
 from ..quenting.studio_projects import QuentingProjectNotFoundError, QuentingProjectStore
-from ..quenting.studio_results import QuentingResultNotFoundError, QuentingResultStore\nfrom ..quenting.studio_jobs import QuentingJobNotFoundError, QuentingJobStore
+from ..quenting.studio_results import QuentingResultNotFoundError, QuentingResultStore
+from ..quenting.studio_jobs import QuentingJobNotFoundError, QuentingJobStore
 from ..creative import CharacterNotFoundError, CharacterRuntimeError
 
 logger = logging.getLogger("idiot.studio")

@@ -30,7 +30,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q3 | Platform physics and device digital-twin foundations | P0 | Verified — original Q3.1–Q3.12 accepted; Q3.12 compatibility enforcement follow-up merged and CI passed |
 | Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Verified |
 | Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Verified |
-| Q6 | Hardware-native compilation and error-correction resource modelling | P1 | In progress |
+| Q6 | Hardware-native compilation and error-correction resource modelling | P1 | In progress — Q6.1–Q6.6 verified; Q6.7–Q6.8 planned |
 | Q7 | Physical design and EDA/PDK integration | P1 | Planned |
 | Q8 | Laboratory automation and real QPU/instrument adapters | P1 | Planned |
 | Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
@@ -143,7 +143,7 @@ Exit criteria: reference algorithms have correctness tests, reproducible example
 - **Q6.3 verified — Gate decomposition and connectivity routing:** PR #229 merged as `7acea3c7`; latest-head CI #47776075231 and post-merge main CI #47779095358 passed all ten Python 3.9–3.13/MPS jobs; tracker deployment #47779095048 succeeded. Adds explicit native-basis translation, topology-aware routing, directed-coupler checks, placement tracking and statevector equivalence tests.
 - **Q6.4 verified — Scheduling and resource-aware reports:** PR #230 merged as `b2eace99d8b3f96057e759361443463956971b8a`; pre-merge CI #47780202462 and post-merge main CI #47796565140 passed all ten jobs; tracker deployment #47796564790 succeeded. Adds deterministic dependency-aware scheduling, caller-declared gate durations and time units, named resource capacities, makespan/critical-path/depth/parallelism metrics and resource utilization; no inferred hardware timing.
 - **Q6.5 verified — Noise-aware compilation model comparison:** PR #231 merged as `654f2e5a`; PR CI #47796864447 passed all ten Python 3.9–3.13/MPS jobs; post-merge main CI #47797077239 and tracker deployment #47797077250 succeeded. Adds explicit caller-supplied per-gate error rates, uncertainty and cost metadata, with provenance and bounded assumptions. No inferred vendor data, circuit rewriting or physical-improvement claim.
-- **Q6.6 in progress — Logical-qubit and fault-tolerant resource estimation:** caller-calibrated rotated-surface-code scaling model with explicit physical/threshold/target error assumptions, odd-distance search and per-logical/total physical-qubit overhead. Estimates are model-dependent and not decoder or hardware guarantees.
+- **Q6.6 verified — Logical-qubit and fault-tolerant resource estimation:** PR #232 squash-merged as `7b6500631c34fc404211d460830741394af1a4d1`. Latest-head PR CI #47797445112 and post-merge main CI #47797719048 passed all ten jobs across Python 3.9–3.13 and MPS optional extras; tracker deployment #47797718751 succeeded. Adds an explicit caller-calibrated rotated-surface-code scaling model, odd-distance target search, block logical-error aggregation and per-logical/total physical-qubit overhead. Estimates remain model-dependent and are not decoder, universal-threshold or hardware guarantees.
 - **Q6.7 planned — Syndrome circuits and decoder contracts:** idealized stabilizer measurement circuits, syndrome records and caller-supplied decoder interfaces; no fault-tolerance claim.
 - **Q6.8 planned — Integrated compiler/QEC release gate:** semantic-preservation, target-constraint, reproducibility, packaging and documentation evidence.
 

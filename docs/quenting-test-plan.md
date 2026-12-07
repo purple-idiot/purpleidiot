@@ -369,3 +369,15 @@ The gate is software/model integration only. It does not validate physical leaka
 - Run focused Q7.2 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging audits.
 
 - Q7.2 acceptance evidence: PR #240 merged as `52f4164e77a18715a0240310f65510ca5c2102cd`; PR CI #47805965189 and post-merge main CI #47806190987 passed all ten jobs; tracker deployment #47806191102 succeeded.
+
+
+## Q7.3 — Versioned PDK import and technology-layer metadata
+
+- Verify public API exports and strict PDK manifest schema version.
+- Verify explicit PDK identifier, revision, units, source provenance and technology-layer declarations.
+- Verify layer number/datatype values are non-negative integers and purposes are explicit.
+- Verify duplicate layer names and duplicate numeric layer/datatype mappings fail validation.
+- Verify empty layer maps fail validation and layer insertion order does not change canonical JSON/digest.
+- Verify finite JSON-compatible metadata only; reject unknown/missing schema fields and malformed JSON.
+- Verify caller-declared provenance is not represented as independently authenticated and no rule-deck/DRC/LVS/foundry sign-off is inferred.
+- Run focused Q7.3 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging audits.

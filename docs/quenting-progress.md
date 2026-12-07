@@ -646,5 +646,19 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Assignment bit `q` maps to qubit `q`, preserving Quenting's least-significant-qubit convention and direct compatibility with Q5.5 QAOA.
 - Added tests comparing Hamiltonian energies with direct cut values for all basis states of a weighted graph, exact classical baseline results, deterministic tie-breaking, graph immutability and fail-closed validation.
 - Added [Q5.6 MaxCut reference documentation](quenting-q5-6-maxcut-reference.md), public exports and wheel/sdist package audit entry.
-- Remaining acceptance: focused tests, full Python 3.9–3.13/MPS CI, packaging checks, PR review, explicit merge authorization, post-merge CI and tracker deployment.
-- Status: **In progress**.
+- PR #224 is open on `quenting/q5-6-maxcut-reference`; it is mergeable and unmerged.
+- Pre-merge CI run `47749844664` passed all ten jobs. Python 3.9–3.13 each ran 1,149 tests with 23 skips; all passed. All five MPS optional-extra jobs and wheel/sdist packaging checks passed.
+- Remaining acceptance: review, explicit merge authorization, post-merge main CI and tracker deployment.
+- Status: **Implemented / CI verified; merge and deployment pending**.
+
+
+### Q5.6 pre-merge verification snapshot
+
+- PR: [#224](https://github.com/purple-idiot/purpleidiot/pull/224), open and unmerged.
+- Branch: `quenting/q5-6-maxcut-reference`.
+- CI: [run #47749844664](https://github.com/purple-idiot/purpleidiot/actions/runs/47749844664) — all ten jobs passed.
+- Core suite: Python 3.9–3.13 each ran 1,149 tests; all reported OK with 23 skips.
+- Optional MPS: Python 3.9–3.13 all passed.
+- Packaging: wheel/sdist audits, clean installs and optional-extra checks passed.
+- Tracker: Q5.6 is marked in progress on the deployed milestone tracker; post-merge deployment will be rechecked after approval.
+- No merge performed.

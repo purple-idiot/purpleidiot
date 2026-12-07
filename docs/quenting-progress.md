@@ -611,5 +611,18 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Identity terms are omitted as global phases. No optimizer, backend, provider, graph encoder, shot policy or hardware target is selected.
 - Added focused tests including exact one-edge MaxCut optimum at one-layer reference angles, identity-term equivalence, multi-layer structure, input immutability and invalid-input rejection.
 - Added [Q5.5 QAOA documentation](quenting-q5-5-qaoa.md) and the QAOA package-content audit.
-- Remaining acceptance: run focused tests, full Python 3.9–3.13/MPS CI and packaging matrix; review and merge only with explicit user authorization; verify post-merge CI and tracker deployment.
-- Status: **In progress**.
+- Focused QAOA tests passed in CI. Full pre-merge workflow run `47748727265` passed all ten jobs: Python 3.9–3.13 each ran 1,144 tests with 23 skips; all five MPS optional-extra jobs passed; wheel/sdist package audit and clean installation checks passed.
+- PR #223 is open on the reviewed branch head. Remaining acceptance: explicit user merge authorization, post-merge main CI and successful tracker deployment.
+- Status: **Implemented / CI verified; merge and deployment pending**.
+
+
+### Q5.5 pre-merge verification snapshot
+
+- PR: [#223](https://github.com/purple-idiot/purpleidiot/pull/223), open and unmerged.
+- Branch: `quenting/q5-5-qaoa`.
+- CI: [run #47748727265](https://github.com/purple-idiot/purpleidiot/actions/runs/47748727265) — all ten jobs passed.
+- Core suite: Python 3.9–3.13 each ran 1,144 tests; all reported OK with 23 skips.
+- Optional MPS: Python 3.9–3.13 all passed.
+- Packaging: wheel and sdist include `idiot/quenting/qaoa.py`; package audit, clean installs and import checks passed.
+- Tracker: Q5.5 status/evidence is recorded in the PR branch; Pages deployment awaits merge.
+- Do not merge without explicit user authorization.

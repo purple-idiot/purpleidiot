@@ -28,6 +28,10 @@ def _text(value, name):
     return value
 
 
+class _HILValidationError(ValueError):
+    """A local expectation or evidence-contract failure."""
+
+
 def _timestamp():
     return datetime.now(timezone.utc).isoformat()
 
@@ -203,27 +207,27 @@ class HardwareInLoopTestSuite:
 
     def _validate_result(self, case, result):
         if not isinstance(result, InstrumentExecutionResult):
-            raise TypeError("runner must return InstrumentExecutionResult")
+            raise _HILValidationError("runner must return InstrumentExecutionResult")
         expected_classification = _EXECUTION_CLASSIFICATION[self.mode]
         if result.provenance.get("execution") != expected_classification:
-            raise ValueError(
+            raise _HILValidationError(
                 "result provenance does not declare the requested execution classification"
             )
         measurements = {}
         for measurement in result.measurements:
             if measurement.name in measurements:
-                raise ValueError("result contains duplicate measurement names")
+                raise _HILValidationError("result contains duplicate measurement names")
             measurements[measurement.name] = measurement
         for expected in case.expected_measurements:
             actual = measurements.get(expected.name)
             if actual is None:
-                raise ValueError("required measurement '{}' is missing".format(expected.name))
+                raise _HILValidationError("required measurement '{}' is missing".format(expected.name))
             if actual.unit != expected.unit:
-                raise ValueError("measurement '{}' unit does not match".format(expected.name))
+                raise _HILValidationError("measurement '{}' unit does not match".format(expected.name))
             if expected.minimum is not None and actual.value < expected.minimum:
-                raise ValueError("measurement '{}' is below its declared minimum".format(expected.name))
+                raise _HILValidationError("measurement '{}' is below its declared minimum".format(expected.name))
             if expected.maximum is not None and actual.value > expected.maximum:
-                raise ValueError("measurement '{}' exceeds its declared maximum".format(expected.name))
+                raise _HILValidationError("measurement '{}' exceeds its declared maximum".format(expected.name))
 
     async def run(self, allow_sandbox=False, allow_live_hardware=False,
                   live_acknowledgement=None):
@@ -244,7 +248,7 @@ class HardwareInLoopTestSuite:
                 ))
             except asyncio.CancelledError:
                 raise
-            except (TypeError, ValueError) as exc:
+            except _HILValidationError as exc:
                 outcomes.append(HardwareInLoopCaseResult(
                     case_id=case.case_id, status="failed", result=result,
                     error_type=type(exc).__name__, error=str(exc)

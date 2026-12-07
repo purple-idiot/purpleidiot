@@ -44,3 +44,8 @@ No vendor integration, physical instrument connection or laboratory measurement 
 `tests/test_quenting_q8_1_instrument_sdk.py` covers schema and input validation, explicit lifecycle, identity mismatch, configuration, unsupported operations, missing safety acknowledgements, timeout bounds, cancellation, malformed results, fail-closed behavior and deterministic software simulation.
 
 Acceptance additionally requires the complete Python 3.9–3.13 CI matrix, all five MPS optional-extra jobs, wheel/sdist package audits, latest-head PR checks, merge, post-merge main CI and tracker deployment.
+
+
+## Corrected-head CI evidence
+
+PR CI run [#47827097952](https://github.com/purple-idiot/purpleidiot/actions/runs/47827097952) passed all ten jobs across Python 3.9–3.13 and the five MPS optional-extra jobs. The Python 3.11 full suite ran 1,331 tests (23 skipped), including all 22 focused Q8.1 tests. Wheel/sdist package-content audits, clean installs and optional-extra package checks passed. Merge and post-merge verification remain pending.

@@ -266,7 +266,7 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify makespan, dependency depth, total gate time, critical-path time, average/peak parallelism and per-resource busy time/peak usage/utilization against hand-calculated fixtures.
 - Verify optional TargetProfile validation rejects gate-set, qubit-capacity, coupler and directed-CX incompatibilities.
 - Verify empty circuits yield zero-cost reports and scheduling never mutates the source circuit.
-- Run focused Q6.4 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist package audit.
+- Run focused Q6.4 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist package audit. Latest-head PR #230 CI run #47779920596 passed all ten jobs.
 - Durations are caller-provided estimates/inputs, not measured device timings; no hardware scheduler or execution is included.
 
 

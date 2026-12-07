@@ -734,4 +734,4 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Report dependency depth, makespan, total gate time, critical-path time, average and peak parallelism, and per-resource busy time, peak usage and utilization.
 - Optional target-profile validation rejects circuits that violate declared gate, capacity, coupler or directed-CX constraints.
 - Keep duration and resource data explicit. No vendor timing, calibration, pulse duration, cost or hardware performance is inferred.
-- Q6.4 implementation is on `quenting/q6-4-scheduling-resource-reports`; full CI and PR review are pending.
+- Q6.4 PR [#230](https://github.com/purple-idiot/purpleidiot/pull/230) is open; latest-head CI [#47779920596](https://github.com/purple-idiot/purpleidiot/actions/runs/47779920596) passed all ten jobs across Python 3.9–3.13 and MPS optional extras. Merge, post-merge CI and tracker deployment remain pending.

@@ -1183,3 +1183,8 @@ When resuming after a chat interruption, read this file first, then inspect the 
 ## Q11 — Unified Quenting Studio
 
 Q11 is bounded to exactly Q11.1–Q11.5. Q11.1 is under implementation on `quenting/q11-1-project-lifecycle`; see [Q11.1 design and acceptance](quenting-q11-1-project-lifecycle.md). The remaining milestones are Q11.2 unified engineering workspaces, Q11.3 results/evidence, Q11.4 recoverable background jobs and Q11.5 adapter management plus integrated accessibility/security/API release gate. No Q11.6 is planned.
+
+
+## Q11.2 — Unified engineering workspaces (in progress)
+
+Implementation branch: `quenting/q11-2-unified-studio-workspaces`. Adds the project-aware Quenting Studio landing page, workspace capability directory, project lifecycle controls, and explicit project-context handoff to the existing circuit/layout workbench. The eight domains are classified truthfully as interactive UI or Python API only. Simulation/layout now require explicit supported platform selection. Acceptance awaits latest-head CI and merge.

@@ -117,7 +117,7 @@ __all__ = [
     "MPSDiagnostics", "MPSRunResult", "MPSState", "MPSSimulator",
     "StabilizerRunResult", "StabilizerSimulator", "StabilizerState",
     "CHARACTERIZATION_TEMPLATE_SCHEMA_VERSION", "CharacterizationTemplate", "CharacterizationTemplateCatalog", "standard_characterization_templates",
-    "STATISTICAL_ANALYSIS_SCHEMA_VERSION", "ExponentialDecayStatisticalFit", "LinearFit", "StatisticalCharacterizationAnalyzer",
+    "STATISTICAL_ANALYSIS_SCHEMA_VERSION", "ExponentialDecayStatisticalFit", "LinearFit", "LinearModelSelection", "StatisticalCharacterizationAnalyzer",
 ]
 from .characterization_templates import (CHARACTERIZATION_TEMPLATE_SCHEMA_VERSION, CharacterizationTemplate, CharacterizationTemplateCatalog, standard_characterization_templates)
-from .statistical_analysis import (STATISTICAL_ANALYSIS_SCHEMA_VERSION, ExponentialDecayStatisticalFit, LinearFit, StatisticalCharacterizationAnalyzer)
+from .statistical_analysis import (STATISTICAL_ANALYSIS_SCHEMA_VERSION, ExponentialDecayStatisticalFit, LinearFit, LinearModelSelection, StatisticalCharacterizationAnalyzer)

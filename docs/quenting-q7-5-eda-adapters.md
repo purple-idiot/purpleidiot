@@ -1,6 +1,6 @@
 # Q7.5 — DRC/LVS Adapter Contracts
 
-Status: In progress — implementation submitted for review.  
+Status: Verified — PR #247 merged as `9f9bbefe7157d4718968e6416fd881d407e11c5e`.  
 Scope: explicit provider-neutral DRC/LVS execution requests, result validation and reproducible evidence references.
 
 ## Public API
@@ -33,3 +33,10 @@ This is a software adapter contract only. It does not ship a DRC/LVS engine, par
 ## Tests
 
 `tests/test_quenting_q7_5_eda_adapters.py` covers explicit DRC/LVS paths, PDK/deck binding, missing LVS netlist, status semantics, unsupported operations, request-digest mismatch, provider exceptions, required report/log evidence and malformed artifacts.
+
+
+## Acceptance evidence
+
+- PR CI [#47812315724](https://github.com/purple-idiot/purpleidiot/actions/runs/47812315724) passed all ten jobs.
+- Post-merge main CI [#47812531553](https://github.com/purple-idiot/purpleidiot/actions/runs/47812531553) passed all ten jobs across Python 3.9–3.13 and MPS optional extras.
+- Quenting tracker deployment [#47812531583](https://github.com/purple-idiot/purpleidiot/actions/runs/47812531583) succeeded.

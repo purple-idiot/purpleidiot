@@ -727,4 +727,4 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Route over declared connectivity, preserve directed-coupler constraints, report inserted gates/SWAPs and retain logical-to-physical placement provenance.
 - Verify semantic equivalence on small reference circuits up to global phase, including routing and optional layout restoration.
 - No vendor target, calibration model, hardware execution or physical performance claim is implied.
-- Branch and PR validation are the next acceptance steps.
+- PR [#229](https://github.com/purple-idiot/purpleidiot/pull/229) is open on `quenting/q6-3-decomposition-routing` at commit `70f4a3afae54410fccc618537a1445375ff84d5d`; pull-request CI [#47775782600](https://github.com/purple-idiot/purpleidiot/actions/runs/47775782600) passed all ten jobs across Python 3.9–3.13 and MPS optional extras. Merge, post-merge CI and tracker deployment remain pending.

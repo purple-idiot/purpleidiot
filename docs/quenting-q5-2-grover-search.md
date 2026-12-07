@@ -24,9 +24,8 @@ oracle or choose a backend.
 The phase oracle is synthesized from the caller's Boolean marking function
 using a Walsh parity expansion. Each non-zero parity term is implemented with
 CX parity computation, an RZ rotation and uncomputation. The empty parity term
-is a global phase and is omitted. The diffusion reflection is built from
-Hadamards, X gates and the same phase-oracle construction for the all-zero
-basis state.
+is a global phase and is omitted. The diffusion reflection is built from Hadamards around the same
+phase-oracle construction for the all-zero basis state.
 
 The decomposition is exact up to global phase, using the existing H, X, RZ
 and CX gate vocabulary. The reference builder is limited to ten qubits because

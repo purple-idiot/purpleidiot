@@ -98,7 +98,7 @@ class QuentingJobStore:
             data = self._read()
             changed = False
             for job in data["jobs"].values():
-                if job["status"] == "running":
+                if job["status"] in {"running", "cancel_requested"}:
                     job["status"] = "interrupted"
                     job["updated_at"] = _timestamp()
                     job["interrupted_at"] = job["updated_at"]
@@ -173,6 +173,14 @@ class QuentingJobStore:
                 for existing in data["jobs"].values():
                     if (existing["project_id"] == project_id
                             and existing["idempotency_key"] == idempotency_key):
+                        same_request = (
+                            existing["title"] == title
+                            and existing["job_type"] == job_type
+                            and existing["input"] == json.loads(encoded)
+                            and existing["requires_external_operation"] == external
+                        )
+                        if not same_request:
+                            raise ValueError("idempotency_key was already used for a different job request")
                         return self._public(existing)
             data["jobs"][job_id] = job
             self._write(data)
@@ -218,17 +226,18 @@ class QuentingJobStore:
         return self._mutate(job_id, claim)
 
     def update_progress(self, job_id, payload):
-        if not isinstance(payload, dict) or set(payload) - {"progress", "message"}:
-            raise ValueError("progress update accepts only progress and message")
-        if "progress" not in payload:
-            raise ValueError("progress is required")
+        if not isinstance(payload, dict) or set(payload) - {"progress", "message", "worker_id"}:
+            raise ValueError("progress update accepts only progress, message and worker_id")
+        if "progress" not in payload or "worker_id" not in payload:
+            raise ValueError("progress and worker_id are required")
+        worker_id = _clean_text(payload["worker_id"], "worker_id", required=True, limit=120)
         progress = payload["progress"]
         if isinstance(progress, bool) or not isinstance(progress, int) or not 0 <= progress <= 100:
             raise ValueError("progress must be an integer from 0 to 100")
         message = _clean_text(payload.get("message", ""), "message", limit=1000)
         def update(job):
-            if job["status"] != "running":
-                raise ValueError("progress can only be updated for running jobs")
+            if job["status"] != "running" or job["lease_owner"] != worker_id:
+                raise ValueError("only the owning worker may update progress for a running job")
             job["progress"] = progress
             job["message"] = message
             job["lease_heartbeat_at"] = _timestamp()
@@ -259,16 +268,19 @@ class QuentingJobStore:
         return self._mutate(job_id, acknowledge)
 
     def finish_job(self, job_id, payload):
-        if not isinstance(payload, dict) or set(payload) - {"status", "message", "error"}:
-            raise ValueError("finish payload accepts only status, message and error")
+        if not isinstance(payload, dict) or set(payload) - {"status", "message", "error", "worker_id"}:
+            raise ValueError("finish payload accepts only status, message, error and worker_id")
+        if "worker_id" not in payload:
+            raise ValueError("worker_id is required")
+        worker_id = _clean_text(payload["worker_id"], "worker_id", required=True, limit=120)
         status = payload.get("status")
         if status not in {"succeeded", "failed"}:
             raise ValueError("status must be succeeded or failed")
         message = _clean_text(payload.get("message", ""), "message", limit=1000)
         error = _clean_text(payload.get("error", ""), "error", limit=2000)
         def finish(job):
-            if job["status"] != "running":
-                raise ValueError("only running jobs can finish; acknowledge cancellation separately")
+            if job["status"] != "running" or job["lease_owner"] != worker_id:
+                raise ValueError("only the owning worker may finish a running job")
             job["status"] = status
             job["progress"] = 100 if status == "succeeded" else job["progress"]
             job["message"] = message

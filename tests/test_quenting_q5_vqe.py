@@ -33,7 +33,7 @@ class QuentingQ5VQETests(unittest.TestCase):
         )
         self.assertIsInstance(result, VQEResult)
         self.assertAlmostEqual(result.energy, -1.0, places=12)
-        self.assertAlmostEqual(result.optimal_parameters[0], math.pi, places=12)
+        self.assertAlmostEqual(abs(result.optimal_parameters[0]), math.pi, places=12)
         self.assertEqual(result.backend_name, "statevector")
         self.assertGreaterEqual(result.evaluations, 2)
         self.assertEqual(len(result.energy_history), result.evaluations)

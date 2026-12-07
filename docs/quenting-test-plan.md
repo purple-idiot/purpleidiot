@@ -484,3 +484,20 @@ The gate is software/model integration only. It does not validate physical leaka
 - Post-merge main CI run [#47827729949](https://github.com/purple-idiot/purpleidiot/actions/runs/47827729949) passed all ten Python 3.9–3.13 and MPS optional-extra jobs.
 - Tracker publication PR #253 CI [#47828151636](https://github.com/purple-idiot/purpleidiot/actions/runs/47828151636) passed all ten jobs; the PR merged and hosted tracker deployment [#47828510467](https://github.com/purple-idiot/purpleidiot/actions/runs/47828510467) succeeded. Post-publication main CI [#47828510360](https://github.com/purple-idiot/purpleidiot/actions/runs/47828510360) passed all ten jobs.
 - Q8.1 acceptance is verified; Q8.2 remains planned and is not started by this checkpoint.
+
+
+## Q8.2 — Experiment Scheduler
+
+- Verify public exports for scheduler schema version, scheduler, immutable job snapshot and SQLite store.
+- Verify lower integer priority values run first and equal-priority jobs preserve FIFO sequence.
+- Verify requests may be persisted before start and queued requests recover after scheduler restart.
+- Verify operator, authorization ID, safety-check declarations, parameters and provenance survive persistence and are forwarded through the Q8.1 runner.
+- Verify execution requires an explicitly supplied Q8.1 runner that is already connected; scheduler must not discover, connect or select hardware.
+- Verify one worker serializes jobs for the selected instrument.
+- Verify queued cancellation prevents execution and active cancellation reaches the Q8.1 adapter cancellation hook.
+- Verify completed typed measurements/results survive store close/reopen and rehydrate with provenance intact.
+- Verify failures persist sanitized diagnostics without provider exception text.
+- Verify running jobs interrupted by process restart become failed and are never automatically replayed.
+- Verify duplicate request IDs, invalid priorities, invalid state transitions and operations on a closed store fail safely.
+- Run focused Q8.2 tests, full Python 3.9–3.13 CI, all MPS optional-extra jobs, wheel/sdist audits, latest-head PR checks, merge, post-merge main CI and tracker deployment.
+- Explicitly document that the scheduler is single-process/single-instrument and does not provide distributed queue semantics or exactly-once physical execution.

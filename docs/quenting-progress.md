@@ -949,3 +949,12 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - EM/optical/thermal evidence can be required explicitly; no domain is silently assumed.
 - Source/reviewer/foundry identity and artifact hashes are caller-declared; no artifact-byte verification, real PDK fixture, DRC/LVS execution or manufacturing authorization is provided.
 - Focused tests: `tests/test_quenting_q7_8_physical_design_release.py`; PR/CI acceptance pending.
+
+
+## Q7.7 — Multiphysics and packaging adapter contracts (verified)
+
+- PR #249 squash-merged to `main` as `753b7e7b8c1b1808f7d805821e5a0a5fe32a79be`.
+- PR CI #47820344678 passed all ten jobs; post-merge main CI #47822657556 passed all ten jobs across Python 3.9–3.13 and MPS optional extras.
+- Tracker deployment #47822657856 succeeded.
+- Provider-neutral EM/optical/thermal/packaging contracts, explicit request identity/provenance, required input validation and adapter result identity checks are integrated.
+- No solver, physical validation or package qualification is included.

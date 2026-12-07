@@ -105,6 +105,21 @@ class ProcessTravelerTests(unittest.TestCase):
                 rework_of_execution_id=completed.execution_id,
             ))
 
+    def test_round_trip_preserves_append_order_for_rework_links(self):
+        failed = self.ledger.add_execution(self.execution(
+            "Z-FAILED", status="failed", evidence_ids=(), approval_reference=None,
+        ))
+        self.ledger.add_execution(self.execution(
+            "A-REWORK", status="rework", rework_of_execution_id=failed.execution_id,
+            started_at_utc="2026-12-07T10:00:00Z",
+            completed_at_utc="2026-12-07T11:00:00Z",
+        ))
+        restored = ProcessTravelerLedger.from_json(self.ledger.to_json())
+        self.assertEqual(
+            [item.execution_id for item in restored.executions()],
+            ["Z-FAILED", "A-REWORK"],
+        )
+
     def test_rework_cannot_cross_route_step_or_entity(self):
         failed = self.ledger.add_execution(self.execution(
             "EX-FAILED", status="failed", evidence_ids=(), approval_reference=None,

@@ -1085,3 +1085,16 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Q9.4 adds fixed characterization protocols, raw measurement digests, explicit evidence classification, required Python/Quenting/platform/adapter/device metadata, calibration revision references, fair paired-run comparisons and a portable SHA-256 manifest.
 - Comparison requires matching protocol digest, evidence classification and exact units; unspecified evidence is not comparable. Relative change is null for a zero baseline.
 - Added public exports, focused tests, package wheel/sdist audit coverage, design documentation, roadmap and test-plan updates. PR and CI acceptance are pending.
+
+
+## 2026-12-07 — Q9.4 benchmarking verified; Q9.5 final checkpoint started
+
+- Q9.4 PR #261 squash-merged as `eab4fe5c0076559a300d52a740ca154193ea4e6a`.
+- Latest-head PR CI #47864660595 passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs.
+- Post-merge main CI #47864948123 passed all ten jobs; tracker deployment #47864948251 succeeded.
+- Q9.4 adds content-addressed characterization protocols, raw-measurement digests, evidence classification, required environment/tool/device metadata, calibration revision references, fair paired-run comparisons and tamper-evident manifests.
+- Q9.5 branch: `quenting/q9-5-digital-twin-correlation-release-gate`, based on verified Q9.4 merge `eab4fe5c0076559a300d52a740ca154193ea4e6a`.
+- Q9.5 composes device digital twins, platform-model outputs, reference manifests, uncertainty-preserving comparison metrics, Q9.4 benchmark manifests and Q9.3 calibration references.
+- Release gate requires complete exact-unit mappings, explicitly passing tolerances, measured evidence classification, and matching benchmark evidence class/device/calibration identity. Synthetic/published-reference/unspecified evidence remains archived but cannot pass the measured-evidence gate.
+- Added evidence-bundle integrity checks, public exports, focused tests, package audit coverage, docs, test-plan, roadmap, progress and tracker updates. PR and CI acceptance pending.
+- Q9.5 is the final numbered Q9 checkpoint; no Q9.6 is planned.

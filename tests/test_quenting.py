@@ -1438,3 +1438,20 @@ if __name__ == "__main__":
         with self.assertRaises(ValueError):
             quenting.PulseCalibrationScenario("invalid", (float("nan"),), (0.0,))
 
+
+    def test_q4_fir_distortion_model_filters_sampled_envelope(self):
+        envelope = quenting.PulseEnvelope((1.0, 0.0, 0.0, 0.0))
+        model = quenting.PulseDistortionModel((0.5, 0.25, 0.125))
+        filtered = model.apply(envelope)
+        self.assertEqual(filtered.samples, (0.5, 0.25, 0.125, 0.0))
+        self.assertEqual(len(filtered.samples), len(envelope.samples))
+        self.assertEqual(envelope.samples, (1.0, 0.0, 0.0, 0.0))
+
+    def test_q4_fir_distortion_model_validates_coefficients_and_input(self):
+        with self.assertRaises(ValueError):
+            quenting.PulseDistortionModel(())
+        with self.assertRaises(ValueError):
+            quenting.PulseDistortionModel((1.0, float("nan")))
+        with self.assertRaises(TypeError):
+            quenting.PulseDistortionModel((1.0,)).apply((1.0, 0.0))
+

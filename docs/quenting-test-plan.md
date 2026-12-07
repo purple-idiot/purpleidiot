@@ -453,3 +453,19 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify canonical evidence ordering and bundle SHA-256 remain stable across input ordering.
 - Confirm the report does not imply tool execution, artifact-byte verification, real PDK fixture, foundry acceptance or manufacturing authorization.
 - Run focused Q7.8 tests, Python 3.9–3.13 CI, MPS optional-extra jobs, wheel/sdist package audit, post-merge main CI and tracker deployment.
+
+
+## Q8.1 — Instrument Adapter SDK
+
+- Verify public imports for the instrument schema version, capability and identity records, request/measurement/result records, adapter protocol, runner, timeout/error types and deterministic simulator.
+- Verify capability schema, non-empty unique operations, required safety checks, finite positive timeout limits and cancellation declaration.
+- Verify requests require operator and authorization identifiers, finite JSON-compatible parameters/provenance, a positive finite timeout and unique safety-check declarations.
+- Verify measurements reject non-finite values and negative uncertainty; execution results require timezone-aware timestamps, supported status values and typed measurement records.
+- Verify the runner fails closed without an explicitly supplied adapter and enforces connect/identify/configure/execute/disconnect lifecycle.
+- Verify declared instrument identity and model match the identity returned by the connected adapter.
+- Verify unsupported operations, adapter timeout excesses and missing required safety checks are rejected before execution.
+- Verify timeout invokes adapter cancellation when declared; verify mismatched request/instrument identity, failed/cancelled status and empty completed measurements are rejected.
+- Verify deterministic simulator results are explicitly labelled software simulation and are never represented as physical measurements.
+- Verify Quenting remains opt-in and has no TACTO import dependency.
+- Run focused Q8.1 tests, the full Python 3.9–3.13 CI matrix, all MPS optional-extra jobs, wheel/sdist package audits, post-merge main CI and tracker deployment.
+- Do not claim a vendor integration, physical device connection, hardware execution, authenticated operator identity or independently verified safety interlock.

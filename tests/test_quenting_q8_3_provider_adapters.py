@@ -173,9 +173,13 @@ class QPUProviderRegistryTests(unittest.IsolatedAsyncioTestCase):
     def test_adapter_device_mismatch_fails_closed(self):
         class Mismatch(FakeProvider):
             def create_instrument_adapter(self, device_id, configuration):
-                return DeterministicInstrumentSimulator(
+                adapter = DeterministicInstrumentSimulator(
                     instrument_id="wrong.device", model="fake-qpu"
                 )
+                adapter._capabilities = InstrumentCapabilities(
+                    "wrong.device", "example.cloud", "fake-qpu", ("measure",)
+                )
+                return adapter
         self.registry.register(Mismatch(), replace=True)
         with self.assertRaises(ValueError):
             self.registry.create_runner("example.cloud", "device.alpha")

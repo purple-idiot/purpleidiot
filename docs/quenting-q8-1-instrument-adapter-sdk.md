@@ -1,6 +1,6 @@
 # Quenting Q8.1 — Instrument Adapter SDK
 
-Status: implementation in progress on `quenting/q8-1-instrument-adapter-sdk-mainline`.
+Status: verified and merged in PR #252 as `6869cb61096a36dc874dd36e518ad47ed87feef5`.
 
 ## Scope
 
@@ -48,4 +48,4 @@ Acceptance additionally requires the complete Python 3.9–3.13 CI matrix, all f
 
 ## Corrected-head CI evidence
 
-PR CI run [#47827097952](https://github.com/purple-idiot/purpleidiot/actions/runs/47827097952) passed all ten jobs across Python 3.9–3.13 and the five MPS optional-extra jobs. The Python 3.11 full suite ran 1,331 tests (23 skipped), including all 22 focused Q8.1 tests. Wheel/sdist package-content audits, clean installs and optional-extra package checks passed. Merge and post-merge verification remain pending.
+PR CI run [#47827097952](https://github.com/purple-idiot/purpleidiot/actions/runs/47827097952) passed all ten jobs across Python 3.9–3.13 and the five MPS optional-extra jobs. The Python 3.11 full suite ran 1,331 tests (23 skipped), including all 22 focused Q8.1 tests. Wheel/sdist package-content audits, clean installs and optional-extra package checks passed. Post-merge main CI #47827729949 passed all ten jobs and tracker deployment #47827730457 succeeded. Q8.1 is verified.

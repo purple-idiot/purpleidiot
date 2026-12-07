@@ -212,14 +212,16 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
 
     @app.post("/api/quenting/layout")
     async def quenting_layout(payload: dict):
-        from ..quenting import Chip
+        from ..quenting import Chip, SUPPORTED_PLATFORMS
+        platform = payload.get("platform")
+        if not isinstance(platform, str) or platform not in SUPPORTED_PLATFORMS:
+            raise ValueError("platform must be explicitly selected from the supported platforms")
         placements = payload.get("qubits", payload.get("placements", []))
         couplers = payload.get("couplers", [])
         if not isinstance(placements, list) or not isinstance(couplers, list):
             raise ValueError("qubits and couplers must be lists")
         qubit_count = payload.get("qubit_count", len(placements))
-        chip = Chip("Studio Layout", platform=payload.get("platform", "superconducting"),
-                    qubits=qubit_count)
+        chip = Chip("Studio Layout", platform=platform, qubits=qubit_count)
         layout = chip.layout(payload.get("width_um"), payload.get("height_um"),
                              payload.get("min_spacing_um", 5.0))
         for item in placements:
@@ -245,8 +247,10 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
 
     @app.post("/api/quenting/simulate")
     async def quenting_simulate(payload: dict):
-        from ..quenting import Chip, DensityNoiseModel, NoiseModel
-        platform = payload.get("platform", "superconducting")
+        from ..quenting import Chip, DensityNoiseModel, NoiseModel, SUPPORTED_PLATFORMS
+        platform = payload.get("platform")
+        if not isinstance(platform, str) or platform not in SUPPORTED_PLATFORMS:
+            raise ValueError("platform must be explicitly selected from the supported platforms")
         qubits = payload.get("qubits", 2)
         shots = payload.get("shots", 1024)
         backend = payload.get("backend", "statevector")

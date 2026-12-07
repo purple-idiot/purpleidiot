@@ -83,3 +83,18 @@ The GitHub Actions build matrix runs Python 3.9–3.13 and checks package conten
 ## CI checkpoint
 
 The complete five-version matrix passed on code revision `ff158badc6fa8ea357e92de94f745daa48b25832` (run `47556360182`). This includes the QPU/foundry adapter contracts and fake-backend boundary tests. Subsequent changes to the test plan, roadmap and register are documentation-only.
+
+
+## Q4.12 — Pulse engineering integration release gate
+
+| Area | Integrated test | Acceptance |
+|---|---|---|
+| Envelope and distortion | Apply explicit causal FIR coefficients to a sampled envelope, then use the result in a schedule | Filtered samples are deterministic, sample count is retained and source envelope is unchanged |
+| Schedule and constraints | Combine scheduled drives and validate caller-supplied amplitude, duration, target and concurrency limits | Valid integrated schedule passes; existing negative constraint tests continue to reject violations |
+| Interchange | Export and re-import the integrated schedule | Canonical JSON round-trip is identical and opt-in same-qubit combination remains enabled |
+| Control evolution | Simulate with explicit crosstalk and idle-frame detuning | State remains normalized; schedule result is stable across interchange round-trip |
+| Optimization | Compare original and conservatively optimized rectangular pulse sequences | State fidelity remains one within numerical tolerance |
+| Sensitivity | Run explicit calibration and timing scenarios | Scenario outputs are compared with nominal results; no probability or measurement inference |
+| Compatibility | Run the existing Quenting test suite and Python 3.9–3.13 CI matrix including MPS extras | All required CI jobs and packaging checks pass |
+
+The gate is software/model integration only. It does not validate physical leakage, multilevel dynamics, measured control response, hardware timing, calibration distributions or instrument execution.

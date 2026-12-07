@@ -252,4 +252,35 @@ The gate is software/model integration only. It does not validate physical leaka
 - Run focused Q6.3 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist package audit.
 - Scheduling, duration estimates, noise-aware optimization, vendor adapters and hardware execution remain out of scope.
 
-- Q6.3 PR #229 CI run `47775782600` passed all ten matrix jobs; post-merge acceptance remains pending.
+- Q6.3 latest-head PR CI #47776075231 and post-merge main CI #47779095358 passed all ten matrix jobs; tracker deployment #47779095048 succeeded.
+
+
+## Q6.4 — Scheduling and resource-aware reports
+
+- Verify scheduling preserves source order for operations sharing a qubit while allowing independent operations to overlap.
+- Verify per-operation duration overrides take precedence over gate-name defaults; missing, non-finite, zero, negative and boolean durations fail closed.
+- Verify an explicit non-empty time-unit label is required and is retained in the report without conversion or inference.
+- Verify named resource capacities serialize operations when saturated and allow declared parallel capacity when available.
+- Verify resource assignments reject unknown names, duplicate assignments, invalid indices and non-positive capacities.
+- Verify schedule entries report source operation index, gate, targets, start, duration, finish, dependency layer and resource assignments.
+- Verify makespan, dependency depth, total gate time, critical-path time, average/peak parallelism and per-resource busy time/peak usage/utilization against hand-calculated fixtures.
+- Verify optional TargetProfile validation rejects gate-set, qubit-capacity, coupler and directed-CX incompatibilities.
+- Verify empty circuits yield zero-cost reports and scheduling never mutates the source circuit.
+- Run focused Q6.4 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist package audit. Latest-head PR #230 CI run #47779920596 passed all ten jobs.
+- Durations are caller-provided estimates/inputs, not measured device timings; no hardware scheduler or execution is included.
+
+
+## Q6.4 — Scheduling and resource-aware reports
+
+- Verify scheduling preserves source order for operations sharing a qubit while allowing independent operations to overlap.
+- Verify per-operation duration overrides take precedence over gate-name defaults; missing, non-finite, zero, negative and boolean durations fail closed.
+- Verify an explicit non-empty time-unit label is required and is retained in the report without conversion or inference.
+- Verify named resource capacities serialize operations when saturated and allow declared parallel capacity when available.
+- Verify resource assignments reject unknown names, duplicate assignments, invalid indices and non-positive capacities.
+- Verify resource conflicts occurring later within a candidate gate interval are detected, not only conflicts present at its start.
+- Verify schedule entries report source operation index, gate, targets, start, duration, finish, dependency layer and resource assignments.
+- Verify makespan, dependency depth, total gate time, critical-path time, average/peak parallelism and per-resource busy time/peak usage/utilization against hand-calculated fixtures.
+- Verify optional TargetProfile validation rejects gate-set, qubit-capacity, coupler and directed-CX incompatibilities.
+- Verify empty circuits yield zero-cost reports and scheduling never mutates the source circuit.
+- Run focused Q6.4 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist package audit.
+- Durations are caller-provided estimates/inputs, not measured device timings; no hardware scheduler or execution is included.

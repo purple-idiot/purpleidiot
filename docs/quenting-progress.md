@@ -9,8 +9,8 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0–Q5 are verified; Q2.4 GPU remains an optional acceleration extension. Q6 — compiler and error-correction engineering — is active.
 - **Active phase:** Q6 — Compiler and error-correction engineering.
-- **Active task:** Q6.3 — Gate decomposition and connectivity-aware routing.
-- **Status:** Q6.1 and Q6.2 are merged and fully verified. Q6.1 PR #227 merged as `052893d97edbaccf7de532d7721711c9f6c71968`; post-merge CI #47774172803 passed all ten jobs and tracker deployment #47774172863 succeeded. Q6.2 PR #228 merged as `96429b76cfcbdba7f64764862b2ab95a3192bbf9`; post-merge CI #47774631713 passed all ten jobs and tracker deployment #47774631731 succeeded. Q6.3 is now the active implementation milestone.
+- **Active task:** Q6.4 — Scheduling and resource-aware reports.
+- **Status:** Q6.1 and Q6.2 are merged and fully verified. Q6.1 PR #227 merged as `052893d97edbaccf7de532d7721711c9f6c71968`; post-merge CI #47774172803 passed all ten jobs and tracker deployment #47774172863 succeeded. Q6.2 PR #228 merged as `96429b76cfcbdba7f64764862b2ab95a3192bbf9`; post-merge CI #47774631713 passed all ten jobs and tracker deployment #47774631731 succeeded. Q6.3 PR #229 merged as `7acea3c77906fc447878362af64584d789d89e82`; post-merge CI #47779095358 passed all ten jobs and tracker deployment #47779095048 succeeded. Q6.4 scheduling implementation is active.
 - **Latest repository checkpoint:** tracker PR #200 merged as `5be84330f3250b2727fb2e9d0adc8a05fbddf9e0`; GitHub Pages deployment run [#47725657771](https://github.com/purple-idiot/purpleidiot/actions/runs/47725657771) succeeded and the [live tracker](https://purple-idiot.github.io/purpleidiot/quenting-tracker/) is available.
 - **Q2 acceptance evidence:** PR #180 merged as `805943de3830ad141b362f4c4fe1c5bd17bdf09d`; CI run `47639966953` passed. Q2.2a–e are verified in PRs #173–#177; Q2.5 registry integration is verified in #180. Q2.4 is optional and does not block core development.
 - **Original Q3 numbering:** `PROJECT_GOAL_LOCK.md` is authoritative. Q3.10 is Device Calibration Data (PR #197), Q3.11 is Hardware Adapter Contract (PR #198), and Q3.12 is Q3 Integration & Release Gate (PR #199 plus the current compatibility fix).
@@ -721,10 +721,17 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Provides immutable `CircuitIR` and `IRInstruction`, strict versioned interchange, canonical JSON/SHA-256 content identity, explicit ordered `CompilerPipeline` and deterministic per-pass provenance.
 - IR round-trip remains limited to the current unitary Circuit gate subset. No implicit optimizer, measurement/classical-control IR, target, routing, schedule or hardware execution is selected.
 
-### Q6.3 — Gate decomposition and connectivity-aware routing (active)
-- Extend the existing connectivity compiler; do not introduce a parallel duplicate routing subsystem.
-- Translate only through explicit, documented gate identities into the caller-selected target's native basis; reject unsupported decompositions.
-- Route over declared connectivity, preserve directed-coupler constraints, report inserted gates/SWAPs and retain logical-to-physical placement provenance.
-- Verify semantic equivalence on small reference circuits up to global phase, including routing and optional layout restoration.
-- No vendor target, calibration model, hardware execution or physical performance claim is implied.
-- PR [#229](https://github.com/purple-idiot/purpleidiot/pull/229) is open on `quenting/q6-3-decomposition-routing` at commit `70f4a3afae54410fccc618537a1445375ff84d5d`; pull-request CI [#47775782600](https://github.com/purple-idiot/purpleidiot/actions/runs/47775782600) passed all ten jobs across Python 3.9–3.13 and MPS optional extras. Merge, post-merge CI and tracker deployment remain pending.
+### Q6.3 — Gate decomposition and connectivity-aware routing (verified)
+- PR [#229](https://github.com/purple-idiot/purpleidiot/pull/229) merged as `7acea3c77906fc447878362af64584d789d89e82`.
+- Latest-head pull-request CI [#47776075231](https://github.com/purple-idiot/purpleidiot/actions/runs/47776075231) passed all ten jobs across Python 3.9–3.13 and MPS optional extras.
+- Tracker deployment [#47779095048](https://github.com/purple-idiot/purpleidiot/actions/runs/47779095048) succeeded. Post-merge main CI [#47779095358](https://github.com/purple-idiot/purpleidiot/actions/runs/47779095358) passed all ten jobs.
+- Adds explicit native-basis translation, topology-aware routing, directed-CX constraints, logical-to-physical placement and statevector equivalence tests. No vendor or physical-execution claim is implied.
+
+### Q6.4 — Scheduling and resource-aware reports (active)
+- Add a deterministic list scheduler that preserves source order on each qubit and overlaps independent operations.
+- Require caller-supplied positive finite gate durations and an explicit time-unit label; allow per-operation duration overrides over gate-name defaults.
+- Support named resource capacities and per-operation resource assignments; schedule each operation at the earliest feasible time after its qubit dependencies and resource availability.
+- Report dependency depth, makespan, total gate time, critical-path time, average and peak parallelism, and per-resource busy time, peak usage and utilization.
+- Optional target-profile validation rejects circuits that violate declared gate, capacity, coupler or directed-CX constraints.
+- Keep duration and resource data explicit. No vendor timing, calibration, pulse duration, cost or hardware performance is inferred.
+- Q6.4 PR [#230](https://github.com/purple-idiot/purpleidiot/pull/230) is open; latest-head CI [#47779920596](https://github.com/purple-idiot/purpleidiot/actions/runs/47779920596) passed all ten jobs across Python 3.9–3.13 and MPS optional extras. Merge, post-merge CI and tracker deployment remain pending.

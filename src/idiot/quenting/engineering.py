@@ -320,6 +320,21 @@ class Chip:
             restore_layout=restore_layout,
         )
 
+    def schedule(self, circuit, gate_durations, time_unit, resource_capacities=None,
+                 operation_resources=None, target_profile=None):
+        """Build a dependency/resource-aware schedule from explicit duration data."""
+        if not isinstance(circuit, Circuit):
+            raise TypeError("circuit must be a Circuit")
+        if circuit.qubits > self.device.qubits:
+            raise ValueError("circuit uses more qubits than the chip model")
+        from .scheduler import schedule_circuit
+        return schedule_circuit(
+            circuit, gate_durations, time_unit,
+            resource_capacities=resource_capacities,
+            operation_resources=operation_resources,
+            target_profile=target_profile,
+        )
+
     def optimize(self, circuit=None):
         if circuit is None:
             return {"optimized": 0, "status": "no_circuit_supplied"}

@@ -397,7 +397,7 @@ class ManufacturingProcessAnalytics:
             selected = [self._measurements[item] for item in measurement_ids]
         if len(selected) < 2:
             raise ValueError("at least two measurements are required")
-        selected.sort(key=lambda item: (item.measured_at_utc, item.measurement_id))
+        selected.sort(key=lambda item: (datetime.fromisoformat(item.measured_at_utc.replace("Z", "+00:00")).timestamp(), item.measurement_id))
         metric_units = {(item.metric, item.unit) for item in selected}
         if len(metric_units) != 1:
             raise ValueError("analysis requires one exact metric and unit")

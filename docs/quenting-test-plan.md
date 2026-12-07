@@ -40,6 +40,8 @@ This document records the repeatable software validation for the Quenting module
 
 | Q11.1 project lifecycle | Create, list, read, update, activate, archive and restore projects; restart the registry; inspect immutable revision history | Project metadata persists, revisions are sequential, active selection is explicit, archive clears active selection, invalid/missing projects fail closed and no platform is selected by default | `tests/test_quenting_q11_1_project_lifecycle.py` |
 
+| Q11.2 unified Studio workspaces | Load the project dashboard, create/select/activate a project, inspect eight workspace capabilities, open interactive workspaces with project context, and submit simulation/layout without platform selection | All eight domains appear with accurate UI/API status; project context is preserved in navigation; API-only domains are not represented as interactive; missing/unsupported platform fails closed | `tests/test_studio_server.py`, `tests/test_studio_ui_assets.py` |
+
 ## Test execution
 
 Focused module tests:

@@ -962,13 +962,13 @@ When resuming after a chat interruption, read this file first, then inspect the 
 
 ## 2026-12-07 — Q8.1 Instrument Adapter SDK started
 
-- Branch: `quenting/q8-1-instrument-adapter-sdk`, based on verified Q7.8 merge `933dc11d938c5fe926bc3676470a6229f4610f5d`.
+- Branch: `quenting/q8-1-instrument-adapter-sdk-mainline`, based on verified Q7.8 merge `933dc11d938c5fe926bc3676470a6229f4610f5d`.
 - Repository audit confirmed the existing synchronous Q3.11 QPU adapter contract (`hardware.py`) and basic lab experiment boundary (`lab.py`). Q8.1 is additive and provides a separate asynchronous instrument lifecycle; it does not replace or break the existing QPU API.
 - Added `src/idiot/quenting/instrument.py` with versioned instrument capabilities, identity, explicit operator/authorization/safety declarations, finite JSON request and provenance validation, typed measurement/result records, async adapter protocol, fail-closed runner, bounded execution timeout and cancellation request.
 - Added `DeterministicInstrumentSimulator` as a software-only reference adapter. It is not a vendor integration and does not contact physical equipment.
 - Added focused tests in `tests/test_quenting_q8_1_instrument_sdk.py` for capability/request/result validation, lifecycle, identity mismatch, safety checks, operation/timeout limits, cancellation and simulator labeling.
 - Exported the Q8.1 API from `idiot.quenting`; added the module to the wheel/sdist package-content audit.
 - Added `docs/quenting-q8-1-instrument-adapter-sdk.md`, Q8.1 acceptance criteria to the test plan, the Q8.1 API section to Quenting docs, and the five-milestone Q8 breakdown to the roadmap.
-- PR #251 is open for review. CI has not yet reported a run for the current head; acceptance remains pending focused test execution, Python 3.9–3.13 matrix, all MPS optional-extra jobs, packaging audit, PR merge, post-merge main CI and tracker deployment.
+- PR #252 is open for review. CI has not yet reported a run for the current head; acceptance remains pending focused test execution, Python 3.9–3.13 matrix, all MPS optional-extra jobs, packaging audit, PR merge, post-merge main CI and tracker deployment.
 - Explicit trust boundary: operator/authorization IDs and safety-check acknowledgements are caller declarations; no identity authentication, physical interlock verification, vendor SDK, credentials, transport or real instrument execution is claimed.
 - Next action: inspect the branch diff and CI results, fix any failures, then complete roadmap/progress/tracker evidence at the Q8.1 verification checkpoint.

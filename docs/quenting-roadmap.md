@@ -213,7 +213,7 @@ Q10 exit criteria: traceability is end-to-end for a sample lot; process and qual
 Q11 is bounded to exactly five milestones:
 
 - **Q11.1 — Project registry and lifecycle:** local project creation, listing, explicit activation, metadata revisions, archive/restore and persistent history. See [Q11.1 project lifecycle](quenting-q11-1-project-lifecycle.md).
-- **Q11.2 — Unified engineering workspaces:** one project-aware Studio navigation surface for circuit, algorithm, physics, pulse, layout, lab, characterization and manufacturing workspaces.
+- **Q11.2 — Unified engineering workspaces:** one project-aware Studio navigation surface for circuit, algorithm, physics, pulse, layout, lab, characterization and manufacturing workspaces. Interactive UI and Python-API-only capabilities must be labeled separately. See [Q11.2 unified Studio workspaces](quenting-q11-2-unified-studio-workspaces.md).
 - **Q11.3 — Results and evidence workspace:** visual results, diagnostics, benchmark comparisons, provenance and export management.
 - **Q11.4 — Background job lifecycle:** durable job records, progress/status, cancellation and safe recovery after restart; no implicit replay of external operations.
 - **Q11.5 — Adapter management and integrated release gate:** explicit plugin/adapter selection, offline/connected state, permission boundaries, accessibility, security and API integration tests.

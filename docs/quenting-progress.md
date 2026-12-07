@@ -1033,7 +1033,7 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - PR #256 squash-merged as `2867005eecfc66c660fb9ada88c6eecb8db2b419`. Latest-head PR CI #47845949520 passed all ten jobs; post-merge main CI #47850705523 passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs; tracker deployment #47850705343 succeeded on attempt 2 after a transient Pages artifact lookup failure. Q8.4 is verified. No physical hardware, vendor sandbox or independently authenticated live-device execution is claimed.
 
 
-## 2026-12-07 — Q8.5 Security, Credentials and Audit started
+## 2026-12-07 — Q8.5 Security, Credentials and Audit verified
 
 - Branch: `quenting/q8-5-security-credentials-audit`, based on the verified Q8.4 documentation checkpoint.
 - Added host-managed opaque credential references, exact principal/provider/resource/operation/scope/authorization matching, expiry checks and a fail-closed broker. The resolver is host-supplied; Quenting does not include or select a vendor secret manager.
@@ -1041,4 +1041,14 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added recursive sensitive-field and inline-token redaction, plus a SQLite WAL/FULL append-only event log with UPDATE/DELETE triggers and a SHA-256 hash chain.
 - Added focused Q8.5 tests and public API exports, package wheel/sdist audit coverage, and [Q8.5 design documentation](quenting-q8-5-security-credentials-audit.md).
 - Security limitations are explicit: Python strings cannot be guaranteed zeroized; local SQLite triggers/hash chains do not defeat a database owner or replace independent external digest anchoring, IAM, HSM, SSO or host identity proof.
-- Acceptance pending focused/full Python 3.9–3.13 and MPS CI, packaging audits, PR merge, post-merge CI and tracker deployment.
+- PR #257 squash-merged as `bd3852213c1a70ac45ae223c776d9e4bb9254627`; latest-head PR CI #47854158253 passed all ten jobs; post-merge main CI #47857717345 passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs; tracker deployment #47857717382 succeeded. Q8.5 is verified and Q8 is complete; no Q8.6 is planned.
+
+
+## 2026-12-07 — Q9.1 Characterization experiment templates started
+
+- Branch: `quenting/q9-1-characterization-experiment-templates`, based on verified Q8.5 merge `bd3852213c1a70ac45ae223c776d9e4bb9254627`.
+- Architecture audit confirmed existing `lab.py` experiment plan/spec/measurement contracts, Q8 instrument adapter and scheduler, and existing T1/T2 exponential characterization plus calibration records. Q9.1 is additive and reuses these contracts.
+- Added a provider-neutral template catalog for T1 relaxation, T2 Ramsey, gate-sequence fidelity, readout assignment and calibration-parameter drift.
+- Templates validate required caller context, finite JSON-compatible values, sweep ordering/types, both readout basis states and bounded sweep size; generated plans use existing `ExperimentPlan` / `ExperimentSpec` records.
+- No hardware/provider selection, instrument connection, scheduling, execution, fit engine or calibration mutation is performed by the template layer.
+- Added focused Q9.1 tests, public API exports, wheel/sdist package audit coverage and Q9.1 design documentation. PR CI and acceptance verification are pending.

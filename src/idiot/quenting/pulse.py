@@ -1,6 +1,27 @@
-"""Rectangular rotating-frame pulse sequences for small quantum systems."""
+"""Sequential rotating-frame pulse simulation with sampled envelopes."""
 import math
 from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class PulseEnvelope:
+    """Piecewise-constant amplitude multipliers over equal-duration segments."""
+    samples: tuple
+
+    def __post_init__(self):
+        try:
+            samples = tuple(self.samples)
+        except TypeError:
+            raise TypeError("envelope samples must be an iterable of finite numbers")
+        if not samples:
+            raise ValueError("envelope must contain at least one sample")
+        if len(samples) > 65536:
+            raise ValueError("envelope cannot contain more than 65536 samples")
+        for value in samples:
+            if (isinstance(value, bool) or not isinstance(value, (int, float))
+                    or not math.isfinite(value)):
+                raise ValueError("envelope samples must be finite real numbers")
+        object.__setattr__(self, "samples", samples)
 
 
 @dataclass(frozen=True)
@@ -10,6 +31,7 @@ class Pulse:
     duration_us: float
     phase_rad: float = 0.0
     detuning_rad_per_us: float = 0.0
+    envelope: PulseEnvelope = None
 
     def __post_init__(self):
         if isinstance(self.target, bool) or not isinstance(self.target, int) or self.target < 0:
@@ -21,6 +43,8 @@ class Pulse:
                 raise ValueError("{} must be finite".format(name))
         if self.duration_us <= 0:
             raise ValueError("pulse duration must be positive")
+        if self.envelope is not None and not isinstance(self.envelope, PulseEnvelope):
+            raise TypeError("envelope must be a PulseEnvelope or None")
 
 
 class PulseSequence:
@@ -48,11 +72,12 @@ class PulseResult:
 
 
 class PulseSimulator:
-    """Exact single-qubit rectangular-pulse evolution in a rotating frame.
+    """Sequential single-qubit rotating-frame evolution.
 
-    Pulses are applied sequentially. Simultaneous drives, cross-resonance,
-    leakage levels, shaped envelopes, crosstalk and hardware calibration are
-    outside this initial model.
+    Rectangular pulses retain their exact constant-Hamiltonian solution.
+    Sampled envelopes are applied as piecewise-constant segments. Simultaneous
+    drives, leakage levels, crosstalk, distortion, calibration uncertainty
+    and instrument execution are outside this model.
     """
     def __init__(self, max_qubits=20):
         if isinstance(max_qubits, bool) or not isinstance(max_qubits, int) or max_qubits < 1:
@@ -71,16 +96,15 @@ class PulseSimulator:
             state[other] = matrix[1][0] * a + matrix[1][1] * b
 
     @staticmethod
-    def _unitary(pulse):
-        omega = pulse.amplitude_rad_per_us
+    def _unitary(pulse, amplitude, duration):
         detuning = pulse.detuning_rad_per_us
-        magnitude = math.sqrt(omega * omega + detuning * detuning)
+        magnitude = math.sqrt(amplitude * amplitude + detuning * detuning)
         if magnitude == 0:
             return ((1 + 0j, 0j), (0j, 1 + 0j))
-        nx = omega * math.cos(pulse.phase_rad) / magnitude
-        ny = omega * math.sin(pulse.phase_rad) / magnitude
+        nx = amplitude * math.cos(pulse.phase_rad) / magnitude
+        ny = amplitude * math.sin(pulse.phase_rad) / magnitude
         nz = detuning / magnitude
-        half_angle = magnitude * pulse.duration_us / 2.0
+        half_angle = magnitude * duration / 2.0
         cosine = math.cos(half_angle)
         sine = -1j * math.sin(half_angle)
         return (
@@ -105,7 +129,13 @@ class PulseSimulator:
             if not math.isclose(norm, 1.0, rel_tol=1e-7, abs_tol=1e-7):
                 raise ValueError("initial statevector must be normalized")
         for pulse in sequence.pulses:
-            self._apply(state, pulse.target, self._unitary(pulse))
+            samples = pulse.envelope.samples if pulse.envelope is not None else (1.0,)
+            segment_duration = pulse.duration_us / len(samples)
+            for scale in samples:
+                matrix = self._unitary(
+                    pulse, pulse.amplitude_rad_per_us * scale, segment_duration
+                )
+                self._apply(state, pulse.target, matrix)
         norm = sum(abs(value) ** 2 for value in state)
         if not math.isclose(norm, 1.0, rel_tol=1e-7, abs_tol=1e-7):
             raise ArithmeticError("pulse simulation lost state normalization")

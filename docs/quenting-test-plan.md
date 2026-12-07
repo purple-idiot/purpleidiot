@@ -307,3 +307,4 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify explicit code-family, threshold, prefactor, overhead and provenance requirements; reject invalid model inputs.
 - Verify provenance and assumptions serialize; no decoder, hardware or universal-threshold claim is introduced.
 - Run focused tests, Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging checks.
+- Acceptance evidence: PR #232 merged as `7b6500631c34fc404211d460830741394af1a4d1`; latest-head CI #47797445112 and post-merge main CI #47797719048 passed all ten jobs; tracker deployment #47797718751 succeeded.

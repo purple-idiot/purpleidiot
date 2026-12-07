@@ -39,3 +39,8 @@ This milestone is a single-process, single-selected-instrument scheduler. It is 
 `tests/test_quenting_q8_2_experiment_scheduler.py` covers deterministic priority/FIFO order, durable typed result recovery, queued-job restart, interrupted-job no-replay behavior, queued and active cancellation, sanitized failure persistence, explicit runner selection, no implicit device connection, duplicate request IDs, priority validation and state queries.
 
 Acceptance requires all focused tests, the complete Python 3.9–3.13 CI matrix, all five MPS optional-extra jobs, wheel/sdist package audits, latest-head PR CI, merge, post-merge main CI and hosted tracker deployment.
+
+
+## Initial CI evidence
+
+PR CI run [#47829492248](https://github.com/purple-idiot/purpleidiot/actions/runs/47829492248) passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs. Python 3.11 ran 1,344 repository tests (23 skipped), including all 13 focused Q8.2 scheduler tests. Wheel/sdist package audits and clean-install checks passed. Latest-head CI, merge and post-merge acceptance remain pending.

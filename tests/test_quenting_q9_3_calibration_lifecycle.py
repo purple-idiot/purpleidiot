@@ -31,6 +31,10 @@ class CalibrationLifecycleTests(unittest.TestCase):
         self.assertEqual(self.first.parent_revision_id, None)
         self.assertEqual(self.second.parent_revision_id, self.first.revision_id)
         self.assertEqual(self.first.as_dict()["calibration_set"]["records"][0]["value"], 85.0)
+        with self.assertRaisesRegex(TypeError, "immutable"):
+            self.first.calibration_set["records"][0]["value"] = 1.0
+        with self.assertRaisesRegex(TypeError, "immutable"):
+            self.first.calibration_set["records"].append({})
         self.assertEqual(len(self.first.revision_id), 64)
 
     def test_revision_rejects_tampered_content(self):

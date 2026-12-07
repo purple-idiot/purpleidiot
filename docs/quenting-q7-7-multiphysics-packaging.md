@@ -1,6 +1,6 @@
 # Q7.7 — Multiphysics and Packaging Adapter Contracts
 
-Status: implementation in progress on `quenting/q7-7-multiphysics-packaging-adapters`.
+Status: verified and merged to `main` in PR #249 as `753b7e7b8c1b1808f7d805821e5a0a5fe32a79be`. PR CI #47820344678 and post-merge main CI #47822657556 passed all ten jobs; tracker deployment #47822657856 succeeded.
 
 ## Scope
 

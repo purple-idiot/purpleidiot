@@ -340,3 +340,15 @@ The gate is software/model integration only. It does not validate physical leaka
 - Explicitly exclude hardware execution, noisy/repeated-round QEC performance, production decoder performance, universal threshold claims and external qualification. Q6.8 is the final numbered Q6 gate; no Q6.9 is planned.
 
 - Acceptance evidence: PR #236 merged as `1dfe5b585931a19711cbf56cf0fdc5966f28c828`; PR CI #47803174628 and post-merge main CI #47803408705 passed all ten jobs across Python 3.9–3.13 and MPS optional extras; tracker deployment #47803408656 succeeded.
+
+
+## Q7.1 — Technology-neutral schematic/netlist foundation
+
+- Verify public API exports and supported schema version.
+- Verify components, declared pins, nets and top-level ports validate on a small logical reference design.
+- Verify duplicate component references, duplicate pin names, duplicate nets/ports, unknown component/pin/net references, duplicate connections, multiple-net pin assignment and underconnected nets fail closed.
+- Verify unconnected pins are surfaced as warnings rather than silently treated as connected.
+- Verify properties accept finite JSON-compatible data only.
+- Verify strict schema import/export round-trip and deterministic canonical JSON/digest independent of component/net/port insertion order.
+- Verify no PDK, electrical, geometric, DRC/LVS or fabrication sign-off is inferred.
+- Run focused Q7.1 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging audits.

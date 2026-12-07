@@ -318,3 +318,142 @@ class PulseSimulator:
             default=0.0,
         )
         return PulseResult(tuple(state), len(schedule.events), duration, norm)
+
+@dataclass(frozen=True)
+class PulseConstraints:
+    """Caller-supplied, platform-neutral pulse schedule limits."""
+    max_abs_amplitude_rad_per_us: float = None
+    min_duration_us: float = None
+    max_duration_us: float = None
+    max_schedule_duration_us: float = None
+    max_concurrent_drives: int = None
+    allowed_targets: tuple = None
+
+    def __post_init__(self):
+        for name in (
+            "max_abs_amplitude_rad_per_us", "min_duration_us",
+            "max_duration_us", "max_schedule_duration_us",
+        ):
+            value = getattr(self, name)
+            if value is not None and (
+                isinstance(value, bool) or not isinstance(value, (int, float))
+                or not math.isfinite(value) or value <= 0
+            ):
+                raise ValueError("{} must be a positive finite number".format(name))
+        if (self.min_duration_us is not None and self.max_duration_us is not None
+                and self.min_duration_us > self.max_duration_us):
+            raise ValueError("min_duration_us cannot exceed max_duration_us")
+        if self.max_concurrent_drives is not None and (
+            isinstance(self.max_concurrent_drives, bool)
+            or not isinstance(self.max_concurrent_drives, int)
+            or self.max_concurrent_drives < 1
+        ):
+            raise ValueError("max_concurrent_drives must be a positive integer")
+        if self.allowed_targets is not None:
+            try:
+                targets = tuple(self.allowed_targets)
+            except TypeError:
+                raise TypeError("allowed_targets must be an iterable of non-negative integers")
+            if not targets or any(
+                isinstance(target, bool) or not isinstance(target, int) or target < 0
+                for target in targets
+            ):
+                raise ValueError("allowed_targets must contain non-negative integers")
+            if len(set(targets)) != len(targets):
+                raise ValueError("allowed_targets cannot contain duplicates")
+            object.__setattr__(self, "allowed_targets", targets)
+
+
+@dataclass(frozen=True)
+class PulseConstraintIssue:
+    event_index: int
+    code: str
+    message: str
+
+
+@dataclass(frozen=True)
+class PulseConstraintReport:
+    valid: bool
+    issues: tuple
+    pulse_count: int
+    duration_us: float
+    peak_concurrent_drives: int
+
+
+def validate_pulse_schedule(schedule, constraints):
+    """Validate a schedule against explicit caller-supplied limits."""
+    if not isinstance(schedule, PulseSchedule):
+        raise TypeError("schedule must be a PulseSchedule")
+    if not isinstance(constraints, PulseConstraints):
+        raise TypeError("constraints must be PulseConstraints")
+    issues = []
+    for index, event in enumerate(schedule.events):
+        pulse = event.pulse
+        peak_scale = max(
+            (abs(value) for value in (
+                pulse.envelope.samples if pulse.envelope is not None else (1.0,)
+            )),
+            default=0.0,
+        )
+        peak_amplitude = abs(pulse.amplitude_rad_per_us) * peak_scale
+        if (constraints.max_abs_amplitude_rad_per_us is not None
+                and peak_amplitude > constraints.max_abs_amplitude_rad_per_us):
+            issues.append(PulseConstraintIssue(
+                index, "max_amplitude_exceeded",
+                "pulse peak amplitude exceeds the caller-supplied maximum",
+            ))
+        if constraints.min_duration_us is not None and pulse.duration_us < constraints.min_duration_us:
+            issues.append(PulseConstraintIssue(
+                index, "duration_below_minimum",
+                "pulse duration is below the caller-supplied minimum",
+            ))
+        if constraints.max_duration_us is not None and pulse.duration_us > constraints.max_duration_us:
+            issues.append(PulseConstraintIssue(
+                index, "duration_above_maximum",
+                "pulse duration exceeds the caller-supplied maximum",
+            ))
+        if (constraints.allowed_targets is not None
+                and pulse.target not in constraints.allowed_targets):
+            issues.append(PulseConstraintIssue(
+                index, "target_not_allowed",
+                "pulse target is not in the caller-supplied allowed target set",
+            ))
+
+    duration = max(
+        (event.start_time_us + event.pulse.duration_us for event in schedule.events),
+        default=0.0,
+    )
+    if (constraints.max_schedule_duration_us is not None
+            and duration > constraints.max_schedule_duration_us):
+        issues.append(PulseConstraintIssue(
+            -1, "schedule_duration_exceeded",
+            "schedule duration exceeds the caller-supplied maximum",
+        ))
+
+    boundaries = sorted({
+        value
+        for event in schedule.events
+        for value in (
+            event.start_time_us,
+            event.start_time_us + event.pulse.duration_us,
+        )
+    })
+    peak_concurrent = 0
+    for left, right in zip(boundaries, boundaries[1:]):
+        midpoint = (left + right) / 2.0
+        active = sum(
+            1 for event in schedule.events
+            if event.start_time_us <= midpoint
+            < event.start_time_us + event.pulse.duration_us
+        )
+        peak_concurrent = max(peak_concurrent, active)
+    if (constraints.max_concurrent_drives is not None
+            and peak_concurrent > constraints.max_concurrent_drives):
+        issues.append(PulseConstraintIssue(
+            -1, "concurrency_exceeded",
+            "simultaneous drive count exceeds the caller-supplied maximum",
+        ))
+    return PulseConstraintReport(
+        not issues, tuple(issues), len(schedule.events), duration, peak_concurrent
+    )
+

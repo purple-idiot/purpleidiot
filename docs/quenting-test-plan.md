@@ -124,3 +124,15 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify invalid qubit counts, unsupported ten-plus-qubit construction, empty/non-iterable marked sets, booleans, duplicate/out-of-range indices and invalid iteration counts fail closed.
 - Run the focused Q5 tests and full Python 3.9–3.13 CI matrix, including MPS optional-extra jobs and packaging checks.
 - Keep application-specific predicate evaluation, classical data loading, physical oracle execution, runtime prediction and provider selection out of scope.
+
+
+## Q5.3 — Quantum Phase Estimation
+
+- Verify public import and construction of a QPE circuit with the phase register followed by a target eigenstate qubit.
+- Verify the explicitly parameterized `RZ(4π·eigenphase)` unitary has eigenvalue `exp(2πi·eigenphase)` on target state `|1>`.
+- Verify an exactly representable three-bit phase is recovered in the expected phase-register basis state after controlled powers and inverse QFT.
+- Verify the target eigenstate remains `|1>` and the state remains normalized.
+- Verify the QPE circuit is accepted by the structural algorithm resource estimator.
+- Verify invalid precision, out-of-range/non-finite phase values and booleans fail closed.
+- Run focused Q5 tests and full Python 3.9–3.13 CI matrix, including MPS optional-extra jobs and packaging checks.
+- Keep arbitrary controlled-unitary inputs, arbitrary eigenstate preparation, provider selection, physical execution, runtime prediction and hardware error budgets out of scope for this reference builder.

@@ -543,3 +543,23 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added [Q5.2 Grover search documentation](quenting-q5-2-grover-search.md).
 - Remaining acceptance: focused tests, full Python 3.9–3.13/MPS CI, packaging checks, merge and tracker deployment.
 - Status: **In progress**.
+
+
+## Q5.2 — Grover Search (verified)
+
+- PR #220 squash-merged to `main` as `daec0c7641fed239307a9033fe3f795213d1c73f`.
+- Pre-merge CI run `47735851528` and post-merge main CI run `47738305869` passed all ten jobs across Python 3.9–3.13, including MPS optional-extra tests.
+- The post-merge Quenting tracker deployment retry `47738305844` completed successfully.
+- The caller-supplied marked-state phase oracle, diffusion operator, automatic/explicit iteration count and structural resource report are included in the merged algorithm library.
+- Q5.2 status: **Verified**. Q5.3 is the next active checkpoint.
+
+## Q5.3 — Quantum Phase Estimation (in progress)
+
+- Branch: `quenting/q5-3-quantum-phase-estimation`, based on Q5.2-verified `main`.
+- Added `quantum_phase_estimation(precision_qubits, eigenphase)` for the explicitly parameterized eigenunitary `RZ(4π·eigenphase)` acting on target eigenstate `|1>`.
+- Controlled powers are decomposed into RZ/CX operations; the inverse QFT is applied to the phase register. Qubit 0 is least-significant.
+- The builder returns a backend-neutral `Circuit`, exposes a structural resource report, and makes no backend/provider/hardware selection.
+- Added focused tests for exact binary phase recovery, target-state preservation, resource reporting and invalid inputs.
+- Added [Q5.3 Quantum Phase Estimation documentation](quenting-q5-3-quantum-phase-estimation.md).
+- Remaining acceptance: focused tests, full Python 3.9–3.13/MPS CI and packaging matrix, PR review/merge, post-merge CI and tracker deployment.
+- Status: **In progress**.

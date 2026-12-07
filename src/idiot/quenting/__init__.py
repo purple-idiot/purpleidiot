@@ -6,7 +6,7 @@ and explicit layout, fabrication, laboratory and production-evidence workflows.
 Physical-device and foundry workflows are not claims of hardware validation.
 """
 from .circuit import Circuit, GateOperation, OptimizationReport, OptimizationResult
-from .algorithms import (ALGORITHM_LIBRARY_SCHEMA_VERSION, AlgorithmResourceEstimate, estimate_algorithm_resources, grover_search, quantum_fourier_transform)
+from .algorithms import (ALGORITHM_LIBRARY_SCHEMA_VERSION, AlgorithmResourceEstimate, estimate_algorithm_resources, grover_search, quantum_fourier_transform, quantum_phase_estimation)
 from .density import DensityMatrixSimulator
 from .engineering import (Chip, CompilationReport, CompilationResult, DesignReport, Project, SUPPORTED_PLATFORMS)
 from .models import (DensityMatrixResult, DensityNoiseModel, DeviceModel, NoiseModel, SimulationResult)
@@ -43,7 +43,7 @@ from .backends import (BackendCapabilities, BackendRegistry, DensityMatrixBacken
 Quantum = Project
 
 __all__ = [
-    "ALGORITHM_LIBRARY_SCHEMA_VERSION", "AlgorithmResourceEstimate", "estimate_algorithm_resources", "grover_search", "quantum_fourier_transform",
+    "ALGORITHM_LIBRARY_SCHEMA_VERSION", "AlgorithmResourceEstimate", "estimate_algorithm_resources", "grover_search", "quantum_fourier_transform", "quantum_phase_estimation",
     "DEVICE_MODEL_SCHEMA_VERSION", "DeviceDigitalTwin", "DeviceParameter",
     "REFERENCE_DATASET_SCHEMA_VERSION", "ReferenceDataset", "ReferenceParameterMapping", "UNCERTAINTY_SEMANTICS",
     "REFERENCE_EVIDENCE_CLASSIFICATIONS", "REFERENCE_MANIFEST_SCHEMA_VERSION", "ReferenceDatasetManifest",

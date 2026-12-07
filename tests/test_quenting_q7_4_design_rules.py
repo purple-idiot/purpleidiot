@@ -122,6 +122,9 @@ class DesignRuleMetadataTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             DesignRule("R", "min_width", 0.2, "um", "unknown", (),
                        source_reference="source#r")
+        with self.assertRaises(TypeError):
+            DesignRule("R", "min_width", 0.2, "um", "layer_pair", "M1",
+                       source_reference="source#r")
         with self.assertRaises(ValueError):
             DesignRule("R", "min_width", 0.2, "um", "layer", ("M1",),
                        severity="critical", source_reference="source#r")

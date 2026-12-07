@@ -1455,3 +1455,42 @@ if __name__ == "__main__":
         with self.assertRaises(TypeError):
             quenting.PulseDistortionModel((1.0,)).apply((1.0, 0.0))
 
+
+    def test_q4_opt_in_same_qubit_drives_combine_additively(self):
+        schedule = (
+            quenting.PulseSchedule(1, combine_same_qubit_drives=True)
+            .add(quenting.Pulse(0, 1.0, 1.0, phase_rad=0.0))
+            .add(quenting.Pulse(0, 1.0, 1.0, phase_rad=math.pi / 2))
+        )
+        combined_result = quenting.PulseSimulator().run_schedule(schedule)
+        equivalent = quenting.PulseSequence(1).add(
+            quenting.Pulse(0, math.sqrt(2.0), 1.0, phase_rad=math.pi / 4)
+        )
+        reference_result = quenting.PulseSimulator().run(equivalent)
+        self.assertTrue(math.isclose(
+            quenting.state_fidelity(combined_result.statevector,
+                                    reference_result.statevector),
+            1.0, abs_tol=1e-10
+        ))
+        restored = quenting.PulseSchedule.from_json(schedule.to_json())
+        self.assertTrue(restored.combine_same_qubit_drives)
+        self.assertTrue(math.isclose(
+            quenting.state_fidelity(
+                combined_result.statevector,
+                quenting.PulseSimulator().run_schedule(restored).statevector,
+            ),
+            1.0, abs_tol=1e-12
+        ))
+
+    def test_q4_schedule_v1_import_defaults_to_no_same_qubit_combination(self):
+        schedule = quenting.PulseSchedule(1).add(
+            quenting.Pulse(0, 1.0, 1.0)
+        )
+        data = schedule.to_dict()
+        data["schema_version"] = 1
+        data.pop("combine_same_qubit_drives")
+        restored = quenting.PulseSchedule.from_dict(data)
+        self.assertFalse(restored.combine_same_qubit_drives)
+        with self.assertRaisesRegex(ValueError, "combine_same_qubit_drives=True"):
+            restored.add(quenting.Pulse(0, 1.0, 1.0), start_time_us=0.5)
+

@@ -3,6 +3,18 @@ import math
 from datetime import datetime
 from dataclasses import dataclass
 
+CALIBRATION_SET_SCHEMA_VERSION = "1.0"
+
+
+def _timestamp(value):
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise ValueError("timestamp_utc must be ISO 8601") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError("timestamp_utc must include a timezone")
+    return parsed
+
 
 @dataclass(frozen=True)
 class DecaySample:
@@ -41,6 +53,7 @@ class DecayFit:
 
 @dataclass(frozen=True)
 class CalibrationRecord:
+    """One measured calibration value with explicit method and source provenance."""
     parameter: str
     value: float
     unit: str
@@ -61,15 +74,35 @@ class CalibrationRecord:
                 raise ValueError("{} must be finite".format(name))
         if self.value <= 0 or self.uncertainty < 0:
             raise ValueError("calibration value must be positive and uncertainty non-negative")
-        try:
-            timestamp = datetime.fromisoformat(self.timestamp_utc.replace("Z", "+00:00"))
-        except ValueError as exc:
-            raise ValueError("timestamp_utc must be ISO 8601") from exc
-        if timestamp.tzinfo is None:
-            raise ValueError("timestamp_utc must include a timezone")
+        _timestamp(self.timestamp_utc)
+
+    def as_dict(self):
+        """Return the complete record without converting units or uncertainty."""
+        return {
+            "parameter": self.parameter,
+            "value": self.value,
+            "unit": self.unit,
+            "uncertainty": self.uncertainty,
+            "method": self.method,
+            "source": self.source,
+            "timestamp_utc": self.timestamp_utc,
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        if not isinstance(payload, dict):
+            raise TypeError("calibration record payload must be a dictionary")
+        expected = {
+            "parameter", "value", "unit", "uncertainty",
+            "method", "source", "timestamp_utc",
+        }
+        if set(payload) != expected:
+            raise ValueError("calibration record fields do not match schema")
+        return cls(**payload)
 
 
 class CalibrationSet:
+    """Append-only, versioned collection of calibration records."""
     def __init__(self):
         self._records = []
 
@@ -86,12 +119,31 @@ class CalibrationSet:
         matches = [record for record in self._records if record.parameter == parameter]
         if not matches:
             return None
-        return max(
-            matches,
-            key=lambda record: datetime.fromisoformat(
-                record.timestamp_utc.replace("Z", "+00:00")
-            ),
-        )
+        return max(matches, key=lambda record: _timestamp(record.timestamp_utc))
+
+    def as_dict(self):
+        """Serialize records in insertion order; no record is overwritten."""
+        return {
+            "schema_version": CALIBRATION_SET_SCHEMA_VERSION,
+            "records": [record.as_dict() for record in self._records],
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        """Restore a calibration set, rejecting unknown versions and malformed records."""
+        if not isinstance(payload, dict):
+            raise TypeError("calibration set payload must be a dictionary")
+        if payload.get("schema_version") != CALIBRATION_SET_SCHEMA_VERSION:
+            raise ValueError("unsupported calibration set schema version")
+        if set(payload) != {"schema_version", "records"}:
+            raise ValueError("calibration set fields do not match schema")
+        records = payload["records"]
+        if not isinstance(records, list):
+            raise TypeError("calibration set records must be a list")
+        restored = cls()
+        for item in records:
+            restored.add(CalibrationRecord.from_dict(item))
+        return restored
 
 
 class CharacterizationAnalyzer:

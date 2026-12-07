@@ -34,7 +34,7 @@ from .plugin_discovery import (PLATFORM_MODEL_ENTRY_POINT_GROUP, InstalledPlatfo
 from .analysis import BlochVector, bloch_vector, density_bloch_vector, entanglement_entropy, state_fidelity
 from .characterization import CalibrationRecord, CalibrationSet, CharacterizationAnalyzer, DecayFit, DecaySample
 from .error_correction import BitFlipRepetitionCode, PhaseFlipRepetitionCode, SyndromeReport
-from .pulse import Pulse, PulseResult, PulseSequence, PulseSimulator
+from .pulse import Pulse, PulseEnvelope, PulseResult, PulseSequence, PulseSimulator
 from .materials import BOMLine, BOMReport, BillOfMaterials, MaterialSpec
 from .hardware import (HARDWARE_CAPABILITIES_SCHEMA_VERSION, FoundryBackend, FoundryHandoff, FoundrySubmission, HardwareBackendCapabilities, HardwareExecutionResult, HardwareRunner, QuantumHardwareBackend)
 from .backends import (BackendCapabilities, BackendRegistry, DensityMatrixBackend, MPSBackend, ResourceEstimate, SimulationBackend, SparseBackend, StabilizerBackend, StateVectorBackend, create_default_backend_registry)
@@ -59,7 +59,7 @@ __all__ = [
     "Hamiltonian", "PauliTerm", "PhysicsResult", "BlochVector", "bloch_vector",
     "CalibrationRecord", "CalibrationSet", "CharacterizationAnalyzer", "DecayFit", "DecaySample",
     "BitFlipRepetitionCode", "PhaseFlipRepetitionCode", "SyndromeReport",
-    "Pulse", "PulseResult", "PulseSequence", "PulseSimulator",
+    "Pulse", "PulseEnvelope", "PulseResult", "PulseSequence", "PulseSimulator",
     "BOMLine", "BOMReport", "BillOfMaterials", "MaterialSpec",
     "HARDWARE_CAPABILITIES_SCHEMA_VERSION", "FoundryBackend", "FoundryHandoff", "FoundrySubmission", "HardwareBackendCapabilities", "HardwareExecutionResult", "HardwareRunner", "QuantumHardwareBackend",
     "density_bloch_vector", "entanglement_entropy", "state_fidelity",

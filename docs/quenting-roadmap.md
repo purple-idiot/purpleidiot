@@ -27,7 +27,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q0 | Baseline audit, architecture boundaries, acceptance framework | P0 | Verified |
 | Q1 | Simulation correctness, performance baselines and extensible backend contracts | P0 | Verified |
 | Q2 | Advanced simulation: sparse states, tensor networks, stabilizer and optional GPU backend | P0 | Verified — Q2.1–Q2.3 and Q2.5 accepted; Q2.4 GPU provider remains optional |
-| Q3 | Platform physics and device digital-twin foundations | P0 | In progress — original Q3.1–Q3.11 implemented; Q3.12 integration/release gate completing platform-compatibility enforcement |
+| Q3 | Platform physics and device digital-twin foundations | P0 | Verified — original Q3.1–Q3.12 accepted; Q3.12 compatibility enforcement follow-up merged and CI passed |
 | Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Planned |
 | Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Planned |
 | Q6 | Hardware-native compilation and error-correction resource modelling | P1 | Planned |
@@ -102,6 +102,7 @@ Exit criteria: users can discover registered platform plugins, select one explic
 
 ### Q4 — Pulse and control engineering
 
+- **Q4.1 in progress:** sampled piecewise-constant amplitude envelopes added to the sequential rotating-frame simulator. The rectangular pulse API remains backward compatible; each sample is propagated with an exact constant-Hamiltonian segment update. Acceptance and limits are documented in [sampled pulse envelopes](quenting-q4-pulse-envelopes.md). CI and merge acceptance are pending.
 - Arbitrary and shaped pulse envelopes, simultaneous drives and rotating-frame models.
 - Add leakage and multilevel models where supported by validated physics.
 - Add crosstalk, control distortion, timing and calibration uncertainty.

@@ -98,6 +98,7 @@ __all__ = [
     "Chip", "Circuit", "CompilationReport", "CompilationResult", "CouplerPlacement", "DesignReport", "DensityMatrixResult", "DensityMatrixSimulator",
     "OptimizationReport", "OptimizationResult",
     "FabricationPlan", "FabricationPlanReport", "ProcessStep", "ExperimentPlan", "ExperimentRunner",
+    "MANUFACTURING_GENEALOGY_SCHEMA_VERSION", "GenealogyEvent", "ManufacturingEntity", "ManufacturingTraceabilityGraph", "TraceabilityReport",
     "Hamiltonian", "PauliTerm", "PhysicsResult", "BlochVector", "bloch_vector",
     "CalibrationRecord", "CalibrationSet", "CharacterizationAnalyzer", "DecayFit", "DecaySample",
     "CALIBRATION_LIFECYCLE_SCHEMA_VERSION", "CalibrationApproval", "CalibrationDifference", "CalibrationDriftAlert", "CalibrationLifecycle", "CalibrationRevision",
@@ -127,3 +128,5 @@ __all__ = [
 ]
 from .characterization_templates import (CHARACTERIZATION_TEMPLATE_SCHEMA_VERSION, CharacterizationTemplate, CharacterizationTemplateCatalog, standard_characterization_templates)
 from .statistical_analysis import (STATISTICAL_ANALYSIS_SCHEMA_VERSION, ExponentialDecayStatisticalFit, LinearFit, LinearModelSelection, StatisticalCharacterizationAnalyzer)
+
+from .manufacturing_genealogy import (MANUFACTURING_GENEALOGY_SCHEMA_VERSION, GenealogyEvent, ManufacturingEntity, ManufacturingTraceabilityGraph, TraceabilityReport)

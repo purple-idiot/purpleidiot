@@ -88,6 +88,25 @@
       <p class="muted">Interactive Studio surfaces are distinguished from Python-library APIs that do not yet have a dedicated UI. No offline capability is represented as a connected device.</p>
       <div id="workspace-grid" class="workspace-grid"><div class="empty">Loading workspace capabilities…</div></div>
       <div class="notice" id="workspace-notice">Select or create a project before opening a project-aware workspace. Result persistence and exports are handled in the next Q11 milestone.</div>
+      <section class="details" id="artifacts" aria-labelledby="artifacts-heading">
+        <div class="section-head"><h3 id="artifacts-heading">Saved results & evidence</h3><span class="muted" id="artifact-count">Select a project</span></div>
+        <div id="artifact-list" class="project-list"><div class="empty">Activate or inspect a project to view its artifacts.</div></div>
+        <div class="details">
+          <h3>Compare explicit benchmark metrics</h3>
+          <p class="muted">Choose two saved artifacts and a numeric field path. Direction and units are caller-declared; no benchmark interpretation is inferred.</p>
+          <form id="compare-form">
+            <label for="baseline-artifact">BASELINE ARTIFACT</label><select id="baseline-artifact" required></select>
+            <label for="candidate-artifact">CANDIDATE ARTIFACT</label><select id="candidate-artifact" required></select>
+            <label for="metric-name">METRIC NAME</label><input id="metric-name" required maxlength="100" value="Circuit depth">
+            <label for="metric-path">NUMERIC FIELD PATH</label><input id="metric-path" required maxlength="160" value="result.depth">
+            <label for="metric-direction">DIRECTION</label><select id="metric-direction"><option value="lower_is_better">Lower is better</option><option value="higher_is_better">Higher is better</option><option value="informational">Informational only</option></select>
+            <label for="metric-unit">UNIT</label><input id="metric-unit" maxlength="40" value="gates">
+            <div class="actions"><button id="compare-button" type="submit">COMPARE ARTIFACTS</button></div>
+          </form>
+          <p class="status" id="artifact-status" role="status" aria-live="polite"></p>
+          <pre id="artifact-preview" class="empty">Select an artifact to inspect its verified payload.</pre>
+        </div>
+      </section>
     </section>
   </div>
 </main>

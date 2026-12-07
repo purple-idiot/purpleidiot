@@ -342,6 +342,8 @@ class SQLiteAuditLog:
         payload = json.dumps(self._event_payload(event), sort_keys=True,
                              separators=(",", ":"), allow_nan=False)
         with self._lock:
+            if not self.verify():
+                raise SecurityAuditError("audit chain integrity verification failed")
             row = self._connection.execute(
                 "SELECT digest FROM security_audit_events ORDER BY sequence DESC LIMIT 1"
             ).fetchone()
@@ -377,7 +379,10 @@ class SQLiteAuditLog:
 
     def verify(self):
         """Verify sequence continuity, previous links and event digests."""
-        events = self.read_events()
+        try:
+            events = self.read_events()
+        except (sqlite3.Error, ValueError, TypeError):
+            return False
         previous = _GENESIS_DIGEST
         for expected_sequence, item in enumerate(events, 1):
             if item["sequence"] != expected_sequence:

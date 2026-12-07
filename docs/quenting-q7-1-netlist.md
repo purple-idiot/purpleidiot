@@ -1,6 +1,6 @@
 # Q7.1 — Technology-Neutral Netlist Foundation
 
-Status: implementation submitted for CI verification  
+Status: Verified — PR #238 merged as `c77416b0b3cdb8ecb6bc70b64350c1ab7293a6d9`  
 Scope: a versioned logical connectivity model for schematic/netlist workflows.
 
 ## Public API
@@ -37,3 +37,10 @@ Component properties are finite JSON-compatible user metadata. The model does no
 - Q7.8 — integrated physical-design/manufacturability release gate.
 
 Q7.8 is the final numbered Q7 checkpoint; no Q7.9 is planned. A real PDK-backed fixture and independent sign-off remain external acceptance requirements for any technology-specific sign-off claim.
+
+
+## Acceptance evidence
+
+- PR CI [#47804649462](https://github.com/purple-idiot/purpleidiot/actions/runs/47804649462) passed all ten jobs.
+- Post-merge main CI [#47804862841](https://github.com/purple-idiot/purpleidiot/actions/runs/47804862841) passed all ten jobs across Python 3.9–3.13 and MPS optional extras.
+- Quenting tracker deployment [#47804862649](https://github.com/purple-idiot/purpleidiot/actions/runs/47804862649) succeeded.

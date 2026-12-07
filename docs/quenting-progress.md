@@ -704,3 +704,13 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added focused target-profile tests, public exports, API guide and wheel/sdist package audit entry.
 - Acceptance pending: focused tests, full Python 3.9–3.13 CI and MPS optional-extra matrix, packaging audit, PR review and explicit merge authorization.
 - Status: **In progress; implementation submitted for CI verification only after PR creation**.
+
+
+## 2026-12-07 — Q6.1 CI verified; Q6.2 implementation started
+
+- Q6.1 PR #227 branch commit `87ddec0a0044944866e032b9091e0913a0d8b590`; pull-request CI run `47761305146` completed successfully across all ten jobs: Python 3.9–3.13 build/test/package audits and five MPS optional-extra jobs.
+- Q6.1 remains unmerged pending explicit authorization; post-merge CI and live tracker deployment are therefore not yet applicable.
+- Q6.2 is being developed on `quenting/q6-2-compiler-ir`, stacked on the Q6.1 branch.
+- Q6.2 introduces immutable `CircuitIR` and `IRInstruction`, strict versioned interchange, canonical JSON/SHA-256 content identity, explicit `CompilerPipeline`, pass contracts and deterministic pass provenance records.
+- IR round-trip is limited to the current unitary Circuit gate subset. No implicit optimizer, target, routing, schedule or hardware integration is selected.
+- Q6.2 acceptance pending focused tests and the full Python 3.9–3.13/MPS CI and packaging matrix.

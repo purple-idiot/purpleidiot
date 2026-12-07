@@ -223,3 +223,16 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify validation is deterministic and does not mutate the circuit or target profile.
 - Run focused Q6.1 tests, complete Python 3.9–3.13 CI matrix, MPS optional-extra jobs and wheel/sdist package audit.
 - Keep decomposition, routing, scheduling, optimization, vendor selection, calibration inference and physical execution out of Q6.1.
+
+
+## Q6.2 — Compiler IR and pass pipeline
+
+- Verify Circuit-to-IR-to-Circuit round-trip preserves qubit width, ordered gates, targets and finite rotation angles.
+- Verify schema-versioned dictionary interchange is deterministic and rejects unknown/missing fields.
+- Verify opcode signatures, arity, parameter counts, finite parameters, unique targets and qubit bounds.
+- Verify canonical JSON and SHA-256 content digest are stable across round-trips.
+- Verify an empty explicit pipeline is lossless and performs no hidden optimization.
+- Verify explicitly supplied passes execute in order and produce deterministic per-pass input/output digests and instruction counts.
+- Verify malformed pass declarations, duplicate names, non-IR results and qubit-width changes fail closed.
+- Run focused Q6.2 tests, complete Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist package audit.
+- Measurement/classical-control IR, basis lowering, routing, scheduling, noise-aware transformations and automatic pass selection remain out of scope.

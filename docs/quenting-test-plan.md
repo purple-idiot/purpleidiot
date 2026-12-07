@@ -640,3 +640,15 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - Canonical JSON export/restore verifies schema version, SHA-256 digest, record schemas and duplicate/reference constraints.
 - Acceptance requires focused Q10.4 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.
 - No automatic process adjustment, root-cause inference, evidence authentication, lot disposition, production release, MES connection or certification is implied.
+
+
+## Q10.5 reliability, qualification and integration acceptance
+
+- Reliability test plans preserve product/revision identity, sample roster, exact exposure unit, explicit stress conditions, acceptance criteria, source, actor, timestamp and evidence classification. Plan revisions are append-only and sequential.
+- Exposure records are unique and bound to a declared sample and plan unit. Failed samples require a failure mode; non-failure observations are treated as censored exposure. Summaries report sample count, total exposure, failures, censored samples, observed failure rate and descriptive MTBF only; no acceleration factor, lifetime distribution or field-life extrapolation is inferred.
+- Qualification plans preserve product/revision, standard references and controlled requirement IDs/evidence kinds. Evidence is append-only, source-linked, explicitly classified and may carry an artifact SHA-256 reference.
+- The qualification gate fails closed for missing evidence, failed evidence, product/revision mismatch or missing required independent review. A passing gate means evidence completeness only; it is not certification, foundry sign-off or production release.
+- Adapter capabilities declare system type, supported operations and schema versions. Requests carry an explicit authorization reference, idempotency key and payload digest; results preserve external reference, response digest, source and evidence classification. The validator checks identity/capability consistency only and performs no network or external I/O.
+- Canonical JSON export/restore verifies schema version, SHA-256 integrity and referential constraints. All timestamps are timezone-aware; numeric values and metadata must be finite/JSON-compatible.
+- Acceptance requires focused Q10.5 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.
+- No test execution, accelerated-life model, automatic qualification, evidence authentication, MES/foundry connection, production authorization or certification is implied.

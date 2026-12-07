@@ -287,7 +287,7 @@ class InstrumentAdapterRunner:
         missing_checks = set(self.capabilities.required_safety_checks) - set(request.safety_checks)
         if missing_checks:
             raise InstrumentAdapterError(
-                "required safety checks are missing: {}".format(", ".join(sorted(missing_checks))
+                "required safety checks are missing: {}".format(", ".join(sorted(missing_checks)))
             )
         try:
             result = await asyncio.wait_for(

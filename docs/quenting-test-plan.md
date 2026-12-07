@@ -48,6 +48,13 @@ python -m unittest discover -s tests -v
 
 The GitHub Actions build matrix runs Python 3.9–3.13 and checks package contents, compile/import behavior, Studio JavaScript syntax, unit/API tests, wheel/source builds, clean installs and import smoke tests.
 
+## Q8.3 initial acceptance evidence
+
+- Latest-head PR CI [#47833150009](https://github.com/purple-idiot/purpleidiot/actions/runs/47833150009): all ten jobs passed across Python 3.9–3.13 and five MPS optional-extra jobs.
+- Python 3.11 full suite: 1,364 tests, 23 skipped; all 16 focused Q8.3 provider-registry tests passed.
+- Wheel/sdist audits, clean installs and public import smoke tests passed.
+- Provider-specific sandbox evidence, merge, post-merge CI and tracker deployment remain pending.
+
 ## Validation findings
 
 - The software simulator and engineering-record APIs pass the tested mathematical and structural cases.

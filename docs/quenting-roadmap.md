@@ -200,7 +200,7 @@ Q10 is decomposed into five bounded milestones. Q10.5 is the final checkpoint fo
 
 Q10.1 is **Verified**: PR #266 squash-merged as `c0d14865bd1101d7a7b5dee83f4ffb2c44baed58`; post-merge CI #47870623367 passed all ten jobs and tracker deployment #47870623551 succeeded.
 
-Q10.2 is **In progress** on `quenting/q10-2-process-traveler-evidence`: versioned process-route revisions, append-only operator evidence, step executions bound to exact route revisions, explicit approval/evidence requirements, deviation and rework links, and canonical SHA-256 export/restore.
+Q10.2 is **Verified**: PR #267 squash-merged as `ff4c100defa33185c096ea48647313eb46ccca6b`; latest-head PR CI #47871597860 passed all ten jobs, post-merge main CI #47873189761 passed all ten jobs, and tracker deployment #47873189794 succeeded.\n\nQ10.3 is **In progress** on `quenting/q10-3-defect-failure-analysis`: controlled defect taxonomy, nonconformance records, failure-analysis observations, containment records, corrective/preventive action references, and integrity-checked portable ledger exports.
 
 Q10 exit criteria: traceability is end-to-end for a sample lot; process and quality records retain source, revision and actor references; metrics retain raw inputs and uncertainty; external integrations fail closed when unavailable; no certification or production authorization is implied.
 

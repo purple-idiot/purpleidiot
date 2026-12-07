@@ -60,6 +60,8 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     app.state.quenting_projects = quenting_projects
     quenting_results = QuentingResultStore(root / "quenting-results", quenting_projects)
     app.state.quenting_results = quenting_results
+    quenting_jobs = QuentingJobStore(root / "quenting-jobs", quenting_projects)
+    app.state.quenting_jobs = quenting_jobs
     tacto_workspace = TactoStudioWorkspace(root / "tacto")
     app.state.tacto_workspace = tacto_workspace
 

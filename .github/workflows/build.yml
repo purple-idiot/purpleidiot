@@ -106,6 +106,7 @@ jobs:
               "idiot/quenting/characterization.py",
               "idiot/quenting/characterization_templates.py",
               "idiot/quenting/statistical_analysis.py",
+              "idiot/quenting/calibration_lifecycle.py",
               "idiot/quenting/error_correction.py",
               "idiot/quenting/pulse.py",
               "idiot/quenting/materials.py",

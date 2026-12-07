@@ -52,6 +52,10 @@ class CharacterizationBenchmarkTests(unittest.TestCase):
         self.assertEqual(restored.content_digest, manifest.content_digest)
         self.assertEqual(restored.runs[0].raw_data_digest, baseline.raw_data_digest)
         self.assertEqual(restored.runs[0].environment["adapter_id"], "fake-adapter")
+        with self.assertRaisesRegex(TypeError, "immutable"):
+            restored.protocol.context["qubit"] = "q9"
+        with self.assertRaisesRegex(TypeError, "immutable"):
+            restored.runs[0].environment["device_id"] = "tampered"
 
     def test_manifest_rejects_tampered_raw_data_and_digest(self):
         run = self.run_record("baseline", (0.8, 0.81, 0.79))

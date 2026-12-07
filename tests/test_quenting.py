@@ -1319,3 +1319,48 @@ if __name__ == "__main__":
         with self.assertRaisesRegex(ValueError, "schema_version"):
             quenting.PulseSchedule.from_dict(data)
 
+
+    def test_q4_pulse_constraints_report_valid_and_invalid_schedules(self):
+        schedule = (
+            quenting.PulseSchedule(2)
+            .add(quenting.Pulse(
+                0, 2.0, 1.0,
+                envelope=quenting.PulseEnvelope((0.5, 1.0, 0.5)),
+            ), start_time_us=0.0)
+            .add(quenting.Pulse(1, 1.0, 0.5), start_time_us=0.25)
+        )
+        valid = quenting.validate_pulse_schedule(
+            schedule,
+            quenting.PulseConstraints(
+                max_abs_amplitude_rad_per_us=2.0,
+                min_duration_us=0.25,
+                max_duration_us=1.0,
+                max_schedule_duration_us=1.0,
+                max_concurrent_drives=2,
+                allowed_targets=(0, 1),
+            ),
+        )
+        self.assertTrue(valid.valid)
+        self.assertEqual(valid.peak_concurrent_drives, 2)
+        invalid = quenting.validate_pulse_schedule(
+            schedule,
+            quenting.PulseConstraints(
+                max_abs_amplitude_rad_per_us=1.5,
+                max_concurrent_drives=1,
+                allowed_targets=(1,),
+            ),
+        )
+        self.assertFalse(invalid.valid)
+        self.assertEqual(
+            {issue.code for issue in invalid.issues},
+            {"max_amplitude_exceeded", "concurrency_exceeded", "target_not_allowed"},
+        )
+
+    def test_q4_pulse_constraints_validate_their_own_limits(self):
+        with self.assertRaises(ValueError):
+            quenting.PulseConstraints(min_duration_us=2.0, max_duration_us=1.0)
+        with self.assertRaises(ValueError):
+            quenting.PulseConstraints(max_concurrent_drives=0)
+        with self.assertRaises(ValueError):
+            quenting.PulseConstraints(allowed_targets=(0, 0))
+

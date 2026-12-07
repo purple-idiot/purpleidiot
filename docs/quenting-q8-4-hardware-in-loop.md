@@ -27,7 +27,7 @@ Exported from `idiot.quenting`:
 - The suite requires a connected runner whose declared provider/device and identified instrument exactly match the caller's selection. It never connects or retries.
 - Required measurements must exist, use exact units and satisfy caller-supplied inclusive bounds. Extra measurements are retained.
 - A case failure does not stop later cases; task cancellation propagates.
-- Provider exception messages are omitted from persisted/report diagnostics to reduce accidental secret leakage.
+- Provider exception messages are omitted from suite diagnostics to reduce accidental secret leakage.
 
 The execution classification is provider-reported provenance, not independently authenticated proof. The opt-in flags and acknowledgement are host-side guardrails, not operator authentication, external authorization, physical interlocks or laboratory safety procedures. A passing simulator report is software evidence only. Sandbox results are not physical-device qualification. Live hardware evidence must be reviewed separately and tied to provider/device, firmware, calibration, test conditions and external records by the host application.
 

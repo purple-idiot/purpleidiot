@@ -885,3 +885,14 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added [Q7.4 design-rule metadata documentation](quenting-q7-4-design-rule-metadata.md).
 - Explicit limitation: metadata only. No geometry evaluation, foundry deck authentication, DRC/LVS execution or sign-off.
 - Acceptance pending full CI/package matrix, PR merge, post-merge main CI and tracker deployment.
+
+
+## 2026-12-07 — Q7.4 verified: design-rule metadata and provenance
+
+- PR #244 squash-merged as `edad9ee1bcb490207c90ff39ba481acc7a724091`.
+- PR CI #47808848493 passed all ten jobs; post-merge main CI #47809092296 passed all ten jobs across Python 3.9–3.13 and MPS optional extras, including wheel/sdist packaging audits.
+- Quenting tracker deployment #47809092174 succeeded.
+- Public API: `DesignRule`, `DesignRuleDeck`, `DesignRuleIssue`, `DesignRuleValidationReport` and `validate_design_rule_deck`.
+- Tests cover explicit units/scopes/severity/source references, exact PDK manifest binding, duplicate IDs, unknown layers, digest mismatch, strict schema and deterministic digest.
+- Metadata only: no geometry evaluation, DRC/LVS execution or foundry sign-off.
+- Next: Q7.5 — provider-neutral DRC/LVS adapter contracts and reproducible reports.

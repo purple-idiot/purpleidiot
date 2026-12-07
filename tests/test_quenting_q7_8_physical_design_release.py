@@ -85,6 +85,13 @@ class PhysicalDesignReleaseGateTests(unittest.TestCase):
         self.assertFalse(report.accepted)
         self.assertTrue(report.identity_mismatch_ids)
 
+    def test_pdk_id_mismatch_is_rejected(self):
+        records = list(complete_evidence())
+        records[0] = evidence(records[0].evidence_kind, pdk_id="other-pdk")
+        report = PhysicalDesignReleaseGate().evaluate(request(), records)
+        self.assertFalse(report.accepted)
+        self.assertTrue(report.identity_mismatch_ids)
+
     def test_duplicate_evidence_ids_are_rejected(self):
         records = complete_evidence() + (evidence("thermal", "ev-drc"),)
         report = PhysicalDesignReleaseGate().evaluate(request(), records)

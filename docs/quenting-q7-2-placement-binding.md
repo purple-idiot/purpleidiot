@@ -1,6 +1,6 @@
 # Q7.2 — Logical-to-Physical Placement Integration
 
-Status: implementation submitted for CI verification  
+Status: Verified — PR #240 merged as `52f4164e77a18715a0240310f65510ca5c2102cd`  
 Scope: explicit mapping from Q7.1 logical component references to existing technology-neutral parametric layout objects.
 
 ## Public API
@@ -26,3 +26,10 @@ The mapping reuses existing `QuantumChipLayout` qubit/coupler objects. Its check
 ## Next increment
 
 Q7.3 — versioned PDK import contract and technology-layer metadata. No PDK is selected or loaded by this increment.
+
+
+## Acceptance evidence
+
+- PR CI [#47805965189](https://github.com/purple-idiot/purpleidiot/actions/runs/47805965189) passed all ten jobs.
+- Post-merge main CI [#47806190987](https://github.com/purple-idiot/purpleidiot/actions/runs/47806190987) passed all ten jobs across Python 3.9–3.13 and MPS optional extras.
+- Quenting tracker deployment [#47806191102](https://github.com/purple-idiot/purpleidiot/actions/runs/47806191102) succeeded.

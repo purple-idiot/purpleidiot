@@ -693,3 +693,14 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added focused tests for model construction, reference state, ansatz subspace, exact eigenstate/energy and invalid parameters, plus a developer guide and tracker update.
 - Remaining acceptance: focused tests, full Python 3.9–3.13/MPS CI, packaging checks, review, explicit merge authorization, post-merge CI and tracker deployment.
 - Status: **In progress**.
+
+
+## 2026-12-07 — Q6 started: Q6.1 target profiles
+
+- Q6 roadmap decomposed into eight deliverable increments, Q6.1–Q6.8, covering target constraints, compiler IR, routing/decomposition, scheduling, noise-aware compilation, fault-tolerant resource models, syndrome/decoder interfaces and integrated acceptance.
+- Branch: `quenting/q6-1-target-profiles`, based on verified Q5 main commit `2bfcb14593fec55729dda34075144b9e898d3130`.
+- Q6.1 adds immutable `TargetProfile`, `TargetCompatibilityIssue`, `TargetCompatibilityReport` and `validate_circuit_for_target`.
+- Validation checks declared qubit capacity, supported native gates, two-qubit couplers and optional directed CX orientation. It does not transform, route, schedule or execute circuits.
+- Added focused target-profile tests, public exports, API guide and wheel/sdist package audit entry.
+- Acceptance pending: focused tests, full Python 3.9–3.13 CI and MPS optional-extra matrix, packaging audit, PR review and explicit merge authorization.
+- Status: **In progress; implementation submitted for CI verification only after PR creation**.

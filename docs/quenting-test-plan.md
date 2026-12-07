@@ -212,3 +212,14 @@ The gate is software/model integration only. It does not validate physical leaka
 - Focused Q5.8 tests passed for hybrid MaxCut reference, deterministic seed replay, repeated seed offsets, resource-report serialization, explicit classical comparison, malformed backend counts, capability-limit rejection and invalid optimizer output.
 - Wheel/sdist build, audit, clean-install and optional-extra packaging checks passed.
 - Resource estimates and durations remain scoped as structural/backend-reported estimates and observed software timings; no physical-QPU performance inference.
+
+
+## Q6.1 — Target profiles and native-gate compatibility
+
+- Verify public imports for target schema version, profile, issue/report records and validation function.
+- Verify compatible native single- and two-qubit circuits pass.
+- Verify unsupported gates, insufficient target capacity, missing couplers and unsupported directed CX orientations are reported with stable codes and operation indices.
+- Verify target profiles reject malformed gate names, duplicate gates/edges, invalid qubit indices, inconsistent directed connectivity and unsupported schema versions.
+- Verify validation is deterministic and does not mutate the circuit or target profile.
+- Run focused Q6.1 tests, complete Python 3.9–3.13 CI matrix, MPS optional-extra jobs and wheel/sdist package audit.
+- Keep decomposition, routing, scheduling, optimization, vendor selection, calibration inference and physical execution out of Q6.1.

@@ -108,6 +108,7 @@ jobs:
               "idiot/quenting/pulse.py",
               "idiot/quenting/materials.py",
               "idiot/quenting/hardware.py",
+              "idiot/quenting/target.py",
               "idiot/quenting/engineering.py",
               "idiot/tacto/models.py",
               "idiot/studio/__init__.py",

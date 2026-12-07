@@ -30,7 +30,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q3 | Platform physics and device digital-twin foundations | P0 | Verified — original Q3.1–Q3.12 accepted; Q3.12 compatibility enforcement follow-up merged and CI passed |
 | Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Planned |
 | Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Planned |
-| Q6 | Hardware-native compilation and error-correction resource modelling | P1 | Planned |
+| Q6 | Hardware-native compilation and error-correction resource modelling | P1 | In progress |
 | Q7 | Physical design and EDA/PDK integration | P1 | Planned |
 | Q8 | Laboratory automation and real QPU/instrument adapters | P1 | Planned |
 | Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
@@ -138,11 +138,14 @@ Exit criteria: reference algorithms have correctness tests, reproducible example
 
 ### Q6 — Compiler and error-correction engineering
 
-- Hardware-native gate sets and target capability descriptions.
-- Cost-aware routing, scheduling and compiler pass pipeline.
-- Noise-aware circuit optimization and compilation reports.
-- Logical-qubit and fault-tolerant resource estimation.
-- Syndrome-circuit modelling and decoder interfaces, with idealized examples clearly separated from validated fault-tolerant systems.
+- **Q6.1 in progress — Target profiles and native-gate compatibility:** immutable, provider-neutral target profiles declare qubit capacity, native gates, couplers and optional directed CX orientation. Circuit compatibility reports are diagnostic-only and do not rewrite or execute circuits.
+- **Q6.2 planned — Compiler IR and pass pipeline:** typed, validated intermediate representation; deterministic pass contracts; source-to-output provenance and semantic-equivalence test hooks.
+- **Q6.3 planned — Gate decomposition and connectivity routing:** explicit basis translation and topology-aware routing with bounded search, placement tracking and statevector equivalence tests.
+- **Q6.4 planned — Scheduling and cost reports:** dependency-aware scheduling, declared gate durations and resource estimates; no inferred hardware timing.
+- **Q6.5 planned — Noise-aware compilation:** consume explicitly supplied noise/cost data, preserve uncertainty/provenance and compare before/after models without claiming physical improvement.
+- **Q6.6 planned — Logical-qubit and fault-tolerant resource estimation:** explicit code family, physical error assumptions, target logical error and overhead model; estimates remain model-dependent.
+- **Q6.7 planned — Syndrome circuits and decoder contracts:** idealized stabilizer measurement circuits, syndrome records and caller-supplied decoder interfaces; no fault-tolerance claim.
+- **Q6.8 planned — Integrated compiler/QEC release gate:** semantic-preservation, target-constraint, reproducibility, packaging and documentation evidence.
 
 Exit criteria: compiler preserves semantics on reference circuits; target constraints are tested; QEC claims are bounded by demonstrated models.
 

@@ -9,7 +9,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0–Q7 are verified; Q2.4 GPU remains an optional acceleration extension. Q8 — laboratory and hardware integration — is active.
 - **Active phase:** Q8 — Laboratory and hardware integration.
-- **Next task:** Q8.2 — Experiment Scheduler (planned; Q8.1 is verified).
+- **Active task:** Q8.2 — Experiment Scheduler (implementation in progress; Q8.1 is verified).
 - **Status:** Q6.1–Q6.8 are merged and fully verified; the final numbered Q6 checkpoint is complete. Q6.7 evidence: PR #234 squash-merged as `ea2d5b39177a2788648cedacb734edaab73ff1e1`; PR CI #47799409182 and post-merge main CI #47799646703 passed all ten jobs; tracker deployment #47799646603 succeeded. It adds ideal X/Z stabilizer ancilla circuits, signed syndrome records and a caller-supplied decoder contract. Q6.1 PR #227 merged as `052893d97edbaccf7de532d7721711c9f6c71968`; post-merge CI #47774172803 passed all ten jobs and tracker deployment #47774172863 succeeded. Q6.2 PR #228 merged as `96429b76cfcbdba7f64764862b2ab95a3192bbf9`; post-merge CI #47774631713 passed all ten jobs and tracker deployment #47774631731 succeeded. Q6.3 PR #229 merged as `7acea3c77906fc447878362af64584d789d89e82`; post-merge CI #47779095358 passed all ten jobs and tracker deployment #47779095048 succeeded. Q6.4 PR #230 merged as `b2eace99d8b3f96057e759361443463956971b8a`; pre-merge CI #47780202462 and post-merge main CI #47796565140 passed all ten jobs; tracker deployment #47796564790 succeeded. Q6.5 PR #231 merged as `654f2e5ad59e8e0b51c55f82e45695977c9debe2`; PR CI #47796864447 passed all ten Python 3.9–3.13/MPS jobs; post-merge main CI #47797077239 and tracker deployment #47797077250 succeeded. Q6.6 PR #232 squash-merged as `7b6500631c34fc404211d460830741394af1a4d1`; latest-head PR CI #47797445112 and post-merge main CI #47797719048 passed all ten jobs; tracker deployment #47797718751 succeeded. Q6.6 is verified.
 - **Latest repository checkpoint:** tracker PR #200 merged as `5be84330f3250b2727fb2e9d0adc8a05fbddf9e0`; GitHub Pages deployment run [#47725657771](https://github.com/purple-idiot/purpleidiot/actions/runs/47725657771) succeeded and the [live tracker](https://purple-idiot.github.io/purpleidiot/quenting-tracker/) is available.
 - **Q2 acceptance evidence:** PR #180 merged as `805943de3830ad141b362f4c4fe1c5bd17bdf09d`; CI run `47639966953` passed. Q2.2a–e are verified in PRs #173–#177; Q2.5 registry integration is verified in #180. Q2.4 is optional and does not block core development.
@@ -985,3 +985,17 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Public async instrument lifecycle, typed capabilities/identity/request/measurement/result contracts, explicit operator/authorization/safety declarations, finite JSON provenance, timeout/cancellation handling and deterministic software-only simulator are integrated.
 - Quenting remains independent of TACTO. No vendor adapter, physical instrument execution, operator authentication or physical interlock verification is claimed.
 - Q8.1 is complete. Next milestone: Q8.2 — Experiment Scheduler (planned; not started).
+
+
+## 2026-12-07 — Q8.2 Experiment Scheduler started
+
+- Branch: `quenting/q8-2-experiment-scheduler`, based on current `main` after verified Q8.1 and tracker publication.
+- Repository audit found `src/idiot/quenting/scheduler.py` is the existing dependency-aware circuit-operation scheduler. It is preserved unchanged; Q8.2 is implemented separately in `experiment_scheduler.py`.
+- Added `SQLiteExperimentStore` with WAL mode, synchronous FULL commits, typed request/result serialization, priority/FIFO sequence, state transitions and durable result capture.
+- Added `ExperimentScheduler` with one serialized worker for one explicitly selected, already-connected Q8.1 `InstrumentAdapterRunner`. Lower integer priorities run first; ties preserve submission order.
+- Added queued/running/completed/failed/cancelled states, cancellation before and during execution, queued-job recovery after restart, and safe failure of interrupted running jobs without automatic replay.
+- Persisted request data includes operator, authorization ID, safety-check declarations and provenance; the scheduler forwards the original Q8.1 request to the runner and never connects or discovers a device.
+- Provider exception text is not persisted; only exception type and a generic diagnostic are stored.
+- Added public API exports, package wheel/sdist audit entry, focused tests and `docs/quenting-q8-2-experiment-scheduler.md`.
+- Updated the five-milestone Q8 roadmap and acceptance test plan. Q8.3–Q8.5 remain planned; no additional Q8 milestone is introduced.
+- Acceptance pending focused tests, Python 3.9–3.13 full CI, all MPS optional-extra jobs, package audit, PR merge, post-merge main CI and hosted tracker deployment.

@@ -202,3 +202,13 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify explicit classical scalar comparison and fail-closed behavior for invalid references, senses, shots, non-diagonal Hamiltonians and malformed optimizer results.
 - Run focused Q5.8 tests and full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging checks.
 - Do not infer optimizer choice, provider selection, QPU execution, noise mitigation, confidence intervals, speedup, runtime prediction or quantum advantage.
+
+
+## Q5.8 — Hybrid QAOA orchestration and benchmarks: verified
+
+- PR #226 merged as `77fcba394e04e857e28df5e07323fcfb53da638a`.
+- Post-merge CI run `47759956293`: all ten jobs passed, including Python 3.9–3.13 and five MPS optional-extra jobs.
+- Tracker deployment run `47759956284` succeeded.
+- Focused Q5.8 tests passed for hybrid MaxCut reference, deterministic seed replay, repeated seed offsets, resource-report serialization, explicit classical comparison, malformed backend counts, capability-limit rejection and invalid optimizer output.
+- Wheel/sdist build, audit, clean-install and optional-extra packaging checks passed.
+- Resource estimates and durations remain scoped as structural/backend-reported estimates and observed software timings; no physical-QPU performance inference.

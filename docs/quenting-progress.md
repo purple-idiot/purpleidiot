@@ -20,13 +20,14 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - **Do not assume:** synthetic hardware adapter tests are not real QPU execution; declared platform compatibility is not independent physical validation. No real provider, lab, foundry or qualification evidence is implied.
 
 
-## Q5.8 — Hybrid QAOA orchestration and benchmarks (in progress)
+## Q5.8 — Hybrid QAOA orchestration and benchmarks (verified)
 
-- Active branch: quenting/q5-8-hybrid-benchmarks.
-- Q5.7 is fully verified: PR #225 merged as 9fecac6cfd9e7d9a8e107e70eb61ed77ec391795; post-merge main CI run 47756203343 passed all ten jobs, and tracker deployment 47756203233 succeeded.
-- Q5.8 implementation adds optimize_qaoa with explicit optimizer/backend/angles/shots/seed/sense, strict diagonal-cost sampling validation, backend resource estimates, repeated benchmark cases and explicit scalar classical comparison.
-- Acceptance remains pending focused tests, Python 3.9–3.13 core CI, MPS optional-extra jobs, wheel/sdist packaging, merge, post-merge CI and tracker deployment.
-- No provider, hardware, optimizer, noise model or performance advantage is inferred or selected.
+- PR #226 merged as `77fcba394e04e857e28df5e07323fcfb53da638a`.
+- Post-merge main CI run [#47759956293](https://github.com/purple-idiot/purpleidiot/actions/runs/47759956293) passed all ten jobs: Python 3.9–3.13 core/build/test and packaging checks, plus MPS optional-extra jobs for Python 3.9–3.13.
+- Tracker deployment run [#47759956284](https://github.com/purple-idiot/purpleidiot/actions/runs/47759956284) succeeded.
+- Focused tests cover sampled MaxCut optimization, seed reproducibility, repeated benchmark seed offsets, classical-reference comparison, JSON resource serialization, malformed backend counts, capability limits and invalid optimizer results.
+- The API keeps optimizer, backend, initial angles, shots, seed and optimization sense explicit. Resource estimates are structural/backend-reported; timings are observed backend-call durations only.
+- No provider, physical QPU, noise mitigation, speedup or quantum-advantage claim is inferred.
 
 ## Phase status
 

@@ -615,3 +615,16 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - IDs are append-only and unique. Timestamps must include a timezone; completion cannot precede start. Canonical JSON export/restore verifies SHA-256 integrity and revalidates all references.
 - Acceptance requires focused Q10.2 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.
 - No equipment dispatch, live operator authentication, approval workflow, MES connection, database persistence or production authorization is implied.
+
+
+## Q10.3 defect taxonomy and failure-analysis acceptance
+
+- Defect categories use unique IDs and controlled unique codes; optional child categories must reference a previously registered parent.
+- Nonconformance records must reference a registered category and retain subject, detection actor/time, source, explicit evidence classification and optional process-traveler execution reference.
+- Failure-analysis observations use controlled observation types and preserve finding, analyst/time, source, evidence references and evidence classification.
+- Containment records preserve action, owner, affected subject references, source and optional completion time; completion cannot precede opening.
+- Corrective/preventive action references use controlled action types and preserve external reference, description, owner, timestamp and source. They do not execute an external CAPA workflow.
+- Record IDs are append-only and unique; all observation, containment and action references must resolve to an existing nonconformance. Metadata is finite JSON-compatible data and timestamps include a timezone.
+- Canonical JSON export/restore verifies schema version, SHA-256 digest and all category/nonconformance references.
+- Acceptance requires focused Q10.3 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.
+- No automated root-cause inference, evidence authentication, QMS workflow, disposition decision, MES integration, database persistence or production authorization is implied.

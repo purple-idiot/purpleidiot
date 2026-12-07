@@ -123,18 +123,31 @@ class HardwareRunner:
             raise TypeError("backend capabilities must be HardwareBackendCapabilities")
         return capabilities
 
-    def run(self, circuit, shots=1024, options=None):
+    def run(self, circuit, shots=1024, options=None, target_platform=None):
         from .circuit import Circuit
         if not isinstance(circuit, Circuit):
             raise TypeError("circuit must be a Circuit")
         if isinstance(shots, bool) or not isinstance(shots, int) or shots < 1:
             raise ValueError("shots must be a positive integer")
+        if target_platform is not None and (
+            not isinstance(target_platform, str) or not target_platform.strip()
+        ):
+            raise ValueError("target_platform must be a non-empty string when supplied")
         if self.backend is None:
             raise RuntimeError("no quantum hardware backend is configured; no hardware job was submitted")
         capabilities = self.get_capabilities()
         if capabilities is not None:
             if "openqasm" not in capabilities.program_formats:
                 raise ValueError("hardware backend does not declare openqasm support")
+            if capabilities.supported_platforms:
+                if target_platform is None:
+                    raise ValueError(
+                        "target_platform is required when the backend declares supported_platforms"
+                    )
+                if target_platform not in capabilities.supported_platforms:
+                    raise ValueError(
+                        "target_platform is not supported by the configured hardware backend"
+                    )
             if capabilities.max_shots is not None and shots > capabilities.max_shots:
                 raise ValueError("requested shots exceed the backend's declared max_shots")
         result = self.backend.run(circuit.to_qasm(), shots, dict(options or {}))

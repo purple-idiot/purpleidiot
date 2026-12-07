@@ -64,6 +64,48 @@ class PulseSequence:
 
 
 @dataclass(frozen=True)
+class ScheduledPulse:
+    pulse: Pulse
+    start_time_us: float
+
+    def __post_init__(self):
+        if not isinstance(self.pulse, Pulse):
+            raise TypeError("scheduled pulse requires a Pulse")
+        value = self.start_time_us
+        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                or not math.isfinite(value) or value < 0):
+            raise ValueError("pulse start_time_us must be finite and non-negative")
+
+
+class PulseSchedule:
+    """Absolute-time schedule for independent, potentially simultaneous drives.
+
+    Overlapping pulses on the same qubit are rejected because this model does
+    not yet combine multiple control Hamiltonians on one target.
+    """
+    def __init__(self, qubits):
+        if isinstance(qubits, bool) or not isinstance(qubits, int) or qubits < 1:
+            raise ValueError("pulse schedule qubits must be a positive integer")
+        self.qubits = qubits
+        self.events = []
+
+    def add(self, pulse, start_time_us=0.0):
+        event = ScheduledPulse(pulse, start_time_us)
+        if pulse.target >= self.qubits:
+            raise ValueError("pulse target is outside the schedule")
+        end = start_time_us + pulse.duration_us
+        for existing in self.events:
+            if existing.pulse.target != pulse.target:
+                continue
+            existing_end = existing.start_time_us + existing.pulse.duration_us
+            if start_time_us < existing_end and existing.start_time_us < end:
+                raise ValueError("overlapping pulses on the same qubit are not supported")
+        self.events.append(event)
+        return self
+
+
+
+@dataclass(frozen=True)
 class PulseResult:
     statevector: tuple
     pulse_count: int
@@ -141,3 +183,55 @@ class PulseSimulator:
             raise ArithmeticError("pulse simulation lost state normalization")
         return PulseResult(tuple(state), len(sequence.pulses),
                            sum(pulse.duration_us for pulse in sequence.pulses), norm)
+
+    def run_schedule(self, schedule, initial_state=None):
+        """Run an absolute-time schedule; distinct-qubit drives may overlap."""
+        if not isinstance(schedule, PulseSchedule):
+            raise TypeError("schedule must be a PulseSchedule")
+        if schedule.qubits > self.max_qubits:
+            raise ValueError("pulse schedule exceeds simulator max_qubits={}".format(self.max_qubits))
+        dimension = 1 << schedule.qubits
+        if initial_state is None:
+            state = [0j] * dimension
+            state[0] = 1 + 0j
+        else:
+            state = [complex(value) for value in initial_state]
+            if len(state) != dimension:
+                raise ValueError("initial statevector length does not match pulse schedule")
+            norm = sum(abs(value) ** 2 for value in state)
+            if not math.isclose(norm, 1.0, rel_tol=1e-7, abs_tol=1e-7):
+                raise ValueError("initial statevector must be normalized")
+
+        boundaries = set()
+        for event in schedule.events:
+            pulse = event.pulse
+            samples = pulse.envelope.samples if pulse.envelope is not None else (1.0,)
+            segment_duration = pulse.duration_us / len(samples)
+            for index in range(len(samples) + 1):
+                boundaries.add(event.start_time_us + index * segment_duration)
+        ordered = sorted(boundaries)
+        for left, right in zip(ordered, ordered[1:]):
+            if right <= left:
+                continue
+            midpoint = (left + right) / 2.0
+            for event in schedule.events:
+                pulse = event.pulse
+                relative = midpoint - event.start_time_us
+                if relative < 0 or relative >= pulse.duration_us:
+                    continue
+                samples = pulse.envelope.samples if pulse.envelope is not None else (1.0,)
+                segment_duration = pulse.duration_us / len(samples)
+                index = min(int(relative / segment_duration), len(samples) - 1)
+                matrix = self._unitary(
+                    pulse, pulse.amplitude_rad_per_us * samples[index], right - left
+                )
+                self._apply(state, pulse.target, matrix)
+
+        norm = sum(abs(value) ** 2 for value in state)
+        if not math.isclose(norm, 1.0, rel_tol=1e-7, abs_tol=1e-7):
+            raise ArithmeticError("pulse simulation lost state normalization")
+        duration = max(
+            (event.start_time_us + event.pulse.duration_us for event in schedule.events),
+            default=0.0,
+        )
+        return PulseResult(tuple(state), len(schedule.events), duration, norm)

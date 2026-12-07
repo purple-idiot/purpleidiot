@@ -9,14 +9,14 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0–Q3 are verified. Q2.4 GPU remains an optional acceleration extension. Q3.12 platform compatibility enforcement is merged and passed the full ten-job CI matrix.
 - **Active phase:** Q4 — Pulse and control engineering.
-- **Active task:** Q4.1 — sampled pulse envelopes for sequential rotating-frame simulation.
-- **Status:** Q3.12 is verified by PR #201; all ten Python 3.9–3.13 core and MPS optional-extra CI jobs passed. Q4.1 sampled pulse envelopes are verified and merged in PR #202; CI run `47727091650` passed all ten jobs.
+- **Active task:** Q4.2 — absolute-time scheduling for simultaneous independent qubit drives.
+- **Status:** Q3.12 is verified by PR #201; all ten Python 3.9–3.13 core and MPS optional-extra CI jobs passed. Q4.1 sampled pulse envelopes are verified and merged in PR #202; CI run `47727091650` passed all ten jobs. Q4.2 simultaneous-drive scheduling is under implementation on `quenting/q4-2-simultaneous-drives`.
 - **Latest repository checkpoint:** tracker PR #200 merged as `5be84330f3250b2727fb2e9d0adc8a05fbddf9e0`; GitHub Pages deployment run [#47725657771](https://github.com/purple-idiot/purpleidiot/actions/runs/47725657771) succeeded and the [live tracker](https://purple-idiot.github.io/purpleidiot/quenting-tracker/) is available.
 - **Q2 acceptance evidence:** PR #180 merged as `805943de3830ad141b362f4c4fe1c5bd17bdf09d`; CI run `47639966953` passed. Q2.2a–e are verified in PRs #173–#177; Q2.5 registry integration is verified in #180. Q2.4 is optional and does not block core development.
 - **Original Q3 numbering:** `PROJECT_GOAL_LOCK.md` is authoritative. Q3.10 is Device Calibration Data (PR #197), Q3.11 is Hardware Adapter Contract (PR #198), and Q3.12 is Q3 Integration & Release Gate (PR #199 plus the current compatibility fix).
 - **Separate engineering extensions:** PRs #192–#195 (benchmark regression, suite regression, evidence bundle and reference-to-device import) remain preserved outside original Q3 numbering.
 - **Q3.12 closure:** PR #201 merged as `932138fa37d22cdcccabac993d3b0feeed30f77a`; CI run `47726592182` passed all ten jobs. `HardwareRunner.run` enforces explicit exact platform identifiers when adapters declare supported platforms.
-- **Q4.1 verified:** PR #202 merged as `7bb165fe12b72afabeac9a1af872eed4589c4688`; CI run `47727091650` passed all ten jobs. `PulseEnvelope` represents finite amplitude multipliers across equal-duration segments; each segment uses an exact constant-Hamiltonian two-level update. Rectangular pulses remain backward compatible. Simultaneous drives and physical calibration remain out of scope.
+- **Q4.1 verified:** PR #202 merged as `7bb165fe12b72afabeac9a1af872eed4589c4688`; CI run `47727091650` passed all ten jobs. `PulseEnvelope` represents finite amplitude multipliers across equal-duration segments; each segment uses an exact constant-Hamiltonian two-level update. Rectangular pulses remain backward compatible. Q4.2 adds explicit-time simultaneous independent drives; same-qubit overlapping controls are rejected.
 - **Do not assume:** synthetic hardware adapter tests are not real QPU execution; declared platform compatibility is not independent physical validation. No real provider, lab, foundry or qualification evidence is implied.
 
 ## Phase status
@@ -27,7 +27,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
 | Q2 Advanced simulation | Verified | Q2.1–Q2.3 and Q2.5 merged and tested; Q2.4 GPU provider is optional |
 | Q3 Platform physics and digital twin | Verified | Original Q3.1–Q3.12 accepted; PR #201 CI run `47726592182` passed all ten jobs |
-| Q4 Pulse and control engineering | In progress | Q4.1 sampled pulse envelopes verified in PR #202; next Q4 increments remain |
+| Q4 Pulse and control engineering | In progress | Q4.1 verified in PR #202; Q4.2 simultaneous independent-drive schedule under CI review |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |
 | Q6 Compiler and error-correction engineering | Planned | Not started |
 | Q7 Physical design and EDA integration | Planned | Not started |

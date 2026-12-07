@@ -19,12 +19,13 @@ def request(required=None):
 
 
 def evidence(kind, evidence_id=None, status="passed", design_id="chip-alpha",
-             revision="rev-12", pdk_digest=D, independent=None):
+             revision="rev-12", pdk_id="pdk-demo", pdk_revision="r4",
+             pdk_digest=D, independent=None):
     if independent is None:
         independent = kind in ("independent_review", "foundry_signoff")
     return PhysicalDesignEvidence(
         evidence_id or "ev-" + kind, kind, status, design_id, revision,
-        pdk_digest, "synthetic-test-provider", kind + ".json",
+        pdk_id, pdk_revision, pdk_digest, "synthetic-test-provider", kind + ".json",
         "artifact://synthetic/" + kind, P,
         {"fixture": "synthetic", "provider_revision": "1"},
         independent=independent,
@@ -79,7 +80,7 @@ class PhysicalDesignReleaseGateTests(unittest.TestCase):
 
     def test_pdk_digest_mismatch_is_rejected(self):
         records = list(complete_evidence())
-        records[0] = evidence(records[0].evidence_kind, pdk_digest="c" * 64)
+        records[0] = evidence(records[0].evidence_kind, pdk_revision="wrong-revision", pdk_digest="c" * 64)
         report = PhysicalDesignReleaseGate().evaluate(request(), records)
         self.assertFalse(report.accepted)
         self.assertTrue(report.identity_mismatch_ids)
@@ -111,14 +112,14 @@ class PhysicalDesignReleaseGateTests(unittest.TestCase):
 
     def test_artifact_and_manifest_digests_must_be_sha256(self):
         with self.assertRaises(ValueError):
-            PhysicalDesignEvidence("x", "drc", "passed", "d", "r", D, "src",
+            PhysicalDesignEvidence("x", "drc", "passed", "d", "r", "p", "r", D, "src",
                                    "a", "loc", "bad", {"source": "fixture"})
         with self.assertRaises(ValueError):
             PhysicalDesignReleaseRequest("x", "d", "r", "p", "r", "bad")
 
     def test_provenance_and_metadata_must_be_mappings(self):
         with self.assertRaises(TypeError):
-            PhysicalDesignEvidence("x", "drc", "passed", "d", "r", D, "src",
+            PhysicalDesignEvidence("x", "drc", "passed", "d", "r", "p", "r", D, "src",
                                    "a", "loc", P, ["not", "a", "mapping"])
         with self.assertRaises(TypeError):
             PhysicalDesignReleaseRequest("x", "d", "r", "p", "r", D,
@@ -126,10 +127,10 @@ class PhysicalDesignReleaseGateTests(unittest.TestCase):
 
     def test_provenance_is_required_and_finite_json(self):
         with self.assertRaises(ValueError):
-            PhysicalDesignEvidence("x", "drc", "passed", "d", "r", D, "src",
+            PhysicalDesignEvidence("x", "drc", "passed", "d", "r", "p", "r", D, "src",
                                    "a", "loc", P, {})
         with self.assertRaises(ValueError):
-            PhysicalDesignEvidence("x", "drc", "passed", "d", "r", D, "src",
+            PhysicalDesignEvidence("x", "drc", "passed", "d", "r", "p", "r", D, "src",
                                    "a", "loc", P, {"value": float("nan")})
 
     def test_bundle_digest_is_stable_across_evidence_order(self):

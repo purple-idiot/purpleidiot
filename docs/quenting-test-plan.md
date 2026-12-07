@@ -166,3 +166,15 @@ The gate is software/model integration only. It does not validate physical leaka
 - Keep classical parameter optimization, graph/problem encoders, custom mixers, constraints, backend/provider selection, physical execution, runtime prediction and error-budget claims out of scope for this first builder.
 
 - Pre-merge verification evidence: PR #223 CI run `47748727265` passed all ten jobs; Python 3.9–3.13 each ran 1,144 tests (23 skipped), all five MPS optional-extra jobs passed, and wheel/sdist packaging audits passed.
+
+
+## Q5.6 — MaxCut problem encoding and exact classical baseline
+
+- Verify public imports of `MaxCutResult`, `maxcut_hamiltonian`, `maxcut_value` and `solve_maxcut_bruteforce`.
+- Verify each weighted edge contributes `w(I - Z_u Z_v)/2` and Hamiltonian energy equals direct weighted cut value for every computational basis state in a small graph.
+- Verify the exact baseline finds the known weighted triangle optimum and reports all enumerated assignments.
+- Verify assignment ordering follows qubit 0 as the least-significant bit and equal optima resolve deterministically.
+- Verify the graph input is not mutated and each call returns a fresh Hamiltonian.
+- Verify invalid vertex counts, empty/malformed edges, invalid endpoints, self-loops, duplicate undirected edges, non-positive/non-finite weights, malformed assignments and more than 20 baseline vertices fail closed.
+- Run focused MaxCut tests and full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging checks.
+- Keep graph parsing, approximate classical solvers, QAOA parameter optimization, provider execution and performance/quantum-advantage claims out of scope.

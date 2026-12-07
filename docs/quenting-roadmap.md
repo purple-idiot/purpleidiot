@@ -128,12 +128,11 @@ Exit criteria: Q4.1–Q4.12 acceptance is recorded; integration and backward-com
 - **Q5.2 verified — Grover Search:** PR #220 merged as `daec0c7641fed239307a9033fe3f795213d1c73f`; pre-merge CI run `47735851528` and post-merge main CI run `47738305869` passed all ten jobs. Tracker deployment retry `47738305844` succeeded. Caller-supplied marked basis indices, Walsh-parity phase oracle, diffusion operator and automatic/explicit iteration count are covered by focused tests. The reference builder remains limited to ten qubits because oracle synthesis is exponential.
 - **Q5.3 verified — Quantum Phase Estimation:** PR #221 merged as `1824a146022b517a9189f17eb4b898c44fb7edb0`; post-merge main CI run `47746679016` passed all ten jobs across Python 3.9–3.13, including MPS optional-extra checks. Tracker deployment run `47746678951` completed successfully. See [Q5.3 Quantum Phase Estimation](quenting-q5-3-quantum-phase-estimation.md).
 - **Q5.4 verified — Variational Quantum Eigensolver:** PR #222 squash-merged as `b20f8d1daa6f3747494740b21fa3e167e95d16c5`. Post-merge main CI run `47748010553` passed all ten jobs across Python 3.9–3.13, including MPS optional-extra checks; tracker deployment run `47748010614` succeeded. The caller supplies ansatz, optimizer and backend; sampled Pauli-term measurements remain explicit. See [Q5.4 VQE](quenting-q5-4-variational-quantum-eigensolver.md).
-- **Q5.5 in progress — Quantum Approximate Optimization Algorithm (QAOA):** provider-neutral QAOA circuit builder for caller-supplied diagonal Pauli-Z cost Hamiltonians, explicit gamma/beta schedules, parity-ladder cost evolution and standard X mixer. Acceptance includes exact one-edge MaxCut reference, multi-layer structure, fail-closed validation, package audit and full CI. See [Q5.5 QAOA](quenting-q5-5-qaoa.md).
-- QAOA, chemistry/optimization examples, hybrid orchestration and benchmark baselines remain planned.
-- Quantum chemistry and optimization examples with documented assumptions.
-- Hybrid classical/quantum orchestration interfaces.
-- Algorithm benchmark suite and classical baselines.
-- Resource estimation: qubits, gates, depth, shots, runtime and error budgets.
+- **Q5.5 verified — Quantum Approximate Optimization Algorithm (QAOA):** PR #223 squash-merged as `4083524d43134eec991589f1402d5ae3f5bd4262`. Pre-merge CI run `47748944578` and post-merge main CI run `47749594928` passed all ten jobs across Python 3.9–3.13 and MPS optional extras. Tracker deployment run `47749594963` completed successfully. The provider-neutral builder accepts caller-supplied diagonal Pauli-Z costs and explicit gamma/beta schedules. See [Q5.5 QAOA](quenting-q5-5-qaoa.md).
+- **Q5.6 in progress — MaxCut encoding and classical reference:** weighted undirected graph encoder, direct cut-value evaluator and bounded exhaustive classical baseline. The cost Hamiltonian follows `sum w(I - Z_u Z_v)/2` and composes with Q5.5 QAOA. See [Q5.6 MaxCut reference](quenting-q5-6-maxcut-reference.md).
+- Q5.7: chemistry examples with explicit model assumptions and small-system validation.
+- Q5.8: caller-controlled hybrid orchestration, reproducible benchmark cases and classical baselines/resource comparisons.
+- Resource estimates remain structural unless separately supported by measured execution evidence.
 
 Exit criteria: reference algorithms have correctness tests, reproducible examples and resource reports.
 

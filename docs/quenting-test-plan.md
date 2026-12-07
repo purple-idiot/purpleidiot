@@ -27,6 +27,7 @@ This document records the repeatable software validation for the Quenting module
 | Multi-provider QPU registry | Register multiple fake providers; list typed devices; select exact provider/device; reject mismatched adapters and malformed metadata | Providers coexist without a default; selection returns a disconnected Q8.1 runner; no implicit connection or fallback | `test_quenting_q8_3_provider_adapters.py` |
 | Hardware-in-the-loop contract suite | Execute explicit cases on an already-connected runner in simulator, opt-in provider-sandbox or separately acknowledged live mode | Exact provider/device identity, execution classification, required measurement names/units/bounds and sanitized failures are validated; no implicit connection/retry/fallback | `test_quenting_q8_4_hardware_in_loop.py` |
 | Characterization | Fit synthetic exponential decay and store calibration record | T1/T2 recovered within tolerance; non-decaying/insufficient data rejected | characterization tests |
+| Q9.1 characterization templates | Build T1, T2 Ramsey, gate fidelity, readout assignment and drift plans from explicit caller context | Existing lab plan/spec contracts are produced; required context, units, sweep ordering/types, readout states and size bounds are validated; no device execution occurs | `test_quenting_q9_1_characterization_templates.py` |
 | Yield and reliability | Analyze die outcomes and exposure/failure records | Wilson confidence interval, observed yield and MTBF are computed | production tests |
 | Production readiness | Evaluate incomplete and complete evidence sets | Incomplete evidence fails; complete supplied checklist passes; no certification is implied | production readiness tests |
 | Foundry handoff | Submit valid Quenting ZIP with no backend and with fake backend | No-backend submission fails closed; fake backend receives valid manifest bundle; unrelated ZIP rejected | foundry handoff tests |
@@ -575,3 +576,13 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - SQLite audit storage must use WAL/FULL durability, append-only UPDATE/DELETE triggers, deterministic canonical event JSON, a linked SHA-256 digest chain and a verification API. Tests must cover persistence, append-only behavior and tamper detection.
 - Local SQLite/hash-chain guarantees do not replace external digest anchoring, host IAM, SSO, HSM, secret rotation, identity proof or production audit retention.
 - Acceptance requires focused Q8.5 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.
+
+
+## Q9.1 characterization template acceptance
+
+- Standard catalog exposes T1 relaxation, T2 Ramsey, gate-sequence fidelity, readout assignment for both basis states and caller-parameterized calibration drift.
+- Plan builder returns existing `ExperimentPlan` / `ExperimentSpec` values and preserves caller context and explicit units.
+- Required context, finite JSON values, reserved metadata, unique/ordered sweep points, type/range constraints and 10,000-point maximum are validated.
+- Custom templates may be registered without selecting a provider or device.
+- Template construction must not execute, schedule, connect to or discover an instrument. Physical/sandbox/simulated provenance remains the execution layer's responsibility.
+- Acceptance requires focused Q9.1 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge CI and tracker deployment.

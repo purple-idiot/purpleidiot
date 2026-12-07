@@ -587,17 +587,29 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Corrected implementation head: `1ac32b772049eb12454781e591775ddb99811cf5`. The branch tree was verified to retain the VQE implementation, tests and tracker while adding the VQE module to the wheel/sdist required-file audit.
 - Full supported CI run `47747451234` completed successfully: all ten jobs passed. Each Python 3.9–3.13 build/test job ran 1,139 tests with 23 skips and reported OK; all five MPS optional-extra jobs passed. Wheel and source-distribution packaging audits, clean installs, import smoke tests and optional-extra checks passed.
 - Earlier CI failures are retained as corrective evidence: run `47747205421` found the two brittle test assertions; run `47747353439` exposed the missing package-audit entry after an intermediate branch tree update. Both were corrected before the successful head run.
-- PR #222 remains open and unmerged. Q5.4 implementation and pre-merge acceptance tests are **Implemented / CI verified**; milestone remains **In progress** pending review, explicit merge authorization, post-merge main CI and successful tracker deployment.
-- Do not merge without explicit user authorization.
+- PR #222 squash-merged as `b20f8d1daa6f3747494740b21fa3e167e95d16c5` after explicit user authorization.
+- Post-merge main CI run `47748010553` passed all ten jobs; tracker deployment run `47748010614` passed Configure Pages, Upload static site and Deploy.
+- Q5.4 status: **Verified**.
 
 
-### Q5.4 current verification snapshot
+### Q5.4 final verification snapshot
 
-- PR: [#222](https://github.com/purple-idiot/purpleidiot/pull/222), open and unmerged.
+- PR: [#222](https://github.com/purple-idiot/purpleidiot/pull/222), merged.
 - Current branch head: 1ac32b772049eb12454781e591775ddb99811cf5.
 - CI: run 47747451234 — all 10/10 jobs successful.
 - Core build/test: Python 3.9–3.13 each ran 1,139 tests; all reported OK with 23 skips.
 - Optional MPS: Python 3.9–3.13 all passed.
 - Packaging: wheel and sdist audit includes idiot/quenting/vqe.py; clean wheel/sdist install and optional-extra validations passed.
-- Tracker: Q5.3 deployment is verified; Q5.4 tracker changes are included in PR #222 but will not be live until the approved merge triggers the Pages workflow.
-- No merge performed. Next gate: review PR #222; merge only with explicit user instruction, then verify post-merge main CI and Pages deployment.
+- Tracker: Q5.4 tracker changes were deployed successfully by run `47748010614`.
+
+
+## 2026-12-07 — Q5.5 QAOA implementation started
+
+- Branch: `quenting/q5-5-qaoa`, based on verified Q5.4 main commit `b20f8d1daa6f3747494740b21fa3e167e95d16c5`.
+- Added `quantum_approximate_optimization(cost_hamiltonian, gammas, betas)` in `idiot.quenting.qaoa`, publicly exported from `idiot.quenting`.
+- The first increment accepts real diagonal Pauli-Z cost Hamiltonians only, requires explicit equal-length non-empty finite gamma/beta sequences, initializes `|+>**n`, applies cost terms with a CNOT parity ladder and `RZ(2·gamma·coefficient)`, then applies the standard X mixer with `RX(2·beta)`.
+- Identity terms are omitted as global phases. No optimizer, backend, provider, graph encoder, shot policy or hardware target is selected.
+- Added focused tests including exact one-edge MaxCut optimum at one-layer reference angles, identity-term equivalence, multi-layer structure, input immutability and invalid-input rejection.
+- Added [Q5.5 QAOA documentation](quenting-q5-5-qaoa.md) and the QAOA package-content audit.
+- Remaining acceptance: run focused tests, full Python 3.9–3.13/MPS CI and packaging matrix; review and merge only with explicit user authorization; verify post-merge CI and tracker deployment.
+- Status: **In progress**.

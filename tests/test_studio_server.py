@@ -38,6 +38,22 @@ class StudioServerTests(unittest.TestCase):
         self.assertEqual(canvas_script.status_code, 200)
         self.assertIn("canvas-request-state", canvas_script.text)
 
+    def test_quenting_studio_dashboard_and_workspace_directory(self):
+        page = self.client.get("/quenting/studio")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("Quenting", page.text)
+        self.assertIn("PROJECT LIFECYCLE", page.text)
+        script = self.client.get("/static/quenting-studio.js")
+        self.assertEqual(script.status_code, 200)
+        self.assertIn("/api/quenting/projects", script.text)
+        workspaces = self.client.get("/api/quenting/studio/workspaces")
+        self.assertEqual(workspaces.status_code, 200)
+        records = {item["id"]: item for item in workspaces.json()["workspaces"]}
+        self.assertEqual(len(records), 8)
+        self.assertEqual(records["circuit"]["status"], "interactive")
+        self.assertEqual(records["algorithm"]["status"], "python_api")
+        self.assertEqual(records["lab"]["execution"], "adapter_contract")
+
     def test_quenting_workbench_and_simulation_api(self):
         page = self.client.get("/quenting")
         self.assertEqual(page.status_code, 200)
@@ -68,8 +84,14 @@ class StudioServerTests(unittest.TestCase):
         invalid = self.client.post("/api/quenting/simulate", json=payload)
         self.assertEqual(invalid.status_code, 400)
 
+        missing_platform = self.client.post("/api/quenting/simulate", json={
+            "qubits": 1, "shots": 16, "backend": "statevector", "gates": [],
+        })
+        self.assertEqual(missing_platform.status_code, 400)
+
     def test_quenting_layout_validation_and_svg_export(self):
         payload = {
+            "platform": "superconducting",
             "width_um": 200, "height_um": 120, "min_spacing_um": 10,
             "qubits": [
                 {"id": "q0", "x_um": 30, "y_um": 60, "diameter_um": 20},
@@ -82,6 +104,11 @@ class StudioServerTests(unittest.TestCase):
         self.assertTrue(response.json()["layout_report"]["passed"])
         self.assertTrue(response.json()["design_report"]["passed"])
         self.assertIn("<svg", response.json()["svg"])
+
+        missing_platform = dict(payload)
+        missing_platform.pop("platform")
+        rejected = self.client.post("/api/quenting/layout", json=missing_platform)
+        self.assertEqual(rejected.status_code, 400)
 
     def test_developer_console_assets_are_served(self):
         page = self.client.get("/")

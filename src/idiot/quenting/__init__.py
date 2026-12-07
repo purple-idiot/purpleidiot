@@ -55,6 +55,7 @@ from .analysis import BlochVector, bloch_vector, density_bloch_vector, entanglem
 from .characterization import CalibrationRecord, CalibrationSet, CharacterizationAnalyzer, DecayFit, DecaySample
 from .calibration_lifecycle import (CALIBRATION_LIFECYCLE_SCHEMA_VERSION, CalibrationApproval, CalibrationDifference, CalibrationDriftAlert, CalibrationLifecycle, CalibrationRevision)
 from .characterization_benchmark import (CHARACTERIZATION_BENCHMARK_SCHEMA_VERSION, CharacterizationBenchmarkComparison, CharacterizationBenchmarkManifest, CharacterizationBenchmarkProtocol, CharacterizationBenchmarkRun, compare_characterization_runs)
+from .characterization_release import (CHARACTERIZATION_RELEASE_SCHEMA_VERSION, CharacterizationEvidenceBundle, CharacterizationReleaseGate, CharacterizationReleaseReport, DigitalTwinCorrelationAnalyzer, DigitalTwinCorrelationReport, DigitalTwinCorrelationValue)
 from .error_correction import BitFlipRepetitionCode, PhaseFlipRepetitionCode, SyndromeReport
 from .pulse import PULSE_SCHEDULE_SCHEMA_VERSION, Pulse, PulseCalibrationAnalysis, PulseCalibrationScenario, PulseCalibrationScenarioResult, PulseCrosstalkModel, PulseDistortionModel, PulseConstraints, PulseConstraintIssue, PulseConstraintReport, PulseEnvelope, PulseResult, PulseOptimizationResult, PulseSchedule, PulseSequence, PulseSimulator, PulseTimingAnalysis, PulseTimingScenario, PulseTimingScenarioResult, ScheduledPulse, analyze_pulse_calibration_scenarios, analyze_pulse_timing_scenarios, optimize_pulse_sequence, validate_pulse_schedule
 from .materials import BOMLine, BOMReport, BillOfMaterials, MaterialSpec
@@ -101,6 +102,7 @@ __all__ = [
     "CalibrationRecord", "CalibrationSet", "CharacterizationAnalyzer", "DecayFit", "DecaySample",
     "CALIBRATION_LIFECYCLE_SCHEMA_VERSION", "CalibrationApproval", "CalibrationDifference", "CalibrationDriftAlert", "CalibrationLifecycle", "CalibrationRevision",
     "CHARACTERIZATION_BENCHMARK_SCHEMA_VERSION", "CharacterizationBenchmarkComparison", "CharacterizationBenchmarkManifest", "CharacterizationBenchmarkProtocol", "CharacterizationBenchmarkRun", "compare_characterization_runs",
+    "CHARACTERIZATION_RELEASE_SCHEMA_VERSION", "CharacterizationEvidenceBundle", "CharacterizationReleaseGate", "CharacterizationReleaseReport", "DigitalTwinCorrelationAnalyzer", "DigitalTwinCorrelationReport", "DigitalTwinCorrelationValue",
     "BitFlipRepetitionCode", "PhaseFlipRepetitionCode", "SyndromeReport",
     "PULSE_SCHEDULE_SCHEMA_VERSION", "Pulse", "PulseCalibrationAnalysis", "PulseCalibrationScenario", "PulseCalibrationScenarioResult", "PulseCrosstalkModel", "PulseDistortionModel", "PulseConstraints", "PulseConstraintIssue", "PulseConstraintReport", "PulseEnvelope", "PulseResult", "PulseOptimizationResult", "PulseSchedule", "PulseSequence", "PulseSimulator", "PulseTimingAnalysis", "PulseTimingScenario", "PulseTimingScenarioResult", "ScheduledPulse", "analyze_pulse_calibration_scenarios", "analyze_pulse_timing_scenarios", "optimize_pulse_sequence", "validate_pulse_schedule",
     "BOMLine", "BOMReport", "BillOfMaterials", "MaterialSpec",

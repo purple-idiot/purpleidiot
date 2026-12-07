@@ -168,7 +168,7 @@ Exit criteria: one selected technology flow passes a real PDK-backed test fixtur
 
 Q8 is decomposed into five bounded milestones. Q8.5 is the final numbered Q8 checkpoint; no Q8.6 is planned.
 
-- **Q8.1 in progress — Instrument Adapter SDK:** provider-neutral asynchronous instrument lifecycle, capability and identity declarations, explicit operation requests, operator/authorization and required safety-check metadata, bounded timeouts, cancellation, typed measurements and execution provenance. A deterministic software simulator supports contract tests; it is not a hardware integration.
+- **Q8.1 in progress — Instrument Adapter SDK (PR #251):** provider-neutral asynchronous instrument lifecycle, capability and identity declarations, explicit operation requests, operator/authorization and required safety-check metadata, bounded timeouts, cancellation, typed measurements and execution provenance. A deterministic software simulator supports contract tests; it is not a hardware integration. PR #251 is open; CI acceptance is pending.
 - **Q8.2 planned — Experiment Scheduler:** deterministic queueing, priority/order policy, cancellation and durable result capture. Scheduling must not submit work to an instrument without the Q8.1 authorization boundary.
 - **Q8.3 planned — QPU Provider Adapters:** isolated provider-specific adapters only when an actual supported API, documentation and authorized test access are available. No vendor is assumed.
 - **Q8.4 planned — Hardware-in-the-Loop Testing:** simulator and vendor-sandbox contract suites first; live hardware tests remain opt-in and separately evidenced.

@@ -26,6 +26,44 @@ class PulseEnvelope:
 
 
 @dataclass(frozen=True)
+class PulseDistortionModel:
+    """Caller-supplied causal FIR filter for sampled amplitude envelopes."""
+    fir_coefficients: tuple
+
+    def __post_init__(self):
+        try:
+            coefficients = tuple(self.fir_coefficients)
+        except TypeError:
+            raise TypeError("FIR coefficients must be an iterable of finite numbers")
+        if not coefficients:
+            raise ValueError("FIR coefficients cannot be empty")
+        for value in coefficients:
+            if (isinstance(value, bool) or not isinstance(value, (int, float))
+                    or not math.isfinite(value)):
+                raise ValueError("FIR coefficients must be finite real numbers")
+        object.__setattr__(self, "fir_coefficients", coefficients)
+
+    def apply(self, envelope):
+        """Filter an envelope causally with zero initial history.
+
+        The output has the same sample count as the input. The supplied
+        coefficients are used as-is; no gain normalization is inferred.
+        """
+        if not isinstance(envelope, PulseEnvelope):
+            raise TypeError("envelope must be a PulseEnvelope")
+        output = []
+        for index in range(len(envelope.samples)):
+            value = 0.0
+            for tap, coefficient in enumerate(self.fir_coefficients):
+                source_index = index - tap
+                if source_index < 0:
+                    break
+                value += coefficient * envelope.samples[source_index]
+            output.append(value)
+        return PulseEnvelope(tuple(output))
+
+
+@dataclass(frozen=True)
 class Pulse:
     target: int
     amplitude_rad_per_us: float

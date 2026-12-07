@@ -254,3 +254,28 @@ runner = InstrumentAdapterRunner(DeterministicInstrumentSimulator())
 Adapters implement the asynchronous connect, identify, configure, execute, cancel and disconnect lifecycle and declare an `InstrumentCapabilities` record. Each execution request carries an operator identifier, authorization identifier, required safety-check acknowledgements, finite JSON-compatible parameters, a timeout and provenance. The runner validates the declared instrument identity, operation and safety requirements, enforces the adapter timeout limit, requests cancellation on timeout when supported, and validates typed measurement results.
 
 `DeterministicInstrumentSimulator` is a software-only reference adapter for tests and local SDK examples. It is not a vendor adapter and does not contact physical equipment. Operator/authorization identifiers and safety-check acknowledgements are caller-supplied declarations; this SDK does not authenticate people or independently inspect physical interlocks. Vendor SDKs, transport, credentials and live hardware authorization remain host/application responsibilities. See [Q8.1 Instrument Adapter SDK](quenting-q8-1-instrument-adapter-sdk.md).
+
+
+## Experiment Scheduler (Q8.2)
+
+The experiment scheduler is exported from `idiot.quenting`:
+
+```python
+from idiot.quenting import (
+    ExperimentScheduler,
+    InstrumentAdapterRunner,
+    SQLiteExperimentStore,
+)
+
+runner = InstrumentAdapterRunner(adapter)  # host-selected Q8.1 adapter
+await runner.connect()
+store = SQLiteExperimentStore("lab-runs.sqlite3")
+scheduler = ExperimentScheduler(runner, store)
+await scheduler.start()
+job_id = await scheduler.submit(instrument_request, priority=0)
+job = await scheduler.wait(job_id)
+await scheduler.shutdown()
+scheduler.close_store()
+```
+
+Lower integer priority values execute first; ties preserve FIFO order. The scheduler serializes work through one already-connected Q8.1 runner and persists queued requests and typed results in SQLite. Queued jobs recover after restart. A job interrupted while running is marked failed and is not automatically replayed because it may already have reached a physical device. See [Q8.2 Experiment Scheduler](quenting-q8-2-experiment-scheduler.md) for state, cancellation and durability boundaries.

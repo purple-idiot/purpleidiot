@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101018"><title>Quenting Studio — Results & Evidence</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#101018;color:#f1eff8;--panel:#191823;--line:#393348;--muted:#aaa5b8;--accent:#b9a2ff;--green:#a8e6c1;--amber:#f5d58b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 75% 0,#292044 0,transparent 34%),#101018}a{color:var(--accent);text-decoration:none}header{padding:18px 5vw;border-bottom:1px solid #343044;display:flex;justify-content:space-between;gap:16px}main{max-width:1160px;margin:34px auto;padding:0 22px 64px}.eyebrow{color:var(--accent);font-size:11px;letter-spacing:.18em;font-weight:800}h1{font-size:clamp(32px,5vw,48px);margin:8px 0}h2{font-size:19px;margin:0 0 12px}p{color:var(--muted);line-height:1.5}.panel{background:linear-gradient(145deg,#1b1a27,#15141e);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}.grid{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:16px;align-items:start}label{display:block;color:#bcb6ca;font-size:11px;letter-spacing:.1em;margin:12px 0 6px}input,select,textarea{width:100%;background:#101018;border:1px solid #454056;border-radius:9px;padding:10px 12px;color:#f7f3ff;font:inherit}textarea{min-height:105px;font-family:ui-monospace,monospace;font-size:12px}button,.button{border:1px solid #5a4d77;background:#9b82e8;color:#171320;font-weight:800;border-radius:9px;padding:9px 13px;cursor:pointer;font:inherit}.secondary{background:#242132;color:#e7e0f7;border-color:#49425b}.muted{font-size:12px;color:var(--muted)}.status{min-height:20px;color:var(--muted);font-size:13px}.artifact{border:1px solid #393348;border-radius:12px;padding:14px;margin:10px 0;background:#13121b}.artifact h3{margin:0 0 6px}.pill{font-size:10px;border:1px solid #5a4d77;border-radius:99px;padding:3px 8px;color:#d9ccff}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.empty{border:1px dashed #514963;border-radius:12px;padding:18px;color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d0c14;padding:12px;border-radius:9px;color:#d8d1e8;font-size:12px}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toolbar select{max-width:420px}@media(max-width:800px){.grid{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><a href="/quenting/studio">← Quenting Studio</a><a href="/quenting">Open workbench</a></header>
+<main>
+<p class="eyebrow">Q11.3 / PROJECT RESULTS</p><h1>Results & <span style="color:#b9a2ff">Evidence</span></h1>
+<p>Store project-scoped result snapshots, diagnostics, benchmark comparisons and evidence bundles. Evidence classification and provenance are explicitly supplied; this workspace does not turn simulated output into measured hardware evidence.</p>
+<section class="panel">
+<div class="toolbar"><label for="project-select">PROJECT</label><select id="project-select"><option value="">Loading projects…</option></select><button id="reload" class="secondary" type="button">Refresh</button><button id="export" class="secondary" type="button">Export project bundle</button></div>
+<div id="status" class="status" role="status" aria-live="polite">Loading project records…</div>
+</section>
+<div class="grid">
+<section class="panel"><h2>Archive a result</h2>
+<form id="artifact-form">
+<label for="title">TITLE</label><input id="title" maxlength="160" required placeholder="e.g. Bell-state baseline">
+<label for="type">ARTIFACT TYPE</label><select id="type"><option value="simulation_result">Simulation result</option><option value="diagnostic">Diagnostic</option><option value="benchmark_comparison">Benchmark comparison</option><option value="evidence_bundle">Evidence bundle</option><option value="other">Other</option></select>
+<label for="classification">EVIDENCE CLASSIFICATION (REQUIRED)</label><select id="classification" required><option value="">Choose explicitly…</option><option value="simulated">Simulated</option><option value="user_measurement">User measurement</option><option value="hardware_observation">Hardware observation</option><option value="reference_data">Reference data</option><option value="software_validation">Software validation</option></select>
+<label for="summary">SUMMARY</label><textarea id="summary" style="min-height:64px;font-family:inherit" maxlength="4000" placeholder="What does this result show?"></textarea>
+<label for="data">RESULT DATA · JSON OBJECT</label><textarea id="data" required>{"counts": {"00": 512, "11": 512}, "shots": 1024}</textarea>
+<label for="provenance">PROVENANCE · JSON OBJECT</label><textarea id="provenance">{"source": "manual entry", "backend": "statevector"}</textarea>
+<div class="row"><button id="save" type="submit">Save immutable snapshot</button></div>
+</form>
+<p class="muted">Records are append-only. A saved snapshot receives a SHA-256 content digest. Local digest verification detects accidental changes; it is not a signature or external timestamp.</p>
+</section>
+<section class="panel"><div class="toolbar"><h2 style="flex:1">Project artifacts</h2><span class="pill" id="count">0 artifacts</span></div>
+<div id="artifacts"><div class="empty">Select a project to view its saved results.</div></div>
+<div id="detail"></div></section>
+</div>
+</main>
+<script src="/static/quenting-results.js"></script>
+</body></html>

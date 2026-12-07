@@ -31,7 +31,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Verified |
 | Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Verified |
 | Q6 | Hardware-native compilation and error-correction resource modelling | P1 | Verified — Q6.1–Q6.8 accepted; final numbered Q6 checkpoint |
-| Q7 | Physical design and EDA/PDK integration | P1 | In progress — Q7.1–Q7.2 verified; Q7.3 in progress; Q7.4–Q7.8 planned |
+| Q7 | Physical design and EDA/PDK integration | P1 | In progress — Q7.1–Q7.3 verified; Q7.4–Q7.8 planned |
 | Q8 | Laboratory automation and real QPU/instrument adapters | P1 | Planned |
 | Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
 | Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | Planned |
@@ -155,7 +155,7 @@ Q7 is decomposed into eight bounded increments. Q7.8 is the final numbered check
 
 - **Q7.1 in progress — Technology-neutral schematic/netlist foundation:** logical components, pin interfaces, nets, top-level ports, strict versioned serialization, structural validation and deterministic digest. See [Q7.1 netlist foundation](quenting-q7-1-netlist.md).
 - **Q7.2 verified — Logical-to-physical placement integration:** PR #240 merged as `52f4164e77a18715a0240310f65510ca5c2102cd`; PR CI #47805965189 and post-merge main CI #47806190987 passed all ten jobs across Python 3.9–3.13 and MPS optional extras; tracker deployment #47806191102 succeeded. Adds explicit caller-declared mapping from logical netlist references to existing qubit/coupler geometry, complete coverage, unique assignment, propagated logical/layout validation and deterministic placement evidence. No inferred mapping or PDK rules. See [Q7.2 placement binding](quenting-q7-2-placement-binding.md).
-- **Q7.3 in progress — PDK import contract:** branch `quenting/q7-3-pdk-import-contract`; strict versioned manifest import with explicit PDK/revision/units/source provenance, technology-layer numbers/datatype/purpose metadata, duplicate-map validation and deterministic digest. No external source authentication or rule-deck execution. See [Q7.3 PDK import contract](quenting-q7-3-pdk-import.md).
+- **Q7.3 verified — PDK import contract:** PR #242 merged as `082fc0c09f1ab9fdd213b05a182b2f6b1999df60`; PR CI #47807362503 and post-merge main CI #47807599151 passed all ten jobs across Python 3.9–3.13 and MPS optional extras; tracker deployment #47807599056 succeeded. Adds strict versioned manifest import with explicit PDK/revision/units/source provenance, technology-layer numbers/datatype/purpose metadata, duplicate-map validation and deterministic digest. Source provenance remains caller-declared; no rule-deck execution. See [Q7.3 PDK import contract](quenting-q7-3-pdk-import.md).
 - **Q7.4 planned — Design-rule metadata:** explicit rule values, units, scope, provenance and rule-deck identity; generic checks remain distinct from foundry sign-off.
 - **Q7.5 planned — DRC/LVS adapter contracts:** provider-neutral requests/results, tool/version identity, reproducible logs and fail-closed status mapping.
 - **Q7.6 planned — Validated geometry and GDSII/OASIS export boundary:** technology mapping and geometry validation before optional format adapters; no export is described as manufacturing-ready without a real PDK.

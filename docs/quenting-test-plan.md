@@ -381,3 +381,5 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify finite JSON-compatible metadata only; reject unknown/missing schema fields and malformed JSON.
 - Verify caller-declared provenance is not represented as independently authenticated and no rule-deck/DRC/LVS/foundry sign-off is inferred.
 - Run focused Q7.3 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging audits.
+
+- Q7.3 acceptance evidence: PR #242 merged as `082fc0c09f1ab9fdd213b05a182b2f6b1999df60`; PR CI #47807362503 and post-merge main CI #47807599151 passed all ten jobs; tracker deployment #47807599056 succeeded.

@@ -28,6 +28,7 @@ This document records the repeatable software validation for the Quenting module
 | Hardware-in-the-loop contract suite | Execute explicit cases on an already-connected runner in simulator, opt-in provider-sandbox or separately acknowledged live mode | Exact provider/device identity, execution classification, required measurement names/units/bounds and sanitized failures are validated; no implicit connection/retry/fallback | `test_quenting_q8_4_hardware_in_loop.py` |
 | Characterization | Fit synthetic exponential decay and store calibration record | T1/T2 recovered within tolerance; non-decaying/insufficient data rejected | characterization tests |
 | Q9.1 characterization templates | Build T1, T2 Ramsey, gate fidelity, readout assignment and drift plans from explicit caller context | Existing lab plan/spec contracts are produced; required context, units, sweep ordering/types, readout states and size bounds are validated; no device execution occurs | `test_quenting_q9_1_characterization_templates.py` |
+| Q9.2 statistical analysis | Fit weighted/unweighted linear observations and exponential decay with optional known uncertainties | Coefficients, standard errors, Student-t confidence intervals, weighted R-squared, residual RMS, standardized residual and chi-square diagnostics are reproducible; invalid data fails closed | `test_quenting_q9_2_statistical_analysis.py` |
 | Yield and reliability | Analyze die outcomes and exposure/failure records | Wilson confidence interval, observed yield and MTBF are computed | production tests |
 | Production readiness | Evaluate incomplete and complete evidence sets | Incomplete evidence fails; complete supplied checklist passes; no certification is implied | production readiness tests |
 | Foundry handoff | Submit valid Quenting ZIP with no backend and with fake backend | No-backend submission fails closed; fake backend receives valid manifest bundle; unrelated ZIP rejected | foundry handoff tests |
@@ -586,3 +587,14 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - Custom templates may be registered without selecting a provider or device.
 - Template construction must not execute, schedule, connect to or discover an instrument. Physical/sandbox/simulated provenance remains the execution layer's responsibility.
 - Acceptance requires focused Q9.1 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge CI and tracker deployment.
+
+
+## Q9.2 statistical analysis acceptance
+
+- Weighted least squares uses inverse-variance weights for caller-supplied positive standard deviations; without supplied uncertainties, equal weights and residual-variance covariance are used.
+- Two-sided confidence intervals use Student-t critical values and residual degrees of freedom; exponential signal uncertainties are propagated to log space.
+- Results expose coefficient/time-constant standard errors, confidence intervals, weighted R-squared, residual RMS, maximum absolute standardized residual, chi-square and reduced chi-square.
+- A confidence interval for time constant reports a null upper endpoint if the slope interval reaches/crosses zero; this denotes an unbounded upper interval, not a finite estimate.
+- The current exponential model is single-exponential, zero-baseline and log-linear. Offset/multi-exponential/correlated-noise models remain limitations, not implied capabilities.
+- No instrument execution or data provenance relabeling occurs in the analysis layer.
+- Acceptance requires focused Q9.2 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.

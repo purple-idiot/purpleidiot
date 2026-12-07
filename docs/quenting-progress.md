@@ -40,7 +40,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q4 Pulse and control engineering | Verified | Q4.1–Q4.12 accepted and integrated; release gate evidence recorded |
 | Q5 Algorithms and hybrid workflows | Verified | Q5.1–Q5.8 merged and verified; Q5.8 hybrid orchestration CI and tracker deployment passed |
 | Q6 Compiler and error-correction engineering | Verified | Q6.1–Q6.8 merged and accepted; final numbered Q6 checkpoint complete |
-| Q7 Physical design and EDA integration | In progress | Q7.1–Q7.2 verified; Q7.3 PDK import contract in progress; Q7.4–Q7.8 planned |
+| Q7 Physical design and EDA integration | In progress | Q7.1–Q7.3 verified; Q7.4 design-rule metadata in progress; Q7.5–Q7.8 planned |
 | Q8 Laboratory and hardware integration | Planned | Not started |
 | Q9 Characterization and calibration intelligence | Planned | Not started |
 | Q10 Manufacturing and quality analytics | Planned | Not started |
@@ -873,3 +873,15 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Tests cover strict schema import, canonical digest, duplicate layer names/numeric pairs, empty maps, invalid units/metadata and malformed documents.
 - Source provenance remains caller-declared and unauthenticated. No rule-deck execution, DRC/LVS or foundry sign-off is claimed.
 - Next: Q7.4 — explicit design-rule metadata and provenance.
+
+
+## 2026-12-07 — Q7.4 design-rule metadata started
+
+- Branch: `quenting/q7-4-design-rule-metadata`, based on verified Q7.3 main.
+- Added `DesignRule`, `DesignRuleDeck`, `DesignRuleIssue`, `DesignRuleValidationReport` and `validate_design_rule_deck`; exported the API.
+- Rules carry explicit numeric value, unit, type, scope, layers, severity and source reference. Decks bind to the exact Q7.3 PDK manifest SHA-256 digest and identity/revision.
+- Validation checks duplicate rule IDs, empty decks, PDK digest/identity mismatch and unknown layer references. Strict schema, canonical rule ordering and digest are included.
+- Added focused tests for valid PDK binding, serialization, duplicate IDs, unknown layers, digest mismatch and invalid declarations.
+- Added [Q7.4 design-rule metadata documentation](quenting-q7-4-design-rule-metadata.md).
+- Explicit limitation: metadata only. No geometry evaluation, foundry deck authentication, DRC/LVS execution or sign-off.
+- Acceptance pending full CI/package matrix, PR merge, post-merge main CI and tracker deployment.

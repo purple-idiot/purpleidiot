@@ -43,4 +43,9 @@ Acceptance requires all focused tests, the complete Python 3.9–3.13 CI matrix,
 
 ## Initial CI evidence
 
-PR CI run [#47829492248](https://github.com/purple-idiot/purpleidiot/actions/runs/47829492248) passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs. Python 3.11 ran 1,344 repository tests (23 skipped), including all 13 focused Q8.2 scheduler tests. Wheel/sdist package audits and clean-install checks passed. Latest-head CI, merge and post-merge acceptance remain pending.
+PR CI run [#47829492248](https://github.com/purple-idiot/purpleidiot/actions/runs/47829492248) passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs. Python 3.11 ran 1,344 repository tests (23 skipped), including all 16 focused Q8.2 scheduler tests. Wheel/sdist package audits and clean-install checks passed. Latest-head CI, merge and post-merge acceptance remain pending.
+
+
+## Latest-head CI evidence
+
+Final latest-head PR CI run [#47830157305](https://github.com/purple-idiot/purpleidiot/actions/runs/47830157305) passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs. Python 3.11 ran 1,347 repository tests (23 skipped), including all 16 focused Q8.2 tests. Wheel/sdist audits, clean installs and optional-extra package checks passed. Merge and post-merge verification remain pending.

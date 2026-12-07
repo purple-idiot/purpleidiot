@@ -114,6 +114,7 @@ jobs:
               "idiot/quenting/scheduler.py",
               "idiot/quenting/engineering.py",
               "idiot/quenting/geometry_export.py",
+              "idiot/quenting/multiphysics.py",
               "idiot/tacto/models.py",
               "idiot/studio/__init__.py",
               "idiot/studio/server.py",

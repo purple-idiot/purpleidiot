@@ -190,14 +190,15 @@ Q9 status: **Verified and complete** (2026-12-07). Q9.1–Q9.5 are merged and po
 
 ### Q10 — Manufacturing and quality intelligence
 
-- Wafer maps, die/lot/packaging genealogy and traceability.
-- Process traveler revisions and operator evidence.
-- Defect/failure taxonomy and failure-analysis records.
-- Statistical process control, yield analysis and confidence intervals.
-- Reliability/accelerated-life data ingestion and qualification evidence.
-- Optional MES/foundry integrations through isolated adapters.
+Q10 is decomposed into five bounded milestones. Q10.5 is the final numbered checkpoint; no Q10.6 is planned.
 
-Exit criteria: traceability is end-to-end for a sample lot; metrics retain source data and uncertainty; no certification is implied.
+- **Q10.1 — Manufacturing genealogy and traceability:** provider-neutral lot, wafer, die and package identity; parent/child genealogy; append-only lifecycle events; sample-lot traversal and source-linked records.
+- **Q10.2 — Process traveler and operation evidence:** versioned process routes, step-level execution records, material/recipe references, operator declarations, timestamps and immutable artifact digests. Records are evidence only; no equipment control.
+- **Q10.3 — Defect taxonomy and failure analysis:** versioned defect/failure codes, observations tied to genealogy and process context, disposition/containment records, and traceable failure-analysis findings.
+- **Q10.4 — Statistical process control and yield:** subgroup and individual-value control charts, explicit control-limit/rule configuration, source-linked observations, yield estimates and confidence intervals. No inferred process capability without adequate data.
+- **Q10.5 — Reliability and qualification evidence:** time-to-event and accelerated-life evidence records, uncertainty-aware reliability summaries, qualification evidence completeness and a final evidence bundle. No certification or manufacturing authorization is implied.
+
+Q10 exit criteria: traceability is end-to-end for a sample lot; process and defect records retain revisions and source evidence; SPC/yield/reliability metrics preserve assumptions and uncertainty; unavailable MES/foundry integrations remain explicitly unconnected unless selected by the user. Q10.5 is final; no Q10.6 is planned.
 
 ### Q11 — Unified Studio
 

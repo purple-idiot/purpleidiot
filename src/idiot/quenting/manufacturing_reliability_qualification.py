@@ -188,7 +188,7 @@ class ReliabilityExposure:
             "exposure_id": self.exposure_id, "plan_id": self.plan_id,
             "sample_id": self.sample_id, "exposure": self.exposure,
             "exposure_unit": self.exposure_unit, "failed": self.failed,
-            "failure_mode": self.failure_mode, "observed_at_utc": self.observed_at_utc,
+            "failure_mode": self.failure_mode or None, "observed_at_utc": self.observed_at_utc,
             "source_reference": self.source_reference,
             "evidence_classification": self.evidence_classification,
             "evidence_references": list(self.evidence_references),

@@ -8,7 +8,7 @@ import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Protocol
 
 
@@ -136,7 +136,10 @@ class InstrumentRequest:
         if len(set(self.safety_checks)) != len(self.safety_checks):
             raise ValueError("safety_checks must not contain duplicates")
         object.__setattr__(self, "parameters", _json_mapping(self.parameters, "parameters"))
-        object.__setattr__(self, "provenance", _json_mapping(self.provenance, "provenance"))
+        provenance = _json_mapping(self.provenance, "provenance")
+        if not provenance:
+            raise ValueError("provenance must not be empty")
+        object.__setattr__(self, "provenance", provenance)
 
 
 @dataclass(frozen=True)
@@ -184,7 +187,10 @@ class InstrumentExecutionResult:
         _timestamp(self.completed_at_utc, "completed_at_utc")
         if not isinstance(self.provider_job_id, str):
             raise TypeError("provider_job_id must be a string")
-        object.__setattr__(self, "provenance", _json_mapping(self.provenance, "provenance"))
+        provenance = _json_mapping(self.provenance, "provenance")
+        if not provenance:
+            raise ValueError("result provenance must not be empty")
+        object.__setattr__(self, "provenance", provenance)
 
 
 class InstrumentAdapter(Protocol):
@@ -283,7 +289,6 @@ class InstrumentAdapterRunner:
             raise InstrumentAdapterError(
                 "required safety checks are missing: {}".format(", ".join(sorted(missing_checks))
             )
-        started = datetime.now().astimezone().isoformat()
         try:
             result = await asyncio.wait_for(
                 self.adapter.execute(request), timeout=request.timeout_seconds
@@ -362,7 +367,7 @@ class DeterministicInstrumentSimulator:
     async def execute(self, request):
         if not self._connected:
             raise InstrumentAdapterError("simulator is not connected")
-        now = datetime.now().astimezone().isoformat()
+        now = datetime.now(timezone.utc).isoformat()
         value = request.parameters.get("value", 0.0)
         unit = request.parameters.get("unit", "arb")
         return InstrumentExecutionResult(

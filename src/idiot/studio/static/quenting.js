@@ -1,24 +1,26 @@
 (function(){
  const $=id=>document.getElementById(id);
+ let currentProjectId=null;
  async function loadProjectContext(){
    const context=$("project-context");
    try{
      const requested=new URLSearchParams(window.location.search).get("project_id");
-     let projectId=requested;
+     const listing=await fetch("/api/quenting/projects");
+     const data=await listing.json();
+     if(!listing.ok)throw new Error(data.detail?.message||"Could not load project list");
+     const projectId=requested || data.active_project_id;
      if(!projectId){
-       const listing=await fetch("/api/quenting/projects");
-       const data=await listing.json();
-       if(!listing.ok)throw new Error(data.detail?.message||"Could not load project list");
-       projectId=data.active_project_id;
-     }
-     if(!projectId){
-       context.textContent="No active project. Create and activate a project in Quenting Studio; workbench results are not persisted yet.";
+       currentProjectId=null;
+       context.textContent="No active project. Run a standalone simulation or create and activate a project in Quenting Studio to save results.";
        return;
      }
+     if(projectId!==data.active_project_id)throw new Error("Activate the selected project in Quenting Studio before using project-aware workspaces.");
      const response=await fetch("/api/quenting/projects/"+encodeURIComponent(projectId));
      const project=await response.json();
      if(!response.ok)throw new Error(project.detail?.message||"Project context could not be loaded");
-     context.textContent="PROJECT CONTEXT · "+project.name+" · revision "+project.revision+" · "+(project.platform||"platform not selected")+" · results are not yet saved as project artifacts";
+     if(project.status!=="active")throw new Error("Archived projects cannot receive new results.");
+     currentProjectId=project.project_id;
+     context.textContent="PROJECT CONTEXT · "+project.name+" · revision "+project.revision+" · "+(project.platform||"platform not selected")+" · results will be saved to this project";
      if(project.platform && Array.from($("platform").options).some(option=>option.value===project.platform)){
        $("platform").value=project.platform;
      }
@@ -32,7 +34,7 @@
  $("run").addEventListener("click",async()=>{
    $("run").disabled=true;$("status").textContent="Simulating…";$("status").className="muted";
    try{
-     const payload={platform:$("platform").value,qubits:Number($("qubits").value),shots:Number($("shots").value),backend:$("backend").value,gates:parseGates()};
+     const payload={platform:$("platform").value,qubits:Number($("qubits").value),shots:Number($("shots").value),backend:$("backend").value,gates:parseGates(),project_id:currentProjectId};
      if(!payload.platform)throw new Error("Select a hardware architecture explicitly before simulating.");
      const response=await fetch("/api/quenting/simulate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
      const body=await response.json();
@@ -44,7 +46,7 @@
      $("diagram").textContent=body.diagram;
      $("counts").textContent=Object.entries(body.counts).sort((a,b)=>a[0].localeCompare(b[0])).map(([key,value])=>key+"  "+value).join("\n")||"No counts";
      $("state").textContent=body.state_summary;
-     $("status").textContent="Simulation completed · no physical hardware was accessed";$("status").className="success";
+     $("status").textContent="Simulation completed · no physical hardware was accessed"+(body.artifact?" · saved as "+body.artifact.artifact_id:" · no project artifact saved");$("status").className="success";
    }catch(error){$("status").textContent=error.message;$("status").className="error";}
    finally{$("run").disabled=false;}
  });
@@ -54,12 +56,13 @@
    try{
      const layout=JSON.parse($("layout-json").value);
      layout.platform=$("platform").value;
+     layout.project_id=currentProjectId;
      if(!layout.platform)throw new Error("Select a hardware architecture explicitly before validating layout.");
      const response=await fetch("/api/quenting/layout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(layout)});
      const body=await response.json();
      if(!response.ok)throw new Error(body.detail?.message||body.detail||"Layout validation failed");
      $("layout-report").textContent=JSON.stringify({layout:body.layout_report,design:body.design_report},null,2);
-     $("layout-status").textContent=body.layout_report.passed?"Generic geometry checks passed":"Geometry violations found";
+     $("layout-status").textContent=(body.layout_report.passed?"Generic geometry checks passed":"Geometry violations found")+(body.artifact?" · saved as "+body.artifact.artifact_id:" · no project artifact saved");
      $("layout-status").className=body.layout_report.passed?"success":"error";
      if(layoutUrl)URL.revokeObjectURL(layoutUrl);
      layoutUrl=URL.createObjectURL(new Blob([body.svg],{type:"image/svg+xml"}));

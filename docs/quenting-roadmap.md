@@ -125,8 +125,9 @@ Exit criteria: Q4.1–Q4.12 acceptance is recorded; integration and backward-com
 ### Q5 — Algorithms and hybrid workflows
 
 - **Q5.1 verified — Versioned Algorithm Library & QFT:** PR #219 merged as `4cbace281f6f3be3dff9b96e5aa8f2036fa27be3`; pre-merge CI run `47734867362` and post-merge main CI run `47735277282` passed all ten jobs. Tracker deployment run `47735277304` succeeded. See [Q5.1 algorithm library and QFT](quenting-q5-1-algorithm-library-qft.md).
-- **Q5.2 in progress — Grover Search:** caller-supplied marked basis indices, Walsh-parity phase oracle, diffusion operator, automatic or explicit iteration count, structural resource reporting and focused correctness tests. Reference builder is limited to ten qubits because its oracle synthesis is exponential. See [Q5.2 Grover search](quenting-q5-2-grover-search.md).
-- Versioned algorithm library: phase estimation, VQE and QAOA remain planned.
+- **Q5.2 verified — Grover Search:** PR #220 merged as `daec0c7641fed239307a9033fe3f795213d1c73f`; pre-merge CI run `47735851528` and post-merge main CI run `47738305869` passed all ten jobs. Tracker deployment retry `47738305844` succeeded. Caller-supplied marked basis indices, Walsh-parity phase oracle, diffusion operator and automatic/explicit iteration count are covered by focused tests. The reference builder remains limited to ten qubits because oracle synthesis is exponential.
+- **Q5.3 in progress — Quantum Phase Estimation:** backend-neutral QPE reference builder for the explicitly parameterized `RZ(4π·eigenphase)` eigenunitary, controlled powers, inverse QFT and structural resource reporting. See [Q5.3 Quantum Phase Estimation](quenting-q5-3-quantum-phase-estimation.md).
+- VQE, QAOA, chemistry/optimization examples, hybrid orchestration and benchmark baselines remain planned.
 - Quantum chemistry and optimization examples with documented assumptions.
 - Hybrid classical/quantum orchestration interfaces.
 - Algorithm benchmark suite and classical baselines.

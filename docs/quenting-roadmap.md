@@ -31,7 +31,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Verified |
 | Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Verified |
 | Q6 | Hardware-native compilation and error-correction resource modelling | P1 | Verified — Q6.1–Q6.8 accepted; final numbered Q6 checkpoint |
-| Q7 | Physical design and EDA/PDK integration | P1 | Merged — Q7.8 post-merge CI/deployment verification pending |
+| Q7 | Physical design and EDA/PDK integration | P1 | Verified — Q7.1–Q7.8 merged; final Q7 checkpoint |
 | Q8 | Laboratory automation and real QPU/instrument adapters | P1 | Planned |
 | Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
 | Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | Planned |
@@ -228,4 +228,4 @@ Q1 is verified. Proceed with Q2 advanced simulation, then Q3 platform physics an
 
 ## Q7.8 merge status — 2026-12-07
 
-Q7.8 PR [#250](https://github.com/purple-idiot/purpleidiot/pull/250) was squash-merged to main as `933dc11d938c5fe926bc3676470a6229f4610f5d`. Its latest-head PR CI [#47823594283](https://github.com/purple-idiot/purpleidiot/actions/runs/47823594283) passed all ten jobs. Post-merge main CI and tracker deployment have not yet been confirmed, so Q7 is merged but not yet marked verified. Q7.8 is the final numbered Q7 checkpoint; no Q7.9 is planned. The evidence gate is not physical qualification or manufacturing authorization.
+Q7.8 PR [#250](https://github.com/purple-idiot/purpleidiot/pull/250) was squash-merged to main as `933dc11d938c5fe926bc3676470a6229f4610f5d`. Its latest-head PR CI [#47823594283](https://github.com/purple-idiot/purpleidiot/actions/runs/47823594283) passed all ten jobs. Post-merge main CI [#47824590255](https://github.com/purple-idiot/purpleidiot/actions/runs/47824590255) passed all ten jobs across Python 3.9–3.13 and MPS optional extras; tracker deployment [#47824590251](https://github.com/purple-idiot/purpleidiot/actions/runs/47824590251) succeeded. Q7.8 is verified and Q7 is closed. Q7.8 is the final numbered Q7 checkpoint; no Q7.9 is planned. The evidence gate is not physical qualification or manufacturing authorization.

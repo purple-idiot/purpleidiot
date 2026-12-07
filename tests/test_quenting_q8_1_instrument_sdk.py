@@ -207,10 +207,38 @@ class InstrumentSDKRunnerTests(unittest.IsolatedAsyncioTestCase):
             await runner.execute(request())
         await runner.disconnect()
 
+
+    async def test_mismatched_result_instrument_id_is_rejected(self):
+        now = timestamp()
+        wrong = InstrumentExecutionResult(
+            "request-001", "different-instrument", "completed",
+            (InstrumentMeasurement("temperature", 12.5, "K"),), now, now,
+            {"source": "test"},
+        )
+        adapter = FakeInstrument(result=wrong)
+        runner = InstrumentAdapterRunner(adapter)
+        await runner.connect()
+        with self.assertRaises(InstrumentAdapterError):
+            await runner.execute(request())
+        await runner.disconnect()
+
+    async def test_completed_result_requires_measurements(self):
+        now = timestamp()
+        empty = InstrumentExecutionResult(
+            "request-001", "lab.instrument-1", "completed", (), now, now,
+            {"source": "test"},
+        )
+        adapter = FakeInstrument(result=empty)
+        runner = InstrumentAdapterRunner(adapter)
+        await runner.connect()
+        with self.assertRaises(InstrumentAdapterError):
+            await runner.execute(request())
+        await runner.disconnect()
+
     async def test_non_completed_result_is_rejected(self):
         now = timestamp()
         failed = InstrumentExecutionResult(
-            "request-001", "lab.instrument-1", "failed", (), now, now,
+            "request-001", "lab.instrument-1", "failed", (), now, now, {"source": "test"},
         )
         adapter = FakeInstrument(result=failed)
         runner = InstrumentAdapterRunner(adapter)

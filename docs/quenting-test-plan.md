@@ -295,3 +295,15 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify provenance, assumptions, optional cost metadata and schema version serialize deterministically.
 - Verify no model defaults, physical improvement claims or hardware execution are introduced.
 - Run focused Q6.5 tests and full Python 3.9–3.13 CI matrix, MPS optional-extra jobs and wheel/sdist packaging checks.
+
+
+## Q6.6 — Logical-qubit and fault-tolerant resource estimation
+
+- Verify public imports and schema version.
+- Verify odd-distance search selects the smallest distance meeting the requested block-error target.
+- Verify the block logical-error estimate and per-logical/total physical-qubit overhead equations.
+- Verify stricter targets and higher physical error do not reduce selected distance or resource overhead under the model.
+- Verify max-distance exhaustion reports `target_met=False` rather than success.
+- Verify explicit code-family, threshold, prefactor, overhead and provenance requirements; reject invalid model inputs.
+- Verify provenance and assumptions serialize; no decoder, hardware or universal-threshold claim is introduced.
+- Run focused tests, Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging checks.

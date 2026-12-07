@@ -40,7 +40,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q4 Pulse and control engineering | Verified | Q4.1–Q4.12 accepted and integrated; release gate evidence recorded |
 | Q5 Algorithms and hybrid workflows | Verified | Q5.1–Q5.8 merged and verified; Q5.8 hybrid orchestration CI and tracker deployment passed |
 | Q6 Compiler and error-correction engineering | Verified | Q6.1–Q6.8 merged and accepted; final numbered Q6 checkpoint complete |
-| Q7 Physical design and EDA integration | In progress | Q7.1 technology-neutral netlist active; Q7.2–Q7.8 planned |
+| Q7 Physical design and EDA integration | In progress | Q7.1 verified; Q7.2 logical-to-physical placement integration in progress; Q7.3–Q7.8 planned |
 | Q8 Laboratory and hardware integration | Planned | Not started |
 | Q9 Characterization and calibration intelligence | Planned | Not started |
 | Q10 Manufacturing and quality analytics | Planned | Not started |
@@ -827,3 +827,15 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Focused tests cover valid connectivity, schema round-trip, canonical digest stability, invalid references, duplicate connections and multiple-net assignments.
 - Scope remains technology-neutral logical connectivity only; no electrical, PDK, geometric, DRC/LVS or fabrication sign-off.
 - Next: Q7.2 — logical-to-physical placement integration.
+
+
+## 2026-12-07 — Q7.2 logical-to-physical placement integration started
+
+- Branch: `quenting/q7-2-netlist-placement-binding`, based on verified Q7.1 main.
+- Added `NetlistLayoutBinding`, `NetlistPlacementIssue`, `NetlistPlacementReport` and `validate_netlist_placement`; exported the API.
+- Requires every logical netlist component to have exactly one caller-declared binding to an existing qubit/coupler geometry object. Prevents multiple components from claiming the same geometry object.
+- Carries forward logical netlist validation and existing parametric layout bounds/spacing violations; produces deterministic resolved geometry evidence.
+- Added focused tests for valid bindings, missing/unknown components, unknown geometry, duplicate mappings, layout violations, invalid netlists and deterministic output.
+- Added [Q7.2 placement binding documentation](quenting-q7-2-placement-binding.md); Q7.3 remains next after Q7.2 acceptance.
+- Scope limitation: existing qubit/coupler geometry only. No placement inference, arbitrary shape engine, PDK layers, electrical rules, DRC/LVS or manufacturing readiness.
+- Acceptance pending full CI/package matrix, PR merge, post-merge main CI and tracker deployment.

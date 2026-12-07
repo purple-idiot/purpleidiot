@@ -1159,3 +1159,14 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Q10 remains exactly five milestones; Q10.5 is the final checkpoint and no Q10.6 is planned.
 - Q10.5 reliability, qualification evidence and integration adapters is now active, based on verified Q10.4 merge `962d128746bc101ab8da4d935dad7bacbf9221f2`.
 - Planned scope: provider-neutral reliability/qualification evidence, test plans and checklists, explicit acceptance gates, and optional isolated MES/foundry adapter contracts. External dependencies remain explicit and fail closed; no certification or production authorization is implied.
+
+
+## 2026-12-07 — Q10.5 reliability and qualification implementation
+
+- Started `quenting/q10-5-reliability-qualification-adapters` from the verified Q10.4 main-line update.
+- Added `manufacturing_reliability_qualification.py`: append-only, sequential reliability plan revisions; product-bound sample rosters; explicit stress/acceptance inputs; sample exposure records including right-censored non-failures; descriptive exposure/failure-rate/MTBF summaries; and failure-mode counts.
+- Added qualification plans, controlled requirements, source-linked evidence records, product/revision matching, explicit independent-review requirements and a fail-closed evidence-completeness report.
+- Added canonical JSON export/restore with SHA-256 integrity and reference validation.
+- Added provider-neutral adapter capability/request/result contracts for MES/foundry/QMS systems. Contract validation checks operation/schema/identity only and performs no discovery, credentials, network I/O or dispatch.
+- Added focused Q10.5 tests, public exports, wheel/sdist package audit coverage, test-plan acceptance criteria and [Q10.5 design documentation](quenting-q10-5-reliability-qualification.md). CI acceptance pending.
+- Explicit limitations: no test execution, accelerated-life model or lifetime extrapolation, standard interpretation, evidence authentication, concrete external integration, certification, foundry sign-off or production authorization.

@@ -151,3 +151,4 @@ The gate is software/model integration only. It does not validate physical leaka
 - Run focused Q5 tests and full Python 3.9–3.13 CI matrix, including MPS optional-extra jobs and wheel/sdist packaging checks.
 - Limit the first increment to independent Pauli-term measurement. Commuting-term grouping, readout mitigation, noise extrapolation, adaptive shots, chemistry integrals and provider integrations are out of scope.
 - Keep optimizer choice, backend choice, ansatz structure, shots and seed explicit and caller-controlled.
+- Verification evidence: PR #222 CI run 47747451234 passed all ten jobs. Python 3.9–3.13 each ran 1,139 tests (23 skipped); all five MPS optional-extra jobs and wheel/sdist packaging checks passed.

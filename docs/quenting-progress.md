@@ -584,5 +584,20 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added implementation module, public exports, focused tests and developer guide; updated roadmap and test plan. Tracker content records Q5.3 verification and Q5.4 in-progress status in the same reviewed change.
 - Measurement limitation: one circuit per non-identity term; no commuting-term grouping, readout mitigation, adaptive shots or chemistry integral pipeline.
 - Initial PR CI run 47747205421 exercised the ten-job matrix. MPS optional-extra jobs passed; the five-version build/test jobs exposed two test-only issues: a comparison treated equivalent -π and +π ansatz rotations as distinct, and a mixed X/Y/Z sample test asserted an exact zero despite finite-shot variance. The assertions were corrected: angles are compared modulo sign at π, and X/Y basis tests now use separate deterministic Pauli eigenstates. No production implementation defect was identified in those logs.
-- A second CI run for the corrected head is required. Acceptance remains pending: focused Q5.4 tests, full Python 3.9–3.13/MPS optional-extra CI and packaging matrix, PR review, and deployment of the updated tracker.
+- Corrected implementation head: `1ac32b772049eb12454781e591775ddb99811cf5`. The branch tree was verified to retain the VQE implementation, tests and tracker while adding the VQE module to the wheel/sdist required-file audit.
+- Full supported CI run `47747451234` completed successfully: all ten jobs passed. Each Python 3.9–3.13 build/test job ran 1,139 tests with 23 skips and reported OK; all five MPS optional-extra jobs passed. Wheel and source-distribution packaging audits, clean installs, import smoke tests and optional-extra checks passed.
+- Earlier CI failures are retained as corrective evidence: run `47747205421` found the two brittle test assertions; run `47747353439` exposed the missing package-audit entry after an intermediate branch tree update. Both were corrected before the successful head run.
+- PR #222 remains open and unmerged. Q5.4 implementation and pre-merge acceptance tests are **Implemented / CI verified**; milestone remains **In progress** pending review, explicit merge authorization, post-merge main CI and successful tracker deployment.
 - Do not merge without explicit user authorization.
+
+
+### Q5.4 current verification snapshot
+
+- PR: [#222](https://github.com/purple-idiot/purpleidiot/pull/222), open and unmerged.
+- Current branch head: 1ac32b772049eb12454781e591775ddb99811cf5.
+- CI: run 47747451234 — all 10/10 jobs successful.
+- Core build/test: Python 3.9–3.13 each ran 1,139 tests; all reported OK with 23 skips.
+- Optional MPS: Python 3.9–3.13 all passed.
+- Packaging: wheel and sdist audit includes idiot/quenting/vqe.py; clean wheel/sdist install and optional-extra validations passed.
+- Tracker: Q5.3 deployment is verified; Q5.4 tracker changes are included in PR #222 but will not be live until the approved merge triggers the Pages workflow.
+- No merge performed. Next gate: review PR #222; merge only with explicit user instruction, then verify post-merge main CI and Pages deployment.

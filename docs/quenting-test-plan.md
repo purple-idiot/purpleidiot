@@ -428,3 +428,14 @@ The gate is software/model integration only. It does not validate physical leaka
 - Exercise explicit adapter capability selection, exact request/tool identity, adapter exceptions, unknown/failed statuses and malformed artifacts.
 - Confirm no implicit writer, artifact-byte validation, DRC/LVS execution or foundry sign-off is claimed.
 - PR acceptance evidence: run [#47818409897](https://github.com/purple-idiot/purpleidiot/actions/runs/47818409897) passed all ten jobs across Python 3.9–3.13, MPS optional extras and wheel/sdist packaging audits; post-merge main CI and tracker deployment remain pending.
+
+
+## Q7.7 — Multiphysics and packaging adapter contracts
+
+- Construct explicit electromagnetic, optical, thermal and packaging requests; require package profile only for packaging.
+- Reject missing/invalid geometry or PDK digests, empty provenance, non-finite JSON inputs and malformed metadata.
+- Verify canonical request digest stability across mapping insertion order.
+- Verify adapter capability declarations and per-analysis required input checks fail closed.
+- Verify completed results require report/package-report and reproducibility log artifact references.
+- Verify selected adapter identity, analysis kind and exact request digest; reject mismatches, unsupported kinds, malformed results and provider exceptions.
+- Confirm the contract does not ship a solver, infer domain units/material properties, fetch artifact bytes or imply physical/package qualification.

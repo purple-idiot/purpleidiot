@@ -14,7 +14,7 @@ Q4.2 adds an absolute-time pulse schedule that permits overlapping drives on dis
 ## Concurrency contract
 
 - Overlapping pulses on distinct qubits are supported. Their local single-qubit updates commute and may be applied in either order.
-- Overlapping pulses on the same qubit are rejected. The engine does not yet combine simultaneous control Hamiltonians on one target.
+- By default, overlapping pulses on the same qubit are rejected. Q4.8 adds an explicit `combine_same_qubit_drives=True` mode that sums control vectors under a linear same-rotating-frame Hamiltonian assumption; see [combined drives](quenting-q4-combined-drives.md).
 - Adjacent same-qubit pulses are permitted.
 - This is not a crosstalk or coupled multi-qubit interaction model.
 

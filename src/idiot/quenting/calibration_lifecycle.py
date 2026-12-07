@@ -30,6 +30,36 @@ def _required(value, field):
     return value
 
 
+class _FrozenDict(dict):
+    """JSON-compatible dictionary that rejects mutation."""
+    def __init__(self, value):
+        dict.__init__(self, ((key, _freeze(item)) for key, item in value.items()))
+
+    def _immutable(self, *args, **kwargs):
+        raise TypeError("calibration revision snapshots are immutable")
+
+    __setitem__ = __delitem__ = clear = pop = popitem = setdefault = update = _immutable
+
+
+class _FrozenList(list):
+    """JSON-compatible list that rejects mutation."""
+    def __init__(self, value):
+        list.__init__(self, (_freeze(item) for item in value))
+
+    def _immutable(self, *args, **kwargs):
+        raise TypeError("calibration revision snapshots are immutable")
+
+    __setitem__ = __delitem__ = append = clear = extend = insert = pop = remove = reverse = sort = _immutable
+
+
+def _freeze(value):
+    if isinstance(value, dict):
+        return _FrozenDict(value)
+    if isinstance(value, list):
+        return _FrozenList(value)
+    return value
+
+
 def _canonical_digest(payload):
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"),
                          ensure_ascii=False, allow_nan=False).encode("utf-8")
@@ -56,6 +86,7 @@ class CalibrationRevision:
         if isinstance(self.revision_number, bool) or not isinstance(self.revision_number, int) or self.revision_number < 1:
             raise ValueError("revision_number must be a positive integer")
         restored = CalibrationSet.from_dict(self.calibration_set)
+        object.__setattr__(self, "calibration_set", _freeze(restored.as_dict()))
         expected = _canonical_digest({
             "schema_version": CALIBRATION_LIFECYCLE_SCHEMA_VERSION,
             "revision_number": self.revision_number,

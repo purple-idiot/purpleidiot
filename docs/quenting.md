@@ -235,3 +235,22 @@ The current default registry contains only the existing local dense simulators. 
 ## Reproducible simulator benchmarks
 
 Run `python scripts/quenting_benchmark.py` from the repository root to compare the built-in state-vector and density-matrix backends on deterministic small circuits. Configure `--qubits`, `--family`, `--warmups`, `--repeats`, `--shots` and `--seed`; use `--output report.json` to save the versioned report. See [Q1.7 benchmark methodology](quenting-benchmarking.md) for interpretation of wall time, Python allocation peaks and analytical payload estimates. Benchmarks are environment-specific observations, not CI speed gates or hardware-performance claims.
+
+
+## Instrument Adapter SDK (Q8.1)
+
+The provider-neutral instrument SDK is available from `idiot.quenting`:
+
+```python
+from idiot.quenting import (
+    DeterministicInstrumentSimulator,
+    InstrumentAdapterRunner,
+    InstrumentRequest,
+)
+
+runner = InstrumentAdapterRunner(DeterministicInstrumentSimulator())
+```
+
+Adapters implement the asynchronous connect, identify, configure, execute, cancel and disconnect lifecycle and declare an `InstrumentCapabilities` record. Each execution request carries an operator identifier, authorization identifier, required safety-check acknowledgements, finite JSON-compatible parameters, a timeout and provenance. The runner validates the declared instrument identity, operation and safety requirements, enforces the adapter timeout limit, requests cancellation on timeout when supported, and validates typed measurement results.
+
+`DeterministicInstrumentSimulator` is a software-only reference adapter for tests and local SDK examples. It is not a vendor adapter and does not contact physical equipment. Operator/authorization identifiers and safety-check acknowledgements are caller-supplied declarations; this SDK does not authenticate people or independently inspect physical interlocks. Vendor SDKs, transport, credentials and live hardware authorization remain host/application responsibilities. See [Q8.1 Instrument Adapter SDK](quenting-q8-1-instrument-adapter-sdk.md).

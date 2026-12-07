@@ -198,7 +198,11 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     async def quenting_results_index():
         return FileResponse(_STATIC_DIR / "quenting-results.html")
 
-    @app.get("/quenting/jobs", include_in_schema=False)\n    async def quenting_jobs_index():\n        return FileResponse(_STATIC_DIR / "quenting-jobs.html")\n\n    @app.get("/quenting/studio", include_in_schema=False)
+    @app.get("/quenting/jobs", include_in_schema=False)
+    async def quenting_jobs_index():
+        return FileResponse(_STATIC_DIR / "quenting-jobs.html")
+
+    @app.get("/quenting/studio", include_in_schema=False)
     async def quenting_studio_index():
         return FileResponse(_STATIC_DIR / "quenting-studio.html")
 

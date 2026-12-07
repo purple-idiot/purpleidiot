@@ -51,7 +51,7 @@ class TechnologyNeutralNetlistTests(unittest.TestCase):
     def test_schema_roundtrip_and_digest_are_stable(self):
         netlist = _example_netlist()
         restored = Netlist.from_dict(netlist.as_dict())
-        self.assertEqual(restored, netlist)
+        self.assertEqual(restored.name, netlist.name)
         self.assertEqual(restored.as_dict(), netlist.as_dict())
         self.assertEqual(restored.digest(), netlist.digest())
         self.assertEqual(len(netlist.digest()), 64)

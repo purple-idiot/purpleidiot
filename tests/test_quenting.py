@@ -1364,3 +1364,39 @@ if __name__ == "__main__":
         with self.assertRaises(ValueError):
             quenting.PulseConstraints(allowed_targets=(0, 0))
 
+
+    def test_q4_safe_pulse_optimizer_preserves_state_and_merges_identical_controls(self):
+        sequence = (
+            quenting.PulseSequence(1)
+            .add(quenting.Pulse(0, 0.8, 0.4, phase_rad=0.2, detuning_rad_per_us=0.1))
+            .add(quenting.Pulse(0, 0.8, 0.6, phase_rad=0.2, detuning_rad_per_us=0.1))
+            .add(quenting.Pulse(0, 0.8, 0.5, phase_rad=1.0, detuning_rad_per_us=0.1))
+        )
+        optimized = quenting.optimize_pulse_sequence(sequence)
+        original_result = quenting.PulseSimulator().run(sequence)
+        optimized_result = quenting.PulseSimulator().run(optimized.sequence)
+        self.assertTrue(math.isclose(
+            quenting.state_fidelity(original_result.statevector,
+                                    optimized_result.statevector),
+            1.0, abs_tol=1e-10
+        ))
+        self.assertEqual(optimized.original_pulse_count, 3)
+        self.assertEqual(optimized.optimized_pulse_count, 2)
+        self.assertEqual(optimized.merged_pulse_count, 1)
+        self.assertEqual(len(sequence.pulses), 3)
+
+    def test_q4_safe_pulse_optimizer_does_not_merge_envelopes_or_different_targets(self):
+        sequence = (
+            quenting.PulseSequence(2)
+            .add(quenting.Pulse(
+                0, 1.0, 1.0,
+                envelope=quenting.PulseEnvelope((0.5, 1.0)),
+            ))
+            .add(quenting.Pulse(0, 1.0, 1.0))
+            .add(quenting.Pulse(1, 1.0, 1.0))
+        )
+        optimized = quenting.optimize_pulse_sequence(sequence)
+        self.assertEqual(optimized.optimized_pulse_count, 3)
+        with self.assertRaises(TypeError):
+            quenting.optimize_pulse_sequence("not a pulse sequence")
+

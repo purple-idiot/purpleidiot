@@ -354,3 +354,16 @@ The gate is software/model integration only. It does not validate physical leaka
 - Run focused Q7.1 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging audits.
 
 - Q7.1 acceptance evidence: PR #238 merged as `c77416b0b3cdb8ecb6bc70b64350c1ab7293a6d9`; PR CI #47804649462 and post-merge main CI #47804862841 passed all ten jobs; tracker deployment #47804862649 succeeded.
+
+
+## Q7.2 — Logical-to-physical placement integration
+
+- Verify public exports and caller-declared component-to-geometry bindings.
+- Verify complete logical component coverage; missing or unknown components fail closed.
+- Verify only existing qubit/coupler geometry kinds are accepted and unknown geometry identifiers fail closed.
+- Verify duplicate component bindings and duplicate geometry assignments fail closed.
+- Verify invalid logical netlists and generic layout bounds/spacing violations block placement acceptance.
+- Verify extra unbound geometry remains a warning and is not silently assigned.
+- Verify resolved geometry and report ordering are deterministic when binding input order changes.
+- Verify no component-kind inference, PDK layer assignment, electrical rule evaluation, DRC/LVS or fabrication-readiness claim is introduced.
+- Run focused Q7.2 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging audits.

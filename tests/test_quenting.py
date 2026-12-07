@@ -1528,3 +1528,33 @@ if __name__ == "__main__":
         negative = quenting.PulseTimingScenario("negative", (-0.1,), (1.0,))
         with self.assertRaisesRegex(ValueError, "negative pulse start"):
             quenting.analyze_pulse_timing_scenarios(schedule, (negative,))
+
+    def test_q4_explicit_drive_crosstalk_model_affects_spectator(self):
+        schedule = quenting.PulseSchedule(2).add(
+            quenting.Pulse(0, math.pi, 1.0), start_time_us=0.0
+        )
+        simulator = quenting.PulseSimulator()
+        nominal = simulator.run_schedule(schedule)
+        model = quenting.PulseCrosstalkModel(((0.0, 0.25), (0.0, 0.0)))
+        affected = simulator.run_schedule(schedule, crosstalk_model=model)
+        self.assertLess(
+            quenting.state_fidelity(nominal.statevector, affected.statevector),
+            0.999999
+        )
+        self.assertTrue(math.isclose(affected.norm, 1.0, abs_tol=1e-10))
+        self.assertEqual(affected.pulse_count, 1)
+
+    def test_q4_crosstalk_model_validation(self):
+        with self.assertRaisesRegex(ValueError, "square matrix"):
+            quenting.PulseCrosstalkModel(((0.0, 0.1),))
+        with self.assertRaisesRegex(ValueError, "diagonal"):
+            quenting.PulseCrosstalkModel(((0.1, 0.0), (0.0, 0.0)))
+        with self.assertRaises(ValueError):
+            quenting.PulseCrosstalkModel(((0.0, float("nan")), (0.0, 0.0)))
+        schedule = quenting.PulseSchedule(1).add(quenting.Pulse(0, 1.0, 1.0))
+        with self.assertRaisesRegex(ValueError, "qubit count"):
+            quenting.PulseSimulator().run_schedule(
+                schedule, crosstalk_model=quenting.PulseCrosstalkModel(
+                    ((0.0, 0.1), (0.0, 0.0))
+                )
+            )

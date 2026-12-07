@@ -116,7 +116,7 @@ class ScheduledPulse:
             raise ValueError("pulse start_time_us must be finite and non-negative")
 
 
-PULSE_SCHEDULE_SCHEMA_VERSION = 1
+PULSE_SCHEDULE_SCHEMA_VERSION = 2
 
 
 class PulseSchedule:
@@ -125,10 +125,13 @@ class PulseSchedule:
     Overlapping pulses on the same qubit are rejected because this model does
     not yet combine multiple control Hamiltonians on one target.
     """
-    def __init__(self, qubits):
+    def __init__(self, qubits, combine_same_qubit_drives=False):
         if isinstance(qubits, bool) or not isinstance(qubits, int) or qubits < 1:
             raise ValueError("pulse schedule qubits must be a positive integer")
+        if not isinstance(combine_same_qubit_drives, bool):
+            raise TypeError("combine_same_qubit_drives must be a boolean")
         self.qubits = qubits
+        self.combine_same_qubit_drives = combine_same_qubit_drives
         self.events = []
 
     def to_dict(self):
@@ -153,6 +156,7 @@ class PulseSchedule:
         return {
             "schema_version": PULSE_SCHEDULE_SCHEMA_VERSION,
             "qubits": self.qubits,
+            "combine_same_qubit_drives": self.combine_same_qubit_drives,
             "events": events,
         }
 
@@ -165,15 +169,20 @@ class PulseSchedule:
     def from_dict(cls, data):
         if not isinstance(data, dict):
             raise TypeError("pulse schedule data must be a mapping")
-        if set(data) != {"schema_version", "qubits", "events"}:
-            raise ValueError("pulse schedule data has missing or unknown fields")
-        version = data["schema_version"]
-        if (isinstance(version, bool) or not isinstance(version, int)
-                or version != PULSE_SCHEDULE_SCHEMA_VERSION):
+        version = data.get("schema_version")
+        if isinstance(version, bool) or not isinstance(version, int) or version not in (1, 2):
             raise ValueError("unsupported pulse schedule schema_version")
+        expected_keys = (
+            {"schema_version", "qubits", "events"}
+            if version == 1
+            else {"schema_version", "qubits", "events", "combine_same_qubit_drives"}
+        )
+        if set(data) != expected_keys:
+            raise ValueError("pulse schedule data has missing or unknown fields")
         if not isinstance(data["events"], list):
             raise TypeError("pulse schedule events must be a list")
-        schedule = cls(data["qubits"])
+        combine = data.get("combine_same_qubit_drives", False)
+        schedule = cls(data["qubits"], combine_same_qubit_drives=combine)
         required = {
             "target", "amplitude_rad_per_us", "duration_us",
             "phase_rad", "detuning_rad_per_us", "envelope",
@@ -219,8 +228,9 @@ class PulseSchedule:
             if existing.pulse.target != pulse.target:
                 continue
             existing_end = existing.start_time_us + existing.pulse.duration_us
-            if start_time_us < existing_end and existing.start_time_us < end:
-                raise ValueError("overlapping pulses on the same qubit are not supported")
+            if (start_time_us < existing_end and existing.start_time_us < end
+                    and not self.combine_same_qubit_drives):
+                raise ValueError("overlapping pulses on the same qubit require combine_same_qubit_drives=True")
         self.events.append(event)
         return self
 
@@ -335,6 +345,7 @@ class PulseSimulator:
             if right <= left:
                 continue
             midpoint = (left + right) / 2.0
+            controls = {}
             for event in schedule.events:
                 pulse = event.pulse
                 relative = midpoint - event.start_time_us
@@ -343,10 +354,21 @@ class PulseSimulator:
                 samples = pulse.envelope.samples if pulse.envelope is not None else (1.0,)
                 segment_duration = pulse.duration_us / len(samples)
                 index = min(int(relative / segment_duration), len(samples) - 1)
-                matrix = self._unitary(
-                    pulse, pulse.amplitude_rad_per_us * samples[index], right - left
+                amplitude = pulse.amplitude_rad_per_us * samples[index]
+                control = controls.setdefault(pulse.target, [0.0, 0.0, 0.0])
+                control[0] += amplitude * math.cos(pulse.phase_rad)
+                control[1] += amplitude * math.sin(pulse.phase_rad)
+                control[2] += pulse.detuning_rad_per_us
+            for target, (drive_x, drive_y, detuning) in controls.items():
+                amplitude = math.hypot(drive_x, drive_y)
+                phase = math.atan2(drive_y, drive_x) if amplitude else 0.0
+                combined = Pulse(
+                    target, amplitude, right - left,
+                    phase_rad=phase, detuning_rad_per_us=detuning,
                 )
-                self._apply(state, pulse.target, matrix)
+                self._apply(state, target, self._unitary(
+                    combined, amplitude, right - left
+                ))
 
         norm = sum(abs(value) ** 2 for value in state)
         if not math.isclose(norm, 1.0, rel_tol=1e-7, abs_tol=1e-7):

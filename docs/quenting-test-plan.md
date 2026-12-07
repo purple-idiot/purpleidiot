@@ -24,7 +24,7 @@ This document records the repeatable software validation for the Quenting module
 | BOM and engineering bundle | Add material/quantity lines; validate references; create ZIP bundle | Valid BOM passes; missing/empty BOM fails; archive contains manifest/layout/BOM/process/QASM artifacts | BOM and bundle tests |
 | Fabrication process | Add ordered process steps and validate traveler | Empty plan fails; valid process steps pass; no equipment is invoked | fabrication tests |
 | Virtual and physical lab boundary | Run circuit in virtual lab; call hardware runner without backend; inject fake backend | Simulation runs; physical job fails closed without adapter; fake result validated | lab and hardware adapter tests |
-| Multi-provider QPU registry | Register multiple fake providers; list typed devices; select exact provider/device; reject mismatched adapters and malformed metadata | Providers coexist without a default; selection returns a disconnected Q8.1 runner; no implicit connection or fallback | `test_quenting_q8_3_provider_adapters.py` |
+| Multi-provider QPU registry | Register multiple fake providers; list typed devices; select exact provider/device; reject mismatched adapters and malformed metadata | Providers coexist without a default; selection returns a disconnected Q8.1 runner; no implicit connection or fallback | `test_quenting_q8_3_provider_adapters.py` |\n| Hardware-in-the-loop contract suite | Execute explicit cases on an already-connected runner in simulator, opt-in provider-sandbox or separately acknowledged live mode | Exact provider/device identity, execution classification, required measurement names/units/bounds and sanitized failures are validated; no implicit connection/retry/fallback | `test_quenting_q8_4_hardware_in_loop.py` |
 | Characterization | Fit synthetic exponential decay and store calibration record | T1/T2 recovered within tolerance; non-decaying/insufficient data rejected | characterization tests |
 | Yield and reliability | Analyze die outcomes and exposure/failure records | Wilson confidence interval, observed yield and MTBF are computed | production tests |
 | Production readiness | Evaluate incomplete and complete evidence sets | Incomplete evidence fails; complete supplied checklist passes; no certification is implied | production readiness tests |
@@ -535,3 +535,14 @@ The gate is software/model integration only. It does not validate physical leaka
 - Python 3.11 full suite: 1,347 tests, 23 skipped; all 16 focused Q8.2 tests passed.
 - Hosted tracker deployment [#47830767063](https://github.com/purple-idiot/purpleidiot/actions/runs/47830767063) succeeded.
 - Q8.2 acceptance is verified; Q8.3 remains planned and is not started.
+
+
+## Q8.4 hardware-in-the-loop acceptance
+
+- Simulator mode must accept only `execution=software_simulation` provenance.
+- Provider-sandbox mode is disabled by default and requires explicit opt-in plus `execution=provider_sandbox`.
+- Live hardware mode is disabled by default and requires explicit opt-in, the exact acknowledgement constant and `execution=live_hardware`.
+- Every suite requires an already-connected Q8.1 runner and exact provider/device/identified-instrument agreement.
+- Required measurements must be present, use exact unit strings and satisfy caller-supplied inclusive bounds. Per-case failures do not prevent later cases from running; cancellation propagates.
+- Provider exception text is not copied into suite diagnostics. Adapter-reported classification is not independently authenticated.
+- No vendor sandbox, live instrument, physical safety interlock or independent hardware qualification is part of core CI.

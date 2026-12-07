@@ -1,6 +1,6 @@
 # Quenting Q9.2 — Statistical analysis engine
 
-Status: implementation in progress. Q9.2 adds pure-Python weighted least-squares analysis and uncertainty-aware exponential decay fitting. Existing Q9.1 templates and Q8 lab execution contracts are unchanged.
+Status: verified and merged as PR #259; post-merge CI #47863134808 passed all ten jobs. Q9.2 adds pure-Python weighted least-squares analysis and uncertainty-aware exponential decay fitting. Existing Q9.1 templates and Q8 lab execution contracts are unchanged.
 
 ## API
 

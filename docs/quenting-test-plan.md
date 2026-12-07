@@ -592,6 +592,7 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 ## Q9.2 statistical analysis acceptance
 
 - Weighted least squares uses inverse-variance weights for caller-supplied positive standard deviations; without supplied uncertainties, equal weights and residual-variance covariance are used.
+- Constant-versus-linear model comparison uses small-sample corrected AIC (AICc), with known-variance and estimated-variance likelihood paths; fewer than five observations are rejected.
 - Two-sided confidence intervals use Student-t critical values and residual degrees of freedom; exponential signal uncertainties are propagated to log space.
 - Results expose coefficient/time-constant standard errors, confidence intervals, weighted R-squared, residual RMS, maximum absolute standardized residual, chi-square and reduced chi-square.
 - A confidence interval for time constant reports a null upper endpoint if the slope interval reaches/crosses zero; this denotes an unbounded upper interval, not a finite estimate.

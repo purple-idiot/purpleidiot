@@ -31,7 +31,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Verified |
 | Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Verified |
 | Q6 | Hardware-native compilation and error-correction resource modelling | P1 | Verified — Q6.1–Q6.8 accepted; final numbered Q6 checkpoint |
-| Q7 | Physical design and EDA/PDK integration | P1 | In progress — Q7.1–Q7.7 in progress/verified; Q7.1–Q7.6 verified; Q7.7 implementation submitted for CI; Q7.8 planned |
+| Q7 | Physical design and EDA/PDK integration | P1 | In progress — Q7.1–Q7.6 verified; Q7.7 in progress; Q7.8 planned |
 | Q8 | Laboratory automation and real QPU/instrument adapters | P1 | Planned |
 | Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
 | Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | Planned |

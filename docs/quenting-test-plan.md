@@ -338,3 +338,5 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify assembled canonical JSON evidence is byte-for-byte deterministic across repeated runs.
 - Run full Python 3.9–3.13 CI, MPS optional-extra jobs, wheel/sdist package audits, post-merge main CI and tracker deployment.
 - Explicitly exclude hardware execution, noisy/repeated-round QEC performance, production decoder performance, universal threshold claims and external qualification. Q6.8 is the final numbered Q6 gate; no Q6.9 is planned.
+
+- Acceptance evidence: PR #236 merged as `1dfe5b585931a19711cbf56cf0fdc5966f28c828`; PR CI #47803174628 and post-merge main CI #47803408705 passed all ten jobs across Python 3.9–3.13 and MPS optional extras; tracker deployment #47803408656 succeeded.

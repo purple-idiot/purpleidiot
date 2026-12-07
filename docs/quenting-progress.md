@@ -39,7 +39,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q3 Platform physics and digital twin | Verified | Original Q3.1–Q3.12 accepted; PR #201 CI run `47726592182` passed all ten jobs |
 | Q4 Pulse and control engineering | Verified | Q4.1–Q4.12 accepted and integrated; release gate evidence recorded |
 | Q5 Algorithms and hybrid workflows | Verified | Q5.1–Q5.8 merged and verified; Q5.8 hybrid orchestration CI and tracker deployment passed |
-| Q6 Compiler and error-correction engineering | In progress | Q6.1–Q6.7 verified; Q6.8 integrated release gate in progress (final Q6 checkpoint) |
+| Q6 Compiler and error-correction engineering | Verified | Q6.1–Q6.8 merged and accepted; final numbered Q6 checkpoint complete |
 | Q7 Physical design and EDA integration | Planned | Not started |
 | Q8 Laboratory and hardware integration | Planned | Not started |
 | Q9 Characterization and calibration intelligence | Planned | Not started |
@@ -794,3 +794,13 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added [Q6.8 integrated release-gate design](quenting-q6-8-integrated-release-gate.md), and updated roadmap, test plan and tracker.
 - Acceptance remains pending full Python 3.9–3.13/MPS CI, wheel/sdist audit, PR merge, post-merge main CI and tracker deployment.
 - Q6.8 is the final numbered Q6 checkpoint; no Q6.9 is planned. No hardware execution, decoder optimality, logical-error suppression or external qualification is claimed.
+
+
+## 2026-12-07 — Q6.8 verified: integrated compiler/QEC release gate
+
+- PR #236 squash-merged as `1dfe5b585931a19711cbf56cf0fdc5966f28c828`.
+- PR CI #47803174628 passed all ten jobs across Python 3.9–3.13 and MPS optional extras, including unit tests and wheel/sdist packaging audits.
+- Post-merge main CI #47803408705 passed all ten jobs; Quenting tracker deployment #47803408656 succeeded.
+- Integrated test `tests/test_quenting_q6_8_release_gate.py` verifies compiler IR serialization and digest stability, explicit pass provenance, target compilation and compatibility, statevector semantic fidelity, explicit-duration scheduling, caller-supplied noise comparison, ideal syndrome extraction, caller decoder validation, logical-resource estimation and deterministic canonical evidence.
+- Synthetic fixtures only. No physical QPU execution, production decoder performance, noisy/repeated-round QEC qualification, logical-error suppression, universal threshold or external qualification is claimed.
+- Q6.8 is the final numbered Q6 checkpoint. Q6.1–Q6.8 are complete; no Q6.9 is planned. Next phase is Q7 — Physical design and EDA/PDK integration.

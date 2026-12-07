@@ -122,6 +122,25 @@ class CharacterizationReleaseTests(unittest.TestCase):
         self.assertEqual(release.decision, "blocked")
         self.assertIn("benchmark_evidence_classification_mismatch", release.issues)
 
+    def test_benchmark_device_and_calibration_provenance_must_match(self):
+        run = self.benchmark.runs[0]
+        from idiot.quenting import CharacterizationBenchmarkRun
+        wrong_device = CharacterizationBenchmarkRun(
+            "wrong-device", self.protocol.content_digest, "hardware_observation",
+            "lab batch A", run.measurements,
+            dict(run.environment, device_id="other-device"), "a" * 64)
+        wrong_device_manifest = CharacterizationBenchmarkManifest(
+            self.protocol, (wrong_device,))
+        release, _ = CharacterizationReleaseGate().evaluate(self.correlate(), wrong_device_manifest)
+        self.assertIn("benchmark_device_mismatch", release.issues)
+        wrong_calibration = CharacterizationBenchmarkRun(
+            "wrong-calibration", self.protocol.content_digest, "hardware_observation",
+            "lab batch A", run.measurements, run.environment, "b" * 64)
+        wrong_cal_manifest = CharacterizationBenchmarkManifest(
+            self.protocol, (wrong_calibration,))
+        release, _ = CharacterizationReleaseGate().evaluate(self.correlate(), wrong_cal_manifest)
+        self.assertIn("benchmark_calibration_revision_mismatch", release.issues)
+
     def test_bundle_round_trip_and_tamper_detection(self):
         report = self.correlate()
         _, bundle = CharacterizationReleaseGate().evaluate(report, self.benchmark)

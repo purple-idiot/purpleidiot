@@ -1061,4 +1061,5 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Q9.2 branch: `quenting/q9-2-statistical-analysis-engine`, based on Q9.1 merge `142e8f6b9808e138545586fb25b9c081cbadfa11`.
 - Q9.2 implementation adds weighted linear least squares, optional known standard deviations, residual/chi-square diagnostics, standard errors, Student-t confidence intervals and uncertainty-aware log-linear exponential decay fitting.
 - Existing `CharacterizationAnalyzer` and `DecaySample` APIs remain unchanged. New statistical APIs are additive and use only the Python standard library.
-- Focused Q9.2 tests, public exports, wheel/sdist package audit coverage and design documentation added. PR and CI acceptance pending.
+- Added AICc model comparison between constant and linear trends with a minimum sample-size guard; the candidate set is explicit and does not imply automatic multi-exponential physical model selection.
+- Focused Q9.2 tests cover Student-t quantiles, weighted/unweighted fits, known uncertainty propagation, confidence intervals, residual diagnostics and AICc selection. Public exports, wheel/sdist package audit coverage and design documentation are added. PR and CI acceptance pending.

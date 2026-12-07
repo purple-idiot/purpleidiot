@@ -40,8 +40,9 @@ def quantum_fourier_transform(qubits, inverse=False, swaps=True):
         for control in range(target - 1, -1, -1):
             angle = 3.141592653589793 / (2 ** (target - control))
             # Controlled phase diag(1, 1, 1, exp(i*angle)).
-            circuit.rz(target, angle).cx(control, target)
-            circuit.rz(target, -angle).cx(control, target)
+            circuit.rz(control, angle / 2).rz(target, angle / 2)
+            circuit.cx(control, target).rz(target, -angle / 2)
+            circuit.cx(control, target)
     if swaps:
         for first in range(qubits // 2):
             circuit.swap(first, qubits - first - 1)

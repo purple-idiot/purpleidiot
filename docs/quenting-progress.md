@@ -7,16 +7,16 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 ## Current checkpoint
 
-- **Overall roadmap:** Q0, Q1 and Q2 are verified. Q2.4 GPU remains an optional acceleration extension. Original Q3.1–Q3.11 implementations are merged; Q3.12 is in focused follow-up for hardware platform compatibility enforcement.
-- **Active phase:** Q3 — Platform physics and digital-twin foundations.
-- **Active task:** close the Q3.12 platform compatibility enforcement gap in `HardwareRunner`.
-- **Status:** Q2.5 is verified by PR #180 and its passing CI run; the roadmap phase table was stale and has been reconciled to Q2 Verified. Q3.12 remains in progress until the new runner enforcement and integration tests pass the full CI matrix.
+- **Overall roadmap:** Q0–Q3 are verified. Q2.4 GPU remains an optional acceleration extension. Q3.12 platform compatibility enforcement is merged and passed the full ten-job CI matrix.
+- **Active phase:** Q4 — Pulse and control engineering.
+- **Active task:** Q4.1 — sampled pulse envelopes for sequential rotating-frame simulation.
+- **Status:** Q3.12 is verified by PR #201; all ten Python 3.9–3.13 core and MPS optional-extra CI jobs passed. Q4.1 implementation is on branch `quenting/q4-1-shaped-pulse-envelopes`; acceptance is pending.
 - **Latest repository checkpoint:** tracker PR #200 merged as `5be84330f3250b2727fb2e9d0adc8a05fbddf9e0`; GitHub Pages deployment run [#47725657771](https://github.com/purple-idiot/purpleidiot/actions/runs/47725657771) succeeded and the [live tracker](https://purple-idiot.github.io/purpleidiot/quenting-tracker/) is available.
 - **Q2 acceptance evidence:** PR #180 merged as `805943de3830ad141b362f4c4fe1c5bd17bdf09d`; CI run `47639966953` passed. Q2.2a–e are verified in PRs #173–#177; Q2.5 registry integration is verified in #180. Q2.4 is optional and does not block core development.
 - **Original Q3 numbering:** `PROJECT_GOAL_LOCK.md` is authoritative. Q3.10 is Device Calibration Data (PR #197), Q3.11 is Hardware Adapter Contract (PR #198), and Q3.12 is Q3 Integration & Release Gate (PR #199 plus the current compatibility fix).
 - **Separate engineering extensions:** PRs #192–#195 (benchmark regression, suite regression, evidence bundle and reference-to-device import) remain preserved outside original Q3 numbering.
-- **Q3.12 gap being closed:** `HardwareRunner.run` now accepts explicit `target_platform`; when an adapter declares non-empty `supported_platforms`, the runner requires an exact supported identifier and rejects missing/mismatched targets before submission. Focused contract and integration tests were added. Full CI is pending.
-- **Next action after Q3.12 verification:** proceed to Q4 pulse/control engineering, with platform/model selection remaining explicit and user-controlled.
+- **Q3.12 closure:** PR #201 merged as `932138fa37d22cdcccabac993d3b0feeed30f77a`; CI run `47726592182` passed all ten jobs. `HardwareRunner.run` enforces explicit exact platform identifiers when adapters declare supported platforms.
+- **Q4.1 implementation:** `PulseEnvelope` represents finite amplitude multipliers across equal-duration segments; each segment uses an exact constant-Hamiltonian two-level update. Rectangular pulses remain backward compatible. Simultaneous drives and physical calibration remain out of scope.
 - **Do not assume:** synthetic hardware adapter tests are not real QPU execution; declared platform compatibility is not independent physical validation. No real provider, lab, foundry or qualification evidence is implied.
 
 ## Phase status
@@ -26,8 +26,8 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q0 Baseline audit and acceptance framework | Verified | Quenting foundation merged; test plan and limitations documented |
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
 | Q2 Advanced simulation | Verified | Q2.1–Q2.3 and Q2.5 merged and tested; Q2.4 GPU provider is optional |
-| Q3 Platform physics and digital twin | In progress | Original Q3.1–Q3.11 implemented; Q3.12 platform-compatibility integration follow-up pending CI |
-| Q4 Pulse and control engineering | Planned | Begins after Q3.12 acceptance |
+| Q3 Platform physics and digital twin | Verified | Original Q3.1–Q3.12 accepted; PR #201 CI run `47726592182` passed all ten jobs |
+| Q4 Pulse and control engineering | In progress | Q4.1 sampled pulse envelopes implemented on feature branch; CI/merge pending |
 | Q5 Algorithms and hybrid workflows | Planned | Not started |
 | Q6 Compiler and error-correction engineering | Planned | Not started |
 | Q7 Physical design and EDA integration | Planned | Not started |

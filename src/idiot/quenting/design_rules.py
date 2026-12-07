@@ -61,6 +61,8 @@ class DesignRule:
             raise ValueError("scope must be global, layer or layer_pair")
         if self.severity not in _RULE_SEVERITIES:
             raise ValueError("severity must be error, warning or info")
+        if isinstance(self.layers, (str, bytes)):
+            raise TypeError("rule layers must be a sequence of layer names")
         layers = tuple(_text(item, "layer name") for item in self.layers)
         if len(set(layers)) != len(layers):
             raise ValueError("rule layer names must be unique")

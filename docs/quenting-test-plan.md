@@ -557,3 +557,8 @@ The gate is software/model integration only. It does not validate physical leaka
 - Required measurements must be present, use exact unit strings and satisfy caller-supplied inclusive bounds. Per-case failures do not prevent later cases from running; cancellation propagates.
 - Provider exception text is not copied into suite diagnostics. Adapter-reported classification is not independently authenticated.
 - No vendor sandbox, live instrument, physical safety interlock or independent hardware qualification is part of core CI.
+
+
+## Q8.4 verification record
+
+PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merge main CI #47850705523 passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs. Hosted tracker deployment #47850705343 succeeded on attempt 2. Core CI used software tests; no physical hardware, vendor sandbox or independent hardware qualification is claimed.

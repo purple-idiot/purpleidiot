@@ -38,19 +38,19 @@ class QuentingQ5VQETests(unittest.TestCase):
         self.assertGreaterEqual(result.evaluations, 2)
         self.assertEqual(len(result.energy_history), result.evaluations)
 
-    def test_x_and_y_pauli_terms_use_correct_measurement_rotations(self):
-        hamiltonian = Hamiltonian(1)
-        hamiltonian.add_term(0.5, {0: "X"})
-        hamiltonian.add_term(-0.75, {0: "Y"})
-        hamiltonian.add_term(0.25, {0: "Z"})
-
-        # |+y> has <X>=0, <Y>=1, <Z>=0.
-        def ansatz(_parameters):
-            return Circuit(1).h(0).s(0)
-
+    def test_x_basis_rotation_on_positive_x_eigenstate(self):
+        hamiltonian = Hamiltonian(1).add_term(0.5, {0: "X"})
         result = variational_quantum_eigensolver(
-            ansatz, hamiltonian, (0.0,), lambda objective, initial: initial,
-            self.backend, shots=256, seed=7,
+            lambda _parameters: Circuit(1).h(0), hamiltonian, (0.0,),
+            lambda objective, initial: initial, self.backend, shots=256, seed=7,
+        )
+        self.assertAlmostEqual(result.energy, 0.5, places=12)
+
+    def test_y_basis_rotation_on_positive_y_eigenstate(self):
+        hamiltonian = Hamiltonian(1).add_term(-0.75, {0: "Y"})
+        result = variational_quantum_eigensolver(
+            lambda _parameters: Circuit(1).h(0).s(0), hamiltonian, (0.0,),
+            lambda objective, initial: initial, self.backend, shots=256, seed=7,
         )
         self.assertAlmostEqual(result.energy, -0.75, places=12)
 
@@ -101,6 +101,28 @@ class QuentingQ5VQETests(unittest.TestCase):
             variational_quantum_eigensolver(ansatz, hamiltonian, (0.0,), lambda f, p: p, self.backend, seed=-1)
         with self.assertRaises(ValueError):
             variational_quantum_eigensolver(lambda p: Circuit(2), hamiltonian, (0.0,), lambda f, p: p, self.backend)
+
+    def test_malformed_backend_counts_fail_closed(self):
+        from types import SimpleNamespace
+
+        backend = SimpleNamespace(
+            capabilities=SimpleNamespace(name="malformed", max_qubits=1),
+            run=lambda circuit, shots=1024, seed=None: SimpleNamespace(counts={"x": 1}),
+        )
+        hamiltonian = Hamiltonian(1).add_term(1.0, {0: "Z"})
+        with self.assertRaises(ValueError):
+            variational_quantum_eigensolver(
+                lambda p: Circuit(1).ry(0, p[0]), hamiltonian, (0.0,),
+                lambda objective, initial: objective(initial), backend,
+            )
+
+    def test_non_finite_optimizer_result_fails_closed(self):
+        hamiltonian = Hamiltonian(1).add_term(1.0, {0: "Z"})
+        with self.assertRaises(ValueError):
+            variational_quantum_eigensolver(
+                lambda p: Circuit(1).ry(0, p[0]), hamiltonian, (0.0,),
+                lambda objective, initial: (float("nan"),), self.backend,
+            )
 
     def test_backend_qubit_limit_is_checked_before_optimization(self):
         small_backend = StateVectorBackend(StateVectorSimulator(max_qubits=1))

@@ -124,6 +124,10 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     async def restore_quenting_project(project_id: str):
         return quenting_projects.restore_project(project_id)
 
+    @app.get("/quenting/studio", include_in_schema=False)
+    async def quenting_studio_index():
+        return FileResponse(_STATIC_DIR / "quenting-studio.html")
+
     @app.get("/quenting", include_in_schema=False)
     async def quenting_index():
         return FileResponse(_STATIC_DIR / "quenting.html")
@@ -133,16 +137,91 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
         from ..quenting import SUPPORTED_PLATFORMS
         return {"platforms": list(SUPPORTED_PLATFORMS)}
 
+    @app.get("/api/quenting/studio/workspaces")
+    async def quenting_studio_workspaces():
+        return {
+            "workspaces": [
+                {
+                    "id": "circuit",
+                    "name": "Circuit & simulation",
+                    "status": "interactive",
+                    "execution": "local_simulation",
+                    "module": "idiot.quenting.circuit",
+                    "summary": "Build circuits and run explicit local state-vector or density-matrix simulations.",
+                    "href": "/quenting",
+                },
+                {
+                    "id": "algorithm",
+                    "name": "Algorithms",
+                    "status": "python_api",
+                    "execution": "library",
+                    "module": "idiot.quenting.algorithms",
+                    "summary": "Algorithm primitives and workflows are available through the Python API; a dedicated Studio editor is not exposed yet.",
+                },
+                {
+                    "id": "physics",
+                    "name": "Physics & device models",
+                    "status": "python_api",
+                    "execution": "library",
+                    "module": "idiot.quenting.physics",
+                    "summary": "Device and physics models remain explicit, provider-neutral Python APIs.",
+                },
+                {
+                    "id": "pulse",
+                    "name": "Pulse engineering",
+                    "status": "python_api",
+                    "execution": "library",
+                    "module": "idiot.quenting.pulse",
+                    "summary": "Pulse schedules, constraints and control models are available through the Python API.",
+                },
+                {
+                    "id": "layout",
+                    "name": "Chip layout",
+                    "status": "interactive",
+                    "execution": "geometry_planning",
+                    "module": "idiot.quenting.layout",
+                    "summary": "Plan qubit/coupler geometry and run generic layout checks; this is not foundry DRC.",
+                    "href": "/quenting#layout-workspace",
+                },
+                {
+                    "id": "lab",
+                    "name": "Laboratory",
+                    "status": "python_api",
+                    "execution": "adapter_contract",
+                    "module": "idiot.quenting.lab",
+                    "summary": "Lab plans and instrument contracts require explicit host-supplied adapters.",
+                },
+                {
+                    "id": "characterization",
+                    "name": "Characterization",
+                    "status": "python_api",
+                    "execution": "analysis",
+                    "module": "idiot.quenting.characterization",
+                    "summary": "Characterization templates and statistical analysis are available through the Python API.",
+                },
+                {
+                    "id": "manufacturing",
+                    "name": "Manufacturing & quality",
+                    "status": "python_api",
+                    "execution": "records",
+                    "module": "idiot.quenting.manufacturing_genealogy",
+                    "summary": "Manufacturing genealogy, process, defect, yield and qualification records are available through Python APIs.",
+                },
+            ]
+        }
+
     @app.post("/api/quenting/layout")
     async def quenting_layout(payload: dict):
-        from ..quenting import Chip
+        from ..quenting import Chip, SUPPORTED_PLATFORMS
+        platform = payload.get("platform")
+        if not isinstance(platform, str) or platform not in SUPPORTED_PLATFORMS:
+            raise ValueError("platform must be explicitly selected from the supported platforms")
         placements = payload.get("qubits", payload.get("placements", []))
         couplers = payload.get("couplers", [])
         if not isinstance(placements, list) or not isinstance(couplers, list):
             raise ValueError("qubits and couplers must be lists")
         qubit_count = payload.get("qubit_count", len(placements))
-        chip = Chip("Studio Layout", platform=payload.get("platform", "superconducting"),
-                    qubits=qubit_count)
+        chip = Chip("Studio Layout", platform=platform, qubits=qubit_count)
         layout = chip.layout(payload.get("width_um"), payload.get("height_um"),
                              payload.get("min_spacing_um", 5.0))
         for item in placements:
@@ -168,8 +247,10 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
 
     @app.post("/api/quenting/simulate")
     async def quenting_simulate(payload: dict):
-        from ..quenting import Chip, DensityNoiseModel, NoiseModel
-        platform = payload.get("platform", "superconducting")
+        from ..quenting import Chip, DensityNoiseModel, NoiseModel, SUPPORTED_PLATFORMS
+        platform = payload.get("platform")
+        if not isinstance(platform, str) or platform not in SUPPORTED_PLATFORMS:
+            raise ValueError("platform must be explicitly selected from the supported platforms")
         qubits = payload.get("qubits", 2)
         shots = payload.get("shots", 1024)
         backend = payload.get("backend", "statevector")

@@ -35,7 +35,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q8 | Laboratory automation and real QPU/instrument adapters | P1 | In progress — Q8.1–Q8.4 verified; Q8.5 active (final numbered Q8 milestone) |
 | Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
 | Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | Verified — Q10.1–Q10.5 complete; final Q10 checkpoint |
-| Q11 | Unified Quenting Studio and project lifecycle | P1 | In progress — Q11.1 project lifecycle active |
+| Q11 | Unified Quenting Studio and project lifecycle | P1 | In progress — Q11.1 verified; Q11.2 active |
 | Q12 | Integrated reference workflow and external qualification evidence | P0 | Planned |
 
 ### Q0 — Baseline audit and acceptance framework
@@ -213,7 +213,7 @@ Q10 exit criteria: traceability is end-to-end for a sample lot; process and qual
 Q11 is bounded to exactly five milestones:
 
 - **Q11.1 — Project registry and lifecycle:** local project creation, listing, explicit activation, metadata revisions, archive/restore and persistent history. See [Q11.1 project lifecycle](quenting-q11-1-project-lifecycle.md).
-- **Q11.2 — Unified engineering workspaces:** one project-aware Studio navigation surface for circuit, algorithm, physics, pulse, layout, lab, characterization and manufacturing workspaces.
+- **Q11.2 — Unified engineering workspaces:** one project-aware Studio navigation surface for circuit, algorithm, physics, pulse, layout, lab, characterization and manufacturing workspaces. Interactive UI and Python-API-only capabilities must be labeled separately. See [Q11.2 unified Studio workspaces](quenting-q11-2-unified-studio-workspaces.md).
 - **Q11.3 — Results and evidence workspace:** visual results, diagnostics, benchmark comparisons, provenance and export management.
 - **Q11.4 — Background job lifecycle:** durable job records, progress/status, cancellation and safe recovery after restart; no implicit replay of external operations.
 - **Q11.5 — Adapter management and integrated release gate:** explicit plugin/adapter selection, offline/connected state, permission boundaries, accessibility, security and API integration tests.

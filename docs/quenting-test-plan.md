@@ -284,3 +284,14 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify empty circuits yield zero-cost reports and scheduling never mutates the source circuit.
 - Run focused Q6.4 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist package audit.
 - Durations are caller-provided estimates/inputs, not measured device timings; no hardware scheduler or execution is included.
+
+
+## Q6.5 — Noise-aware compilation model comparison
+
+- Verify public import of `GateNoiseEstimate`, `NoiseAwareCompilationReport`, `NOISE_COST_SCHEMA_VERSION` and `compare_compilation_noise`.
+- Verify source/candidate expected success using the multiplicative independent-gate survival model.
+- Verify identical circuits produce zero expected-success/error delta.
+- Verify missing gate rates, invalid probabilities, invalid uncertainty and invalid costs fail closed.
+- Verify provenance, assumptions, optional cost metadata and schema version serialize deterministically.
+- Verify no model defaults, physical improvement claims or hardware execution are introduced.
+- Run focused Q6.5 tests and full Python 3.9–3.13 CI matrix, MPS optional-extra jobs and wheel/sdist packaging checks.

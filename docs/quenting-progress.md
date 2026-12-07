@@ -9,8 +9,8 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0–Q5 are verified; Q2.4 GPU remains an optional acceleration extension. Q6 — compiler and error-correction engineering — is active.
 - **Active phase:** Q6 — Compiler and error-correction engineering.
-- **Active task:** Q6.4 — Scheduling and resource-aware reports.
-- **Status:** Q6.1 and Q6.2 are merged and fully verified. Q6.1 PR #227 merged as `052893d97edbaccf7de532d7721711c9f6c71968`; post-merge CI #47774172803 passed all ten jobs and tracker deployment #47774172863 succeeded. Q6.2 PR #228 merged as `96429b76cfcbdba7f64764862b2ab95a3192bbf9`; post-merge CI #47774631713 passed all ten jobs and tracker deployment #47774631731 succeeded. Q6.3 PR #229 merged as `7acea3c77906fc447878362af64584d789d89e82`; post-merge CI #47779095358 passed all ten jobs and tracker deployment #47779095048 succeeded. Q6.4 scheduling implementation is active.
+- **Active task:** Q6.5 — Noise-aware compilation model comparison.
+- **Status:** Q6.1 and Q6.2 are merged and fully verified. Q6.1 PR #227 merged as `052893d97edbaccf7de532d7721711c9f6c71968`; post-merge CI #47774172803 passed all ten jobs and tracker deployment #47774172863 succeeded. Q6.2 PR #228 merged as `96429b76cfcbdba7f64764862b2ab95a3192bbf9`; post-merge CI #47774631713 passed all ten jobs and tracker deployment #47774631731 succeeded. Q6.3 PR #229 merged as `7acea3c77906fc447878362af64584d789d89e82`; post-merge CI #47779095358 passed all ten jobs and tracker deployment #47779095048 succeeded. Q6.4 PR #230 merged as `b2eace99d8b3f96057e759361443463956971b8a`; pre-merge CI #47780202462 passed all ten jobs. Post-merge main CI and tracker deployment evidence remains pending. Q6.5 noise-aware compilation model comparison is now active on branch `quenting/q6-5-noise-aware-compilation`.
 - **Latest repository checkpoint:** tracker PR #200 merged as `5be84330f3250b2727fb2e9d0adc8a05fbddf9e0`; GitHub Pages deployment run [#47725657771](https://github.com/purple-idiot/purpleidiot/actions/runs/47725657771) succeeded and the [live tracker](https://purple-idiot.github.io/purpleidiot/quenting-tracker/) is available.
 - **Q2 acceptance evidence:** PR #180 merged as `805943de3830ad141b362f4c4fe1c5bd17bdf09d`; CI run `47639966953` passed. Q2.2a–e are verified in PRs #173–#177; Q2.5 registry integration is verified in #180. Q2.4 is optional and does not block core development.
 - **Original Q3 numbering:** `PROJECT_GOAL_LOCK.md` is authoritative. Q3.10 is Device Calibration Data (PR #197), Q3.11 is Hardware Adapter Contract (PR #198), and Q3.12 is Q3 Integration & Release Gate (PR #199 plus the current compatibility fix).
@@ -39,7 +39,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q3 Platform physics and digital twin | Verified | Original Q3.1–Q3.12 accepted; PR #201 CI run `47726592182` passed all ten jobs |
 | Q4 Pulse and control engineering | Verified | Q4.1–Q4.12 accepted and integrated; release gate evidence recorded |
 | Q5 Algorithms and hybrid workflows | Verified | Q5.1–Q5.8 merged and verified; Q5.8 hybrid orchestration CI and tracker deployment passed |
-| Q6 Compiler and error-correction engineering | In progress | Q6.1 and Q6.2 merged and post-merge verified; Q6.3 active |
+| Q6 Compiler and error-correction engineering | In progress | Q6.1–Q6.3 merged and verified; Q6.4 merged (post-merge checks pending); Q6.5 active |
 | Q7 Physical design and EDA integration | Planned | Not started |
 | Q8 Laboratory and hardware integration | Planned | Not started |
 | Q9 Characterization and calibration intelligence | Planned | Not started |
@@ -727,11 +727,19 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Tracker deployment [#47779095048](https://github.com/purple-idiot/purpleidiot/actions/runs/47779095048) succeeded. Post-merge main CI [#47779095358](https://github.com/purple-idiot/purpleidiot/actions/runs/47779095358) passed all ten jobs.
 - Adds explicit native-basis translation, topology-aware routing, directed-CX constraints, logical-to-physical placement and statevector equivalence tests. No vendor or physical-execution claim is implied.
 
-### Q6.4 — Scheduling and resource-aware reports (active)
+### Q6.4 — Scheduling and resource-aware reports (merged; post-merge verification pending)
 - Add a deterministic list scheduler that preserves source order on each qubit and overlaps independent operations.
 - Require caller-supplied positive finite gate durations and an explicit time-unit label; allow per-operation duration overrides over gate-name defaults.
 - Support named resource capacities and per-operation resource assignments; schedule each operation at the earliest feasible time after its qubit dependencies and resource availability.
 - Report dependency depth, makespan, total gate time, critical-path time, average and peak parallelism, and per-resource busy time, peak usage and utilization.
 - Optional target-profile validation rejects circuits that violate declared gate, capacity, coupler or directed-CX constraints.
 - Keep duration and resource data explicit. No vendor timing, calibration, pulse duration, cost or hardware performance is inferred.
-- Q6.4 PR [#230](https://github.com/purple-idiot/purpleidiot/pull/230) is open; latest-head CI [#47779920596](https://github.com/purple-idiot/purpleidiot/actions/runs/47779920596) passed all ten jobs across Python 3.9–3.13 and MPS optional extras. Merge, post-merge CI and tracker deployment remain pending.
+- Q6.4 PR [#230](https://github.com/purple-idiot/purpleidiot/pull/230) merged as `b2eace99d8b3f96057e759361443463956971b8a`. Pre-merge CI [#47780202462](https://github.com/purple-idiot/purpleidiot/actions/runs/47780202462) passed all ten jobs across Python 3.9–3.13 and MPS optional extras. A post-merge main-branch run and tracker deployment have not yet been observed.
+
+
+### Q6.5 — Noise-aware compilation model comparison (in progress)
+- Add an explicit caller-data model for per-gate error probabilities, optional uncertainty and cost metadata.
+- Compare source and candidate circuits using multiplicative independent-gate survival; retain provenance and model assumptions.
+- Report expected success/error and uncertainty indicators without treating them as confidence intervals.
+- Fail closed for missing gate data and invalid probabilities, uncertainty or costs. No inferred vendor data, automatic rewrite, semantic-equivalence claim or physical-improvement claim.
+- Implementation branch: `quenting/q6-5-noise-aware-compilation`.

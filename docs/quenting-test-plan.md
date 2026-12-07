@@ -396,3 +396,5 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify canonical rule ordering, strict schema round-trip and stable SHA-256 digest.
 - Verify no geometry evaluation, DRC/LVS execution or foundry sign-off is implied.
 - Run focused Q7.4 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging audits.
+
+- Q7.4 acceptance evidence: PR #244 merged as `edad9ee1bcb490207c90ff39ba481acc7a724091`; PR CI #47808848493 and post-merge main CI #47809092296 passed all ten jobs; tracker deployment #47809092174 succeeded.

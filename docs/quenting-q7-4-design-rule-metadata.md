@@ -1,6 +1,6 @@
 # Q7.4 — Design-Rule Metadata and Provenance
 
-Status: implementation submitted for CI verification  
+Status: Verified — PR #244 merged as `edad9ee1bcb490207c90ff39ba481acc7a724091`  
 Scope: versioned, provenance-aware declarations of design rules bound to an exact Q7.3 PDK manifest.
 
 ## Public API
@@ -29,3 +29,10 @@ tests/test_quenting_q7_4_design_rules.py covers valid PDK binding, strict schema
 ## Next increment
 
 Q7.5 — provider-neutral DRC/LVS adapter contracts and reproducible reports. A metadata pass is not a DRC/LVS pass.
+
+
+## Acceptance evidence
+
+- PR CI [#47808848493](https://github.com/purple-idiot/purpleidiot/actions/runs/47808848493) passed all ten jobs.
+- Post-merge main CI [#47809092296](https://github.com/purple-idiot/purpleidiot/actions/runs/47809092296) passed all ten jobs across Python 3.9–3.13 and MPS optional extras.
+- Quenting tracker deployment [#47809092174](https://github.com/purple-idiot/purpleidiot/actions/runs/47809092174) succeeded.

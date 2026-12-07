@@ -36,7 +36,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - Geometry maps existing circular qubit footprints and straight coupler centerlines to caller-supplied PDK layers. Exact PDK units, layer names and purposes are required; no conversion or layer inference.
 - Generic bounds/spacing checks and coupler width bounds are enforced. Optional Q7.4 rule-deck metadata must bind to the exact PDK digest, but numeric rules are not evaluated.
 - Export requires a passing validation report and one explicitly supplied adapter. No built-in writer, automatic adapter discovery, artifact-byte verification or foundry sign-off.
-- Focused tests: `tests/test_quenting_q7_6_geometry_export.py`. PR CI run [#47818409897](https://github.com/purple-idiot/purpleidiot/actions/runs/47818409897) passed all ten jobs across Python 3.9–3.13, MPS optional extras and wheel/sdist packaging audits. PR #248 is merged. Post-merge main CI has not yet reported a run; tracker deployment #47819520146 is queued.
+- Focused tests: `tests/test_quenting_q7_6_geometry_export.py`. PR CI run [#47818409897](https://github.com/purple-idiot/purpleidiot/actions/runs/47818409897) passed all ten jobs across Python 3.9–3.13, MPS optional extras and wheel/sdist packaging audits. PR #248 is merged. Post-merge main CI #47819608073 passed all ten jobs; tracker deployment #47819607998 succeeded.
 
 ## Phase status
 
@@ -945,7 +945,7 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Branch: `quenting/q7-8-physical-design-release-gate`.
 - Added `PhysicalDesignReleaseRequest`, `PhysicalDesignEvidence`, `PhysicalDesignReleaseGate`, and deterministic `PhysicalDesignEvidenceBundle`.
 - Gate consolidates mandatory Q7 core evidence categories: netlist, placement, PDK, design-rule deck, geometry, DRC, LVS, layout export, packaging, regression, package audit, independent review and foundry sign-off.
-- Enforces exact design/revision/PDK digest identity, unique evidence IDs, required evidence coverage, failed/missing evidence handling, SHA-256 references and finite JSON provenance.
+- Enforces exact design ID/revision and PDK ID/revision/digest identity, unique evidence IDs, required evidence coverage, failed/missing evidence handling, SHA-256 references and finite JSON provenance.
 - EM/optical/thermal evidence can be required explicitly; no domain is silently assumed.
 - Source/reviewer/foundry identity and artifact hashes are caller-declared; no artifact-byte verification, real PDK fixture, DRC/LVS execution or manufacturing authorization is provided.
 - Focused tests: `tests/test_quenting_q7_8_physical_design_release.py`; PR/CI acceptance pending.

@@ -101,13 +101,20 @@ def _decompose_gate(name, targets, params, native_gates, operation_index, depth=
             ("ry", (q,), params),
             ("rx", (q,), (math.pi / 2.0,)),
         ]
-    elif name == "cx" and {"cz", "h"}.issubset(native):
+    elif name == "cx" and "cz" in native and (
+            "h" in native or {"rz", "ry"}.issubset(native)
+            or {"rz", "rx"}.issubset(native)):
         _, target = targets
         specs = [("h", (target,), ()), ("cz", targets, ()), ("h", (target,), ())]
-    elif name == "cz" and {"cx", "h"}.issubset(native):
+    elif name == "cz" and "cx" in native and (
+            "h" in native or {"rz", "ry"}.issubset(native)
+            or {"rz", "rx"}.issubset(native)):
         _, target = targets
         specs = [("h", (target,), ()), ("cx", targets, ()), ("h", (target,), ())]
-    elif name == "swap" and ("cx" in native or {"cz", "h"}.issubset(native)):
+    elif name == "swap" and (
+            "cx" in native or ("cz" in native and (
+                "h" in native or {"rz", "ry"}.issubset(native)
+                or {"rz", "rx"}.issubset(native)))):
         first, second = targets
         specs = [
             ("cx", (first, second), ()),

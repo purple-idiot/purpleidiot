@@ -1148,3 +1148,14 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Q10 remains exactly five milestones; Q10.5 is final and no Q10.6 is planned.
 - Q10.4 branch: `quenting/q10-4-statistical-process-yield-control`, based on verified Q10.3 merge `e4c43f3d18708629d09643af090e1fca2ed74de2`.
 - Q10.4 will add source-linked process measurements, explicit control-chart rules, capability summaries, yield trends and confidence intervals. Preserve raw observations, units, provenance, evidence classification and statistical assumptions; do not infer missing inputs, automatically adjust processes or authorize production release.
+
+
+## 2026-12-07 — Q10.4 verified; Q10.5 reliability and qualification started
+
+- Q10.4 PR #269 squash-merged to `main` as `962d128746bc101ab8da4d935dad7bacbf9221f2`.
+- Latest-head PR CI [#47877901850](https://github.com/purple-idiot/purpleidiot/actions/runs/47877901850) passed all ten jobs.
+- Post-merge main CI [#47878425371](https://github.com/purple-idiot/purpleidiot/actions/runs/47878425371) passed all ten jobs; tracker deployment [#47878425389](https://github.com/purple-idiot/purpleidiot/actions/runs/47878425389) succeeded.
+- **Q10.4 is verified.** Statistical process analytics retain source-linked measurements, explicit control-chart rules, capability assumptions, first-pass yield and Wilson confidence intervals. No automatic process adjustment or production-release authority.
+- Q10 remains exactly five milestones; Q10.5 is the final checkpoint and no Q10.6 is planned.
+- Q10.5 reliability, qualification evidence and integration adapters is now active, based on verified Q10.4 merge `962d128746bc101ab8da4d935dad7bacbf9221f2`.
+- Planned scope: provider-neutral reliability/qualification evidence, test plans and checklists, explicit acceptance gates, and optional isolated MES/foundry adapter contracts. External dependencies remain explicit and fail closed; no certification or production authorization is implied.

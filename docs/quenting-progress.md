@@ -1073,3 +1073,13 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Rollback creates a new revision referencing an approved historical revision; it never rewrites history and requires its own approval before activation.
 - Added unit-safe revision comparisons and explicit caller-threshold percentage drift alerts. No unit conversion, inferred thresholds, hardware calibration, operator authentication or device-twin mutation is claimed.
 - Added public exports, focused Q9.3 tests, package audit coverage, design documentation and test-plan coverage. PR and CI acceptance are pending.
+
+
+## 2026-12-07 — Q9.3 verified; Q9.4 benchmarking and reproducibility started
+
+- Q9.3 PR #260 squash-merged as `a8e41e54d361dc64048548f32246b5e47bbd8a6a`. Latest-head PR CI #47863689644 passed all ten jobs; post-merge main CI #47863966905 passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs. Tracker deployment #47863966866 succeeded.
+- Q9.4 branch: `quenting/q9-4-benchmark-reproducibility`, based on verified Q9.3 merge `a8e41e54d361dc64048548f32246b5e47bbd8a6a`.
+- Architecture audit found existing Q3 benchmark suites, regression comparisons, evidence bundles and simulator performance harness. Q9.4 extends these with characterization protocol/environment manifests rather than duplicating the benchmark runner or Q3 regression engine.
+- Added explicit immutable protocol snapshots, caller-supplied runtime/toolchain fingerprints, SHA-256 raw-data references with byte-length verification, calibration revision references and portable content-addressed reproducibility manifests.
+- Fair-comparison checks require matching experiment settings, toolchain, calibration references and evidence classifications; code revisions and raw artifact IDs may differ. No host inspection, data fetching, benchmark execution, hardware selection or physical qualification is performed.
+- Added public exports, focused tests, wheel/sdist package audit coverage, test-plan and roadmap updates, and tracker update. PR CI and acceptance are pending.

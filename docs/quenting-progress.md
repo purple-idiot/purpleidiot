@@ -40,7 +40,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q4 Pulse and control engineering | Verified | Q4.1–Q4.12 accepted and integrated; release gate evidence recorded |
 | Q5 Algorithms and hybrid workflows | Verified | Q5.1–Q5.8 merged and verified; Q5.8 hybrid orchestration CI and tracker deployment passed |
 | Q6 Compiler and error-correction engineering | Verified | Q6.1–Q6.8 merged and accepted; final numbered Q6 checkpoint complete |
-| Q7 Physical design and EDA integration | Planned | Not started |
+| Q7 Physical design and EDA integration | In progress | Q7.1 technology-neutral netlist active; Q7.2–Q7.8 planned |
 | Q8 Laboratory and hardware integration | Planned | Not started |
 | Q9 Characterization and calibration intelligence | Planned | Not started |
 | Q10 Manufacturing and quality analytics | Planned | Not started |
@@ -804,3 +804,15 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Integrated test `tests/test_quenting_q6_8_release_gate.py` verifies compiler IR serialization and digest stability, explicit pass provenance, target compilation and compatibility, statevector semantic fidelity, explicit-duration scheduling, caller-supplied noise comparison, ideal syndrome extraction, caller decoder validation, logical-resource estimation and deterministic canonical evidence.
 - Synthetic fixtures only. No physical QPU execution, production decoder performance, noisy/repeated-round QEC qualification, logical-error suppression, universal threshold or external qualification is claimed.
 - Q6.8 is the final numbered Q6 checkpoint. Q6.1–Q6.8 are complete; no Q6.9 is planned. Next phase is Q7 — Physical design and EDA/PDK integration.
+
+
+## 2026-12-07 — Q7.1 technology-neutral netlist started
+
+- Branch: `quenting/q7-1-technology-neutral-netlist`, based on verified Q6 main.
+- Added `NetlistPin`, `NetlistComponent`, `NetConnection`, `NetlistNet`, `NetlistPort`, `NetlistValidationReport` and `Netlist`; exported the public API.
+- Structural validation covers duplicate component/net/port/pin references, unknown component/pin/net links, duplicate connections, pins assigned to multiple nets and underconnected nets. Unconnected pins are warnings.
+- Versioned strict serialization, canonical JSON and SHA-256 digest are included; component/net/port/pin ordering is canonicalized.
+- Added focused tests for valid connectivity, schema round-trip, deterministic serialization, invalid references, duplicate connections and malformed metadata.
+- Added [Q7.1 design/API documentation](quenting-q7-1-netlist.md) and decomposed Q7 into Q7.1–Q7.8. Q7.8 is final; no Q7.9 is planned.
+- Explicit limitation: technology-neutral logical connectivity only. No electrical sign-off, PDK, geometry, DRC/LVS, GDS/OASIS export or manufacturing readiness is claimed.
+- Acceptance pending full CI and packaging matrix, PR merge, post-merge main CI and tracker deployment.

@@ -9,8 +9,8 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0–Q5 are verified; Q2.4 GPU remains an optional acceleration extension. Q6 — compiler and error-correction engineering — is active.
 - **Active phase:** Q6 — Compiler and error-correction engineering.
-- **Active task:** Q6.6 — Logical-qubit and fault-tolerant resource estimation.
-- **Status:** Q6.1 and Q6.2 are merged and fully verified. Q6.1 PR #227 merged as `052893d97edbaccf7de532d7721711c9f6c71968`; post-merge CI #47774172803 passed all ten jobs and tracker deployment #47774172863 succeeded. Q6.2 PR #228 merged as `96429b76cfcbdba7f64764862b2ab95a3192bbf9`; post-merge CI #47774631713 passed all ten jobs and tracker deployment #47774631731 succeeded. Q6.3 PR #229 merged as `7acea3c77906fc447878362af64584d789d89e82`; post-merge CI #47779095358 passed all ten jobs and tracker deployment #47779095048 succeeded. Q6.4 PR #230 merged as `b2eace99d8b3f96057e759361443463956971b8a`; pre-merge CI #47780202462 and post-merge main CI #47796565140 passed all ten jobs; tracker deployment #47796564790 succeeded. Q6.5 PR #231 merged as `654f2e5ad59e8e0b51c55f82e45695977c9debe2`; PR CI #47796864447 passed all ten Python 3.9–3.13/MPS jobs; post-merge main CI #47797077239 and tracker deployment #47797077250 succeeded. Q6.6 logical-resource estimator is active on branch `quenting/q6-6-logical-resource-estimation`.
+- **Active task:** Q6.7 — Syndrome circuits and decoder contracts.
+- **Status:** Q6.1 and Q6.2 are merged and fully verified. Q6.1 PR #227 merged as `052893d97edbaccf7de532d7721711c9f6c71968`; post-merge CI #47774172803 passed all ten jobs and tracker deployment #47774172863 succeeded. Q6.2 PR #228 merged as `96429b76cfcbdba7f64764862b2ab95a3192bbf9`; post-merge CI #47774631713 passed all ten jobs and tracker deployment #47774631731 succeeded. Q6.3 PR #229 merged as `7acea3c77906fc447878362af64584d789d89e82`; post-merge CI #47779095358 passed all ten jobs and tracker deployment #47779095048 succeeded. Q6.4 PR #230 merged as `b2eace99d8b3f96057e759361443463956971b8a`; pre-merge CI #47780202462 and post-merge main CI #47796565140 passed all ten jobs; tracker deployment #47796564790 succeeded. Q6.5 PR #231 merged as `654f2e5ad59e8e0b51c55f82e45695977c9debe2`; PR CI #47796864447 passed all ten Python 3.9–3.13/MPS jobs; post-merge main CI #47797077239 and tracker deployment #47797077250 succeeded. Q6.6 PR #232 squash-merged as `7b6500631c34fc404211d460830741394af1a4d1`; latest-head PR CI #47797445112 and post-merge main CI #47797719048 passed all ten jobs; tracker deployment #47797718751 succeeded. Q6.6 is verified.
 - **Latest repository checkpoint:** tracker PR #200 merged as `5be84330f3250b2727fb2e9d0adc8a05fbddf9e0`; GitHub Pages deployment run [#47725657771](https://github.com/purple-idiot/purpleidiot/actions/runs/47725657771) succeeded and the [live tracker](https://purple-idiot.github.io/purpleidiot/quenting-tracker/) is available.
 - **Q2 acceptance evidence:** PR #180 merged as `805943de3830ad141b362f4c4fe1c5bd17bdf09d`; CI run `47639966953` passed. Q2.2a–e are verified in PRs #173–#177; Q2.5 registry integration is verified in #180. Q2.4 is optional and does not block core development.
 - **Original Q3 numbering:** `PROJECT_GOAL_LOCK.md` is authoritative. Q3.10 is Device Calibration Data (PR #197), Q3.11 is Hardware Adapter Contract (PR #198), and Q3.12 is Q3 Integration & Release Gate (PR #199 plus the current compatibility fix).
@@ -727,27 +727,31 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Tracker deployment [#47779095048](https://github.com/purple-idiot/purpleidiot/actions/runs/47779095048) succeeded. Post-merge main CI [#47779095358](https://github.com/purple-idiot/purpleidiot/actions/runs/47779095358) passed all ten jobs.
 - Adds explicit native-basis translation, topology-aware routing, directed-CX constraints, logical-to-physical placement and statevector equivalence tests. No vendor or physical-execution claim is implied.
 
-### Q6.4 — Scheduling and resource-aware reports (merged; post-merge verification pending)
+### Q6.4 — Scheduling and resource-aware reports (verified)
 - Add a deterministic list scheduler that preserves source order on each qubit and overlaps independent operations.
 - Require caller-supplied positive finite gate durations and an explicit time-unit label; allow per-operation duration overrides over gate-name defaults.
 - Support named resource capacities and per-operation resource assignments; schedule each operation at the earliest feasible time after its qubit dependencies and resource availability.
 - Report dependency depth, makespan, total gate time, critical-path time, average and peak parallelism, and per-resource busy time, peak usage and utilization.
 - Optional target-profile validation rejects circuits that violate declared gate, capacity, coupler or directed-CX constraints.
 - Keep duration and resource data explicit. No vendor timing, calibration, pulse duration, cost or hardware performance is inferred.
-- Q6.4 PR [#230](https://github.com/purple-idiot/purpleidiot/pull/230) merged as `b2eace99d8b3f96057e759361443463956971b8a`. Pre-merge CI [#47780202462](https://github.com/purple-idiot/purpleidiot/actions/runs/47780202462) passed all ten jobs across Python 3.9–3.13 and MPS optional extras. A post-merge main-branch run and tracker deployment have not yet been observed.
+- Q6.4 PR [#230](https://github.com/purple-idiot/purpleidiot/pull/230) merged as `b2eace99d8b3f96057e759361443463956971b8a`. Pre-merge CI [#47780202462](https://github.com/purple-idiot/purpleidiot/actions/runs/47780202462) passed all ten jobs across Python 3.9–3.13 and MPS optional extras. Post-merge main CI [#47796565140](https://github.com/purple-idiot/purpleidiot/actions/runs/47796565140) passed all ten jobs; tracker deployment [#47796564790](https://github.com/purple-idiot/purpleidiot/actions/runs/47796564790) succeeded.
 
 
-### Q6.5 — Noise-aware compilation model comparison (in progress)
+### Q6.5 — Noise-aware compilation model comparison (verified)
 - Add an explicit caller-data model for per-gate error probabilities, optional uncertainty and cost metadata.
 - Compare source and candidate circuits using multiplicative independent-gate survival; retain provenance and model assumptions.
 - Report expected success/error and uncertainty indicators without treating them as confidence intervals.
 - Fail closed for missing gate data and invalid probabilities, uncertainty or costs. No inferred vendor data, automatic rewrite, semantic-equivalence claim or physical-improvement claim.
-- Implementation branch: `quenting/q6-5-noise-aware-compilation`.
+- PR [#231](https://github.com/purple-idiot/purpleidiot/pull/231) merged as `654f2e5ad59e8e0b51c55f82e45695977c9debe2`; PR CI #47796864447 passed all ten jobs, post-merge main CI [#47797077239](https://github.com/purple-idiot/purpleidiot/actions/runs/47797077239) passed all ten jobs, and tracker deployment [#47797077250](https://github.com/purple-idiot/purpleidiot/actions/runs/47797077250) succeeded.
 
 
-### Q6.6 — Logical-qubit and fault-tolerant resource estimation (in progress)
+### Q6.6 — Logical-qubit and fault-tolerant resource estimation (verified)
 - Add an explicit caller-calibrated rotated-surface-code scaling model; no implicit threshold or device defaults.
 - Select the smallest odd code distance meeting the requested block logical-error target, or report `target_met=False` at the configured maximum.
 - Calculate per-logical and total physical-qubit overhead from caller-supplied area, linear and constant coefficients.
 - Preserve model provenance and assumptions; explicitly bound independent-patch and scaling-law assumptions.
 - Add deterministic tests for monotonicity, boundary conditions, invalid inputs, unmet targets and serialization.
+- PR [#232](https://github.com/purple-idiot/purpleidiot/pull/232) squash-merged as `7b6500631c34fc404211d460830741394af1a4d1`.
+- Latest-head PR CI [#47797445112](https://github.com/purple-idiot/purpleidiot/actions/runs/47797445112) completed successfully: all ten jobs passed, including Python 3.9–3.13 build/test and all five MPS optional-extra jobs.
+- Post-merge main CI [#47797719048](https://github.com/purple-idiot/purpleidiot/actions/runs/47797719048) completed successfully: all ten jobs passed. Tracker deployment [#47797718751](https://github.com/purple-idiot/purpleidiot/actions/runs/47797718751) succeeded.
+- Public API: `LOGICAL_RESOURCE_SCHEMA_VERSION`, `LogicalResourceEstimate`, `estimate_logical_resources`. The first model is explicitly caller-calibrated `rotated_surface_code`; it selects the smallest odd distance meeting the block-error target or returns `target_met=False` at the maximum. Physical-qubit overhead is calculated from caller-supplied coefficients. This is a scaling estimate, not decoder simulation, threshold validation or hardware guarantee.

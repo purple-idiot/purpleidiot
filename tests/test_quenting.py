@@ -1558,3 +1558,45 @@ if __name__ == "__main__":
                     ((0.0, 0.1), (0.0, 0.0))
                 )
             )
+
+    def test_q4_idle_frame_detuning_accumulates_on_inactive_qubit(self):
+        schedule = quenting.PulseSchedule(2).add(
+            quenting.Pulse(0, math.pi, 1.0), start_time_us=0.0
+        )
+        initial = (
+            1 / math.sqrt(2), 0j,
+            1 / math.sqrt(2), 0j,
+        )
+        simulator = quenting.PulseSimulator()
+        nominal = simulator.run_schedule(schedule, initial_state=initial)
+        idle = simulator.run_schedule(
+            schedule, initial_state=initial,
+            idle_detunings_rad_per_us=(0.0, math.pi),
+        )
+        self.assertLess(
+            quenting.state_fidelity(nominal.statevector, idle.statevector),
+            0.999999
+        )
+        self.assertTrue(math.isclose(idle.norm, 1.0, abs_tol=1e-10))
+
+    def test_q4_idle_frame_detuning_validation_and_zero_default(self):
+        schedule = quenting.PulseSchedule(2).add(
+            quenting.Pulse(0, 1.0, 1.0), start_time_us=0.0
+        )
+        simulator = quenting.PulseSimulator()
+        default = simulator.run_schedule(schedule)
+        zeros = simulator.run_schedule(
+            schedule, idle_detunings_rad_per_us=(0.0, 0.0)
+        )
+        self.assertTrue(math.isclose(
+            quenting.state_fidelity(default.statevector, zeros.statevector),
+            1.0, abs_tol=1e-12
+        ))
+        with self.assertRaisesRegex(ValueError, "count must match"):
+            simulator.run_schedule(
+                schedule, idle_detunings_rad_per_us=(0.0,)
+            )
+        with self.assertRaisesRegex(ValueError, "finite real numbers"):
+            simulator.run_schedule(
+                schedule, idle_detunings_rad_per_us=(0.0, float("nan"))
+            )

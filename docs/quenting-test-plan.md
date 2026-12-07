@@ -482,5 +482,5 @@ The gate is software/model integration only. It does not validate physical leaka
 
 - PR #252 squash-merged as `6869cb61096a36dc874dd36e518ad47ed87feef5`.
 - Post-merge main CI run [#47827729949](https://github.com/purple-idiot/purpleidiot/actions/runs/47827729949) passed all ten Python 3.9–3.13 and MPS optional-extra jobs.
-- Tracker deployment run [#47827730457](https://github.com/purple-idiot/purpleidiot/actions/runs/47827730457) succeeded.
+- Tracker publication PR #253 CI [#47828151636](https://github.com/purple-idiot/purpleidiot/actions/runs/47828151636) passed all ten jobs; the PR merged and hosted tracker deployment [#47828510467](https://github.com/purple-idiot/purpleidiot/actions/runs/47828510467) succeeded. Post-publication main CI [#47828510360](https://github.com/purple-idiot/purpleidiot/actions/runs/47828510360) passed all ten jobs.
 - Q8.1 acceptance is verified; Q8.2 remains planned and is not started by this checkpoint.

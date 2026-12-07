@@ -545,7 +545,7 @@ The gate is software/model integration only. It does not validate physical leaka
 - Post-merge main CI [#47830766914](https://github.com/purple-idiot/purpleidiot/actions/runs/47830766914) passed all ten jobs.
 - Python 3.11 full suite: 1,347 tests, 23 skipped; all 16 focused Q8.2 tests passed.
 - Hosted tracker deployment [#47830767063](https://github.com/purple-idiot/purpleidiot/actions/runs/47830767063) succeeded.
-- Q8.2 acceptance is verified; Q8.3 remains planned and is not started.
+- Q8.2 acceptance is verified. Q8.3 was the next milestone at this checkpoint and has since been verified; see the Q8.3 evidence section above.
 
 
 ## Q8.4 hardware-in-the-loop acceptance

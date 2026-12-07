@@ -111,6 +111,7 @@ jobs:
               "idiot/quenting/instrument.py",
               "idiot/quenting/experiment_scheduler.py",
               "idiot/quenting/provider_adapters.py",
+              "idiot/quenting/hardware_in_loop.py",
               "idiot/quenting/target.py",
               "idiot/quenting/compiler_ir.py",
               "idiot/quenting/transpiler.py",

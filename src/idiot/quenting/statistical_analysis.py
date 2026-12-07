@@ -304,6 +304,7 @@ class StatisticalCharacterizationAnalyzer:
                 raise ValueError("sigma_y must match the observation count")
             if any(value <= 0.0 for value in sigmas):
                 raise ValueError("sigma_y values must be positive")
+            sigma_y = sigmas
             weights = [1.0 / (value * value) for value in sigmas]
             weighting = "known_standard_deviation"
         linear = self.fit_weighted_linear(xs, ys, sigma_y=sigma_y)

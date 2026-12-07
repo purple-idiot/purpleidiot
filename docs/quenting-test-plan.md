@@ -469,3 +469,10 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify Quenting remains opt-in and has no TACTO import dependency.
 - Run focused Q8.1 tests, the full Python 3.9–3.13 CI matrix, all MPS optional-extra jobs, wheel/sdist package audits, post-merge main CI and tracker deployment.
 - Do not claim a vendor integration, physical device connection, hardware execution, authenticated operator identity or independently verified safety interlock.
+
+
+### Q8.1 CI evidence
+
+- Corrected-head PR CI run [#47827097952](https://github.com/purple-idiot/purpleidiot/actions/runs/47827097952) passed all ten jobs: five full build/test matrix jobs for Python 3.9–3.13 and five MPS optional-extra jobs.
+- Python 3.11 full repository suite: 1,331 tests, 23 skipped, all passing; the Q8.1 instrument SDK module contributed 22 passing tests.
+- Wheel/sdist package-content audits, clean installation checks and optional-extra package checks passed.

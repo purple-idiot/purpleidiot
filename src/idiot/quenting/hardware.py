@@ -1,9 +1,63 @@
-"""Explicit backend contracts for quantum hardware and foundry handoff."""
+"""Provider-neutral quantum hardware and foundry adapter contracts.
+
+The contracts describe software boundaries only; they do not connect to a
+provider or claim that a physical backend has been qualified.
+"""
 import zipfile
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Protocol
+
+
+HARDWARE_CAPABILITIES_SCHEMA_VERSION = "1.0"
+
+
+@dataclass(frozen=True)
+class HardwareBackendCapabilities:
+    """Explicit, provider-neutral capabilities declared by a hardware adapter."""
+
+    backend_id: str
+    provider: str
+    display_name: str
+    program_formats: tuple = ("openqasm",)
+    supported_platforms: tuple = ()
+    max_shots: int = None
+    schema_version: str = HARDWARE_CAPABILITIES_SCHEMA_VERSION
+
+    def __post_init__(self):
+        if self.schema_version != HARDWARE_CAPABILITIES_SCHEMA_VERSION:
+            raise ValueError("unsupported hardware capabilities schema version")
+        for name in ("backend_id", "provider", "display_name"):
+            value = getattr(self, name)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError("{} must be a non-empty string".format(name))
+        for name in ("program_formats", "supported_platforms"):
+            values = getattr(self, name)
+            if not isinstance(values, tuple):
+                raise TypeError("{} must be a tuple".format(name))
+            if any(not isinstance(item, str) or not item.strip() for item in values):
+                raise ValueError("{} must contain non-empty strings".format(name))
+            if len(set(values)) != len(values):
+                raise ValueError("{} must not contain duplicates".format(name))
+        if not self.program_formats:
+            raise ValueError("program_formats must declare at least one format")
+        if isinstance(self.max_shots, bool) or (
+            self.max_shots is not None and
+            (not isinstance(self.max_shots, int) or self.max_shots < 1)
+        ):
+            raise ValueError("max_shots must be a positive integer or None")
+
+    def as_dict(self):
+        return {
+            "schema_version": self.schema_version,
+            "backend_id": self.backend_id,
+            "provider": self.provider,
+            "display_name": self.display_name,
+            "program_formats": list(self.program_formats),
+            "supported_platforms": list(self.supported_platforms),
+            "max_shots": self.max_shots,
+        }
 
 
 @dataclass(frozen=True)
@@ -39,7 +93,14 @@ class HardwareExecutionResult:
 
 
 class QuantumHardwareBackend(Protocol):
-    """Adapter contract for an explicitly configured QPU or cloud provider."""
+    """Adapter contract for an explicitly configured QPU or cloud provider.
+
+    Implementations expose declared capabilities and a synchronous run method.
+    Provider SDKs, credentials, transport and job lifecycle remain adapter-owned.
+    """
+    def get_capabilities(self) -> HardwareBackendCapabilities:
+        ...
+
     def run(self, qasm: str, shots: int, options: dict) -> HardwareExecutionResult:
         ...
 
@@ -47,6 +108,20 @@ class QuantumHardwareBackend(Protocol):
 class HardwareRunner:
     def __init__(self, backend=None):
         self.backend = backend
+
+    def get_capabilities(self):
+        """Return declared capabilities, or None for a legacy adapter."""
+        if self.backend is None:
+            return None
+        getter = getattr(self.backend, "get_capabilities", None)
+        if getter is None:
+            return None
+        if not callable(getter):
+            raise TypeError("backend get_capabilities must be callable")
+        capabilities = getter()
+        if not isinstance(capabilities, HardwareBackendCapabilities):
+            raise TypeError("backend capabilities must be HardwareBackendCapabilities")
+        return capabilities
 
     def run(self, circuit, shots=1024, options=None):
         from .circuit import Circuit
@@ -56,6 +131,12 @@ class HardwareRunner:
             raise ValueError("shots must be a positive integer")
         if self.backend is None:
             raise RuntimeError("no quantum hardware backend is configured; no hardware job was submitted")
+        capabilities = self.get_capabilities()
+        if capabilities is not None:
+            if "openqasm" not in capabilities.program_formats:
+                raise ValueError("hardware backend does not declare openqasm support")
+            if capabilities.max_shots is not None and shots > capabilities.max_shots:
+                raise ValueError("requested shots exceed the backend's declared max_shots")
         result = self.backend.run(circuit.to_qasm(), shots, dict(options or {}))
         if not isinstance(result, HardwareExecutionResult):
             raise TypeError("hardware backend must return HardwareExecutionResult")

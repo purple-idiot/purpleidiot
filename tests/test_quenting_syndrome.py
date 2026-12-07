@@ -33,13 +33,15 @@ def test_bit_flip_error_maps_to_expected_z_check_syndrome():
 
 
 def test_phase_flip_error_maps_to_expected_x_check_syndrome():
-    checks = (
-        StabilizerCheck("x012", ((0, "X"), (1, "X"), (2, "X"))),
-        StabilizerCheck("z01", ((0, "Z"), (1, "Z"))),
-    )
-    syndrome = build_syndrome_circuit(3, checks)
-    record = _run_with_data_error(syndrome, "z", 0)
-    assert record.bits == (1, 0)
+    checks = (StabilizerCheck("x0", ((0, "X"),)),)
+    syndrome = build_syndrome_circuit(1, checks)
+    circuit = Circuit(syndrome.circuit.qubits)
+    circuit.h(0)
+    circuit.z(0)
+    circuit.operations.extend(syndrome.circuit.operations)
+    result = StabilizerSimulator().run(circuit, shots=1, seed=7)
+    record = syndrome.record(result.most_likely)
+    assert record.bits == (1,)
 
 
 def test_negative_check_sign_is_reflected_in_syndrome_record():

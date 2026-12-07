@@ -136,3 +136,19 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify invalid precision, out-of-range/non-finite phase values and booleans fail closed.
 - Run focused Q5 tests and full Python 3.9–3.13 CI matrix, including MPS optional-extra jobs and packaging checks.
 - Keep arbitrary controlled-unitary inputs, arbitrary eigenstate preparation, provider selection, physical execution, runtime prediction and hardware error budgets out of scope for this reference builder.
+
+
+## Q5.4 — Variational Quantum Eigensolver
+
+- Verify public import of VQEResult and variational_quantum_eigensolver.
+- Verify a one-qubit RY ansatz minimizes a Z Hamiltonian to the analytic ground-state energy within numerical tolerance.
+- Verify X and Y basis rotations with a known +Y state and coefficient-weighted Pauli expectation.
+- Verify multi-qubit Pauli parity uses the existing q0-least-significant bitstring convention.
+- Verify identity terms are added exactly and do not require measurement samples.
+- Verify the caller-supplied optimizer receives the objective and initial parameter tuple and controls the returned parameters.
+- Verify backend name and qubit capability are respected; no fallback backend is selected.
+- Verify invalid ansatz/optimizer/backend, mismatched circuit size, invalid shots/seed/parameters, malformed counts and invalid optimizer output fail closed.
+- Run focused Q5 tests and full Python 3.9–3.13 CI matrix, including MPS optional-extra jobs and wheel/sdist packaging checks.
+- Limit the first increment to independent Pauli-term measurement. Commuting-term grouping, readout mitigation, noise extrapolation, adaptive shots, chemistry integrals and provider integrations are out of scope.
+- Keep optimizer choice, backend choice, ansatz structure, shots and seed explicit and caller-controlled.
+- Verification evidence: PR #222 CI run 47747451234 passed all ten jobs. Python 3.9–3.13 each ran 1,139 tests (23 skipped); all five MPS optional-extra jobs and wheel/sdist packaging checks passed.

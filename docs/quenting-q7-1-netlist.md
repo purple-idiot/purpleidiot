@@ -1,6 +1,6 @@
 # Q7.1 — Technology-Neutral Netlist Foundation
 
-Status: implementation submitted for CI verification  
+Status: implementation and focused tests committed; full CI verification pending  
 Scope: a versioned logical connectivity model for schematic/netlist workflows.
 
 ## Public API
@@ -37,3 +37,9 @@ Component properties are finite JSON-compatible user metadata. The model does no
 - Q7.8 — integrated physical-design/manufacturability release gate.
 
 Q7.8 is the final numbered Q7 checkpoint; no Q7.9 is planned. A real PDK-backed fixture and independent sign-off remain external acceptance requirements for any technology-specific sign-off claim.
+
+## Acceptance boundary
+
+The schema reader rejects unknown/missing document fields and unsupported schema versions. Component properties reject non-finite numbers and non-JSON values. Validation reports structural errors separately from warnings for unused pins. The canonical representation and SHA-256 digest are stable across component/net/port insertion order.
+
+This increment deliberately does not infer electrical behavior, voltage domains, impedance, current, timing, parasitics, pin electrical compatibility, device models or process-specific intent. Passing validation is not electrical verification, PDK compatibility, DRC/LVS or fabrication sign-off.

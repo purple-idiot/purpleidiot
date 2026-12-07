@@ -180,6 +180,15 @@ class QPUProviderRegistryTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             self.registry.create_runner("example.cloud", "device.alpha")
 
+    async def test_device_ids_preserve_provider_native_identifiers(self):
+        class NativeIdProvider(FakeProvider):
+            def __init__(self):
+                super().__init__("aws.braket", "arn:aws:braket:us-east-1::device/qpu/ionq/Aria-1")
+        registry = QPUProviderRegistry()
+        registry.register(NativeIdProvider())
+        devices = await registry.list_devices("aws.braket")
+        self.assertEqual(devices[0].device_id, "arn:aws:braket:us-east-1::device/qpu/ionq/Aria-1")
+
     def test_provider_info_rejects_non_https_documentation(self):
         with self.assertRaises(ValueError):
             QPUProviderInfo("bad.provider", "Bad", "1.0", documentation_url="http://bad")

@@ -34,7 +34,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q7 | Physical design and EDA/PDK integration | P1 | Verified — Q7.1–Q7.8 merged and accepted; final numbered Q7 checkpoint |
 | Q8 | Laboratory automation and real QPU/instrument adapters | P1 | In progress — Q8.1–Q8.4 verified; Q8.5 active (final numbered Q8 milestone) |
 | Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
-| Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | In progress — Q10.1 verified; Q10.2 active |
+| Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | In progress — Q10.1–Q10.3 verified; Q10.4 active |
 | Q11 | Unified Quenting Studio and project lifecycle | P1 | Planned |
 | Q12 | Integrated reference workflow and external qualification evidence | P0 | Planned |
 
@@ -200,7 +200,9 @@ Q10 is decomposed into five bounded milestones. Q10.5 is the final checkpoint fo
 
 Q10.1 is **Verified**: PR #266 squash-merged as `c0d14865bd1101d7a7b5dee83f4ffb2c44baed58`; post-merge CI #47870623367 passed all ten jobs and tracker deployment #47870623551 succeeded.
 
-Q10.2 is **Verified**: PR #267 squash-merged as `ff4c100defa33185c096ea48647313eb46ccca6b`; latest-head PR CI #47871597860 passed all ten jobs, post-merge main CI #47873189761 passed all ten jobs, and tracker deployment #47873189794 succeeded.\n\nQ10.3 is **In progress** on `quenting/q10-3-defect-failure-analysis`: controlled defect taxonomy, nonconformance records, failure-analysis observations, containment records, corrective/preventive action references, and integrity-checked portable ledger exports.
+Q10.2 is **Verified**: PR #267 squash-merged as `ff4c100defa33185c096ea48647313eb46ccca6b`; latest-head PR CI #47871597860 passed all ten jobs, post-merge main CI #47873189761 passed all ten jobs, and tracker deployment #47873189794 succeeded.\n\nQ10.3 is **Verified**: PR #268 squash-merged as `e4c43f3d18708629d09643af090e1fca2ed74de2`; latest-head PR CI #47874228455 passed all ten jobs, post-merge main CI #47876738076 passed all ten jobs, and tracker deployment #47876737887 succeeded. Adds controlled defect taxonomy, nonconformance records, failure-analysis observations, containment records, corrective/preventive action references, and integrity-checked portable ledger exports.
+
+Q10.4 — Statistical process and yield control is **In progress** on `quenting/q10-4-statistical-process-yield-control`. Scope: source-linked process measurements, explicit control-chart rules, capability summaries, yield trends and confidence intervals. Statistical outputs must retain input provenance, units, evidence class and assumptions; no automatic process adjustment or production release authority.
 
 Q10 exit criteria: traceability is end-to-end for a sample lot; process and quality records retain source, revision and actor references; metrics retain raw inputs and uncertainty; external integrations fail closed when unavailable; no certification or production authorization is implied.
 

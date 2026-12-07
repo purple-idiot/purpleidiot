@@ -1098,3 +1098,12 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Release gate requires complete exact-unit mappings, explicitly passing tolerances, measured evidence classification, and matching benchmark evidence class/device/calibration identity. Synthetic/published-reference/unspecified evidence remains archived but cannot pass the measured-evidence gate.
 - Added evidence-bundle integrity checks, public exports, focused tests, package audit coverage, docs, test-plan, roadmap, progress and tracker updates. PR and CI acceptance pending.
 - Q9.5 is the final numbered Q9 checkpoint; no Q9.6 is planned.
+
+
+## 2026-12-07 — Q9 complete and verified
+
+- Q9.5 PR #262 squash-merged as `4f4ccd53a2e3f830107c1e4feb20b14ebdaf3836`.
+- Latest-head PR CI #47865551457 passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs.
+- Post-merge main CI #47865821281 passed all ten jobs; Quenting tracker deployment #47865821198 succeeded.
+- Q9.5 release gate correlates exact device/model/reference identities, preserves uncertainty semantics and error metrics, requires measured evidence and explicit passing tolerances, checks matching Q9.4 benchmark device/classification and Q9.3 calibration revision, and archives a canonical integrity-checked evidence bundle.
+- **Q9.1–Q9.5 are all verified. Q9 is complete.** The roadmap remains exactly five milestones; Q9.5 is final and no Q9.6 exists.

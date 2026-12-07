@@ -111,3 +111,16 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify invalid qubit counts, option types, circuit inputs and algorithm labels fail closed.
 - Run the focused Q5 test module and full supported CI matrix (Python 3.9–3.13 plus MPS optional-extra jobs and packaging checks).
 - Keep runtime, shots, physical error budgets and target-specific estimates explicitly out of scope for Q5.1.
+
+
+## Q5.2 — Grover Search
+
+- Verify public import and construction of a Grover circuit from caller-supplied marked basis indices.
+- Verify a two-qubit single marked state is amplified to unit probability within numerical tolerance.
+- Verify a multiple-marked-state example increases marked-subspace probability.
+- Verify an explicit zero-iteration circuit remains in the uniform superposition.
+- Verify all-states-marked input avoids unnecessary amplification and remains normalized.
+- Verify the returned circuit is accepted by the structural algorithm resource estimator.
+- Verify invalid qubit counts, unsupported ten-plus-qubit construction, empty/non-iterable marked sets, booleans, duplicate/out-of-range indices and invalid iteration counts fail closed.
+- Run the focused Q5 tests and full Python 3.9–3.13 CI matrix, including MPS optional-extra jobs and packaging checks.
+- Keep application-specific predicate evaluation, classical data loading, physical oracle execution, runtime prediction and provider selection out of scope.

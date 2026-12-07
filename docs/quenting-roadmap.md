@@ -124,8 +124,9 @@ Exit criteria: Q4.1–Q4.12 acceptance is recorded; integration and backward-com
 
 ### Q5 — Algorithms and hybrid workflows
 
-- **Q5.1 in progress — Versioned Algorithm Library & QFT:** schema version 1, backend-neutral QFT circuit builder (forward/inverse, optional bit-reversal swaps), structural resource report, public exports and correctness tests. See [Q5.1 algorithm library and QFT](quenting-q5-1-algorithm-library-qft.md).
-- Versioned algorithm library: QFT, Grover, phase estimation, VQE and QAOA.
+- **Q5.1 verified — Versioned Algorithm Library & QFT:** PR #219 merged as `4cbace281f6f3be3dff9b96e5aa8f2036fa27be3`; pre-merge CI run `47734867362` and post-merge main CI run `47735277282` passed all ten jobs. Tracker deployment run `47735277304` succeeded. See [Q5.1 algorithm library and QFT](quenting-q5-1-algorithm-library-qft.md).
+- **Q5.2 in progress — Grover Search:** caller-supplied marked basis indices, Walsh-parity phase oracle, diffusion operator, automatic or explicit iteration count, structural resource reporting and focused correctness tests. Reference builder is limited to ten qubits because its oracle synthesis is exponential. See [Q5.2 Grover search](quenting-q5-2-grover-search.md).
+- Versioned algorithm library: phase estimation, VQE and QAOA remain planned.
 - Quantum chemistry and optimization examples with documented assumptions.
 - Hybrid classical/quantum orchestration interfaces.
 - Algorithm benchmark suite and classical baselines.

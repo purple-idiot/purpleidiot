@@ -1138,3 +1138,13 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added controlled defect categories with parent hierarchy, nonconformance records linked to category IDs, typed failure-analysis observations, containment records, and references to external corrective/preventive actions.
 - Added append-only IDs, referential checks, explicit evidence classification, timezone-aware timestamps, finite JSON metadata, deterministic export/restore and SHA-256 integrity validation.
 - Scope is a provider-neutral quality evidence ledger, not an automated QMS/CAPA workflow, root-cause inference engine, disposition authority, MES integration or production authorization. Focused tests, public exports, package audit coverage, design documentation and test-plan updates are in progress; PR/CI acceptance pending.
+
+
+## 2026-12-07 — Q10.3 verified; Q10.4 statistical process and yield control started
+
+- Q10.3 PR #268 squash-merged to `main` as `e4c43f3d18708629d09643af090e1fca2ed74de2`.
+- Latest-head PR CI #47874228455 passed all ten jobs; post-merge main CI #47876738076 passed all ten jobs; tracker deployment #47876737887 succeeded.
+- **Q10.3 is verified.** Controlled defect taxonomy, append-only nonconformance and failure-analysis evidence, containment and corrective/preventive action references, and integrity-checked export/restore are complete.
+- Q10 remains exactly five milestones; Q10.5 is final and no Q10.6 is planned.
+- Q10.4 branch: `quenting/q10-4-statistical-process-yield-control`, based on verified Q10.3 merge `e4c43f3d18708629d09643af090e1fca2ed74de2`.
+- Q10.4 will add source-linked process measurements, explicit control-chart rules, capability summaries, yield trends and confidence intervals. Preserve raw observations, units, provenance, evidence classification and statistical assumptions; do not infer missing inputs, automatically adjust processes or authorize production release.

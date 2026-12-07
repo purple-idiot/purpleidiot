@@ -199,6 +199,7 @@ class InstrumentSDKRunnerTests(unittest.IsolatedAsyncioTestCase):
         wrong = InstrumentExecutionResult(
             "different-request", "lab.instrument-1", "completed",
             (InstrumentMeasurement("temperature", 12.5, "K"),), now, now,
+            {"source": "test"},
         )
         adapter = FakeInstrument(result=wrong)
         runner = InstrumentAdapterRunner(adapter)

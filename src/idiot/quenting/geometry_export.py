@@ -20,8 +20,8 @@ GEOMETRY_EXPORT_SCHEMA_VERSION = "1.0"
 _SUPPORTED_FORMATS = frozenset({"gdsii", "oasis"})
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _MEDIA_TYPES = {
-    "gdsii": "application/vnd.gdsii",
-    "oasis": "application/vnd.oasis.opendocument.graphics",
+    "gdsii": "application/octet-stream",
+    "oasis": "application/octet-stream",
 }
 
 

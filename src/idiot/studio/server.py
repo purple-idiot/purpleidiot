@@ -21,6 +21,7 @@ except ImportError as exc:  # pragma: no cover
 from .workspace import StudioWorkspace
 from .tacto import TactoStudioWorkspace
 from ..quenting.studio_projects import QuentingProjectNotFoundError, QuentingProjectStore
+from ..quenting.studio_artifacts import QuentingArtifactNotFoundError, QuentingArtifactStore
 from ..creative import CharacterNotFoundError, CharacterRuntimeError
 
 logger = logging.getLogger("idiot.studio")
@@ -56,6 +57,8 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     app.state.studio_workspace = workspace
     quenting_projects = QuentingProjectStore(root / "quenting-projects")
     app.state.quenting_projects = quenting_projects
+    quenting_artifacts = QuentingArtifactStore(root / "quenting-artifacts")
+    app.state.quenting_artifacts = quenting_artifacts
     tacto_workspace = TactoStudioWorkspace(root / "tacto")
     app.state.tacto_workspace = tacto_workspace
 
@@ -88,6 +91,11 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
         logger.warning("%s: %s", type(exc).__name__, exc)
         return JSONResponse(status_code=404, content=_error_payload(exc))
 
+    @app.exception_handler(QuentingArtifactNotFoundError)
+    async def quenting_artifact_not_found_handler(request, exc):
+        logger.warning("%s: %s", type(exc).__name__, exc)
+        return JSONResponse(status_code=404, content=_error_payload(exc))
+
     @app.get("/health")
     async def health():
         return {"status": "ok", "application": "purple-idiot-studio"}
@@ -111,6 +119,53 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     @app.get("/api/quenting/projects/{project_id}/revisions")
     async def quenting_project_revisions(project_id: str):
         return quenting_projects.get_revisions(project_id)
+
+    def require_active_quenting_project(project_id):
+        if not isinstance(project_id, str):
+            raise ValueError("project_id must be a string")
+        project = quenting_projects.get_project(project_id)
+        if project["status"] != "active":
+            raise ValueError("archived projects cannot receive new result artifacts")
+        if quenting_projects.list_projects()["active_project_id"] != project_id:
+            raise ValueError("activate this project before creating result artifacts")
+        return project
+
+    @app.get("/api/quenting/projects/{project_id}/artifacts")
+    async def list_quenting_artifacts(project_id: str):
+        quenting_projects.get_project(project_id)
+        return quenting_artifacts.list_artifacts(project_id)
+
+    @app.get("/api/quenting/projects/{project_id}/artifacts/{artifact_id}")
+    async def get_quenting_artifact(project_id: str, artifact_id: str):
+        quenting_projects.get_project(project_id)
+        return quenting_artifacts.get_artifact(project_id, artifact_id)
+
+    @app.get("/api/quenting/projects/{project_id}/artifacts/{artifact_id}/export")
+    async def export_quenting_artifact(project_id: str, artifact_id: str):
+        quenting_projects.get_project(project_id)
+        return Response(
+            content=quenting_artifacts.export_artifact(project_id, artifact_id),
+            media_type="application/json",
+            headers={
+                "Content-Disposition": 'attachment; filename="quenting-artifact.json"',
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+
+    @app.post("/api/quenting/projects/{project_id}/comparisons")
+    async def compare_quenting_artifacts(project_id: str, payload: dict):
+        require_active_quenting_project(project_id)
+        allowed = {"baseline_artifact_id", "candidate_artifact_id", "metrics"}
+        unknown = set(payload) - allowed
+        if unknown:
+            raise ValueError("unsupported comparison fields: " + ", ".join(sorted(unknown)))
+        return quenting_artifacts.compare_artifacts(
+            project_id,
+            payload.get("baseline_artifact_id"),
+            payload.get("candidate_artifact_id"),
+            payload.get("metrics"),
+        )
 
     @app.post("/api/quenting/projects/{project_id}/activate")
     async def activate_quenting_project(project_id: str):
@@ -238,12 +293,34 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
                 item.get("id"), item.get("source"), item.get("target"),
                 item.get("width_um", 2.0),
             )
-        return {
+        response_payload = {
             "layout_report": layout.check().as_dict(),
             "design_report": chip.verify().as_dict(),
             "manifest": chip.export_design(),
             "svg": layout.export_svg(),
         }
+        project_id = payload.get("project_id")
+        if project_id is not None:
+            require_active_quenting_project(project_id)
+            response_payload["artifact"] = quenting_artifacts.append_artifact(
+                project_id,
+                kind="layout",
+                title="Chip layout validation",
+                source="quenting.studio.layout",
+                evidence_class="geometry_validation",
+                payload={
+                    "request": {
+                        "platform": platform,
+                        "width_um": payload.get("width_um"),
+                        "height_um": payload.get("height_um"),
+                        "min_spacing_um": payload.get("min_spacing_um", 5.0),
+                        "qubits": placements,
+                        "couplers": couplers,
+                    },
+                    "result": response_payload,
+                },
+            )
+        return response_payload
 
     @app.post("/api/quenting/simulate")
     async def quenting_simulate(payload: dict):
@@ -312,12 +389,35 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
             )
         else:
             raise ValueError("backend must be 'statevector' or 'density_matrix'")
-        return {
+        response_payload = {
             "platform": platform, "qubits": qubits, "shots": shots,
             "backend": backend, "depth": circuit.depth, "diagram": circuit.draw(),
             "counts": result.counts, "probabilities": result.probabilities,
             "state_summary": summary,
         }
+        project_id = payload.get("project_id")
+        if project_id is not None:
+            require_active_quenting_project(project_id)
+            response_payload["artifact"] = quenting_artifacts.append_artifact(
+                project_id,
+                kind="simulation",
+                title="{} simulation · {} qubits".format(backend, qubits),
+                source="quenting.studio.simulation",
+                evidence_class="software_simulation",
+                payload={
+                    "request": {
+                        "platform": platform,
+                        "qubits": qubits,
+                        "shots": shots,
+                        "backend": backend,
+                        "seed": payload.get("seed"),
+                        "gates": payload.get("gates", []),
+                        "noise": payload.get("noise") if backend == "statevector" else payload.get("density_noise"),
+                    },
+                    "result": response_payload,
+                },
+            )
+        return response_payload
 
     @app.get("/api/project")
     async def get_project():

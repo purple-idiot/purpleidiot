@@ -862,3 +862,14 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added [Q7.3 PDK import documentation](quenting-q7-3-pdk-import.md).
 - Explicit limitation: source provenance is caller-declared, not authenticated. No rule deck, DRC/LVS, geometry, electrical limits or foundry sign-off is implied.
 - Acceptance pending full CI/package matrix, PR merge, post-merge main CI and tracker deployment.
+
+
+## 2026-12-07 — Q7.3 verified: PDK import and technology-layer metadata
+
+- PR #242 squash-merged as `082fc0c09f1ab9fdd213b05a182b2f6b1999df60`.
+- PR CI #47807362503 passed all ten jobs; post-merge main CI #47807599151 passed all ten jobs across Python 3.9–3.13 and MPS optional extras, including wheel/sdist packaging audits.
+- Quenting tracker deployment #47807599056 succeeded.
+- Public API: `TechnologyLayer`, `PDKManifest`, `PDKImportIssue`, `PDKImportReport`, `PDKImportResult`, `validate_pdk_manifest` and `import_pdk_manifest`.
+- Tests cover strict schema import, canonical digest, duplicate layer names/numeric pairs, empty maps, invalid units/metadata and malformed documents.
+- Source provenance remains caller-declared and unauthenticated. No rule-deck execution, DRC/LVS or foundry sign-off is claimed.
+- Next: Q7.4 — explicit design-rule metadata and provenance.

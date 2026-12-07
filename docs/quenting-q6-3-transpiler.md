@@ -38,4 +38,4 @@ The decomposition identities preserve unitary behavior up to global phase. Small
 
 ## Acceptance
 
-Q6.3 acceptance requires the focused transpiler tests, full Python 3.9–3.13 core/MPS CI matrix, wheel/sdist audit, clean installation checks, documentation review and tracker update.
+Q6.3 PR #229 CI run `47775782600` passed all ten jobs, including focused tests, the Python 3.9–3.13 core matrix, MPS optional extras, wheel/sdist audit and clean installation checks. Merge, post-merge CI and tracker deployment remain pending.

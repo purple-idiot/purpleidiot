@@ -251,3 +251,5 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify the input circuit and target profile are not mutated; malformed layouts, duplicate physical assignments and out-of-range indices fail closed.
 - Run focused Q6.3 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist package audit.
 - Scheduling, duration estimates, noise-aware optimization, vendor adapters and hardware execution remain out of scope.
+
+- Q6.3 PR #229 CI run `47775782600` passed all ten matrix jobs; post-merge acceptance remains pending.

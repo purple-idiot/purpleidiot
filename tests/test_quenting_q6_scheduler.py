@@ -71,7 +71,7 @@ class CircuitSchedulingTests(unittest.TestCase):
     def test_operation_duration_overrides_gate_default(self):
         circuit = Circuit(2).h(0).h(1).cx(0, 1)
         result = schedule_circuit(
-            circuit, {"h": 1.0, 2: 4.0, "cx": 2.0}, "cycles"
+            circuit, {"h": 1.0, 1: 4.0, "cx": 2.0}, "cycles"
         )
         by_index = {item.operation_index: item for item in result.operations}
         self.assertEqual(by_index[1].duration, 4.0)

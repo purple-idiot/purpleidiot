@@ -111,6 +111,7 @@ jobs:
               "idiot/quenting/target.py",
               "idiot/quenting/compiler_ir.py",
               "idiot/quenting/transpiler.py",
+              "idiot/quenting/scheduler.py",
               "idiot/quenting/engineering.py",
               "idiot/tacto/models.py",
               "idiot/studio/__init__.py",

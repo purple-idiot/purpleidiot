@@ -383,3 +383,16 @@ The gate is software/model integration only. It does not validate physical leaka
 - Run focused Q7.3 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging audits.
 
 - Q7.3 acceptance evidence: PR #242 merged as `082fc0c09f1ab9fdd213b05a182b2f6b1999df60`; PR CI #47807362503 and post-merge main CI #47807599151 passed all ten jobs; tracker deployment #47807599056 succeeded.
+
+
+## Q7.4 — Design-rule metadata and provenance
+
+- Verify public exports and strict design-rule deck schema version.
+- Verify each rule has explicit positive finite value, unit, type, scope, severity and source reference.
+- Verify global/layer/layer-pair scope has the correct number of layer references.
+- Verify design-rule deck binds to the exact Q7.3 PDK manifest digest and PDK identity/revision.
+- Verify duplicate rule IDs, empty decks, unknown layer references and PDK digest mismatches fail validation.
+- Verify missing PDK manifest is surfaced as a warning and not silently treated as cross-checked.
+- Verify canonical rule ordering, strict schema round-trip and stable SHA-256 digest.
+- Verify no geometry evaluation, DRC/LVS execution or foundry sign-off is implied.
+- Run focused Q7.4 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging audits.

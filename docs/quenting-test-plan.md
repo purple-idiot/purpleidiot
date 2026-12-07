@@ -352,3 +352,5 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify strict schema import/export round-trip and deterministic canonical JSON/digest independent of component/net/port insertion order.
 - Verify no PDK, electrical, geometric, DRC/LVS or fabrication sign-off is inferred.
 - Run focused Q7.1 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging audits.
+
+- Q7.1 acceptance evidence: PR #238 merged as `c77416b0b3cdb8ecb6bc70b64350c1ab7293a6d9`; PR CI #47804649462 and post-merge main CI #47804862841 passed all ten jobs; tracker deployment #47804862649 succeeded.

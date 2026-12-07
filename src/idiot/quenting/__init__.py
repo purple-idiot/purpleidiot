@@ -58,6 +58,7 @@ from .pulse import PULSE_SCHEDULE_SCHEMA_VERSION, Pulse, PulseCalibrationAnalysi
 from .materials import BOMLine, BOMReport, BillOfMaterials, MaterialSpec
 from .hardware import (HARDWARE_CAPABILITIES_SCHEMA_VERSION, FoundryBackend, FoundryHandoff, FoundrySubmission, HardwareBackendCapabilities, HardwareExecutionResult, HardwareRunner, QuantumHardwareBackend)
 from .instrument import (INSTRUMENT_ADAPTER_SCHEMA_VERSION, DeterministicInstrumentSimulator, InstrumentAdapter, InstrumentAdapterError, InstrumentAdapterRunner, InstrumentCapabilities, InstrumentExecutionResult, InstrumentIdentity, InstrumentMeasurement, InstrumentRequest, InstrumentTimeoutError)
+from .experiment_scheduler import (EXPERIMENT_SCHEDULER_SCHEMA_VERSION, ExperimentJob, ExperimentScheduler, SQLiteExperimentStore)
 from .backends import (BackendCapabilities, BackendRegistry, DensityMatrixBackend, MPSBackend, ResourceEstimate, SimulationBackend, SparseBackend, StabilizerBackend, StateVectorBackend, create_default_backend_registry)
 
 Quantum = Project
@@ -98,6 +99,7 @@ __all__ = [
     "BOMLine", "BOMReport", "BillOfMaterials", "MaterialSpec",
     "HARDWARE_CAPABILITIES_SCHEMA_VERSION", "FoundryBackend", "FoundryHandoff", "FoundrySubmission", "HardwareBackendCapabilities", "HardwareExecutionResult", "HardwareRunner", "QuantumHardwareBackend",
     "INSTRUMENT_ADAPTER_SCHEMA_VERSION", "DeterministicInstrumentSimulator", "InstrumentAdapter", "InstrumentAdapterError", "InstrumentAdapterRunner", "InstrumentCapabilities", "InstrumentExecutionResult", "InstrumentIdentity", "InstrumentMeasurement", "InstrumentRequest", "InstrumentTimeoutError",
+    "EXPERIMENT_SCHEDULER_SCHEMA_VERSION", "ExperimentJob", "ExperimentScheduler", "SQLiteExperimentStore",
     "density_bloch_vector", "entanglement_entropy", "state_fidelity",
     "ExperimentSpec", "LabBackend", "MeasurementRecord", "VirtualLab", "DieOutcome",
     "ProductionEvidence", "ProductionReadiness", "ProductionReadinessReport", "ReliabilityAnalyzer", "ReliabilityObservation", "ReliabilityReport", "YieldAnalyzer", "YieldReport",

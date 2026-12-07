@@ -6,7 +6,7 @@ Q4.3 adds a vendor-neutral JSON interchange representation for Quenting pulse sc
 
 ## Contract
 
-- Schema identifier: `PULSE_SCHEDULE_SCHEMA_VERSION = 1`.
+- Schema identifier: `PULSE_SCHEDULE_SCHEMA_VERSION = 2`. Version 2 records the explicit `combine_same_qubit_drives` opt-in flag; version 1 remains importable and defaults this flag to false.
 - `PulseSchedule.to_dict()` returns a JSON-compatible mapping.
 - `PulseSchedule.to_json()` emits deterministic compact JSON with sorted keys and non-finite numbers disallowed.
 - `PulseSchedule.from_dict()` and `from_json()` reconstruct the schedule through the same validation rules as normal API construction.

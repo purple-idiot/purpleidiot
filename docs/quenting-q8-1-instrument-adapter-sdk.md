@@ -1,6 +1,6 @@
 # Quenting Q8.1 — Instrument Adapter SDK
 
-Status: implementation in progress on `quenting/q8-1-instrument-adapter-sdk`.
+Status: implementation in progress on `quenting/q8-1-instrument-adapter-sdk-mainline`.
 
 ## Scope
 

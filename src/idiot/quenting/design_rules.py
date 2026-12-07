@@ -54,7 +54,8 @@ class DesignRule:
             self.source_reference, "source_reference"
         ))
         if (isinstance(self.value, bool) or not isinstance(self.value, (int, float))
-                or not math.isfinite(self.value) or self.value <= 0):
+                or self.value <= 0
+                or (isinstance(self.value, float) and not math.isfinite(self.value))):
             raise ValueError("rule value must be finite and positive")
         if self.scope not in _RULE_SCOPES:
             raise ValueError("scope must be global, layer or layer_pair")

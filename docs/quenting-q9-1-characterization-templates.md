@@ -1,6 +1,6 @@
 # Quenting Q9.1 — Characterization experiment templates
 
-Status: implementation in progress. Q9.1 adds reusable, provider-neutral experiment definitions that compile into the existing `lab.ExperimentPlan` and `lab.ExperimentSpec` contracts. It does not introduce a second execution engine.
+Status: verified and merged as PR #258; post-merge CI #47861886611 passed all ten jobs. Q9.1 adds reusable, provider-neutral experiment definitions that compile into the existing `lab.ExperimentPlan` and `lab.ExperimentSpec` contracts. It does not introduce a second execution engine.
 
 ## Standard templates
 

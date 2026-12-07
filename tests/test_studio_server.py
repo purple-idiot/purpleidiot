@@ -49,10 +49,18 @@ class StudioServerTests(unittest.TestCase):
         workspaces = self.client.get("/api/quenting/studio/workspaces")
         self.assertEqual(workspaces.status_code, 200)
         records = {item["id"]: item for item in workspaces.json()["workspaces"]}
-        self.assertEqual(len(records), 8)
+        self.assertEqual(len(records), 9)
         self.assertEqual(records["circuit"]["status"], "interactive")
         self.assertEqual(records["algorithm"]["status"], "python_api")
         self.assertEqual(records["lab"]["execution"], "adapter_contract")
+        self.assertEqual(records["results"]["status"], "interactive")
+        self.assertEqual(records["results"]["href"], "/quenting/results")
+        results_page = self.client.get("/quenting/results")
+        self.assertEqual(results_page.status_code, 200)
+        self.assertIn("Results &", results_page.text)
+        results_script = self.client.get("/static/quenting-results.js")
+        self.assertEqual(results_script.status_code, 200)
+        self.assertIn("/api/quenting/projects/", results_script.text)
 
     def test_quenting_workbench_and_simulation_api(self):
         page = self.client.get("/quenting")

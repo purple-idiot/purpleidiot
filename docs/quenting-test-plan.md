@@ -152,3 +152,17 @@ The gate is software/model integration only. It does not validate physical leaka
 - Limit the first increment to independent Pauli-term measurement. Commuting-term grouping, readout mitigation, noise extrapolation, adaptive shots, chemistry integrals and provider integrations are out of scope.
 - Keep optimizer choice, backend choice, ansatz structure, shots and seed explicit and caller-controlled.
 - Verification evidence: PR #222 CI run 47747451234 passed all ten jobs. Python 3.9–3.13 each ran 1,139 tests (23 skipped); all five MPS optional-extra jobs and wheel/sdist packaging checks passed.
+
+
+## Q5.5 — Quantum Approximate Optimization Algorithm
+
+- Verify public import of `quantum_approximate_optimization`.
+- Verify a two-qubit single-edge MaxCut Hamiltonian reaches the exact optimal cut subspace at the documented one-layer reference angles.
+- Verify identity terms are omitted as global phases and do not change the generated circuit.
+- Verify multi-layer parameter sequences and multi-qubit Z-string parity ladders produce valid circuits and structural resource reports.
+- Verify the input Hamiltonian is not mutated.
+- Verify empty cost terms, identity-only costs, non-diagonal X/Y costs, empty/mismatched/non-finite parameter sequences and invalid types fail closed.
+- Run focused QAOA tests and the full Python 3.9–3.13 CI matrix, including MPS optional-extra jobs and wheel/sdist packaging audits.
+- Keep classical parameter optimization, graph/problem encoders, custom mixers, constraints, backend/provider selection, physical execution, runtime prediction and error-budget claims out of scope for this first builder.
+
+- Pre-merge verification evidence: PR #223 CI run `47748727265` passed all ten jobs; Python 3.9–3.13 each ran 1,144 tests (23 skipped), all five MPS optional-extra jobs passed, and wheel/sdist packaging audits passed.

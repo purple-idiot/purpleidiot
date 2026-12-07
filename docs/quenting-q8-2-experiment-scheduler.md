@@ -1,0 +1,41 @@
+# Quenting Q8.2 — Experiment Scheduler
+
+Status: implementation in progress on `quenting/q8-2-experiment-scheduler`.
+
+## Scope
+
+Q8.2 adds deterministic experiment queueing and durable job/result capture on top of the Q8.1 instrument adapter boundary. It does not discover, connect, or select physical instruments. The host explicitly supplies an already configured and connected `InstrumentAdapterRunner`.
+
+## Public API
+
+Exported from `idiot.quenting`:
+
+- `EXPERIMENT_SCHEDULER_SCHEMA_VERSION`
+- `ExperimentScheduler` — single-instrument asynchronous priority queue.
+- `ExperimentJob` — immutable job snapshot, including request, priority, sequence, state, timestamps, result and sanitized error.
+- `SQLiteExperimentStore` — durable SQLite job/request/result persistence.
+
+## Scheduling contract
+
+- Lower integer priority values execute first. Equal priorities retain FIFO submission order through a monotonically increasing database sequence.
+- One worker serializes operations for the explicitly selected instrument.
+- Jobs may be persisted before the scheduler starts; queued jobs are restored when it starts.
+- States are `queued`, `running`, `completed`, `failed` and `cancelled`.
+- Requests are Q8.1 `InstrumentRequest` values. Operator, authorization ID, safety-check declarations, parameters and provenance are persisted with the request and passed unchanged to the Q8.1 runner.
+- The runner must already be connected. Scheduler startup and submission never call connect, identify or device discovery.
+- Queued cancellation prevents execution. Running cancellation cancels the runner task so the Q8.1 adapter cancellation contract is invoked when supported.
+- Results are stored transactionally in SQLite and rehydrated as typed `InstrumentExecutionResult` and `InstrumentMeasurement` records.
+- A process restart restores queued jobs. Jobs left in `running` are marked failed with an interruption explanation and are not automatically replayed: the previous request may already have reached a physical device.
+- Persisted provider errors store only the exception type and a generic message, not potentially sensitive provider diagnostics.
+
+## Durability and operational boundary
+
+The default database is `quenting-experiments.sqlite3` in the current working directory. Supply an explicit path for deployment. The store uses SQLite WAL mode and synchronous FULL commits. The database contains operator and authorization metadata, request parameters and results; host applications must protect file permissions, backups and retention. The scheduler attempts owner-only permissions on a newly created database file where the platform permits it.
+
+This milestone is a single-process, single-selected-instrument scheduler. It is not a distributed queue, multi-instrument router, external identity provider, credential vault or safety interlock. It does not guarantee exactly-once physical execution across power loss. Interrupted running work is deliberately not retried automatically.
+
+## Tests and acceptance
+
+`tests/test_quenting_q8_2_experiment_scheduler.py` covers deterministic priority/FIFO order, durable typed result recovery, queued-job restart, interrupted-job no-replay behavior, queued and active cancellation, sanitized failure persistence, explicit runner selection, no implicit device connection, duplicate request IDs, priority validation and state queries.
+
+Acceptance requires all focused tests, the complete Python 3.9–3.13 CI matrix, all five MPS optional-extra jobs, wheel/sdist package audits, latest-head PR CI, merge, post-merge main CI and hosted tracker deployment.

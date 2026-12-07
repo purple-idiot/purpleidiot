@@ -225,14 +225,14 @@ class TraceabilityReport:
     valid: bool
     entity_count: int
     event_count: int
-    unreferenced_entities: tuple
+    root_entities: tuple
     issues: tuple
 
     def as_dict(self):
         return {
             "valid": self.valid, "entity_count": self.entity_count,
             "event_count": self.event_count,
-            "unreferenced_entities": list(self.unreferenced_entities),
+            "root_entities": list(self.root_entities),
             "issues": list(self.issues),
         }
 

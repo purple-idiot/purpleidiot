@@ -7,9 +7,9 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 ## Current checkpoint
 
-- **Overall roadmap:** Q0–Q6 are verified; Q2.4 GPU remains an optional acceleration extension. Q7 — physical design and EDA/PDK integration — is active.
-- **Active phase:** Q7 — Physical design and EDA integration.
-- **Active task:** Q7.8 — Integrated physical-design/manufacturability release gate.
+- **Overall roadmap:** Q0–Q7 are verified; Q2.4 GPU remains an optional acceleration extension. Q8 — laboratory and hardware integration — is active.
+- **Active phase:** Q8 — Laboratory and hardware integration.
+- **Active task:** Q8.1 — Instrument Adapter SDK.
 - **Status:** Q6.1–Q6.8 are merged and fully verified; the final numbered Q6 checkpoint is complete. Q6.7 evidence: PR #234 squash-merged as `ea2d5b39177a2788648cedacb734edaab73ff1e1`; PR CI #47799409182 and post-merge main CI #47799646703 passed all ten jobs; tracker deployment #47799646603 succeeded. It adds ideal X/Z stabilizer ancilla circuits, signed syndrome records and a caller-supplied decoder contract. Q6.1 PR #227 merged as `052893d97edbaccf7de532d7721711c9f6c71968`; post-merge CI #47774172803 passed all ten jobs and tracker deployment #47774172863 succeeded. Q6.2 PR #228 merged as `96429b76cfcbdba7f64764862b2ab95a3192bbf9`; post-merge CI #47774631713 passed all ten jobs and tracker deployment #47774631731 succeeded. Q6.3 PR #229 merged as `7acea3c77906fc447878362af64584d789d89e82`; post-merge CI #47779095358 passed all ten jobs and tracker deployment #47779095048 succeeded. Q6.4 PR #230 merged as `b2eace99d8b3f96057e759361443463956971b8a`; pre-merge CI #47780202462 and post-merge main CI #47796565140 passed all ten jobs; tracker deployment #47796564790 succeeded. Q6.5 PR #231 merged as `654f2e5ad59e8e0b51c55f82e45695977c9debe2`; PR CI #47796864447 passed all ten Python 3.9–3.13/MPS jobs; post-merge main CI #47797077239 and tracker deployment #47797077250 succeeded. Q6.6 PR #232 squash-merged as `7b6500631c34fc404211d460830741394af1a4d1`; latest-head PR CI #47797445112 and post-merge main CI #47797719048 passed all ten jobs; tracker deployment #47797718751 succeeded. Q6.6 is verified.
 - **Latest repository checkpoint:** tracker PR #200 merged as `5be84330f3250b2727fb2e9d0adc8a05fbddf9e0`; GitHub Pages deployment run [#47725657771](https://github.com/purple-idiot/purpleidiot/actions/runs/47725657771) succeeded and the [live tracker](https://purple-idiot.github.io/purpleidiot/quenting-tracker/) is available.
 - **Q2 acceptance evidence:** PR #180 merged as `805943de3830ad141b362f4c4fe1c5bd17bdf09d`; CI run `47639966953` passed. Q2.2a–e are verified in PRs #173–#177; Q2.5 registry integration is verified in #180. Q2.4 is optional and does not block core development.
@@ -49,8 +49,8 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q4 Pulse and control engineering | Verified | Q4.1–Q4.12 accepted and integrated; release gate evidence recorded |
 | Q5 Algorithms and hybrid workflows | Verified | Q5.1–Q5.8 merged and verified; Q5.8 hybrid orchestration CI and tracker deployment passed |
 | Q6 Compiler and error-correction engineering | Verified | Q6.1–Q6.8 merged and accepted; final numbered Q6 checkpoint complete |
-| Q7 Physical design and EDA integration | In progress | Q7.1–Q7.5 verified; Q7.6 implementation in progress; Q7.7–Q7.8 planned |
-| Q8 Laboratory and hardware integration | Planned | Not started |
+| Q7 Physical design and EDA integration | Verified | Q7.1–Q7.8 merged; PR #250, post-merge CI #47824590255 (10/10), tracker deployment #47824590251 succeeded |
+| Q8 Laboratory and hardware integration | In progress | Q8.1 implementation active; Q8.2–Q8.5 planned |
 | Q9 Characterization and calibration intelligence | Planned | Not started |
 | Q10 Manufacturing and quality analytics | Planned | Not started |
 | Q11 Unified Studio | Planned | Not started |
@@ -940,15 +940,15 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Q7.6 is verified; Q7.7 is the active checkpoint.
 
 
-## Q7.8 — Integrated physical-design/manufacturability release gate (in progress)
+## Q7.8 — Integrated physical-design/manufacturability release gate (verified)
 
-- Branch: `quenting/q7-8-physical-design-release-gate`; PR #250 is open and CI acceptance is pending.
+- PR #250 squash-merged as `933dc11d938c5fe926bc3676470a6229f4610f5d`; latest-head PR CI #47823594283, post-merge main CI #47824590255 (10/10) and tracker deployment #47824590251 succeeded.
 - Added `PhysicalDesignReleaseRequest`, `PhysicalDesignEvidence`, `PhysicalDesignReleaseGate`, and deterministic `PhysicalDesignEvidenceBundle`.
 - Gate consolidates mandatory Q7 core evidence categories: netlist, placement, PDK, design-rule deck, geometry, DRC, LVS, layout export, packaging, regression, package audit, independent review and foundry sign-off.
 - Enforces exact design ID/revision and PDK ID/revision/digest identity, unique evidence IDs, required evidence coverage, failed/missing evidence handling, SHA-256 references and finite JSON provenance.
 - EM/optical/thermal evidence can be required explicitly; no domain is silently assumed.
 - Source/reviewer/foundry identity and artifact hashes are caller-declared; no artifact-byte verification, real PDK fixture, DRC/LVS execution or manufacturing authorization is provided.
-- Focused tests: `tests/test_quenting_q7_8_physical_design_release.py`; PR/CI acceptance pending.
+- Focused tests: `tests/test_quenting_q7_8_physical_design_release.py`; Q7 is complete and Q7.8 is the final numbered Q7 checkpoint. No physical qualification or fabrication authorization is implied.
 
 
 ## Q7.7 — Multiphysics and packaging adapter contracts (verified)
@@ -960,10 +960,15 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - No solver, physical validation or package qualification is included.
 
 
-## Q7.8 — Integrated physical-design/manufacturability release gate (verified)
+## 2026-12-07 — Q8.1 Instrument Adapter SDK started
 
-- PR [#250](https://github.com/purple-idiot/purpleidiot/pull/250) squash-merged to `main` on 2026-12-07 as `933dc11d938c5fe926bc3676470a6229f4610f5d`.
-- Latest-head PR CI run [#47823594283](https://github.com/purple-idiot/purpleidiot/actions/runs/47823594283) passed all ten jobs.
-- Post-merge main CI and tracker deployment are not yet confirmed. Q7.8 is verified and merged.
-- Q7.8 is the final numbered Q7 checkpoint; no Q7.9.
-- The gate verifies evidence completeness and identity consistency only; it does not authenticate artifact bytes or sign-off, execute EDA tools, or authorize fabrication.
+- Branch: `quenting/q8-1-instrument-adapter-sdk`, based on verified Q7.8 merge `933dc11d938c5fe926bc3676470a6229f4610f5d`.
+- Repository audit confirmed the existing synchronous Q3.11 QPU adapter contract (`hardware.py`) and basic lab experiment boundary (`lab.py`). Q8.1 is additive and provides a separate asynchronous instrument lifecycle; it does not replace or break the existing QPU API.
+- Added `src/idiot/quenting/instrument.py` with versioned instrument capabilities, identity, explicit operator/authorization/safety declarations, finite JSON request and provenance validation, typed measurement/result records, async adapter protocol, fail-closed runner, bounded execution timeout and cancellation request.
+- Added `DeterministicInstrumentSimulator` as a software-only reference adapter. It is not a vendor integration and does not contact physical equipment.
+- Added focused tests in `tests/test_quenting_q8_1_instrument_sdk.py` for capability/request/result validation, lifecycle, identity mismatch, safety checks, operation/timeout limits, cancellation and simulator labeling.
+- Exported the Q8.1 API from `idiot.quenting`; added the module to the wheel/sdist package-content audit.
+- Added `docs/quenting-q8-1-instrument-adapter-sdk.md`, Q8.1 acceptance criteria to the test plan, the Q8.1 API section to Quenting docs, and the five-milestone Q8 breakdown to the roadmap.
+- PR #251 is open for review. CI has not yet reported a run for the current head; acceptance remains pending focused test execution, Python 3.9–3.13 matrix, all MPS optional-extra jobs, packaging audit, PR merge, post-merge main CI and tracker deployment.
+- Explicit trust boundary: operator/authorization IDs and safety-check acknowledgements are caller declarations; no identity authentication, physical interlock verification, vendor SDK, credentials, transport or real instrument execution is claimed.
+- Next action: inspect the branch diff and CI results, fix any failures, then complete roadmap/progress/tracker evidence at the Q8.1 verification checkpoint.

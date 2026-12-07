@@ -1236,3 +1236,8 @@ The independent BOM API consists of `MaterialSpec`, `BOMLine`, `BillOfMaterials`
 
 
 `HardwareRunner(backend)` implements the `QuantumHardwareBackend` contract for explicitly configured QPU adapters; it validates returned shots, bitstrings and job metadata. `FoundryHandoff(backend)` implements the `FoundryBackend` contract for explicitly configured foundry handoff services and requires a valid ZIP engineering bundle. Neither submits anything without a supplied backend.
+
+
+## Quenting multiphysics and packaging adapters (Q7.7)
+
+`MultiphysicsRequest`, `MultiphysicsCapabilities`, `MultiphysicsAdapter`, `MultiphysicsArtifact`, `MultiphysicsResult` and `MultiphysicsRunner` define explicit electromagnetic, optical, thermal and packaging analysis contracts. Requests bind exact design revision, geometry and PDK digests plus caller-supplied inputs and provenance. Packaging requests require an explicit package profile. Only the caller-selected adapter is invoked; required input names, request digest, analysis kind, adapter/tool identity and result status are checked. Provider artifacts are references, not independently fetched or authenticated bytes. No solver, unit inference, package stackup generator or physical qualification is bundled. See [Q7.7 contract](quenting-q7-7-multiphysics-packaging.md).

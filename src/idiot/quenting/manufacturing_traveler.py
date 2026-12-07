@@ -354,7 +354,8 @@ class ProcessTravelerLedger:
         return tuple(self._evidence[key] for key in sorted(self._evidence))
 
     def executions(self):
-        return tuple(self._executions[key] for key in sorted(self._executions))
+        # Preserve append order so rework references always restore after their source execution.
+        return tuple(self._executions.values())
 
     def get_route_revision(self, route_id, revision):
         try:
@@ -422,9 +423,12 @@ class ProcessTravelerLedger:
 
     def executions_for_step(self, route_id, route_revision, step_id):
         self.get_route_revision(route_id, route_revision).step(step_id)
-        return tuple(item for item in self.executions()
-                     if (item.route_id, item.route_revision, item.step_id) ==
-                     (route_id, route_revision, step_id))
+        return tuple(sorted(
+            (item for item in self.executions()
+             if (item.route_id, item.route_revision, item.step_id) ==
+             (route_id, route_revision, step_id)),
+            key=lambda item: item.execution_id,
+        ))
 
     def validate(self):
         issues = []

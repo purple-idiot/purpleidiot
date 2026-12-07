@@ -1,6 +1,6 @@
 (function(){
   const $ = id => document.getElementById(id);
-  const state = { projects: [], activeProjectId: null, selectedProjectId: null, workspaces: [] };
+  const state = { projects: [], activeProjectId: null, selectedProjectId: null, workspaces: [], artifacts: [] };
 
   async function request(path, options){
     const response = await fetch(path, Object.assign({headers:{"Content-Type":"application/json"}}, options || {}));
@@ -54,6 +54,7 @@
       $("project-detail-summary").textContent = "Create or inspect a project to review its lifecycle and history.";
       $("revision-count").textContent = "—";
       $("revision-list").append(element("div","empty","Select a project to inspect its history."));
+      state.artifacts=[];renderArtifacts();
       return;
     }
     $("project-detail-heading").textContent = project.name;
@@ -79,6 +80,7 @@
       edit.type="button";edit.addEventListener("click",()=>editProject(project));actions.append(edit);
     }
     loadRevisions(project.project_id);
+    loadArtifacts(project.project_id);
   }
 
   async function selectProject(projectId){
@@ -211,6 +213,101 @@
     });
     $("workspace-count").textContent=state.workspaces.length+" workspaces";
   }
+
+  async function loadArtifacts(projectId){
+    try{
+      const result=await request("/api/quenting/projects/"+encodeURIComponent(projectId)+"/artifacts");
+      state.artifacts=result.artifacts || [];
+      renderArtifacts();
+    }catch(error){
+      $("artifact-list").textContent=error.message;
+      $("artifact-count").textContent="Unavailable";
+    }
+  }
+
+  function renderArtifacts(){
+    const list=$("artifact-list");list.replaceChildren();
+    $("artifact-count").textContent=state.artifacts.length+" artifact(s)";
+    if(!state.artifacts.length)list.append(element("div","empty","No saved results yet. Run a project-aware simulation or layout check."));
+    state.artifacts.forEach(artifact=>{
+      const card=element("article","project");
+      const head=element("div","project-head");
+      const title=element("div");
+      title.append(element("strong","","#"+artifact.sequence+" · "+artifact.kind+" · "+artifact.title));
+      title.append(element("small","",artifact.created_at+" · "+artifact.evidence_class));
+      head.append(title,element("span","pill"+(artifact.integrity_verified?" ready":" api"),artifact.integrity_verified?"PAYLOAD VERIFIED":"INTEGRITY ISSUE"));
+      card.append(head,element("small","", "SHA-256 · "+artifact.payload_sha256));
+      const actions=element("div","actions");
+      const view=element("button","secondary","VIEW PAYLOAD");
+      view.type="button";view.addEventListener("click",()=>previewArtifact(artifact.artifact_id));
+      const download=element("button","secondary","EXPORT JSON");
+      download.type="button";download.addEventListener("click",()=>exportArtifact(artifact.artifact_id));
+      actions.append(view,download);card.append(actions);list.append(card);
+    });
+    ["baseline-artifact","candidate-artifact"].forEach(id=>{
+      const select=$(id),previous=select.value;select.replaceChildren();
+      state.artifacts.forEach(artifact=>{
+        const option=document.createElement("option");
+        option.value=artifact.artifact_id;
+        option.textContent="#"+artifact.sequence+" · "+artifact.kind+" · "+artifact.title;
+        select.append(option);
+      });
+      if(state.artifacts.some(item=>item.artifact_id===previous))select.value=previous;
+    });
+    const active=state.selectedProjectId===state.activeProjectId && selectedProject() && selectedProject().status==="active";
+    $("compare-button").disabled=!active || state.artifacts.length<2;
+  }
+
+  async function previewArtifact(artifactId){
+    try{
+      const artifact=await request("/api/quenting/projects/"+encodeURIComponent(state.selectedProjectId)+"/artifacts/"+encodeURIComponent(artifactId));
+      $("artifact-preview").textContent=JSON.stringify(artifact,null,2);
+      $("artifact-status").textContent="Payload digest verified before display.";
+    }catch(error){$("artifact-status").textContent=error.message;}
+  }
+
+  async function exportArtifact(artifactId){
+    try{
+      const response=await fetch("/api/quenting/projects/"+encodeURIComponent(state.selectedProjectId)+"/artifacts/"+encodeURIComponent(artifactId)+"/export");
+      if(!response.ok){const body=await response.json();throw new Error(body.detail?.message||"Export failed");}
+      const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement("a");
+      link.href=url;link.download="quenting-artifact-"+artifactId+".json";
+      document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+      $("artifact-status").textContent="Verified JSON artifact exported.";
+    }catch(error){$("artifact-status").textContent=error.message;}
+  }
+
+  $("compare-form").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const project=selectedProject();
+    if(!project || project.project_id!==state.activeProjectId || project.status!=="active"){
+      $("artifact-status").textContent="Activate the selected project before creating a comparison.";return;
+    }
+    const baseline=$("baseline-artifact").value,candidate=$("candidate-artifact").value;
+    if(!baseline || !candidate || baseline===candidate){
+      $("artifact-status").textContent="Choose two different artifacts.";return;
+    }
+    const button=$("compare-button");button.disabled=true;
+    try{
+      const result=await request("/api/quenting/projects/"+encodeURIComponent(project.project_id)+"/comparisons",{
+        method:"POST",
+        body:JSON.stringify({
+          baseline_artifact_id:baseline,
+          candidate_artifact_id:candidate,
+          metrics:[{
+            name:$("metric-name").value,
+            path:$("metric-path").value,
+            direction:$("metric-direction").value,
+            unit:$("metric-unit").value,
+          }],
+        }),
+      });
+      $("artifact-status").textContent="Comparison saved as artifact "+result.artifact_id+".";
+      await loadArtifacts(project.project_id);
+      await previewArtifact(result.artifact_id);
+    }catch(error){$("artifact-status").textContent=error.message;}
+    finally{button.disabled=state.artifacts.length<2;}
+  });
 
   async function loadWorkspaces(){
     try{

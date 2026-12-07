@@ -367,3 +367,5 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify resolved geometry and report ordering are deterministic when binding input order changes.
 - Verify no component-kind inference, PDK layer assignment, electrical rule evaluation, DRC/LVS or fabrication-readiness claim is introduced.
 - Run focused Q7.2 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging audits.
+
+- Q7.2 acceptance evidence: PR #240 merged as `52f4164e77a18715a0240310f65510ca5c2102cd`; PR CI #47805965189 and post-merge main CI #47806190987 passed all ten jobs; tracker deployment #47806191102 succeeded.

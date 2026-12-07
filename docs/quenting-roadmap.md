@@ -31,7 +31,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Verified |
 | Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Verified |
 | Q6 | Hardware-native compilation and error-correction resource modelling | P1 | Verified — Q6.1–Q6.8 accepted; final numbered Q6 checkpoint |
-| Q7 | Physical design and EDA/PDK integration | P1 | In progress — Q7.1 verified; Q7.2 in progress; Q7.3–Q7.8 planned |
+| Q7 | Physical design and EDA/PDK integration | P1 | In progress — Q7.1–Q7.2 verified; Q7.3–Q7.8 planned |
 | Q8 | Laboratory automation and real QPU/instrument adapters | P1 | Planned |
 | Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
 | Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | Planned |
@@ -154,7 +154,7 @@ Exit criteria met: compiler preserves semantics on deterministic reference circu
 Q7 is decomposed into eight bounded increments. Q7.8 is the final numbered checkpoint; no Q7.9 is planned.
 
 - **Q7.1 in progress — Technology-neutral schematic/netlist foundation:** logical components, pin interfaces, nets, top-level ports, strict versioned serialization, structural validation and deterministic digest. See [Q7.1 netlist foundation](quenting-q7-1-netlist.md).
-- **Q7.2 in progress — Logical-to-physical placement integration:** branch `quenting/q7-2-netlist-placement-binding`; explicit caller-declared mapping from logical netlist references to existing qubit/coupler geometry, with complete coverage, unique assignment, propagated logical/layout validation and deterministic placement evidence. No inferred mapping or PDK rules. See [Q7.2 placement binding](quenting-q7-2-placement-binding.md).
+- **Q7.2 verified — Logical-to-physical placement integration:** PR #240 merged as `52f4164e77a18715a0240310f65510ca5c2102cd`; PR CI #47805965189 and post-merge main CI #47806190987 passed all ten jobs across Python 3.9–3.13 and MPS optional extras; tracker deployment #47806191102 succeeded. Adds explicit caller-declared mapping from logical netlist references to existing qubit/coupler geometry, complete coverage, unique assignment, propagated logical/layout validation and deterministic placement evidence. No inferred mapping or PDK rules. See [Q7.2 placement binding](quenting-q7-2-placement-binding.md).
 - **Q7.3 planned — PDK import contract:** versioned process metadata, technology layers, units, purpose maps and source provenance.
 - **Q7.4 planned — Design-rule metadata:** explicit rule values, units, scope, provenance and rule-deck identity; generic checks remain distinct from foundry sign-off.
 - **Q7.5 planned — DRC/LVS adapter contracts:** provider-neutral requests/results, tool/version identity, reproducible logs and fail-closed status mapping.

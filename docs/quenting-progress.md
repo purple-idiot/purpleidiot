@@ -839,3 +839,14 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added [Q7.2 placement binding documentation](quenting-q7-2-placement-binding.md); Q7.3 remains next after Q7.2 acceptance.
 - Scope limitation: existing qubit/coupler geometry only. No placement inference, arbitrary shape engine, PDK layers, electrical rules, DRC/LVS or manufacturing readiness.
 - Acceptance pending full CI/package matrix, PR merge, post-merge main CI and tracker deployment.
+
+
+## 2026-12-07 — Q7.2 verified: logical-to-physical placement integration
+
+- PR #240 squash-merged as `52f4164e77a18715a0240310f65510ca5c2102cd`.
+- PR CI #47805965189 passed all ten jobs; post-merge main CI #47806190987 passed all ten jobs across Python 3.9–3.13 and MPS optional extras, including wheel/sdist packaging audits.
+- Quenting tracker deployment #47806191102 succeeded.
+- Public API: `NetlistLayoutBinding`, `NetlistPlacementIssue`, `NetlistPlacementReport` and `validate_netlist_placement`.
+- Focused tests cover full binding coverage, unknown/missing components and geometry, duplicate mappings, propagated logical/layout violations and deterministic reports.
+- No placement inference, arbitrary shape engine, PDK rules, DRC/LVS or manufacturing-readiness claim.
+- Next: Q7.3 — versioned PDK import contract and technology-layer metadata.

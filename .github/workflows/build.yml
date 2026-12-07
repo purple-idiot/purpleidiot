@@ -89,6 +89,7 @@ jobs:
               "idiot/quenting/physics.py",
               "idiot/quenting/vqe.py",
               "idiot/quenting/qaoa.py",
+              "idiot/quenting/maxcut.py",
               "idiot/quenting/device_model.py",
               "idiot/quenting/reference_data.py",
               "idiot/quenting/reference_manifest.py",

@@ -9,6 +9,7 @@ from .circuit import Circuit, GateOperation, OptimizationReport, OptimizationRes
 from .algorithms import (ALGORITHM_LIBRARY_SCHEMA_VERSION, AlgorithmResourceEstimate, estimate_algorithm_resources, grover_search, quantum_fourier_transform, quantum_phase_estimation)
 from .vqe import VQEResult, variational_quantum_eigensolver
 from .qaoa import quantum_approximate_optimization
+from .maxcut import MaxCutResult, maxcut_hamiltonian, maxcut_value, solve_maxcut_bruteforce
 from .density import DensityMatrixSimulator
 from .engineering import (Chip, CompilationReport, CompilationResult, DesignReport, Project, SUPPORTED_PLATFORMS)
 from .models import (DensityMatrixResult, DensityNoiseModel, DeviceModel, NoiseModel, SimulationResult)
@@ -45,7 +46,7 @@ from .backends import (BackendCapabilities, BackendRegistry, DensityMatrixBacken
 Quantum = Project
 
 __all__ = [
-    "ALGORITHM_LIBRARY_SCHEMA_VERSION", "AlgorithmResourceEstimate", "estimate_algorithm_resources", "grover_search", "quantum_fourier_transform", "quantum_phase_estimation", "VQEResult", "variational_quantum_eigensolver", "quantum_approximate_optimization",
+    "ALGORITHM_LIBRARY_SCHEMA_VERSION", "AlgorithmResourceEstimate", "estimate_algorithm_resources", "grover_search", "quantum_fourier_transform", "quantum_phase_estimation", "VQEResult", "variational_quantum_eigensolver", "quantum_approximate_optimization", "MaxCutResult", "maxcut_hamiltonian", "maxcut_value", "solve_maxcut_bruteforce",
     "DEVICE_MODEL_SCHEMA_VERSION", "DeviceDigitalTwin", "DeviceParameter",
     "REFERENCE_DATASET_SCHEMA_VERSION", "ReferenceDataset", "ReferenceParameterMapping", "UNCERTAINTY_SEMANTICS",
     "REFERENCE_EVIDENCE_CLASSIFICATIONS", "REFERENCE_MANIFEST_SCHEMA_VERSION", "ReferenceDatasetManifest",

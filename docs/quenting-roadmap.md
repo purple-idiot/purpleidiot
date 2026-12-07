@@ -190,14 +190,15 @@ Q9 status: **Verified and complete** (2026-12-07). Q9.1–Q9.5 are merged and po
 
 ### Q10 — Manufacturing and quality intelligence
 
-- Wafer maps, die/lot/packaging genealogy and traceability.
-- Process traveler revisions and operator evidence.
-- Defect/failure taxonomy and failure-analysis records.
-- Statistical process control, yield analysis and confidence intervals.
-- Reliability/accelerated-life data ingestion and qualification evidence.
-- Optional MES/foundry integrations through isolated adapters.
+Q10 is decomposed into five bounded milestones. Q10.5 is the final checkpoint for this phase; no Q10.6 is planned.
 
-Exit criteria: traceability is end-to-end for a sample lot; metrics retain source data and uncertainty; no certification is implied.
+- **Q10.1 — Lot, wafer, die and package genealogy:** append-only entity/event records, parent-child traceability, source references, evidence classification and integrity-checked genealogy exports.
+- **Q10.2 — Process traveler revisions and operator evidence:** versioned process routes, step execution records, operator/approval references, deviations and rework history.
+- **Q10.3 — Defect taxonomy and failure analysis:** controlled defect categories, nonconformance records, failure-analysis observations, containment and corrective-action references.
+- **Q10.4 — Statistical process and yield control:** source-linked process measurements, control-chart rules, capability summaries, yield trends and uncertainty/confidence intervals.
+- **Q10.5 — Reliability, qualification evidence and integration adapters:** reliability/accelerated-life evidence, qualification checklists and optional isolated MES/foundry adapters with explicit blocked states when external systems are unavailable.
+
+Q10 exit criteria: traceability is end-to-end for a sample lot; process and quality records retain source, revision and actor references; metrics retain raw inputs and uncertainty; external integrations fail closed when unavailable; no certification or production authorization is implied.
 
 ### Q11 — Unified Studio
 

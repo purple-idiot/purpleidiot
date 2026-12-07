@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101018">
+  <title>Quenting Studio — Projects & Workspaces</title>
+  <style>
+    :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#101018;color:#f1eff8;--panel:#191823;--line:#393348;--muted:#aaa5b8;--accent:#b9a2ff;--green:#a8e6c1;--amber:#f5d58b}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 75% 0,#292044 0,transparent 34%),#101018}
+    a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+    header{padding:18px 5vw;border-bottom:1px solid #343044;display:flex;justify-content:space-between;align-items:center;gap:16px}
+    .brand{font-weight:850;letter-spacing:.12em;color:#fff}.brand span{color:var(--accent)}
+    main{max-width:1320px;margin:34px auto;padding:0 22px 64px}
+    .eyebrow{color:var(--accent);font-size:11px;letter-spacing:.18em;font-weight:800;margin:0}
+    h1{font-size:clamp(34px,5vw,54px);line-height:1.05;margin:10px 0}
+    h2{font-size:20px;margin:0 0 8px}h3{font-size:16px;margin:0}
+    p{color:var(--muted);line-height:1.55}.intro{max-width:850px}
+    .columns{display:grid;grid-template-columns:minmax(280px,390px) minmax(0,1fr);gap:18px;margin-top:26px;align-items:start}
+    .panel{background:linear-gradient(145deg,#1b1a27,#15141e);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
+    .panel+.panel{margin-top:16px}
+    label{display:block;color:#bcb6ca;font-size:11px;letter-spacing:.1em;margin:14px 0 6px}
+    input,select,textarea{width:100%;background:#101018;border:1px solid #454056;border-radius:9px;padding:10px 12px;color:#f7f3ff;font:inherit}
+    textarea{min-height:74px;resize:vertical}
+    button,.button{display:inline-flex;align-items:center;justify-content:center;border:1px solid #5a4d77;background:#9b82e8;color:#171320;font-weight:800;border-radius:9px;padding:9px 13px;cursor:pointer;font:inherit;text-decoration:none}
+    button.secondary,.button.secondary{background:#242132;color:#e7e0f7;border-color:#49425b}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .muted{font-size:12px;color:var(--muted)}.status{font-size:12px;color:var(--muted);min-height:18px}
+    .project-list{display:grid;gap:9px;margin-top:14px}
+    .project{border:1px solid #393348;border-radius:11px;padding:12px;background:#13121b}
+    .project.selected{border-color:#9b82e8;box-shadow:inset 3px 0 #9b82e8}
+    .project-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+    .project small{display:block;color:var(--muted);margin-top:4px}
+    .pill{font-size:10px;border:1px solid #5a4d77;border-radius:99px;padding:3px 8px;color:#d9ccff;white-space:nowrap}
+    .pill.ready{border-color:#2d7256;color:var(--green)}.pill.api{border-color:#75602e;color:var(--amber)}
+    .section-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:0 0 12px}
+    .workspace-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .workspace{background:#13121b;border:1px solid #393348;border-radius:13px;padding:16px;display:flex;flex-direction:column;gap:8px;min-height:170px}
+    .workspace p{font-size:13px;margin:0;flex:1}
+    .workspace .module{font:11px ui-monospace,monospace;color:#a59db8;overflow-wrap:anywhere}
+    .workspace .actions{margin-top:2px}
+    .details{margin-top:14px;border-top:1px solid #393348;padding-top:14px}
+    .revision{border-bottom:1px solid #302b3d;padding:9px 0;font-size:12px;color:var(--muted)}
+    .revision strong{color:#eee8fb}
+    .empty{border:1px dashed #514963;border-radius:12px;padding:18px;color:var(--muted);font-size:13px}
+    .notice{border-left:3px solid #8d78cb;padding:10px 13px;background:#201d2c;border-radius:0 9px 9px 0;font-size:12px;color:#d0c9df;margin-top:14px}
+    @media(max-width:850px){.columns{grid-template-columns:1fr}.workspace-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/">PURPLE IDIOT <span>·</span> STUDIO</a>
+  <nav aria-label="Studio navigation"><a href="/quenting">Open workbench</a> &nbsp;·&nbsp; <a href="/">Studio home</a></nav>
+</header>
+<main>
+  <p class="eyebrow">QUENTING / ENGINEERING PROJECTS</p>
+  <h1>Quenting <span style="color:#b9a2ff">Studio</span></h1>
+  <p class="intro">Manage engineering projects and open the available workspaces from one place. Project metadata and revision history are stored locally. Hardware platforms and external adapters are always user-selected.</p>
+  <div class="columns">
+    <aside>
+      <section class="panel" aria-labelledby="projects-heading">
+        <div class="section-head"><div><p class="eyebrow">PROJECT LIFECYCLE</p><h2 id="projects-heading">Projects</h2></div><span class="pill" id="project-count">0 projects</span></div>
+        <form id="create-project-form">
+          <label for="project-name">PROJECT NAME</label><input id="project-name" maxlength="120" required placeholder="e.g. Qubit array study">
+          <label for="project-description">DESCRIPTION</label><textarea id="project-description" maxlength="2000" placeholder="Purpose, scope and notes"></textarea>
+          <label for="workspace-type">PRIMARY WORKSPACE</label>
+          <select id="workspace-type">
+            <option value="general">General</option><option value="circuit">Circuit</option><option value="algorithm">Algorithm</option><option value="physics">Physics</option><option value="pulse">Pulse</option><option value="layout">Layout</option><option value="lab">Lab</option><option value="characterization">Characterization</option><option value="manufacturing">Manufacturing</option>
+          </select>
+          <label for="project-platform">PLATFORM (OPTIONAL)</label><input id="project-platform" maxlength="120" placeholder="Leave unset until selected">
+          <div class="actions"><button id="create-project" type="submit">＋ CREATE PROJECT</button></div>
+        </form>
+        <p class="status" id="project-status" role="status" aria-live="polite">Loading local projects…</p>
+        <div id="project-list" class="project-list" aria-live="polite"><div class="empty">Loading projects…</div></div>
+      </section>
+      <section class="panel" id="project-detail-panel" aria-labelledby="project-detail-heading">
+        <p class="eyebrow">SELECTED PROJECT</p><h2 id="project-detail-heading">No project selected</h2>
+        <p id="project-detail-summary" class="muted">Create or activate a project to open its engineering workspaces.</p>
+        <div id="project-actions" class="actions"></div>
+        <div class="details"><div class="section-head"><h3>Revision history</h3><span class="muted" id="revision-count">—</span></div>
+          <div id="revision-list" class="muted">Select a project to inspect its history.</div>
+        </div>
+      </section>
+    </aside>
+    <section class="panel" aria-labelledby="workspaces-heading">
+      <div class="section-head"><div><p class="eyebrow">ENGINEERING ENVIRONMENTS</p><h2 id="workspaces-heading">Workspaces</h2></div><span class="pill" id="workspace-count">8 workspaces</span></div>
+      <p class="muted">Interactive Studio surfaces are distinguished from Python-library APIs that do not yet have a dedicated UI. No offline capability is represented as a connected device.</p>
+      <div id="workspace-grid" class="workspace-grid"><div class="empty">Loading workspace capabilities…</div></div>
+      <div class="notice" id="workspace-notice">Select or create a project before opening a project-aware workspace. Result persistence and exports are handled in the next Q11 milestone.</div>
+    </section>
+  </div>
+</main>
+<script src="/static/quenting-studio.js"></script>
+</body>
+</html>

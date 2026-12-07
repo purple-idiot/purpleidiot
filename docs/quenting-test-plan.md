@@ -652,3 +652,5 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - Canonical JSON export/restore verifies schema version, SHA-256 integrity and referential constraints. All timestamps are timezone-aware; numeric values and metadata must be finite/JSON-compatible.
 - Acceptance requires focused Q10.5 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.
 - No test execution, accelerated-life model, automatic qualification, evidence authentication, MES/foundry connection, production authorization or certification is implied.
+
+| Q11.1 project lifecycle | Create, list, read, update, activate, archive and restore projects; restart the registry; inspect immutable revision history | Project metadata persists, revisions are sequential, active selection is explicit, archive clears active selection, invalid/missing projects fail closed and no platform is selected by default | `tests/test_quenting_q11_1_project_lifecycle.py` |

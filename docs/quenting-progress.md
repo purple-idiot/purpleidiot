@@ -40,7 +40,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q4 Pulse and control engineering | Verified | Q4.1–Q4.12 accepted and integrated; release gate evidence recorded |
 | Q5 Algorithms and hybrid workflows | Verified | Q5.1–Q5.8 merged and verified; Q5.8 hybrid orchestration CI and tracker deployment passed |
 | Q6 Compiler and error-correction engineering | Verified | Q6.1–Q6.8 merged and accepted; final numbered Q6 checkpoint complete |
-| Q7 Physical design and EDA integration | In progress | Q7.1–Q7.4 verified; Q7.5 DRC/LVS adapter contracts in progress; Q7.6–Q7.8 planned |
+| Q7 Physical design and EDA integration | In progress | Q7.1–Q7.5 verified; Q7.6–Q7.8 planned |
 | Q8 Laboratory and hardware integration | Planned | Not started |
 | Q9 Characterization and calibration intelligence | Planned | Not started |
 | Q10 Manufacturing and quality analytics | Planned | Not started |
@@ -898,12 +898,14 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Next: Q7.5 — provider-neutral DRC/LVS adapter contracts and reproducible reports.
 
 
-## Q7.5 — DRC/LVS adapter contracts (in progress)
+## Q7.5 — DRC/LVS adapter contracts (verified)
 
 - Implementation branch: `quenting/q7-5-drc-lvs-adapter-contracts`.
 - Adds `EDAAdapterCapabilities`, `EDAAdapter`, `EDARunRequest`, `EDARunResult`, `EDAArtifact`, `EDARunner` and structured `EDARunReport`.
 - DRC requests require a rule deck bound to the exact supplied PDK manifest; LVS requests require explicit layout and netlist digests.
 - Only the explicitly supplied adapter is invoked. Operation, adapter/tool identity and version, and request digest must match.
 - Provider results require report/log artifact references and SHA-256 declarations. Violations are accepted execution outcomes but never passes; exceptions and mismatches fail closed.
-- Focused tests and full CI acceptance are pending PR review.
+- PR #247 merged as `9f9bbefe7157d4718968e6416fd881d407e11c5e`.
+- PR CI run [#47812315724](https://github.com/purple-idiot/purpleidiot/actions/runs/47812315724) passed all ten jobs; post-merge main CI run [#47812531553](https://github.com/purple-idiot/purpleidiot/actions/runs/47812531553) passed all ten jobs across Python 3.9–3.13 and MPS optional extras.
+- Tracker deployment run [#47812531583](https://github.com/purple-idiot/purpleidiot/actions/runs/47812531583) succeeded.
 - Scope remains provider-reported software evidence; no engine, artifact-byte authentication, independent tool execution verification or foundry sign-off.

@@ -152,13 +152,11 @@ def grover_search(qubits, marked_states, iterations=None):
 
     for _ in range(rounds):
         _append_phase_oracle(circuit, marked)
-        # Diffusion is reflection about the uniform state, up to global phase.
+        # H^n, a phase flip on |0...0>, H^n is diffusion up to global phase.
         for qubit in range(qubits):
             circuit.h(qubit)
-            circuit.x(qubit)
         _append_phase_oracle(circuit, (0,))
         for qubit in range(qubits):
-            circuit.x(qubit)
             circuit.h(qubit)
 
     return circuit

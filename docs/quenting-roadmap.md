@@ -1,6 +1,6 @@
 # Quenting Product Roadmap
 
-Last reviewed: 2026-12-06
+Last reviewed: 2026-12-07
 Status convention: **Planned** = not started; **In progress** = active implementation; **Implemented** = code exists but phase acceptance is pending; **Verified** = tests and acceptance evidence recorded; **Blocked** = external dependency prevents completion.
 
 This roadmap is an engineering plan, not a claim that physical quantum hardware, foundry processes or production qualification are already available. Quenting remains independent of TACTO.
@@ -112,14 +112,15 @@ Exit criteria: users can discover registered platform plugins, select one explic
 - **Q4.8 verified:** opt-in additive control-Hamiltonian composition for overlapping same-qubit drives merged in PR #211 as `21735b8f53b122bccca405bd5f46291611d84fc2`; CI run `47729279854` passed all ten jobs. The default remains fail-closed; schedule schema v2 records the opt-in flag and imports schema v1 with combination disabled. See [combined same-qubit drives](quenting-q4-combined-drives.md).
 - **Q4.9 verified:** deterministic timing sensitivity scenarios for absolute-time schedules merged in PR #212 as `c1bea665b01c60494ca9ca2144fe3b4d12d2e01f`; CI run `47729656760` passed all ten jobs across Python 3.9–3.13. Each scenario supplies explicit per-event start offsets and duration scales; no probability distribution or hardware jitter is inferred. See [timing sensitivity scenarios](quenting-q4-timing-scenarios.md).
 - **Q4.10 verified:** optional caller-supplied linear drive-crosstalk matrix merged in PR #214 as `5c411563c702b79edcf975523120ea7a121c1ad1`; CI run `47729955662` passed all ten jobs across Python 3.9–3.13. Matrix entries explicitly transfer a source drive to spectator qubits; no coefficient inference or physical characterization is claimed. See [explicit drive crosstalk model](quenting-q4-crosstalk-model.md).
-- **Q4.11 in progress:** explicit per-qubit idle-frame detuning is applied during schedule intervals when a qubit has no directly active pulse. Zero remains the backward-compatible default; caller-supplied detuning is not inferred. CI/acceptance pending. See [idle-frame evolution](quenting-q4-idle-frame-evolution.md).
+- **Q4.11 verified:** explicit per-qubit idle-frame detuning is applied during schedule intervals when a qubit has no directly active pulse. Zero remains the backward-compatible default; caller-supplied detuning is not inferred. PR #216 merged as `db400702dbfd1f75bfde144c2396181a5d1e873f`; CI run `47730267172` passed all ten jobs across Python 3.9–3.13, including MPS optional-extra tests. See [idle-frame evolution](quenting-q4-idle-frame-evolution.md).
+- **Q4.12 in progress — Pulse Engineering Integration & Release Gate:** final numbered Q4 checkpoint. Integrates sampled envelopes/FIR distortion, simultaneous and opt-in combined drives, schedule constraints and interchange, conservative optimization, calibration/timing scenarios, crosstalk and idle-frame evolution. Focused end-to-end acceptance tests and full CI evidence are being added in [Q4.12 integration gate](quenting-q4-integration-release-gate.md). No Q4.13 is planned.
 - Arbitrary and shaped pulse envelopes, simultaneous drives and rotating-frame models.
 - Add leakage and multilevel models where supported by validated physics.
 - Add crosstalk, control distortion, timing and calibration uncertainty.
 - Pulse compilation, constraint validation and optimization.
 - Import/export vendor-neutral pulse schedules.
 
-Exit criteria: pulse results reproduce analytic/reference cases; limitations are explicit; no instrument execution without a hardware adapter.
+Exit criteria: Q4.1–Q4.11 acceptance is recorded; Q4.12 integration and backward-compatibility tests pass; pulse results reproduce analytic/reference cases; limitations are explicit; full supported CI passes; no instrument execution without a hardware adapter. Q4.12 is the final numbered Q4 checkpoint. Leakage/multilevel physics remains deferred until a concrete model and authoritative reference cases are available.
 
 ### Q5 — Algorithms and hybrid workflows
 

@@ -509,3 +509,11 @@ The gate is software/model integration only. It does not validate physical leaka
 - Python 3.11 full repository suite: 1,344 tests, 23 skipped; all 13 focused Q8.2 scheduler tests passed.
 - Wheel/sdist package-content audits, clean installs and optional-extra package checks passed.
 - This run validates the initial PR head. Final acceptance still requires latest-head CI, merge, post-merge main CI and hosted tracker deployment.
+
+
+### Q8.2 latest-head CI evidence
+
+- Final latest-head PR CI run [#47830157305](https://github.com/purple-idiot/purpleidiot/actions/runs/47830157305) passed all ten jobs: five Python 3.9–3.13 full build/test and package-audit jobs, plus all five MPS optional-extra jobs.
+- Python 3.11 full repository suite: 1,347 tests, 23 skipped; all 16 focused Q8.2 scheduler tests passed, including single-worker serialization, authorization/safety metadata forwarding and invalid state-transition checks.
+- Wheel/sdist package-content audits, clean installs and optional-extra package checks passed.
+- Merge, post-merge main CI and hosted tracker deployment remain pending.

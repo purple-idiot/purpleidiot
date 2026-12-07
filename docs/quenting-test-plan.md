@@ -189,3 +189,16 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify the sampled VQE demonstration keeps optimizer, backend, shots, seed and grid resolution explicit; do not assert exact finite-shot energy.
 - Run focused Q5.7 tests and the full Python 3.9–3.13 CI matrix, including MPS optional-extra jobs and wheel/sdist packaging checks.
 - Explicitly label the fixture as synthetic. Real molecular integrals, basis-set construction, fermion-to-qubit mapping, molecular geometry, chemical accuracy claims and external chemistry-provider integrations remain out of scope.
+
+
+## Q5.8 — Hybrid QAOA orchestration and benchmarks
+
+- Verify public imports for QAOAResult, HybridBenchmarkCase, HybridBenchmarkReport, HybridClassicalComparison, optimize_qaoa and compare_hybrid_to_classical.
+- Verify caller-supplied optimizer receives a scalar objective and flat gamma/beta vector, and its returned parameter count and values are validated.
+- Verify a one-edge MaxCut reference reaches the expected sampled cost with explicit maximize sense and backend.
+- Verify sampled diagonal I/Z expectation uses the documented q0-least-significant convention, exact requested shot total and valid count keys.
+- Verify deterministic repeated execution for the same seed and distinct recorded seed offsets across benchmark repetitions.
+- Verify backend identity, capability limits and structural resource estimates are retained.
+- Verify explicit classical scalar comparison and fail-closed behavior for invalid references, senses, shots, non-diagonal Hamiltonians and malformed optimizer results.
+- Run focused Q5.8 tests and full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist packaging checks.
+- Do not infer optimizer choice, provider selection, QPU execution, noise mitigation, confidence intervals, speedup, runtime prediction or quantum advantage.

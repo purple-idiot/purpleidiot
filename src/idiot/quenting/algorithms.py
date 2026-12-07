@@ -162,6 +162,54 @@ def grover_search(qubits, marked_states, iterations=None):
     return circuit
 
 
+
+def quantum_phase_estimation(precision_qubits, eigenphase):
+    """Build QPE for the RZ eigenstate |1> with eigenvalue exp(2πi*eigenphase).
+
+    The phase register uses qubits 0..precision_qubits-1 (qubit 0 is
+    least-significant); the eigenstate ancilla is the final qubit and is
+    prepared as |1>. Controlled powers of RZ(4π*eigenphase) are decomposed
+    into RZ and CX gates, followed by the inverse QFT on the phase register.
+
+    eigenphase is the unitary's parameter, not a measured result. This
+    reference builder demonstrates QPE with an explicitly parameterized
+    eigenunitary; it does not select a backend or infer hardware behavior.
+    """
+    import math
+
+    if (isinstance(precision_qubits, bool)
+            or not isinstance(precision_qubits, int)
+            or precision_qubits < 1):
+        raise ValueError("precision_qubits must be a positive integer")
+    if precision_qubits > 20:
+        raise ValueError("QPE reference construction is limited to twenty precision qubits")
+    if (isinstance(eigenphase, bool)
+            or not isinstance(eigenphase, (int, float))
+            or not math.isfinite(eigenphase)
+            or not 0.0 <= eigenphase < 1.0):
+        raise ValueError("eigenphase must be finite and in the interval [0, 1)")
+
+    target = precision_qubits
+    circuit = Circuit(precision_qubits + 1)
+    circuit.x(target)
+    for control in range(precision_qubits):
+        circuit.h(control)
+
+    # Controlled-U^(2^control), where U=RZ(4π*eigenphase) and
+    # U|1> = exp(2πi*eigenphase)|1>. CRZ(theta) uses two CX gates.
+    for control in range(precision_qubits):
+        theta = 4.0 * math.pi * float(eigenphase) * (1 << control)
+        circuit.rz(target, theta / 2.0)
+        circuit.cx(control, target)
+        circuit.rz(target, -theta / 2.0)
+        circuit.cx(control, target)
+
+    inverse_qft = quantum_fourier_transform(
+        precision_qubits, inverse=True, swaps=True
+    )
+    circuit.operations.extend(inverse_qft.operations)
+    return circuit
+
 def estimate_algorithm_resources(circuit, algorithm="custom"):
     """Return deterministic circuit-structure counts, not runtime predictions."""
     if not isinstance(circuit, Circuit):

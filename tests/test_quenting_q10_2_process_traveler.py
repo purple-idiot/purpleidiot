@@ -57,9 +57,6 @@ class ProcessTravelerTests(unittest.TestCase):
             self.ledger.add_route_revision(ProcessRouteRevision.create(
                 "ROUTE-A", 3, "2026-12-09T08:00:00Z", "engineer",
                 [ProcessStepDefinition.create("ETCH", "Etch", 1)],
-            ) if False else ProcessRouteRevision.create(
-                "ROUTE-B", 2, "2026-12-09T08:00:00Z", "engineer",
-                [ProcessStepDefinition.create("ETCH", "Etch", 1)],
             ))
 
     def test_completed_execution_requires_operator_approval_and_evidence(self):

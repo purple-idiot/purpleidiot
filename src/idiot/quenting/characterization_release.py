@@ -234,6 +234,15 @@ class CharacterizationEvidenceBundle:
             raise ValueError("bundle correlation and benchmark values must be objects")
         if correlation.get("schema_version") != CHARACTERIZATION_RELEASE_SCHEMA_VERSION:
             raise ValueError("unsupported correlation report schema version")
+        required_correlation = {
+            "device_id", "dataset_id", "dataset_manifest_digest",
+            "evidence_classification", "calibration_revision_id",
+            "comparisons", "issues", "valid", "tolerance_passed",
+        }
+        if not required_correlation.issubset(correlation):
+            raise ValueError("correlation report is missing required fields")
+        if correlation.get("calibration_revision_id") != payload["calibration_revision_id"]:
+            raise ValueError("bundle calibration revision does not match correlation report")
         verified_benchmark = CharacterizationBenchmarkManifest.from_dict(benchmark)
         if correlation.get("dataset_manifest_digest") is None:
             raise ValueError("correlation report is missing dataset manifest digest")
@@ -305,9 +314,17 @@ class CharacterizationReleaseGate:
             issues.append("explicit_tolerance_required_for_every_comparison")
         elif correlation_report.tolerance_passed is False:
             issues.append("one_or_more_comparisons_outside_tolerance")
-        run_classes = {item.evidence_classification for item in benchmark_manifest.runs}
+        benchmark_runs = benchmark_manifest.runs
+        run_classes = {item.evidence_classification for item in benchmark_runs}
         if run_classes != {correlation_report.evidence_classification}:
             issues.append("benchmark_evidence_classification_mismatch")
+        if any(item.environment["device_id"] != correlation_report.device_id
+               for item in benchmark_runs):
+            issues.append("benchmark_device_mismatch")
+        if (correlation_report.calibration_revision_id is not None
+                and any(item.calibration_revision_id != correlation_report.calibration_revision_id
+                        for item in benchmark_runs)):
+            issues.append("benchmark_calibration_revision_mismatch")
         if not benchmark_manifest.verify():
             issues.append("benchmark_manifest_integrity_failure")
         unique_issues = tuple(dict.fromkeys(issues))

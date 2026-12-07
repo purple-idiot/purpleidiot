@@ -107,7 +107,7 @@ def estimate_logical_resources(
     )
     if physical_error_rate >= threshold_error_rate:
         raise ValueError("physical_error_rate must be below threshold_error_rate")
-    if code_family not in SUPPORTED_LOGICAL_CODE_FAMILIES:
+    if not isinstance(code_family, str) or code_family not in SUPPORTED_LOGICAL_CODE_FAMILIES:
         raise ValueError(
             "unsupported code_family; supported: {}".format(
                 ", ".join(sorted(SUPPORTED_LOGICAL_CODE_FAMILIES))

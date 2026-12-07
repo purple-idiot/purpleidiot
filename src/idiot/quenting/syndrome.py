@@ -35,7 +35,7 @@ class StabilizerCheck:
             raise ValueError("operators must contain (qubit, Pauli) pairs")
         if not operators:
             raise ValueError("a stabilizer check must contain at least one operator")
-        if self.sign not in (-1, 1) or isinstance(self.sign, bool):
+        if isinstance(self.sign, bool) or not isinstance(self.sign, int) or self.sign not in (-1, 1):
             raise ValueError("check sign must be +1 or -1")
         seen = set()
         normalized = []
@@ -98,7 +98,7 @@ class SyndromeRecord:
             raise ValueError("check names must be non-empty strings")
         if len(set(names)) != len(names):
             raise ValueError("check names must be unique")
-        if any(isinstance(bit, bool) or bit not in (0, 1) for bit in outcomes):
+        if any(isinstance(bit, bool) or not isinstance(bit, int) or bit not in (0, 1) for bit in outcomes):
             raise ValueError("syndrome outcomes must be integer bits (0 or 1)")
         if self.schema_version != SYNDROME_SCHEMA_VERSION:
             raise ValueError("unsupported syndrome schema version")

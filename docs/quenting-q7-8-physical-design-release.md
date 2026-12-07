@@ -4,14 +4,14 @@ Status: implementation in progress on `quenting/q7-8-physical-design-release-gat
 
 ## Scope
 
-Q7.8 consolidates the Q7 logical netlist, placement, PDK manifest, design-rule metadata, geometry, DRC/LVS, export, multiphysics, packaging, regression and package-audit evidence into a deterministic release manifest. The gate checks evidence completeness, design/revision identity and exact PDK digest binding. It does not run the underlying engineering tools.
+Q7.8 consolidates the Q7 logical netlist, placement, PDK manifest, design-rule metadata, geometry, DRC/LVS, export, multiphysics, packaging, regression and package-audit evidence into a deterministic release manifest. The gate checks evidence completeness, design/revision identity and exact PDK identity, revision and digest binding. It does not run the underlying engineering tools.
 
 This is the final numbered Q7 checkpoint. No Q7.9 is planned.
 
 ## Public API
 
 - `PhysicalDesignReleaseRequest`: release/design/revision identity, PDK identity and digest, and explicit required evidence categories. The required set must include the complete Q7 core gate.
-- `PhysicalDesignEvidence`: one evidence assertion with kind, status, design/revision, exact PDK digest, source, artifact reference, SHA-256 and provenance. Independent-review and foundry-signoff records must declare independence.
+- `PhysicalDesignEvidence`: one evidence assertion with kind, status, design/revision, exact PDK ID/revision/digest, source, artifact reference, SHA-256 and provenance. Independent-review and foundry-signoff records must declare independence.
 - `PhysicalDesignReleaseGate.evaluate(request, evidence)`: rejects duplicate evidence IDs and design/revision/PDK digest mismatches; blocks on missing or failed required evidence.
 - `PhysicalDesignEvidenceBundle`: deterministic, canonical manifest of the request, sorted evidence records and evaluation report, with SHA-256 digest.
 

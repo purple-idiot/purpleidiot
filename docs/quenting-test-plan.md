@@ -164,3 +164,5 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify empty cost terms, identity-only costs, non-diagonal X/Y costs, empty/mismatched/non-finite parameter sequences and invalid types fail closed.
 - Run focused QAOA tests and the full Python 3.9–3.13 CI matrix, including MPS optional-extra jobs and wheel/sdist packaging audits.
 - Keep classical parameter optimization, graph/problem encoders, custom mixers, constraints, backend/provider selection, physical execution, runtime prediction and error-budget claims out of scope for this first builder.
+
+- Pre-merge verification evidence: PR #223 CI run `47748727265` passed all ten jobs; Python 3.9–3.13 each ran 1,144 tests (23 skipped), all five MPS optional-extra jobs passed, and wheel/sdist packaging audits passed.

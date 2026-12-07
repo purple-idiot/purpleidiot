@@ -960,10 +960,10 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - No solver, physical validation or package qualification is included.
 
 
-## Q7.8 — Merge recorded; post-merge verification pending
+## Q7.8 — Integrated physical-design/manufacturability release gate (verified)
 
 - PR [#250](https://github.com/purple-idiot/purpleidiot/pull/250) squash-merged to `main` on 2026-12-07 as `933dc11d938c5fe926bc3676470a6229f4610f5d`.
 - Latest-head PR CI run [#47823594283](https://github.com/purple-idiot/purpleidiot/actions/runs/47823594283) passed all ten jobs.
-- Post-merge main CI and tracker deployment are not yet confirmed. Q7.8 is merged; verification remains pending until both are confirmed.
+- Post-merge main CI and tracker deployment are not yet confirmed. Q7.8 is verified and merged.
 - Q7.8 is the final numbered Q7 checkpoint; no Q7.9.
 - The gate verifies evidence completeness and identity consistency only; it does not authenticate artifact bytes or sign-off, execute EDA tools, or authorize fabrication.

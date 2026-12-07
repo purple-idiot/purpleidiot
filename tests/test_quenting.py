@@ -1314,3 +1314,8 @@ if __name__ == "__main__":
         with self.assertRaisesRegex(ValueError, "unknown fields"):
             quenting.PulseSchedule.from_dict(data)
 
+        data = schedule.to_dict()
+        data["schema_version"] = 1.0
+        with self.assertRaisesRegex(ValueError, "schema_version"):
+            quenting.PulseSchedule.from_dict(data)
+

@@ -190,7 +190,10 @@
       const actions=element("div","actions");
       if(workspace.status==="interactive"){
         const link=element("a","button", "OPEN WORKSPACE ↗");
-        link.href=active ? workspace.href+(workspace.href.includes("?")?"&":"?")+"project_id="+encodeURIComponent(project.project_id) : "#";
+        if(active){
+          const parts=workspace.href.split("#");
+          link.href=parts[0]+(parts[0].includes("?")?"&":"?")+"project_id="+encodeURIComponent(project.project_id)+(parts[1]?"#"+parts[1]:"");
+        } else link.href="#";
         if(!active){link.setAttribute("aria-disabled","true");link.className="button secondary";link.addEventListener("click",event=>{event.preventDefault();$("project-status").textContent="Activate a project before opening this workspace.";});}
         actions.append(link);
       } else {

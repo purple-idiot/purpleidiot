@@ -42,6 +42,9 @@ class RecordingAdapter:
         self.started = asyncio.Event()
         self.release = asyncio.Event()
         self.executed = []
+        self.received_requests = []
+        self.active_count = 0
+        self.max_active = 0
         self.cancelled = []
         self.connected = False
 
@@ -60,20 +63,26 @@ class RecordingAdapter:
     async def execute(self, request):
         self.started.set()
         self.executed.append(request.request_id)
-        if self.block:
-            await self.release.wait()
-        if self.fail:
-            raise RuntimeError("provider diagnostic must not be persisted")
-        now = datetime.now(timezone.utc).isoformat()
-        return InstrumentExecutionResult(
-            request.request_id,
-            "test.instrument",
-            "completed",
-            (InstrumentMeasurement("temperature", request.parameters["value"], "K"),),
-            now,
-            now,
-            {"source": "q8.2-test-adapter"},
-        )
+        self.received_requests.append(request)
+        self.active_count += 1
+        self.max_active = max(self.max_active, self.active_count)
+        try:
+            if self.block:
+                await self.release.wait()
+            if self.fail:
+                raise RuntimeError("provider diagnostic must not be persisted")
+            now = datetime.now(timezone.utc).isoformat()
+            return InstrumentExecutionResult(
+                request.request_id,
+                "test.instrument",
+                "completed",
+                (InstrumentMeasurement("temperature", request.parameters["value"], "K"),),
+                now,
+                now,
+                {"source": "q8.2-test-adapter"},
+            )
+        finally:
+            self.active_count -= 1
 
     async def cancel(self, request_id):
         self.cancelled.append(request_id)
@@ -112,6 +121,40 @@ class ExperimentSchedulerTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(job.status, "completed")
         self.assertEqual(self.adapter.executed, ["first", "second", "middle", "low"])
 
+    async def test_single_worker_serializes_instrument_operations(self):
+        job_ids = [
+            await self.scheduler.submit(make_request("serial-{}".format(index)))
+            for index in range(4)
+        ]
+        await self.scheduler.start()
+        jobs = [await self.scheduler.wait(job_id) for job_id in job_ids]
+        self.assertTrue(all(job.status == "completed" for job in jobs))
+        self.assertEqual(self.adapter.max_active, 1)
+
+    async def test_q81_authorization_and_safety_metadata_are_forwarded(self):
+        job_id = await self.scheduler.submit(make_request("metadata-forward"))
+        await self.scheduler.start()
+        await self.scheduler.wait(job_id)
+        forwarded = self.adapter.received_requests[0]
+        self.assertEqual(forwarded.authorization_id, "approval-test")
+        self.assertEqual(forwarded.operator, "operator-test")
+        self.assertEqual(forwarded.safety_checks, ("safety_ok",))
+        self.assertEqual(forwarded.provenance["test_run"], "q8.2")
+
+    async def test_state_transitions_only_apply_to_expected_state(self):
+        job_id = await self.scheduler.submit(make_request("transitions"))
+        self.assertTrue(self.store.mark_running(job_id))
+        self.assertFalse(self.store.mark_running(job_id))
+        self.assertTrue(self.store.fail(job_id, "test failure"))
+        self.assertFalse(self.store.cancel_queued(job_id))
+        now = datetime.now(timezone.utc).isoformat()
+        result = InstrumentExecutionResult(
+            "transitions", "test.instrument", "completed",
+            (InstrumentMeasurement("x", 1.0, "K"),), now, now, {"source": "test"},
+        )
+        self.assertFalse(self.store.complete(job_id, result))
+        self.assertEqual(self.store.get_job(job_id).status, "failed")
+
     async def test_result_is_durably_persisted_and_reloaded(self):
         job_id = await self.scheduler.submit(make_request("durable", 17.25))
         await self.scheduler.start()
@@ -124,6 +167,8 @@ class ExperimentSchedulerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(persisted.status, "completed")
         self.assertEqual(persisted.result.measurements[0].value, 17.25)
         self.assertEqual(persisted.request.authorization_id, "approval-test")
+        self.assertEqual(persisted.request.operator, "operator-test")
+        self.assertEqual(persisted.request.safety_checks, ("safety_ok",))
         self.assertEqual(persisted.result.provenance["source"], "q8.2-test-adapter")
 
     async def test_queued_job_survives_scheduler_restart(self):

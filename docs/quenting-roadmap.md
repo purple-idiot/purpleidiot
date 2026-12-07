@@ -181,7 +181,7 @@ Q8 exit criteria: adapters have contract tests and separately recorded sandbox e
 Q9 is decomposed into five bounded milestones. Q9.5 is the final numbered checkpoint; no Q9.6 is planned.
 
 - **Q9.1 — Characterization experiment templates:** reusable, provider-neutral T1 relaxation, T2 Ramsey, gate-sequence fidelity, readout assignment and calibration-drift templates. Templates compile into the existing `lab.ExperimentPlan` / `ExperimentSpec` contracts; they do not create a parallel execution engine or select hardware.
-- **Q9.2 — Statistical analysis engine:** weighted fits, model diagnostics, residuals, uncertainty estimates and confidence intervals. Model assumptions and fit limitations remain explicit.
+- **Q9.2 — Statistical analysis engine:** pure-Python weighted least squares and uncertainty-aware exponential fits; Student-t confidence intervals, coefficient standard errors, weighted goodness-of-fit and residual diagnostics. Existing simple T1/T2 helpers remain backward-compatible; current decay model assumptions (single exponential, zero baseline, log-linear fit) are explicit.
 - **Q9.3 — Calibration lifecycle:** immutable/versioned calibration revisions, comparisons, approval records, rollback references and configurable drift alerts.
 - **Q9.4 — Benchmarking and reproducibility:** protocol definitions, fair comparison rules, raw-data provenance, environment/tool versions and reproducibility manifests.
 - **Q9.5 — Digital-twin correlation and release gate:** compare predictions with explicitly classified measured data, quantify error/uncertainty and assemble an integrated characterization evidence bundle.

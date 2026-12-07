@@ -162,7 +162,7 @@ class Q3IntegrationReleaseGateTests(unittest.TestCase):
         backend = _SyntheticHardwareBackend(capabilities)
         runner = quenting.HardwareRunner(backend)
         self.assertEqual(runner.get_capabilities(), capabilities)
-        execution = runner.run(quenting.Circuit(1), shots=32)
+        execution = runner.run(quenting.Circuit(1), shots=32, target_platform=device.platform)
         self.assertEqual(execution.job_id, "synthetic-job-001")
         self.assertEqual(execution.shots, 32)
         self.assertEqual(sum(execution.counts.values()), 32)
@@ -176,7 +176,7 @@ class Q3IntegrationReleaseGateTests(unittest.TestCase):
             "reference_dataset_id": dataset.dataset_id,
             "reference_valid": reference_report.valid,
             "reference_tolerance_passed": reference_report.tolerance_passed,
-            "hardware_backend_id": capabilities.backend_id,
+            "hardware_backend_id": capabilities.backend_id,\n            "target_platform": device.platform,
             "hardware_job_id": execution.job_id,
             "hardware_shots": execution.shots,
             "execution_kind": "synthetic_adapter_contract_test",
@@ -208,6 +208,19 @@ class Q3IntegrationReleaseGateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "platform_mismatch"):
             registry.select(self.plugin.capabilities.model_id, incompatible)
 
+    def test_hardware_platform_mismatch_fails_before_submission(self):
+        capabilities = quenting.HardwareBackendCapabilities(
+            "q3.synthetic.superconducting", "synthetic", "Superconducting fixture",
+            program_formats=("openqasm",),
+            supported_platforms=("superconducting",),
+            max_shots=128,
+        )
+        backend = _SyntheticHardwareBackend(capabilities)
+        runner = quenting.HardwareRunner(backend)
+        with self.assertRaisesRegex(ValueError, "not supported"):
+            runner.run(quenting.Circuit(1), shots=8, target_platform="photonic")
+        self.assertEqual(backend.submissions, [])
+
     def test_hardware_path_fails_closed_without_backend(self):
         runner = quenting.HardwareRunner()
         self.assertIsNone(runner.get_capabilities())
@@ -224,7 +237,7 @@ class Q3IntegrationReleaseGateTests(unittest.TestCase):
         backend = _SyntheticHardwareBackend(capabilities)
         runner = quenting.HardwareRunner(backend)
         with self.assertRaisesRegex(ValueError, "max_shots"):
-            runner.run(quenting.Circuit(1), shots=9)
+            runner.run(quenting.Circuit(1), shots=9, target_platform="superconducting")
         self.assertEqual(backend.submissions, [])
 
 

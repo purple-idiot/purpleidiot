@@ -1107,3 +1107,13 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Post-merge main CI #47865821281 passed all ten jobs; Quenting tracker deployment #47865821198 succeeded.
 - Q9.5 release gate correlates exact device/model/reference identities, preserves uncertainty semantics and error metrics, requires measured evidence and explicit passing tolerances, checks matching Q9.4 benchmark device/classification and Q9.3 calibration revision, and archives a canonical integrity-checked evidence bundle.
 - **Q9.1–Q9.5 are all verified. Q9 is complete.** The roadmap remains exactly five milestones; Q9.5 is final and no Q9.6 exists.
+
+
+## 2026-12-07 — Q9 complete; Q10 roadmap defined
+
+- Verified repository main after Q9.5: Q9 phase-completion PR #263 merged as `edfb9f9ef15298951f9c3232b98b0c5929874082`; latest-head CI #47866292033 and post-merge main CI #47866611960 passed all ten jobs; tracker deployment #47866611834 succeeded.
+- All five Q9 milestones are verified; Q9 is complete. The live tracker records Q9.5 as the final checkpoint and no Q9.6.
+- Q10 roadmap branch: `quenting/q10-manufacturing-roadmap`, based on verified Q9 completion.
+- Q10 is bounded to five milestones: Q10.1 genealogy/traceability; Q10.2 process traveler/operation evidence; Q10.3 defect taxonomy/failure analysis; Q10.4 SPC/yield; Q10.5 reliability/qualification evidence. Q10.5 is final; no Q10.6.
+- Existing yield/reliability analyzers, fabrication traveler draft and Q7 physical evidence gate will be extended rather than duplicated. Hardware, MES or foundry vendors are not preselected; no equipment control, certification or manufacturing authorization is implied.
+- Next implementation checkpoint after roadmap acceptance: Q10.1 manufacturing genealogy and traceability.

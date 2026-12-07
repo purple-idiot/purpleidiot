@@ -501,3 +501,11 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify duplicate request IDs, invalid priorities, invalid state transitions and operations on a closed store fail safely.
 - Run focused Q8.2 tests, full Python 3.9–3.13 CI, all MPS optional-extra jobs, wheel/sdist audits, latest-head PR checks, merge, post-merge main CI and tracker deployment.
 - Explicitly document that the scheduler is single-process/single-instrument and does not provide distributed queue semantics or exactly-once physical execution.
+
+
+### Q8.2 initial CI evidence
+
+- PR CI run [#47829492248](https://github.com/purple-idiot/purpleidiot/actions/runs/47829492248) passed all ten jobs: Python 3.9–3.13 full build/test and package checks, plus all five MPS optional-extra jobs.
+- Python 3.11 full repository suite: 1,344 tests, 23 skipped; all 13 focused Q8.2 scheduler tests passed.
+- Wheel/sdist package-content audits, clean installs and optional-extra package checks passed.
+- This run validates the initial PR head. Final acceptance still requires latest-head CI, merge, post-merge main CI and hosted tracker deployment.

@@ -562,3 +562,16 @@ The gate is software/model integration only. It does not validate physical leaka
 ## Q8.4 verification record
 
 PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merge main CI #47850705523 passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs. Hosted tracker deployment #47850705343 succeeded on attempt 2. Core CI used software tests; no physical hardware, vendor sandbox or independent hardware qualification is claimed.
+
+
+## Q8.5 security, credentials and audit acceptance
+
+- Credential references contain opaque provider-scoped handles only; secret values must not be serialized into request metadata, logs or audit records.
+- Grants must exactly match principal, provider, resource and authorization ID; the requested operation must be explicitly granted; required scopes must be a subset of granted scopes; expired grants fail closed.
+- A credential reference provider must exactly match the requested provider. No default provider, wildcard scope, discovery or fallback is permitted.
+- The host resolver is called only after authorization succeeds and the allowed decision is durably audited. Audit write failure must prevent resolution; resolver failures must produce sanitized diagnostics and a denial/failure audit event.
+- Credential leases must have redacted string/repr output, explicit reveal and close behavior, and reject reveal after closure or expiry. Python immutable-string zeroization is not guaranteed and must remain a documented limitation.
+- Audit events must include actor, action, resource, decision, reason code, correlation ID and timestamp; recursively sensitive fields and common inline bearer/token/key forms must be redacted before persistence.
+- SQLite audit storage must use WAL/FULL durability, append-only UPDATE/DELETE triggers, deterministic canonical event JSON, a linked SHA-256 digest chain and a verification API. Tests must cover persistence, append-only behavior and tamper detection.
+- Local SQLite/hash-chain guarantees do not replace external digest anchoring, host IAM, SSO, HSM, secret rotation, identity proof or production audit retention.
+- Acceptance requires focused Q8.5 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.

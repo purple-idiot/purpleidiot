@@ -9,7 +9,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0–Q6 are verified; Q2.4 GPU remains an optional acceleration extension. Q7 — physical design and EDA/PDK integration — is active.
 - **Active phase:** Q7 — Physical design and EDA integration.
-- **Active task:** Q7.7 — Multiphysics and packaging adapter contracts (PR #249; CI acceptance pending).
+- **Active task:** Q7.8 — Integrated physical-design/manufacturability release gate.
 - **Status:** Q6.1–Q6.8 are merged and fully verified; the final numbered Q6 checkpoint is complete. Q6.7 evidence: PR #234 squash-merged as `ea2d5b39177a2788648cedacb734edaab73ff1e1`; PR CI #47799409182 and post-merge main CI #47799646703 passed all ten jobs; tracker deployment #47799646603 succeeded. It adds ideal X/Z stabilizer ancilla circuits, signed syndrome records and a caller-supplied decoder contract. Q6.1 PR #227 merged as `052893d97edbaccf7de532d7721711c9f6c71968`; post-merge CI #47774172803 passed all ten jobs and tracker deployment #47774172863 succeeded. Q6.2 PR #228 merged as `96429b76cfcbdba7f64764862b2ab95a3192bbf9`; post-merge CI #47774631713 passed all ten jobs and tracker deployment #47774631731 succeeded. Q6.3 PR #229 merged as `7acea3c77906fc447878362af64584d789d89e82`; post-merge CI #47779095358 passed all ten jobs and tracker deployment #47779095048 succeeded. Q6.4 PR #230 merged as `b2eace99d8b3f96057e759361443463956971b8a`; pre-merge CI #47780202462 and post-merge main CI #47796565140 passed all ten jobs; tracker deployment #47796564790 succeeded. Q6.5 PR #231 merged as `654f2e5ad59e8e0b51c55f82e45695977c9debe2`; PR CI #47796864447 passed all ten Python 3.9–3.13/MPS jobs; post-merge main CI #47797077239 and tracker deployment #47797077250 succeeded. Q6.6 PR #232 squash-merged as `7b6500631c34fc404211d460830741394af1a4d1`; latest-head PR CI #47797445112 and post-merge main CI #47797719048 passed all ten jobs; tracker deployment #47797718751 succeeded. Q6.6 is verified.
 - **Latest repository checkpoint:** tracker PR #200 merged as `5be84330f3250b2727fb2e9d0adc8a05fbddf9e0`; GitHub Pages deployment run [#47725657771](https://github.com/purple-idiot/purpleidiot/actions/runs/47725657771) succeeded and the [live tracker](https://purple-idiot.github.io/purpleidiot/quenting-tracker/) is available.
 - **Q2 acceptance evidence:** PR #180 merged as `805943de3830ad141b362f4c4fe1c5bd17bdf09d`; CI run `47639966953` passed. Q2.2a–e are verified in PRs #173–#177; Q2.5 registry integration is verified in #180. Q2.4 is optional and does not block core development.
@@ -36,7 +36,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 - Geometry maps existing circular qubit footprints and straight coupler centerlines to caller-supplied PDK layers. Exact PDK units, layer names and purposes are required; no conversion or layer inference.
 - Generic bounds/spacing checks and coupler width bounds are enforced. Optional Q7.4 rule-deck metadata must bind to the exact PDK digest, but numeric rules are not evaluated.
 - Export requires a passing validation report and one explicitly supplied adapter. No built-in writer, automatic adapter discovery, artifact-byte verification or foundry sign-off.
-- Focused tests: `tests/test_quenting_q7_6_geometry_export.py`. PR CI run [#47818409897](https://github.com/purple-idiot/purpleidiot/actions/runs/47818409897) passed all ten jobs across Python 3.9–3.13, MPS optional extras and wheel/sdist packaging audits. PR #248 is merged. Post-merge main CI has not yet reported a run; tracker deployment #47819520146 is queued.
+- Focused tests: `tests/test_quenting_q7_6_geometry_export.py`. PR CI run [#47818409897](https://github.com/purple-idiot/purpleidiot/actions/runs/47818409897) passed all ten jobs across Python 3.9–3.13, MPS optional extras and wheel/sdist packaging audits. PR #248 is merged. Post-merge main CI #47819608073 passed all ten jobs; tracker deployment #47819607998 succeeded.
 
 ## Phase status
 
@@ -938,3 +938,23 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Post-merge main CI #47819608073 completed successfully; all ten jobs passed.
 - Tracker deployment #47819607998 completed successfully.
 - Q7.6 is verified; Q7.7 is the active checkpoint.
+
+
+## Q7.8 — Integrated physical-design/manufacturability release gate (in progress)
+
+- Branch: `quenting/q7-8-physical-design-release-gate`; PR #250 is open and CI acceptance is pending.
+- Added `PhysicalDesignReleaseRequest`, `PhysicalDesignEvidence`, `PhysicalDesignReleaseGate`, and deterministic `PhysicalDesignEvidenceBundle`.
+- Gate consolidates mandatory Q7 core evidence categories: netlist, placement, PDK, design-rule deck, geometry, DRC, LVS, layout export, packaging, regression, package audit, independent review and foundry sign-off.
+- Enforces exact design ID/revision and PDK ID/revision/digest identity, unique evidence IDs, required evidence coverage, failed/missing evidence handling, SHA-256 references and finite JSON provenance.
+- EM/optical/thermal evidence can be required explicitly; no domain is silently assumed.
+- Source/reviewer/foundry identity and artifact hashes are caller-declared; no artifact-byte verification, real PDK fixture, DRC/LVS execution or manufacturing authorization is provided.
+- Focused tests: `tests/test_quenting_q7_8_physical_design_release.py`; PR/CI acceptance pending.
+
+
+## Q7.7 — Multiphysics and packaging adapter contracts (verified)
+
+- PR #249 squash-merged to `main` as `753b7e7b8c1b1808f7d805821e5a0a5fe32a79be`.
+- PR CI #47820344678 passed all ten jobs; post-merge main CI #47822657556 passed all ten jobs across Python 3.9–3.13 and MPS optional extras.
+- Tracker deployment #47822657856 succeeded.
+- Provider-neutral EM/optical/thermal/packaging contracts, explicit request identity/provenance, required input validation and adapter result identity checks are integrated.
+- No solver, physical validation or package qualification is included.

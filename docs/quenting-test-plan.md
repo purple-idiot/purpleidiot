@@ -439,3 +439,17 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify completed results require report/package-report and reproducibility log artifact references.
 - Verify selected adapter identity, analysis kind and exact request digest; reject mismatches, unsupported kinds, malformed results and provider exceptions.
 - Confirm the contract does not ship a solver, infer domain units/material properties, fetch artifact bytes or imply physical/package qualification.
+
+
+## Q7.8 — Integrated physical-design/manufacturability release gate
+
+- Verify the default required Q7 evidence categories cover netlist, placement, PDK, rule deck, geometry, DRC, LVS, export, packaging, regression, package audit, independent review and foundry sign-off.
+- Reject a request that omits any mandatory Q7 core evidence category or duplicates/introduces unsupported categories.
+- Verify complete synthetic evidence passes only as an internally consistent evidence checklist; missing required or failed evidence blocks.
+- Reject duplicate evidence IDs and exact design ID/revision and PDK ID/revision/digest mismatches.
+- Require source, artifact reference, SHA-256 and non-empty finite JSON provenance for each evidence record.
+- Require independent-review and foundry-signoff records to declare independence; document that this declaration is not authenticated.
+- Verify optional EM/optical/thermal evidence can be explicitly added to a release request.
+- Verify canonical evidence ordering and bundle SHA-256 remain stable across input ordering.
+- Confirm the report does not imply tool execution, artifact-byte verification, real PDK fixture, foundry acceptance or manufacturing authorization.
+- Run focused Q7.8 tests, Python 3.9–3.13 CI, MPS optional-extra jobs, wheel/sdist package audit, post-merge main CI and tracker deployment.

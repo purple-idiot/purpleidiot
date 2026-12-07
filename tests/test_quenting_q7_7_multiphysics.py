@@ -13,10 +13,10 @@ P = "b" * 64
 def request(kind="thermal", inputs=None, package_profile=None):
     return MultiphysicsRequest(
         "analysis-1", kind, "chip-1", "rev-3", D, P,
-        inputs or {"ambient_k": 300.0},
+        inputs if inputs is not None else {"ambient_k": 300.0},
         {"source": "synthetic-test-fixture", "revision": "1"},
-        package_profile or ({"stackup": "test-stackup", "revision": "A"}
-                            if kind == "packaging" else {}),
+        package_profile if package_profile is not None else
+        ({"stackup": "test-stackup", "revision": "A"} if kind == "packaging" else {}),
     )
 
 

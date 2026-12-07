@@ -38,6 +38,8 @@ This document records the repeatable software validation for the Quenting module
 
 | Q10.1 manufacturing genealogy | Register lot, wafer, die and package entities with source-linked process events | Parent-first lineage, event input/output consistency, unique append-only IDs, source/evidence retention, digest-verified round trip and root-lot traceability | `test_quenting_q10_1_lot_genealogy.py` |
 
+| Q11.1 project lifecycle | Create, list, read, update, activate, archive and restore projects; restart the registry; inspect immutable revision history | Project metadata persists, revisions are sequential, active selection is explicit, archive clears active selection, invalid/missing projects fail closed and no platform is selected by default | `tests/test_quenting_q11_1_project_lifecycle.py` |
+
 ## Test execution
 
 Focused module tests:

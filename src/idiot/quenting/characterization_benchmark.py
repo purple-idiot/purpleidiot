@@ -9,6 +9,7 @@ import json
 import math
 import statistics
 from dataclasses import dataclass
+from datetime import datetime
 
 from .lab import MeasurementRecord
 from .reference_manifest import REFERENCE_EVIDENCE_CLASSIFICATIONS
@@ -36,6 +37,34 @@ def _canonical(value):
 
 def _digest(value):
     return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()
+
+
+class _FrozenDict(dict):
+    def __init__(self, value):
+        dict.__init__(self, ((key, _freeze(item)) for key, item in value.items()))
+
+    def _immutable(self, *args, **kwargs):
+        raise TypeError("benchmark protocol and run metadata are immutable")
+
+    __setitem__ = __delitem__ = clear = pop = popitem = setdefault = update = _immutable
+
+
+class _FrozenList(list):
+    def __init__(self, value):
+        list.__init__(self, (_freeze(item) for item in value))
+
+    def _immutable(self, *args, **kwargs):
+        raise TypeError("benchmark protocol and run metadata are immutable")
+
+    __setitem__ = __delitem__ = append = clear = extend = insert = pop = remove = reverse = sort = _immutable
+
+
+def _freeze(value):
+    if isinstance(value, dict):
+        return _FrozenDict(value)
+    if isinstance(value, list):
+        return _FrozenList(value)
+    return value
 
 
 def _snapshot(value, name):
@@ -69,7 +98,8 @@ class CharacterizationBenchmarkProtocol:
             raise ValueError("repetitions must be a positive integer")
         if self.random_seed is not None and (isinstance(self.random_seed, bool) or not isinstance(self.random_seed, int)):
             raise ValueError("random_seed must be an integer or None")
-        object.__setattr__(self, "context", _snapshot(self.context, "context"))
+        object.__setattr__(self, "context", _freeze(_snapshot(self.context, "context")))
+        object.__setattr__(self, "sweep_values", tuple(_freeze(item) for item in self.sweep_values))
 
     def as_dict(self):
         return {
@@ -132,7 +162,14 @@ class CharacterizationBenchmarkRun:
             raise ValueError("environment is missing fields: {}".format(sorted(missing)))
         for name in _ENVIRONMENT_FIELDS:
             _text(environment[name], "environment.{}".format(name))
-        object.__setattr__(self, "environment", environment)
+        object.__setattr__(self, "environment", _freeze(environment))
+        for item in self.measurements:
+            try:
+                timestamp = datetime.fromisoformat(item.timestamp_utc.replace("Z", "+00:00"))
+            except (AttributeError, TypeError, ValueError) as exc:
+                raise ValueError("measurement timestamps must be ISO 8601") from exc
+            if timestamp.tzinfo is None or timestamp.utcoffset() is None:
+                raise ValueError("measurement timestamps must include a timezone")
         if self.calibration_revision_id is not None:
             _text(self.calibration_revision_id, "calibration_revision_id")
 
@@ -260,8 +297,10 @@ class CharacterizationBenchmarkManifest:
                 raise ValueError("measurement unit does not match protocol")
         self._protocol = protocol
         self._runs = selected
-        if content_digest is not None and content_digest != self.content_digest:
+        computed_digest = _digest(self._payload())
+        if content_digest is not None and content_digest != computed_digest:
             raise ValueError("benchmark manifest content digest mismatch")
+        self._content_digest = computed_digest
 
     @property
     def protocol(self):
@@ -280,7 +319,7 @@ class CharacterizationBenchmarkManifest:
 
     @property
     def content_digest(self):
-        return _digest(self._payload())
+        return self._content_digest
 
     def as_dict(self):
         payload = self._payload()
@@ -315,7 +354,7 @@ class CharacterizationBenchmarkManifest:
         return cls.from_dict(payload)
 
     def verify(self):
-        return self.content_digest == self.as_dict()["content_digest"]
+        return self._content_digest == _digest(self._payload())
 
 
 def _unique_pairs(pairs):

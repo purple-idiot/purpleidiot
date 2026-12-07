@@ -7,6 +7,7 @@ Status: implementation in progress. Q9.2 adds pure-Python weighted least-squares
 - `StatisticalCharacterizationAnalyzer.fit_weighted_linear(x_values, y_values, sigma_y=None, confidence_level=0.95)`
 - `StatisticalCharacterizationAnalyzer.fit_exponential_decay(samples, signal_uncertainties=None, confidence_level=0.95)`
 - `LinearFit` and `ExponentialDecayStatisticalFit` expose deterministic `as_dict()` representations.
+- `StatisticalCharacterizationAnalyzer.compare_constant_and_linear(...)` selects a constant or linear trend using small-sample corrected Akaike information criterion (AICc); it requires at least five observations.
 
 When `sigma_y` is supplied, it is interpreted as a known one-standard-deviation uncertainty for each y observation and weights are (1/\sigma_y^2). For exponential decay, supplied signal uncertainties are propagated into log space as `sigma_signal / signal`. When uncertainties are omitted, equal weights are used and residual variance estimates covariance.
 
@@ -21,3 +22,7 @@ R-squared is a descriptive weighted goodness-of-fit statistic, not proof that th
 ## Provenance and boundaries
 
 The analyzer consumes explicitly supplied data and never runs instruments or relabels synthetic, sandbox or measured observations. The caller remains responsible for preserving dataset classification and source provenance. Weighted uncertainties must be positive standard deviations in the same units as the supplied observations; no automatic unit conversion or uncertainty inference is performed.
+
+## Model selection
+
+The constant-versus-linear comparison uses a Gaussian chi-square score when known standard deviations are supplied, or an estimated-variance likelihood when they are omitted. AICc penalizes the additional slope parameter and small sample sizes. This is a deliberately bounded candidate set, not automatic selection among offset or multi-exponential physical decay models.

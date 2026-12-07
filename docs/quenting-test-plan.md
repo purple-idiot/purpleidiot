@@ -36,6 +36,8 @@ This document records the repeatable software validation for the Quenting module
 | Foundry handoff | Submit valid Quenting ZIP with no backend and with fake backend | No-backend submission fails closed; fake backend receives valid manifest bundle; unrelated ZIP rejected | foundry handoff tests |
 | Studio UI/API | Serve workbench, simulate Bell circuit, validate layout and SVG preview | HTTP responses and UI assets work; invalid operations return client errors | `test_quenting_workbench_and_simulation_api`, `test_quenting_layout_validation_and_svg_export` |
 
+| Q10.1 manufacturing genealogy | Register lot, wafer, die and package entities with source-linked process events | Parent-first lineage, event input/output consistency, unique append-only IDs, source/evidence retention, digest-verified round trip and root-lot traceability | `test_quenting_q10_1_lot_genealogy.py` |
+
 ## Test execution
 
 Focused module tests:

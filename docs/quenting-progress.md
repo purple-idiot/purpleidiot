@@ -1107,3 +1107,12 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Post-merge main CI #47865821281 passed all ten jobs; Quenting tracker deployment #47865821198 succeeded.
 - Q9.5 release gate correlates exact device/model/reference identities, preserves uncertainty semantics and error metrics, requires measured evidence and explicit passing tolerances, checks matching Q9.4 benchmark device/classification and Q9.3 calibration revision, and archives a canonical integrity-checked evidence bundle.
 - **Q9.1–Q9.5 are all verified. Q9 is complete.** The roadmap remains exactly five milestones; Q9.5 is final and no Q9.6 exists.
+
+
+## 2026-12-07 — Q9 verified; Q10.1 manufacturing genealogy started
+
+- Q9.5 PR #262 squash-merged as `4f4ccd53a2e3f830107c1e4feb20b14ebdaf3836`; latest-head CI #47865551457 and post-merge main CI #47865821281 passed all ten jobs; tracker deployment #47865821198 succeeded. Q9.1–Q9.5 are verified and Q9 is complete.
+- Q10 roadmap decomposed into five bounded milestones, with Q10.5 the final checkpoint and no Q10.6 planned.
+- Q10.1 branch: `quenting/q10-1-lot-genealogy-traceability`, based on verified Q9 completion commit `edfb9f9ef15298951f9c3232b98b0c5929874082`.
+- Added append-only manufacturing entity and event records for lots, wafers, dies, packages, assemblies and materials; parent-first lineage; event input/output checks; source references and explicit evidence classes; ancestor/descendant/event queries; canonical digest-verified export and restore.
+- Scope is a provider-neutral traceability ledger, not a MES, equipment controller or production certification system. Focused tests, public exports, package audit coverage, Q10 roadmap, test plan, progress and tracker updates are included. PR and CI acceptance pending.

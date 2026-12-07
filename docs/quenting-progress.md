@@ -510,3 +510,26 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Remaining acceptance: focused Q4 tests and the complete Python 3.9–3.13/MPS optional-extra CI matrix must pass; record the resulting PR/merge/CI evidence and deploy the updated tracker.
 - Leakage/multilevel physics is not claimed; it remains deferred until a concrete model and authoritative reference cases are available.
 - Status: **In progress**; Q5 remains planned until Q4.12 is verified.
+
+
+## Q4.12 — Pulse Engineering Integration & Release Gate (verified)
+
+- PR #217 merged to `main` as `90cbaa4b508b2f22795dabfd63c52a0ccfdf6b40`.
+- Pre-merge CI run `47732445967` passed all ten jobs across Python 3.9–3.13, including MPS optional-extra tests.
+- Post-merge main CI run `47732711046` passed all ten jobs across Python 3.9–3.13, including MPS optional-extra tests.
+- The live tracker deployment retry exposed duplicate `github-pages` artifacts. PR #218 corrected this with per-run/per-attempt artifact names and merged as `f985443c5921f6db5fa2eada36fff29fd80eb240`.
+- Pages deployment run `47733941087` completed successfully. The deployment workflow is now using a unique artifact name for each attempt.
+- Q4.12 remains the final numbered Q4 checkpoint; no Q4.13 is planned. Leakage/multilevel physics and physical instrument validation remain out of scope.
+- Status: **Verified**. Q4 is closed on repository CI and tracker-deployment evidence.
+
+## Q5.1 — Versioned Algorithm Library & Quantum Fourier Transform (in progress)
+
+- Branch: `quenting/q5-1-versioned-algorithm-library-qft`, based on Q4-verified `main` commit `f985443c5921f6db5fa2eada36fff29fd80eb240`.
+- Added `ALGORITHM_LIBRARY_SCHEMA_VERSION = 1`, immutable `AlgorithmResourceEstimate`, `estimate_algorithm_resources` and `quantum_fourier_transform`.
+- QFT is built from existing H/RZ/CX/SWAP gates, uses the established least-significant-bit qubit convention, supports inverse QFT and optional bit-reversal swaps, and does not select a backend or platform.
+- Added focused tests for the one-qubit Hadamard case, a known two-qubit Fourier basis vector, inverse round-trip over every two-qubit basis state, optional swap omission, resource-report consistency and invalid inputs.
+- Added [Q5.1 algorithm library and QFT documentation](quenting-q5-1-algorithm-library-qft.md).
+- Resource reports describe circuit structure only; they do not estimate runtime, shots, physical errors or hardware resources.
+- Remaining acceptance: focused tests, full Python 3.9–3.13/MPS CI and packaging checks; then merge and update the tracker.
+- Grover, phase estimation, VQE, QAOA, chemistry/optimization examples and hybrid orchestration remain planned Q5 work.
+- Status: **In progress**.

@@ -32,4 +32,4 @@ No hardware provider, platform, instrument or vendor is selected by this checkpo
 
 ## Exit decision
 
-Q4 is **Verified** only after Q4.11 acceptance is recorded and Q4.12 integration/release-gate evidence is merged with the full CI matrix passing. Until then Q4.12 remains in progress and Q5 remains planned.
+Q4 is **Verified**. PR #217 is merged; pre-merge and post-merge ten-job CI runs passed. The live tracker artifact retry issue was corrected in PR #218, and Pages deployment run `47733941087` succeeded. Q4.12 is the final Q4 checkpoint; Q5 may proceed. This is repository-level verification, not physical-device validation.

@@ -416,3 +416,15 @@ The gate is software/model integration only. It does not validate physical leaka
 
 
 - Q7.5 acceptance evidence: PR #247 merged as `9f9bbefe7157d4718968e6416fd881d407e11c5e`; PR CI #47812315724 and post-merge main CI #47812531553 passed all ten jobs; tracker deployment #47812531583 succeeded.
+
+## Q7.6 — Validated geometry and GDSII/OASIS export boundary
+
+- Validate explicit mapping for every present geometry kind to an existing PDK layer and exact purpose.
+- Reject missing/duplicate geometry mappings, unknown layers, invalid PDK manifests and unit mismatch; do not infer unit conversion.
+- Validate existing generic layout bounds/spacing and coupler width bounds.
+- Verify optional design-rule metadata binds to the exact PDK digest while confirming its numeric values are not evaluated by this layer.
+- Verify deterministic canonical geometry digest across insertion order.
+- Reject export requests without a passing geometry report or with unsupported formats.
+- Exercise explicit adapter capability selection, exact request/tool identity, adapter exceptions, unknown/failed statuses and malformed artifacts.
+- Confirm no implicit writer, artifact-byte validation, DRC/LVS execution or foundry sign-off is claimed.
+- PR acceptance evidence: run [#47818409897](https://github.com/purple-idiot/purpleidiot/actions/runs/47818409897) passed all ten jobs across Python 3.9–3.13, MPS optional extras and wheel/sdist packaging audits; post-merge main CI and tracker deployment remain pending.

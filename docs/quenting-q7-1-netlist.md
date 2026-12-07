@@ -32,7 +32,7 @@ Component properties are finite JSON-compatible user metadata. The model does no
 - Q7.3 — versioned PDK import contract and technology-layer metadata.
 - Q7.4 — design-rule metadata and rule-deck provenance.
 - Q7.5 — provider-neutral DRC/LVS adapter contracts and reproducible reports.
-- Q7.6 — validated technology mapping and GDSII/OASIS export boundaries.
+- Q7.6 — validated technology mapping and GDSII/OASIS export boundaries (implementation in progress; see [Q7.6 geometry export boundary](quenting-q7-6-geometry-export.md)).
 - Q7.7 — electromagnetic, optical, thermal and packaging analysis adapter contracts.
 - Q7.8 — integrated physical-design/manufacturability release gate.
 

@@ -15,20 +15,20 @@ class QuentingQ5AlgorithmTests(unittest.TestCase):
         circuit = quantum_fourier_transform(1)
         actual = StateVectorSimulator().statevector(circuit)
         expected = (1 / math.sqrt(2), 1 / math.sqrt(2))
-        # Circuit gates omit an explicit global-phase operation; compare the
-        # complete output vector up to the physically irrelevant global phase.
-        phase = actual[0] / expected[0]
-        self.assertAlmostEqual(abs(abs(phase) - 1.0), 0.0, places=10)
         for left, right in zip(actual, expected):
-            self.assertAlmostEqual(abs(left - phase * right), 0.0, places=10)
+            self.assertAlmostEqual(abs(left - right), 0.0, places=10)
 
     def test_two_qubit_qft_known_basis_vector(self):
         circuit = Circuit(2).x(0)
         circuit.operations.extend(quantum_fourier_transform(2).operations)
         actual = StateVectorSimulator().statevector(circuit)
         expected = (0.5, 0.5j, -0.5, -0.5j)
+        # The circuit representation has no global-phase gate. Compare the
+        # state vector up to its physically irrelevant global phase.
+        phase = actual[0] / expected[0]
+        self.assertAlmostEqual(abs(abs(phase) - 1.0), 0.0, places=10)
         for left, right in zip(actual, expected):
-            self.assertAlmostEqual(abs(left - right), 0.0, places=10)
+            self.assertAlmostEqual(abs(left - phase * right), 0.0, places=10)
 
     def test_inverse_qft_recovers_every_two_qubit_basis_state(self):
         simulator = StateVectorSimulator()

@@ -117,3 +117,4 @@ __all__ = [
     "MPSDiagnostics", "MPSRunResult", "MPSState", "MPSSimulator",
     "StabilizerRunResult", "StabilizerSimulator", "StabilizerState",
 ]
+from .characterization_templates import (CHARACTERIZATION_TEMPLATE_SCHEMA_VERSION, CharacterizationTemplate, CharacterizationTemplateCatalog, standard_characterization_templates)

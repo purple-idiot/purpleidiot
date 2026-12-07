@@ -5,7 +5,6 @@ authenticate foundry sources, load rule decks, run DRC/LVS or imply sign-off.
 """
 import hashlib
 import json
-import math
 from dataclasses import dataclass, field
 
 

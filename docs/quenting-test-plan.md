@@ -446,7 +446,7 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify the default required Q7 evidence categories cover netlist, placement, PDK, rule deck, geometry, DRC, LVS, export, packaging, regression, package audit, independent review and foundry sign-off.
 - Reject a request that omits any mandatory Q7 core evidence category or duplicates/introduces unsupported categories.
 - Verify complete synthetic evidence passes only as an internally consistent evidence checklist; missing required or failed evidence blocks.
-- Reject duplicate evidence IDs and exact design/revision/PDK digest mismatches.
+- Reject duplicate evidence IDs and exact design ID/revision and PDK ID/revision/digest mismatches.
 - Require source, artifact reference, SHA-256 and non-empty finite JSON provenance for each evidence record.
 - Require independent-review and foundry-signoff records to declare independence; document that this declaration is not authenticated.
 - Verify optional EM/optical/thermal evidence can be explicitly added to a release request.

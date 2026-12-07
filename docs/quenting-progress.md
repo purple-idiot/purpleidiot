@@ -816,3 +816,14 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added [Q7.1 design/API documentation](quenting-q7-1-netlist.md) and decomposed Q7 into Q7.1–Q7.8. Q7.8 is final; no Q7.9 is planned.
 - Explicit limitation: technology-neutral logical connectivity only. No electrical sign-off, PDK, geometry, DRC/LVS, GDS/OASIS export or manufacturing readiness is claimed.
 - Acceptance pending full CI and packaging matrix, PR merge, post-merge main CI and tracker deployment.
+
+
+## 2026-12-07 — Q7.1 verified: technology-neutral netlist
+
+- PR #238 squash-merged as `c77416b0b3cdb8ecb6bc70b64350c1ab7293a6d9`.
+- PR CI #47804649462 passed all ten jobs; post-merge main CI #47804862841 passed all ten jobs across Python 3.9–3.13 and MPS optional extras, including wheel/sdist packaging audits.
+- Quenting tracker deployment #47804862649 succeeded.
+- Public API: `NetlistPin`, `NetlistComponent`, `NetConnection`, `NetlistNet`, `NetlistPort`, `NetlistValidationReport` and `Netlist`.
+- Focused tests cover valid connectivity, schema round-trip, canonical digest stability, invalid references, duplicate connections and multiple-net assignments.
+- Scope remains technology-neutral logical connectivity only; no electrical, PDK, geometric, DRC/LVS or fabrication sign-off.
+- Next: Q7.2 — logical-to-physical placement integration.

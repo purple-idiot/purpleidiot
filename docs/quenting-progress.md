@@ -9,7 +9,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 - **Overall roadmap:** Q0–Q7 are verified; Q2.4 GPU remains an optional acceleration extension. Q8 — laboratory and hardware integration — is active.
 - **Active phase:** Q8 — Laboratory and hardware integration.
-- **Active task:** Q8.1 — Instrument Adapter SDK.
+- **Next task:** Q8.2 — Experiment Scheduler (planned; Q8.1 is verified).
 - **Status:** Q6.1–Q6.8 are merged and fully verified; the final numbered Q6 checkpoint is complete. Q6.7 evidence: PR #234 squash-merged as `ea2d5b39177a2788648cedacb734edaab73ff1e1`; PR CI #47799409182 and post-merge main CI #47799646703 passed all ten jobs; tracker deployment #47799646603 succeeded. It adds ideal X/Z stabilizer ancilla circuits, signed syndrome records and a caller-supplied decoder contract. Q6.1 PR #227 merged as `052893d97edbaccf7de532d7721711c9f6c71968`; post-merge CI #47774172803 passed all ten jobs and tracker deployment #47774172863 succeeded. Q6.2 PR #228 merged as `96429b76cfcbdba7f64764862b2ab95a3192bbf9`; post-merge CI #47774631713 passed all ten jobs and tracker deployment #47774631731 succeeded. Q6.3 PR #229 merged as `7acea3c77906fc447878362af64584d789d89e82`; post-merge CI #47779095358 passed all ten jobs and tracker deployment #47779095048 succeeded. Q6.4 PR #230 merged as `b2eace99d8b3f96057e759361443463956971b8a`; pre-merge CI #47780202462 and post-merge main CI #47796565140 passed all ten jobs; tracker deployment #47796564790 succeeded. Q6.5 PR #231 merged as `654f2e5ad59e8e0b51c55f82e45695977c9debe2`; PR CI #47796864447 passed all ten Python 3.9–3.13/MPS jobs; post-merge main CI #47797077239 and tracker deployment #47797077250 succeeded. Q6.6 PR #232 squash-merged as `7b6500631c34fc404211d460830741394af1a4d1`; latest-head PR CI #47797445112 and post-merge main CI #47797719048 passed all ten jobs; tracker deployment #47797718751 succeeded. Q6.6 is verified.
 - **Latest repository checkpoint:** tracker PR #200 merged as `5be84330f3250b2727fb2e9d0adc8a05fbddf9e0`; GitHub Pages deployment run [#47725657771](https://github.com/purple-idiot/purpleidiot/actions/runs/47725657771) succeeded and the [live tracker](https://purple-idiot.github.io/purpleidiot/quenting-tracker/) is available.
 - **Q2 acceptance evidence:** PR #180 merged as `805943de3830ad141b362f4c4fe1c5bd17bdf09d`; CI run `47639966953` passed. Q2.2a–e are verified in PRs #173–#177; Q2.5 registry integration is verified in #180. Q2.4 is optional and does not block core development.
@@ -50,7 +50,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q5 Algorithms and hybrid workflows | Verified | Q5.1–Q5.8 merged and verified; Q5.8 hybrid orchestration CI and tracker deployment passed |
 | Q6 Compiler and error-correction engineering | Verified | Q6.1–Q6.8 merged and accepted; final numbered Q6 checkpoint complete |
 | Q7 Physical design and EDA integration | Verified | Q7.1–Q7.8 merged; PR #250, post-merge CI #47824590255 (10/10), tracker deployment #47824590251 succeeded |
-| Q8 Laboratory and hardware integration | In progress | Q8.1 implementation active; Q8.2–Q8.5 planned |
+| Q8 Laboratory and hardware integration | In progress | Q8.1 verified; Q8.2–Q8.5 planned |
 | Q9 Characterization and calibration intelligence | Planned | Not started |
 | Q10 Manufacturing and quality analytics | Planned | Not started |
 | Q11 Unified Studio | Planned | Not started |
@@ -969,6 +969,19 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added focused tests in `tests/test_quenting_q8_1_instrument_sdk.py` for capability/request/result validation, lifecycle, identity mismatch, safety checks, operation/timeout limits, cancellation and simulator labeling.
 - Exported the Q8.1 API from `idiot.quenting`; added the module to the wheel/sdist package-content audit.
 - Added `docs/quenting-q8-1-instrument-adapter-sdk.md`, Q8.1 acceptance criteria to the test plan, the Q8.1 API section to Quenting docs, and the five-milestone Q8 breakdown to the roadmap.
-- PR #252 is open for review on the current mainline. Initial PR CI run #47826883802 exposed a syntax error in the new safety-check error path during compileall; the syntax was corrected in commit `f2a468803e78519e4d969e142bf968a412599f33`. Corrected-head PR CI run #47827097952 passed all ten jobs: Python 3.9–3.13 full build/test and packaging jobs plus all five MPS optional-extra jobs. Python 3.11 ran 1,331 full-suite tests (23 skipped), including all 22 Q8.1 tests; wheel/sdist audits, clean installs and optional-extra package checks passed. Q8.1 merge, post-merge main CI and tracker deployment remain pending.
+- PR #252 was squash-merged as `6869cb61096a36dc874dd36e518ad47ed87feef5`. Corrected-head PR CI #47827447734 passed all ten jobs; post-merge main CI #47827729949 passed all ten jobs; tracker deployment #47827730457 succeeded. Python 3.11 ran 1,331 full-suite tests (23 skipped), including all 22 Q8.1 tests; wheel/sdist audits, clean installs and optional-extra package checks passed.
 - Explicit trust boundary: operator/authorization IDs and safety-check acknowledgements are caller declarations; no identity authentication, physical interlock verification, vendor SDK, credentials, transport or real instrument execution is claimed.
 - Next action: inspect the branch diff and CI results, fix any failures, then complete roadmap/progress/tracker evidence at the Q8.1 verification checkpoint.
+
+
+## Q8.1 — Instrument Adapter SDK (verified)
+
+- PR #252 squash-merged to `main` as `6869cb61096a36dc874dd36e518ad47ed87feef5`.
+- Corrected-head PR CI #47827447734 passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs.
+- Post-merge main CI #47827729949 passed all ten jobs.
+- Tracker deployment #47827730457 completed successfully.
+- Python 3.11 full repository suite: 1,331 tests, 23 skipped; all 22 focused Q8.1 tests passed.
+- Wheel/sdist package audits, clean installs, public import smoke test and optional-extra package checks passed.
+- Public async instrument lifecycle, typed capabilities/identity/request/measurement/result contracts, explicit operator/authorization/safety declarations, finite JSON provenance, timeout/cancellation handling and deterministic software-only simulator are integrated.
+- Quenting remains independent of TACTO. No vendor adapter, physical instrument execution, operator authentication or physical interlock verification is claimed.
+- Q8.1 is complete. Next milestone: Q8.2 — Experiment Scheduler (planned; not started).

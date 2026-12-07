@@ -457,3 +457,49 @@ def validate_pulse_schedule(schedule, constraints):
         not issues, tuple(issues), len(schedule.events), duration, peak_concurrent
     )
 
+@dataclass(frozen=True)
+class PulseOptimizationResult:
+    sequence: PulseSequence
+    original_pulse_count: int
+    optimized_pulse_count: int
+    merged_pulse_count: int
+
+
+def optimize_pulse_sequence(sequence):
+    """Merge adjacent identical rectangular controls without changing evolution.
+
+    Only adjacent pulses on the same target with exactly equal amplitude,
+    phase and detuning and with no sampled envelopes are fused. All other
+    pulses are preserved in order.
+    """
+    if not isinstance(sequence, PulseSequence):
+        raise TypeError("sequence must be a PulseSequence")
+    optimized = PulseSequence(sequence.qubits)
+    for pulse in sequence.pulses:
+        if optimized.pulses:
+            previous = optimized.pulses[-1]
+            mergeable = (
+                previous.envelope is None
+                and pulse.envelope is None
+                and previous.target == pulse.target
+                and previous.amplitude_rad_per_us == pulse.amplitude_rad_per_us
+                and previous.phase_rad == pulse.phase_rad
+                and previous.detuning_rad_per_us == pulse.detuning_rad_per_us
+            )
+            if mergeable:
+                optimized.pulses[-1] = Pulse(
+                    target=previous.target,
+                    amplitude_rad_per_us=previous.amplitude_rad_per_us,
+                    duration_us=previous.duration_us + pulse.duration_us,
+                    phase_rad=previous.phase_rad,
+                    detuning_rad_per_us=previous.detuning_rad_per_us,
+                )
+                continue
+        optimized.add(pulse)
+    original_count = len(sequence.pulses)
+    optimized_count = len(optimized.pulses)
+    return PulseOptimizationResult(
+        optimized, original_count, optimized_count,
+        original_count - optimized_count,
+    )
+

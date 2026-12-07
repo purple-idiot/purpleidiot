@@ -1182,12 +1182,17 @@ When resuming after a chat interruption, read this file first, then inspect the 
 
 ## Q11 — Unified Quenting Studio
 
-Q11 is bounded to exactly Q11.1–Q11.5. Q11.1 is under implementation on `quenting/q11-1-project-lifecycle`; see [Q11.1 design and acceptance](quenting-q11-1-project-lifecycle.md). The remaining milestones are Q11.2 unified engineering workspaces, Q11.3 results/evidence, Q11.4 recoverable background jobs and Q11.5 adapter management plus integrated accessibility/security/API release gate. No Q11.6 is planned.
+Q11 is bounded to exactly Q11.1–Q11.5. Q11.1 project registry/lifecycle and Q11.2 unified engineering workspaces are verified. Q11.3 results/evidence, Q11.4 recoverable background jobs and Q11.5 adapter management plus integrated accessibility/security/API release gate remain. No Q11.6 is planned.
 
 
-## Q11.2 — Unified engineering workspaces (in progress)
+## Q11.2 — Unified engineering workspaces (verified)
 
-Implementation branch: `quenting/q11-2-unified-studio-workspaces`. Adds the project-aware Quenting Studio landing page, workspace capability directory, project lifecycle controls, and explicit project-context handoff to the existing circuit/layout workbench. The eight domains are classified truthfully as interactive UI or Python API only. Simulation/layout now require explicit supported platform selection. Acceptance awaits latest-head CI and merge.
+- PR #272 squash-merged to `main` as `2dee0ddf84713adb793824b84cc0387b53e59494`.
+- Latest-head PR CI [#47884102867](https://github.com/purple-idiot/purpleidiot/actions/runs/47884102867) passed all ten jobs; post-merge main CI [#47884362027](https://github.com/purple-idiot/purpleidiot/actions/runs/47884362027) passed all ten jobs. Both include Python 3.9–3.13 build/test and all five MPS optional-extra jobs.
+- Adds the project-aware `/quenting/studio` dashboard, eight-domain workspace directory, project lifecycle controls, revision inspection and project-context handoff to the existing circuit/layout workbench.
+- Circuit/simulation and chip layout are interactive Studio surfaces. Algorithms, physics/device models, pulse, lab, characterization and manufacturing/quality remain explicitly classified as Python API-only.
+- Simulation and layout require explicit supported-platform selection; no architecture or project is auto-selected. Existing Creative, TACTO and `/quenting` workbench routes remain available.
+- Q11.2 is verified. Next milestone: Q11.3 — Results and evidence workspace.
 
 
 ### Q11.1 — Project registry and lifecycle (verified)

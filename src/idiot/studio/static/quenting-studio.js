@@ -74,8 +74,10 @@
       const archive = element("button","secondary","ARCHIVE");
       archive.type="button";archive.addEventListener("click",()=>archiveProject(project.project_id));actions.append(archive);
     }
-    const edit = element("button","secondary","EDIT METADATA");
-    edit.type="button";edit.addEventListener("click",()=>editProject(project));actions.append(edit);
+    if(project.status !== "archived"){
+      const edit = element("button","secondary","EDIT METADATA");
+      edit.type="button";edit.addEventListener("click",()=>editProject(project));actions.append(edit);
+    }
     loadRevisions(project.project_id);
   }
 

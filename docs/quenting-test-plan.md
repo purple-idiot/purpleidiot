@@ -236,3 +236,18 @@ The gate is software/model integration only. It does not validate physical leaka
 - Verify malformed pass declarations, duplicate names, non-IR results and qubit-width changes fail closed.
 - Run focused Q6.2 tests, complete Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist package audit.
 - Measurement/classical-control IR, basis lowering, routing, scheduling, noise-aware transformations and automatic pass selection remain out of scope.
+
+
+## Q6.3 — Gate decomposition and connectivity-aware routing
+
+- Verify compilation requires an explicit caller-supplied `TargetProfile`; no vendor or native basis is selected implicitly.
+- Verify every emitted operation belongs to the declared native gate set and unsupported decompositions fail with the source operation index and gate name.
+- Verify supported identities for single-qubit gates and two-qubit gates preserve unitary behavior up to global phase.
+- Verify routing follows only declared couplers, finds deterministic shortest paths, inserts only supported routing operations and rejects disconnected pairs.
+- Verify directed CX orientation is respected; unsupported directions are reversed only through a valid, explicitly supported decomposition or rejected.
+- Verify logical-to-physical layout is recorded, remains a bijection and is restored when restoration is requested.
+- Verify routing and basis translation preserve statevectors up to global phase on small reference circuits, including nontrivial initial states and non-adjacent two-qubit interactions.
+- Verify reports distinguish source, decomposed and compiled gate counts, inserted SWAPs and routed operations.
+- Verify the input circuit and target profile are not mutated; malformed layouts, duplicate physical assignments and out-of-range indices fail closed.
+- Run focused Q6.3 tests, full Python 3.9–3.13 CI, MPS optional-extra jobs and wheel/sdist package audit.
+- Scheduling, duration estimates, noise-aware optimization, vendor adapters and hardware execution remain out of scope.

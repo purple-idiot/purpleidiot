@@ -7,10 +7,10 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 ## Current checkpoint
 
-- **Overall roadmap:** Q0–Q3 are verified. Q2.4 GPU remains an optional acceleration extension. Q3.12 platform compatibility enforcement is merged and passed the full ten-job CI matrix.
-- **Active phase:** Q4 — Pulse and control engineering.
-- **Active task:** Q4.12 — Pulse Engineering Integration & Release Gate (final numbered Q4 checkpoint).
-- **Status:** Q3.12 is verified by PR #201; all ten Python 3.9–3.13 core and MPS optional-extra CI jobs passed. Q4.1 sampled pulse envelopes are verified and merged in PR #202; CI run `47727091650` passed all ten jobs. Q4.2 simultaneous-drive scheduling is verified in PR #204; CI run `47727440038` passed all ten jobs. Q4.3 versioned JSON interchange is verified in PR #205; CI run `47727731617` passed all ten jobs. Q4.4 caller-defined schedule constraints are verified in PR #206; CI run `47728044490` passed all ten jobs. Q4.5 conservative pulse optimization is verified in PR #207; CI run `47728357654` passed all ten jobs.
+- **Overall roadmap:** Q0–Q5 are verified; Q2.4 GPU remains an optional acceleration extension. Q6 — compiler and error-correction engineering — is active.
+- **Active phase:** Q6 — Compiler and error-correction engineering.
+- **Active task:** Q6.3 — Gate decomposition and connectivity-aware routing.
+- **Status:** Q6.1 and Q6.2 are merged and fully verified. Q6.1 PR #227 merged as `052893d97edbaccf7de532d7721711c9f6c71968`; post-merge CI #47774172803 passed all ten jobs and tracker deployment #47774172863 succeeded. Q6.2 PR #228 merged as `96429b76cfcbdba7f64764862b2ab95a3192bbf9`; post-merge CI #47774631713 passed all ten jobs and tracker deployment #47774631731 succeeded. Q6.3 is now the active implementation milestone.
 - **Latest repository checkpoint:** tracker PR #200 merged as `5be84330f3250b2727fb2e9d0adc8a05fbddf9e0`; GitHub Pages deployment run [#47725657771](https://github.com/purple-idiot/purpleidiot/actions/runs/47725657771) succeeded and the [live tracker](https://purple-idiot.github.io/purpleidiot/quenting-tracker/) is available.
 - **Q2 acceptance evidence:** PR #180 merged as `805943de3830ad141b362f4c4fe1c5bd17bdf09d`; CI run `47639966953` passed. Q2.2a–e are verified in PRs #173–#177; Q2.5 registry integration is verified in #180. Q2.4 is optional and does not block core development.
 - **Original Q3 numbering:** `PROJECT_GOAL_LOCK.md` is authoritative. Q3.10 is Device Calibration Data (PR #197), Q3.11 is Hardware Adapter Contract (PR #198), and Q3.12 is Q3 Integration & Release Gate (PR #199 plus the current compatibility fix).
@@ -37,9 +37,9 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q1 Simulation correctness and backend contracts | Verified | Q1.1–Q1.7 merged; CI run `47614123016` passed Python 3.9–3.13 |
 | Q2 Advanced simulation | Verified | Q2.1–Q2.3 and Q2.5 merged and tested; Q2.4 GPU provider is optional |
 | Q3 Platform physics and digital twin | Verified | Original Q3.1–Q3.12 accepted; PR #201 CI run `47726592182` passed all ten jobs |
-| Q4 Pulse and control engineering | In progress | Q4.1–Q4.11 verified; Q4.12 integration/release gate in progress |
-| Q5 Algorithms and hybrid workflows | In progress | Q5.1–Q5.7 verified; Q5.8 active |
-| Q6 Compiler and error-correction engineering | Planned | Not started |
+| Q4 Pulse and control engineering | Verified | Q4.1–Q4.12 accepted and integrated; release gate evidence recorded |
+| Q5 Algorithms and hybrid workflows | Verified | Q5.1–Q5.8 merged and verified; Q5.8 hybrid orchestration CI and tracker deployment passed |
+| Q6 Compiler and error-correction engineering | In progress | Q6.1 and Q6.2 merged and post-merge verified; Q6.3 active |
 | Q7 Physical design and EDA integration | Planned | Not started |
 | Q8 Laboratory and hardware integration | Planned | Not started |
 | Q9 Characterization and calibration intelligence | Planned | Not started |
@@ -706,11 +706,25 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Status: **In progress; implementation submitted for CI verification only after PR creation**.
 
 
-## 2026-12-07 — Q6.1 CI verified; Q6.2 implementation started
+## 2026-12-07 — Q6.1 and Q6.2 merged and verified; Q6.3 active
 
-- Q6.1 PR #227 branch commit `87ddec0a0044944866e032b9091e0913a0d8b590`; pull-request CI run `47761305146` completed successfully across all ten jobs: Python 3.9–3.13 build/test/package audits and five MPS optional-extra jobs.
-- Q6.1 remains unmerged pending explicit authorization; post-merge CI and live tracker deployment are therefore not yet applicable.
-- Q6.2 is being developed on `quenting/q6-2-compiler-ir`, stacked on the Q6.1 branch.
-- Q6.2 introduces immutable `CircuitIR` and `IRInstruction`, strict versioned interchange, canonical JSON/SHA-256 content identity, explicit `CompilerPipeline`, pass contracts and deterministic pass provenance records.
-- IR round-trip is limited to the current unitary Circuit gate subset. No implicit optimizer, target, routing, schedule or hardware integration is selected.
-- Q6.2 acceptance pending focused tests and the full Python 3.9–3.13/MPS CI and packaging matrix.
+### Q6.1 — Target profiles and native-gate compatibility
+- PR [#227](https://github.com/purple-idiot/purpleidiot/pull/227) merged as `052893d97edbaccf7de532d7721711c9f6c71968`.
+- Pull-request CI #47761305146 and post-merge main CI [#47774172803](https://github.com/purple-idiot/purpleidiot/actions/runs/47774172803) passed all ten jobs across Python 3.9–3.13 and MPS optional extras.
+- Tracker deployment [#47774172863](https://github.com/purple-idiot/purpleidiot/actions/runs/47774172863) succeeded.
+- Provides immutable, provider-neutral target profiles and diagnostic-only compatibility reports for qubit capacity, native gates, couplers and directed CX orientation.
+
+### Q6.2 — Compiler IR and explicit pass pipeline
+- PR [#228](https://github.com/purple-idiot/purpleidiot/pull/228) merged as `96429b76cfcbdba7f64764862b2ab95a3192bbf9`.
+- Rebased onto merged Q6.1 before merge; fresh PR CI [#47774428978](https://github.com/purple-idiot/purpleidiot/actions/runs/47774428978) passed all ten jobs.
+- Post-merge main CI [#47774631713](https://github.com/purple-idiot/purpleidiot/actions/runs/47774631713) passed all ten jobs; tracker deployment [#47774631731](https://github.com/purple-idiot/purpleidiot/actions/runs/47774631731) succeeded.
+- Provides immutable `CircuitIR` and `IRInstruction`, strict versioned interchange, canonical JSON/SHA-256 content identity, explicit ordered `CompilerPipeline` and deterministic per-pass provenance.
+- IR round-trip remains limited to the current unitary Circuit gate subset. No implicit optimizer, measurement/classical-control IR, target, routing, schedule or hardware execution is selected.
+
+### Q6.3 — Gate decomposition and connectivity-aware routing (active)
+- Extend the existing connectivity compiler; do not introduce a parallel duplicate routing subsystem.
+- Translate only through explicit, documented gate identities into the caller-selected target's native basis; reject unsupported decompositions.
+- Route over declared connectivity, preserve directed-coupler constraints, report inserted gates/SWAPs and retain logical-to-physical placement provenance.
+- Verify semantic equivalence on small reference circuits up to global phase, including routing and optional layout restoration.
+- No vendor target, calibration model, hardware execution or physical performance claim is implied.
+- Branch and PR validation are the next acceptance steps.

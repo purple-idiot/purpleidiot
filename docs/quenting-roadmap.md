@@ -28,8 +28,8 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q1 | Simulation correctness, performance baselines and extensible backend contracts | P0 | Verified |
 | Q2 | Advanced simulation: sparse states, tensor networks, stabilizer and optional GPU backend | P0 | Verified — Q2.1–Q2.3 and Q2.5 accepted; Q2.4 GPU provider remains optional |
 | Q3 | Platform physics and device digital-twin foundations | P0 | Verified — original Q3.1–Q3.12 accepted; Q3.12 compatibility enforcement follow-up merged and CI passed |
-| Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Planned |
-| Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Planned |
+| Q4 | Pulse/control engineering and calibration-aware simulation | P1 | Verified |
+| Q5 | Quantum algorithms, hybrid workflows and resource estimation | P1 | Verified |
 | Q6 | Hardware-native compilation and error-correction resource modelling | P1 | In progress |
 | Q7 | Physical design and EDA/PDK integration | P1 | Planned |
 | Q8 | Laboratory automation and real QPU/instrument adapters | P1 | Planned |
@@ -138,9 +138,9 @@ Exit criteria: reference algorithms have correctness tests, reproducible example
 
 ### Q6 — Compiler and error-correction engineering
 
-- **Q6.1 CI verified, merge pending — Target profiles and native-gate compatibility:** immutable, provider-neutral target profiles declare qubit capacity, native gates, couplers and optional directed CX orientation. Circuit compatibility reports are diagnostic-only and do not rewrite or execute circuits.
-- **Q6.2 in progress — Compiler IR and pass pipeline:** immutable, versioned gate IR; strict interchange; deterministic explicit pass pipeline with per-pass digest/count provenance. The first IR is limited to the current unitary Circuit gate subset; no default transformations.
-- **Q6.3 planned — Gate decomposition and connectivity routing:** explicit basis translation and topology-aware routing with bounded search, placement tracking and statevector equivalence tests.
+- **Q6.1 verified and merged — Target profiles and native-gate compatibility:** PR #227 merged as `052893d9`; post-merge CI #47774172803 passed all ten jobs and tracker deployment #47774172863 succeeded. Immutable, provider-neutral target profiles declare qubit capacity, native gates, couplers and optional directed CX orientation. Compatibility reports are diagnostic-only.
+- **Q6.2 verified and merged — Compiler IR and pass pipeline:** PR #228 merged as `96429b76`; post-merge CI #47774631713 passed all ten jobs and tracker deployment #47774631731 succeeded. Immutable, versioned gate IR; strict interchange; deterministic explicit pass pipeline with per-pass digest/count provenance. The first IR is limited to the current unitary Circuit gate subset; no default transformations.
+- **Q6.3 in progress — Gate decomposition and connectivity routing:** extend the existing connectivity compiler with explicit native-basis translation, topology-aware routing, directed-coupler checks, placement tracking and statevector equivalence tests.
 - **Q6.4 planned — Scheduling and cost reports:** dependency-aware scheduling, declared gate durations and resource estimates; no inferred hardware timing.
 - **Q6.5 planned — Noise-aware compilation:** consume explicitly supplied noise/cost data, preserve uncertainty/provenance and compare before/after models without claiming physical improvement.
 - **Q6.6 planned — Logical-qubit and fault-tolerant resource estimation:** explicit code family, physical error assumptions, target logical error and overhead model; estimates remain model-dependent.

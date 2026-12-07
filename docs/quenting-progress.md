@@ -40,7 +40,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q4 Pulse and control engineering | Verified | Q4.1–Q4.12 accepted and integrated; release gate evidence recorded |
 | Q5 Algorithms and hybrid workflows | Verified | Q5.1–Q5.8 merged and verified; Q5.8 hybrid orchestration CI and tracker deployment passed |
 | Q6 Compiler and error-correction engineering | Verified | Q6.1–Q6.8 merged and accepted; final numbered Q6 checkpoint complete |
-| Q7 Physical design and EDA integration | In progress | Q7.1 verified; Q7.2 logical-to-physical placement integration in progress; Q7.3–Q7.8 planned |
+| Q7 Physical design and EDA integration | In progress | Q7.1–Q7.2 verified; Q7.3 PDK import contract in progress; Q7.4–Q7.8 planned |
 | Q8 Laboratory and hardware integration | Planned | Not started |
 | Q9 Characterization and calibration intelligence | Planned | Not started |
 | Q10 Manufacturing and quality analytics | Planned | Not started |
@@ -850,3 +850,15 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Focused tests cover full binding coverage, unknown/missing components and geometry, duplicate mappings, propagated logical/layout violations and deterministic reports.
 - No placement inference, arbitrary shape engine, PDK rules, DRC/LVS or manufacturing-readiness claim.
 - Next: Q7.3 — versioned PDK import contract and technology-layer metadata.
+
+
+## 2026-12-07 — Q7.3 PDK import contract started
+
+- Branch: `quenting/q7-3-pdk-import-contract`, based on verified Q7.2 main.
+- Added `TechnologyLayer`, `PDKManifest`, `PDKImportIssue`, `PDKImportReport`, `PDKImportResult`, `validate_pdk_manifest` and `import_pdk_manifest`; exported the API.
+- Manifest records explicit PDK identity, revision, units, source provenance, foundry label, layer number/datatype/purpose and caller metadata.
+- Strict schema parsing, canonical layer ordering, SHA-256 digest and duplicate name/numeric mapping checks are included.
+- Added focused tests for valid/invalid manifests, round-trip, digest reproducibility, duplicate layer mappings, empty maps, invalid metadata and malformed documents.
+- Added [Q7.3 PDK import documentation](quenting-q7-3-pdk-import.md).
+- Explicit limitation: source provenance is caller-declared, not authenticated. No rule deck, DRC/LVS, geometry, electrical limits or foundry sign-off is implied.
+- Acceptance pending full CI/package matrix, PR merge, post-merge main CI and tracker deployment.

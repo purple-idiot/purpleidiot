@@ -1170,3 +1170,12 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added provider-neutral adapter capability/request/result contracts for MES/foundry/QMS systems. Contract validation checks operation/schema/identity only and performs no discovery, credentials, network I/O or dispatch.
 - Added focused Q10.5 tests, public exports, wheel/sdist package audit coverage, test-plan acceptance criteria and [Q10.5 design documentation](quenting-q10-5-reliability-qualification.md). CI acceptance pending.
 - Explicit limitations: no test execution, accelerated-life model or lifetime extrapolation, standard interpretation, evidence authentication, concrete external integration, certification, foundry sign-off or production authorization.
+
+
+## 2026-12-07 — Q10.5 verified; Q10 complete
+
+- Q10.5 PR #270 squash-merged to `main` as `2aa5e847740b73b7c08664137011ad5e17af7d47`.
+- Latest-head PR CI [#47879780094](https://github.com/purple-idiot/purpleidiot/actions/runs/47879780094) passed all ten jobs; post-merge main CI [#47880052525](https://github.com/purple-idiot/purpleidiot/actions/runs/47880052525) also passed all ten jobs, including Python 3.9–3.13 build/test and all five MPS optional-extra jobs.
+- **Q10.5 is verified. Q10.1–Q10.5 are all verified; Q10 is complete.** The five-milestone boundary is unchanged; no Q10.6 is planned.
+- Reliability evidence includes plan-bound sample exposures and censored non-failures; reports are descriptive and do not fit acceleration/lifetime models. Qualification gates enforce required passing evidence, exact product revision and declared independent review, but do not certify products or authorize production.
+- MES/foundry adapter contracts validate explicit capabilities, authorization references, idempotency and request/result identity locally. No external I/O or concrete vendor integration is included.

@@ -5,7 +5,7 @@ from importlib import resources
 
 def test_studio_frontend_assets_are_packaged():
     studio = resources.files("idiot.studio").joinpath("static")
-    for asset in ("index.html", "studio.css", "studio.js", "quenting.html", "quenting.js", "quenting-studio.html", "quenting-studio.js", "quenting-results.html", "quenting-results.js"):
+    for asset in ("index.html", "studio.css", "studio.js", "quenting.html", "quenting.js", "quenting-studio.html", "quenting-studio.js", "quenting-results.html", "quenting-results.js", "quenting-jobs.html"):
         assert studio.joinpath(asset).is_file()
 
 

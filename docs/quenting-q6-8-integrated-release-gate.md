@@ -1,6 +1,6 @@
 # Q6.8 — Integrated Compiler/QEC Release Gate
 
-Status: implementation submitted for CI verification  
+Status: Verified — PR #236 merged as `1dfe5b585931a19711cbf56cf0fdc5966f28c828`  
 Scope: end-to-end software acceptance of Q6.1–Q6.7 compiler and QEC components.
 
 ## Integrated acceptance flow
@@ -22,8 +22,10 @@ The Q6.8 synthetic fixture runs a reproducible path through the already-implemen
 
 - `tests/test_quenting_q6_8_release_gate.py` covers IR round-trip/pass provenance, target compatibility, semantic fidelity, deterministic scheduling, explicit noise-model provenance, syndrome/decoder integration, logical-resource model output, canonical evidence reproducibility and correction bounds.
 - The fixture uses only synthetic data and caller-declared model inputs.
-- Full Python 3.9–3.13 CI, MPS optional-extra jobs, wheel/sdist package audits and post-merge main CI are required.
-- The Quenting milestone tracker must deploy successfully after merge.
+- PR CI [#47803174628](https://github.com/purple-idiot/purpleidiot/actions/runs/47803174628) passed all ten jobs across Python 3.9–3.13 and MPS optional extras, including unit tests and wheel/sdist packaging audits.
+- Post-merge main CI [#47803408705](https://github.com/purple-idiot/purpleidiot/actions/runs/47803408705) passed all ten jobs.
+- Quenting tracker deployment [#47803408656](https://github.com/purple-idiot/purpleidiot/actions/runs/47803408656) succeeded.
+- Q6.8 acceptance is complete; this is the final numbered Q6 checkpoint. No Q6.9 is planned.
 
 ## Release boundary and non-claims
 

@@ -1248,3 +1248,33 @@ if __name__ == "__main__":
         with self.assertRaises(TypeError):
             quenting.Pulse(0, 1.0, 1.0, envelope=(0.5, 1.0))
 
+
+    def test_q4_simultaneous_drives_on_distinct_qubits(self):
+        schedule = (
+            quenting.PulseSchedule(2)
+            .add(quenting.Pulse(0, math.pi, 1.0), start_time_us=0.0)
+            .add(quenting.Pulse(1, math.pi, 1.0), start_time_us=0.0)
+        )
+        result = quenting.PulseSimulator().run_schedule(schedule)
+        expected = quenting.StateVectorSimulator().statevector(
+            quenting.Circuit(2).x(0).x(1)
+        )
+        self.assertTrue(math.isclose(
+            quenting.state_fidelity(result.statevector, expected),
+            1.0, abs_tol=1e-10
+        ))
+        self.assertEqual(result.pulse_count, 2)
+        self.assertTrue(math.isclose(result.duration_us, 1.0))
+        self.assertTrue(math.isclose(result.norm, 1.0, abs_tol=1e-12))
+
+    def test_q4_schedule_rejects_overlapping_same_qubit_drives(self):
+        schedule = quenting.PulseSchedule(1).add(
+            quenting.Pulse(0, 1.0, 1.0), start_time_us=0.0
+        )
+        with self.assertRaisesRegex(ValueError, "same qubit"):
+            schedule.add(quenting.Pulse(0, 1.0, 1.0), start_time_us=0.5)
+        with self.assertRaises(ValueError):
+            quenting.PulseSchedule(1).add(
+                quenting.Pulse(0, 1.0, 1.0), start_time_us=-0.1
+            )
+

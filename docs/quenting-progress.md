@@ -7,9 +7,9 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 
 ## Current checkpoint
 
-- **Overall roadmap:** Q0–Q7 are verified; Q2.4 GPU remains an optional acceleration extension. Q8.1–Q8.4 are verified; Q8.5 is the final active Q8 milestone.
-- **Active phase:** Q8 — Laboratory and hardware integration.
-- **Next task:** complete Q8.5 — Security, Credentials and Audit; implementation is in progress on `quenting/q8-5-security-credentials-audit`.
+- **Overall roadmap:** Q0–Q9 are verified; Q2.4 GPU remains an optional acceleration extension. Q10 is active and is bounded to exactly Q10.1–Q10.5.
+- **Active phase:** Q10 — Manufacturing and quality intelligence.
+- **Next task:** complete Q10.2 — Process traveler revisions and operator evidence on `quenting/q10-2-process-traveler-evidence`. Q10.5 is final; no Q10.6 is planned.
 - **Status:** Q6.1–Q6.8 are merged and fully verified; the final numbered Q6 checkpoint is complete. Q6.7 evidence: PR #234 squash-merged as `ea2d5b39177a2788648cedacb734edaab73ff1e1`; PR CI #47799409182 and post-merge main CI #47799646703 passed all ten jobs; tracker deployment #47799646603 succeeded. It adds ideal X/Z stabilizer ancilla circuits, signed syndrome records and a caller-supplied decoder contract. Q6.1 PR #227 merged as `052893d97edbaccf7de532d7721711c9f6c71968`; post-merge CI #47774172803 passed all ten jobs and tracker deployment #47774172863 succeeded. Q6.2 PR #228 merged as `96429b76cfcbdba7f64764862b2ab95a3192bbf9`; post-merge CI #47774631713 passed all ten jobs and tracker deployment #47774631731 succeeded. Q6.3 PR #229 merged as `7acea3c77906fc447878362af64584d789d89e82`; post-merge CI #47779095358 passed all ten jobs and tracker deployment #47779095048 succeeded. Q6.4 PR #230 merged as `b2eace99d8b3f96057e759361443463956971b8a`; pre-merge CI #47780202462 and post-merge main CI #47796565140 passed all ten jobs; tracker deployment #47796564790 succeeded. Q6.5 PR #231 merged as `654f2e5ad59e8e0b51c55f82e45695977c9debe2`; PR CI #47796864447 passed all ten Python 3.9–3.13/MPS jobs; post-merge main CI #47797077239 and tracker deployment #47797077250 succeeded. Q6.6 PR #232 squash-merged as `7b6500631c34fc404211d460830741394af1a4d1`; latest-head PR CI #47797445112 and post-merge main CI #47797719048 passed all ten jobs; tracker deployment #47797718751 succeeded. Q6.6 is verified.
 - **Latest repository checkpoint:** tracker PR #200 merged as `5be84330f3250b2727fb2e9d0adc8a05fbddf9e0`; GitHub Pages deployment run [#47725657771](https://github.com/purple-idiot/purpleidiot/actions/runs/47725657771) succeeded and the [live tracker](https://purple-idiot.github.io/purpleidiot/quenting-tracker/) is available.
 - **Q2 acceptance evidence:** PR #180 merged as `805943de3830ad141b362f4c4fe1c5bd17bdf09d`; CI run `47639966953` passed. Q2.2a–e are verified in PRs #173–#177; Q2.5 registry integration is verified in #180. Q2.4 is optional and does not block core development.
@@ -50,9 +50,9 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q5 Algorithms and hybrid workflows | Verified | Q5.1–Q5.8 merged and verified; Q5.8 hybrid orchestration CI and tracker deployment passed |
 | Q6 Compiler and error-correction engineering | Verified | Q6.1–Q6.8 merged and accepted; final numbered Q6 checkpoint complete |
 | Q7 Physical design and EDA integration | Verified | Q7.1–Q7.8 merged; PR #250, post-merge CI #47824590255 (10/10), tracker deployment #47824590251 succeeded |
-| Q8 Laboratory and hardware integration | In progress | Q8.1–Q8.4 verified; Q8.5 active; final numbered Q8 checkpoint |
-| Q9 Characterization and calibration intelligence | Planned | Not started |
-| Q10 Manufacturing and quality analytics | Planned | Not started |
+| Q8 Laboratory and hardware integration | Verified | Q8.1–Q8.5 merged and verified; final numbered Q8 checkpoint |
+| Q9 Characterization and calibration intelligence | Verified | Q9.1–Q9.5 merged and verified; final numbered Q9 checkpoint |
+| Q10 Manufacturing and quality analytics | In progress | Q10.1 verified; Q10.2 active; exactly five milestones, final Q10.5 |
 | Q11 Unified Studio | Planned | Not started |
 | Q12 Integrated reference workflow and qualification | Planned | Not started |
 
@@ -1116,3 +1116,14 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Q10.1 branch: `quenting/q10-1-lot-genealogy-traceability`, based on verified Q9 completion commit `edfb9f9ef15298951f9c3232b98b0c5929874082`.
 - Added append-only manufacturing entity and event records for lots, wafers, dies, packages, assemblies and materials; parent-first lineage; event input/output checks; source references and explicit evidence classes; ancestor/descendant/event queries; canonical digest-verified export and restore.
 - Scope is a provider-neutral traceability ledger, not a MES, equipment controller or production certification system. Focused tests, public exports, package audit coverage, Q10 roadmap, test plan, progress and tracker updates are included. PR and CI acceptance pending.
+
+
+## 2026-12-07 — Q10.1 verified; Q10.2 process traveler implementation started
+
+- Q10.1 PR #266 squash-merged to `main` as `c0d14865bd1101d7a7b5dee83f4ffb2c44baed58`.
+- Post-merge main CI [#47870623367](https://github.com/purple-idiot/purpleidiot/actions/runs/47870623367) completed successfully: all ten jobs passed, with zero failures.
+- Quenting tracker deployment [#47870623551](https://github.com/purple-idiot/purpleidiot/actions/runs/47870623551) succeeded.
+- **Q10.1 is verified.** The five-milestone Q10 roadmap is unchanged; Q10.5 is final and no Q10.6 is planned.
+- Q10.2 branch: `quenting/q10-2-process-traveler-evidence`, based on verified Q10.1 merge `c0d14865bd1101d7a7b5dee83f4ffb2c44baed58`.
+- Q10.2 introduces versioned process-route revisions, ordered step definitions, append-only operator evidence, immutable step execution records tied to exact route revisions, evidence-type and approval gates, deviation references, rework links and canonical SHA-256 export/restore.
+- Scope is an evidence ledger and process-traveler data contract, not a scheduler, equipment controller, identity provider, MES or production authorization system. Focused tests, public API exports, wheel/sdist audit coverage, design documentation, test plan, roadmap, progress and tracker updates are in progress. PR/CI acceptance pending.

@@ -603,3 +603,15 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - The current exponential model is single-exponential, zero-baseline and log-linear. Offset/multi-exponential/correlated-noise models remain limitations, not implied capabilities.
 - No instrument execution or data provenance relabeling occurs in the analysis layer.
 - Acceptance requires focused Q9.2 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.
+
+
+## Q10.2 process traveler and operator evidence acceptance
+
+- Process routes are immutable, versioned revisions with unique step IDs and contiguous ordered sequence numbers. New revisions append sequentially; prior revisions remain queryable and executions bind to the exact revision used.
+- Each step declares whether an operator, approval reference and specific evidence types are required. Completion/rework is rejected when required references are absent.
+- Operator evidence records preserve source reference, capture actor/time, evidence classification, optional SHA-256 content digest and finite JSON metadata. Evidence classification is explicit; no evidence is authenticated or reclassified by this module.
+- Execution records preserve route/revision/step/entity identity, operator, timestamps, status, evidence references, approval reference, source, deviation reference and rework linkage.
+- Deviation/skipped states require a deviation reference. Rework must point to a prior failed/deviation/skipped execution for the same route revision, step and entity.
+- IDs are append-only and unique. Timestamps must include a timezone; completion cannot precede start. Canonical JSON export/restore verifies SHA-256 integrity and revalidates all references.
+- Acceptance requires focused Q10.2 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.
+- No equipment dispatch, live operator authentication, approval workflow, MES connection, database persistence or production authorization is implied.

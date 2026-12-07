@@ -34,7 +34,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q7 | Physical design and EDA/PDK integration | P1 | Verified — Q7.1–Q7.8 merged and accepted; final numbered Q7 checkpoint |
 | Q8 | Laboratory automation and real QPU/instrument adapters | P1 | In progress — Q8.1–Q8.4 verified; Q8.5 active (final numbered Q8 milestone) |
 | Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
-| Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | Planned |
+| Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | In progress — Q10.1 verified; Q10.2 active |
 | Q11 | Unified Quenting Studio and project lifecycle | P1 | Planned |
 | Q12 | Integrated reference workflow and external qualification evidence | P0 | Planned |
 
@@ -197,6 +197,10 @@ Q10 is decomposed into five bounded milestones. Q10.5 is the final checkpoint fo
 - **Q10.3 — Defect taxonomy and failure analysis:** controlled defect categories, nonconformance records, failure-analysis observations, containment and corrective-action references.
 - **Q10.4 — Statistical process and yield control:** source-linked process measurements, control-chart rules, capability summaries, yield trends and uncertainty/confidence intervals.
 - **Q10.5 — Reliability, qualification evidence and integration adapters:** reliability/accelerated-life evidence, qualification checklists and optional isolated MES/foundry adapters with explicit blocked states when external systems are unavailable.
+
+Q10.1 is **Verified**: PR #266 squash-merged as `c0d14865bd1101d7a7b5dee83f4ffb2c44baed58`; post-merge CI #47870623367 passed all ten jobs and tracker deployment #47870623551 succeeded.
+
+Q10.2 is **In progress** on `quenting/q10-2-process-traveler-evidence`: versioned process-route revisions, append-only operator evidence, step executions bound to exact route revisions, explicit approval/evidence requirements, deviation and rework links, and canonical SHA-256 export/restore.
 
 Q10 exit criteria: traceability is end-to-end for a sample lot; process and quality records retain source, revision and actor references; metrics retain raw inputs and uncertainty; external integrations fail closed when unavailable; no certification or production authorization is implied.
 

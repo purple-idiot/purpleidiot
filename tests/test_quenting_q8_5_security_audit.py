@@ -249,6 +249,17 @@ class SecurityAuditTests(unittest.TestCase):
                 "DELETE FROM security_audit_events WHERE sequence=1"
             )
 
+    def test_audit_tampering_is_detected_and_append_fails_closed(self):
+        self.log.append(SecurityAuditEvent("alice", "test", "device", "allowed", "ok", "corr"))
+        self.log._connection.execute("DROP TRIGGER security_audit_no_update")
+        self.log._connection.execute(
+            "UPDATE security_audit_events SET event_json=? WHERE sequence=1",
+            ('{"actor":"forged"}',)
+        )
+        self.assertFalse(self.log.verify())
+        with self.assertRaises(SecurityAuditError):
+            self.log.append(SecurityAuditEvent("alice", "test", "device", "allowed", "ok", "corr-2"))
+
     def test_audit_persists_and_verifies_after_reopen(self):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "audit.sqlite3")

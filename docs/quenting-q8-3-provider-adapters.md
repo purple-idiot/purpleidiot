@@ -49,3 +49,8 @@ The Q8.3 release gate additionally requires optional provider packages to supply
 ## Current limitations
 
 This milestone establishes the multi-provider core contract and registration boundary. It does not bundle vendor SDKs or assert that the listed providers are currently connected or tested. Device-listing and runner creation require an explicitly registered provider implementation. Q8.4 will add simulator/vendor-sandbox hardware-in-the-loop validation; Q8.5 will harden credential references, least privilege, redaction and audit.
+
+
+## Initial CI evidence
+
+Latest-head PR CI run [#47833150009](https://github.com/purple-idiot/purpleidiot/actions/runs/47833150009) passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs. Python 3.11 ran 1,364 repository tests (23 skipped), including all 16 focused Q8.3 provider-registry tests. Wheel/sdist package audits, clean-install checks and public import smoke tests passed. This validates the provider-neutral registry contract only; no vendor sandbox or physical QPU execution is claimed. Merge, post-merge CI and tracker deployment remain pending.

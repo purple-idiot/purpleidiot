@@ -46,6 +46,8 @@ def _digest(value, label):
 
 
 def _json_value(value, label):
+    if not isinstance(value, dict):
+        raise TypeError("{} must be a dictionary".format(label))
     try:
         return json.loads(json.dumps(value, sort_keys=True, separators=(",", ":"),
                                      allow_nan=False))

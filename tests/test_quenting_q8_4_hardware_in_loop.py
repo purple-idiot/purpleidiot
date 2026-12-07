@@ -1,4 +1,5 @@
 """Acceptance tests for Quenting Q8.4 hardware-in-the-loop testing."""
+import asyncio
 import unittest
 
 from idiot.quenting.hardware_in_loop import (
@@ -59,6 +60,22 @@ class ClassifiedSimulator(DeterministicInstrumentSimulator):
             completed_at_utc=now,
             provenance={"execution": self.classification, "test": "fixture"},
         )
+
+
+
+class BlockingSimulator(ClassifiedSimulator):
+    def __init__(self):
+        super().__init__()
+        self.started = asyncio.Event()
+        self.cancel_calls = 0
+
+    async def execute(self, request):
+        self.execute_calls += 1
+        self.started.set()
+        await asyncio.Event().wait()
+
+    async def cancel(self, request_id):
+        self.cancel_calls += 1
 
 
 class HardwareInLoopTests(unittest.IsolatedAsyncioTestCase):
@@ -165,6 +182,18 @@ class HardwareInLoopTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(report.failed_count, 1)
         self.assertEqual(report.passed_count, 1)
         self.assertEqual(self.adapter.execute_calls, 2)
+
+    async def test_suite_cancellation_reaches_selected_adapter(self):
+        await self.runner.disconnect()
+        self.adapter = BlockingSimulator()
+        self.runner = InstrumentAdapterRunner(self.adapter)
+        await self.runner.connect()
+        task = asyncio.create_task(self.suite().run())
+        await asyncio.wait_for(self.adapter.started.wait(), timeout=1.0)
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+        self.assertEqual(self.adapter.cancel_calls, 1)
 
     async def test_provider_exception_text_is_redacted(self):
         self.adapter.fail = True

@@ -103,7 +103,8 @@ Exit criteria: users can discover registered platform plugins, select one explic
 ### Q4 — Pulse and control engineering
 
 - **Q4.1 verified:** sampled piecewise-constant amplitude envelopes merged in PR #202 as `7bb165fe12b72afabeac9a1af872eed4589c4688`; CI run `47727091650` passed all ten jobs across Python 3.9–3.13, including MPS optional-extra tests. The rectangular pulse API remains backward compatible; each sample is propagated with an exact constant-Hamiltonian segment update. Acceptance and limits are documented in [sampled pulse envelopes](quenting-q4-pulse-envelopes.md).
-- **Q4.2 in progress:** absolute-time pulse schedules now allow overlapping drives on distinct qubits and reject overlapping controls on the same qubit. Implementation and tests are on the Q4.2 feature branch; CI/acceptance pending. See [simultaneous independent drives](quenting-q4-simultaneous-drives.md).
+- **Q4.2 verified:** absolute-time pulse schedules now allow overlapping drives on distinct qubits and reject overlapping controls on the same qubit. PR #204 merged as `82fb8fb6ac7834372bb9e1646669feda3a166011`; CI run `47727440038` passed all ten jobs across Python 3.9–3.13. See [simultaneous independent drives](quenting-q4-simultaneous-drives.md).
+- **Q4.3 in progress:** versioned vendor-neutral JSON pulse schedule interchange is implemented on the Q4.3 feature branch. Schema version 1 round-trips pulse timing, parameters and sampled envelopes; strict import validation rejects unsupported versions and unknown fields. CI/acceptance pending. See [pulse schedule interchange](quenting-q4-pulse-schedule-interchange.md).
 - Arbitrary and shaped pulse envelopes, simultaneous drives and rotating-frame models.
 - Add leakage and multilevel models where supported by validated physics.
 - Add crosstalk, control distortion, timing and calibration uncertainty.

@@ -110,10 +110,10 @@ class CharacterizationBenchmarkTests(unittest.TestCase):
 
     def test_manifest_rejects_missing_environment_provenance(self):
         run = self.run_record("baseline", (0.8, 0.81, 0.79))
-        bad = CharacterizationBenchmarkRun(
-            "bad", self.protocol.content_digest, "synthetic", "fixture",
-            run.measurements, {"python_version": "3.13"})
         with self.assertRaisesRegex(ValueError, "missing fields"):
+            bad = CharacterizationBenchmarkRun(
+                "bad", self.protocol.content_digest, "synthetic", "fixture",
+                run.measurements, {"python_version": "3.13"})
             CharacterizationBenchmarkManifest(self.protocol, (bad,))
 
     def test_duplicate_json_keys_and_unknown_schema_fail_closed(self):

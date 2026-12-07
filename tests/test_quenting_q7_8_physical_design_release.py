@@ -73,7 +73,7 @@ class PhysicalDesignReleaseGateTests(unittest.TestCase):
 
     def test_design_revision_mismatch_is_rejected(self):
         records = list(complete_evidence())
-        records[0] = evidence(records[0].evidence_kind, design_id="different-chip")
+        records[0] = evidence(records[0].evidence_kind, revision="different-revision")
         report = PhysicalDesignReleaseGate().evaluate(request(), records)
         self.assertFalse(report.accepted)
         self.assertIn("ev-" + records[0].evidence_kind, report.identity_mismatch_ids)
@@ -81,6 +81,13 @@ class PhysicalDesignReleaseGateTests(unittest.TestCase):
     def test_pdk_digest_mismatch_is_rejected(self):
         records = list(complete_evidence())
         records[0] = evidence(records[0].evidence_kind, pdk_revision="wrong-revision", pdk_digest="c" * 64)
+        report = PhysicalDesignReleaseGate().evaluate(request(), records)
+        self.assertFalse(report.accepted)
+        self.assertTrue(report.identity_mismatch_ids)
+
+    def test_pdk_revision_mismatch_is_rejected(self):
+        records = list(complete_evidence())
+        records[0] = evidence(records[0].evidence_kind, pdk_revision="other-revision")
         report = PhysicalDesignReleaseGate().evaluate(request(), records)
         self.assertFalse(report.accepted)
         self.assertTrue(report.identity_mismatch_ids)

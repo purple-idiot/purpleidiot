@@ -503,3 +503,93 @@ def optimize_pulse_sequence(sequence):
         original_count - optimized_count,
     )
 
+@dataclass(frozen=True)
+class PulseCalibrationScenario:
+    """One explicit deterministic control-parameter variation scenario."""
+    name: str
+    amplitude_scales: tuple
+    detuning_offsets_rad_per_us: tuple
+
+    def __post_init__(self):
+        if not isinstance(self.name, str) or not self.name.strip():
+            raise ValueError("scenario name must be a non-empty string")
+        for field_name in ("amplitude_scales", "detuning_offsets_rad_per_us"):
+            try:
+                values = tuple(getattr(self, field_name))
+            except TypeError:
+                raise TypeError("{} must be an iterable of finite numbers".format(field_name))
+            for value in values:
+                if (isinstance(value, bool) or not isinstance(value, (int, float))
+                        or not math.isfinite(value)):
+                    raise ValueError("{} must contain only finite real numbers".format(field_name))
+            object.__setattr__(self, field_name, values)
+        if len(self.amplitude_scales) != len(self.detuning_offsets_rad_per_us):
+            raise ValueError("scenario amplitude and detuning arrays must have equal lengths")
+
+
+@dataclass(frozen=True)
+class PulseCalibrationScenarioResult:
+    name: str
+    pulse_result: PulseResult
+    fidelity_to_nominal: float
+
+
+@dataclass(frozen=True)
+class PulseCalibrationAnalysis:
+    nominal_result: PulseResult
+    scenarios: tuple
+
+
+def analyze_pulse_calibration_scenarios(
+    sequence, scenarios, initial_state=None, simulator=None
+):
+    """Evaluate caller-defined amplitude/detuning scenarios against nominal.
+
+    Scenario values are explicit deterministic perturbations. This function
+    assigns no probability distribution, confidence interval or statistical
+    meaning to the supplied scenarios.
+    """
+    if not isinstance(sequence, PulseSequence):
+        raise TypeError("sequence must be a PulseSequence")
+    try:
+        scenarios = tuple(scenarios)
+    except TypeError:
+        raise TypeError("scenarios must be an iterable of PulseCalibrationScenario")
+    if any(not isinstance(item, PulseCalibrationScenario) for item in scenarios):
+        raise TypeError("every scenario must be a PulseCalibrationScenario")
+    names = [item.name for item in scenarios]
+    if len(set(names)) != len(names):
+        raise ValueError("scenario names must be unique")
+    if simulator is None:
+        simulator = PulseSimulator()
+    if not isinstance(simulator, PulseSimulator):
+        raise TypeError("simulator must be a PulseSimulator")
+    nominal = simulator.run(sequence, initial_state=initial_state)
+    from .analysis import state_fidelity
+    results = []
+    for scenario in scenarios:
+        if len(scenario.amplitude_scales) != len(sequence.pulses):
+            raise ValueError("scenario parameter count must match sequence pulse count")
+        varied = PulseSequence(sequence.qubits)
+        for pulse, amplitude_scale, detuning_offset in zip(
+            sequence.pulses,
+            scenario.amplitude_scales,
+            scenario.detuning_offsets_rad_per_us,
+        ):
+            varied.add(Pulse(
+                target=pulse.target,
+                amplitude_rad_per_us=pulse.amplitude_rad_per_us * amplitude_scale,
+                duration_us=pulse.duration_us,
+                phase_rad=pulse.phase_rad,
+                detuning_rad_per_us=(
+                    pulse.detuning_rad_per_us + detuning_offset
+                ),
+                envelope=pulse.envelope,
+            ))
+        result = simulator.run(varied, initial_state=initial_state)
+        results.append(PulseCalibrationScenarioResult(
+            scenario.name, result,
+            state_fidelity(nominal.statevector, result.statevector),
+        ))
+    return PulseCalibrationAnalysis(nominal, tuple(results))
+

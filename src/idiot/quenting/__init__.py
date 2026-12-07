@@ -60,7 +60,8 @@ from .hardware import (HARDWARE_CAPABILITIES_SCHEMA_VERSION, FoundryBackend, Fou
 from .instrument import (INSTRUMENT_ADAPTER_SCHEMA_VERSION, DeterministicInstrumentSimulator, InstrumentAdapter, InstrumentAdapterError, InstrumentAdapterRunner, InstrumentCapabilities, InstrumentExecutionResult, InstrumentIdentity, InstrumentMeasurement, InstrumentRequest, InstrumentTimeoutError)
 from .experiment_scheduler import (EXPERIMENT_SCHEDULER_SCHEMA_VERSION, ExperimentJob, ExperimentScheduler, SQLiteExperimentStore)
 from .provider_adapters import (QPU_PROVIDER_ADAPTER_SCHEMA_VERSION, QPUDevice, QPUProviderAdapter, QPUProviderInfo, QPUProviderRegistry)
-from .hardware_in_loop import (HARDWARE_IN_LOOP_SCHEMA_VERSION, LIVE_HARDWARE_ACKNOWLEDGEMENT, HILMeasurementExpectation, HardwareInLoopCaseResult, HardwareInLoopReport, HardwareInLoopTestCase, HardwareInLoopTestSuite)\nfrom .security_audit import (SECURITY_AUDIT_SCHEMA_VERSION, CredentialAccessPolicy, CredentialBroker, CredentialGrant, CredentialLease, CredentialReference, CredentialRequest, CredentialResolutionError, CredentialResolver, SecurityAuditError, SecurityAuditEvent, SQLiteAuditLog, redact_sensitive)
+from .hardware_in_loop import (HARDWARE_IN_LOOP_SCHEMA_VERSION, LIVE_HARDWARE_ACKNOWLEDGEMENT, HILMeasurementExpectation, HardwareInLoopCaseResult, HardwareInLoopReport, HardwareInLoopTestCase, HardwareInLoopTestSuite) 
+from .security_audit import (SECURITY_AUDIT_SCHEMA_VERSION, CredentialAccessPolicy, CredentialBroker, CredentialGrant, CredentialLease, CredentialReference, CredentialRequest, CredentialResolutionError, CredentialResolver, SecurityAuditError, SecurityAuditEvent, SQLiteAuditLog, redact_sensitive)
 from .backends import (BackendCapabilities, BackendRegistry, DensityMatrixBackend, MPSBackend, ResourceEstimate, SimulationBackend, SparseBackend, StabilizerBackend, StateVectorBackend, create_default_backend_registry)
 
 Quantum = Project
@@ -103,7 +104,8 @@ __all__ = [
     "INSTRUMENT_ADAPTER_SCHEMA_VERSION", "DeterministicInstrumentSimulator", "InstrumentAdapter", "InstrumentAdapterError", "InstrumentAdapterRunner", "InstrumentCapabilities", "InstrumentExecutionResult", "InstrumentIdentity", "InstrumentMeasurement", "InstrumentRequest", "InstrumentTimeoutError",
     "EXPERIMENT_SCHEDULER_SCHEMA_VERSION", "ExperimentJob", "ExperimentScheduler", "SQLiteExperimentStore",
     "QPU_PROVIDER_ADAPTER_SCHEMA_VERSION", "QPUDevice", "QPUProviderAdapter", "QPUProviderInfo", "QPUProviderRegistry",
-    "HARDWARE_IN_LOOP_SCHEMA_VERSION", "LIVE_HARDWARE_ACKNOWLEDGEMENT", "HILMeasurementExpectation", "HardwareInLoopCaseResult", "HardwareInLoopReport", "HardwareInLoopTestCase", "HardwareInLoopTestSuite",\n    "SECURITY_AUDIT_SCHEMA_VERSION", "CredentialAccessPolicy", "CredentialBroker", "CredentialGrant", "CredentialLease", "CredentialReference", "CredentialRequest", "CredentialResolutionError", "CredentialResolver", "SecurityAuditError", "SecurityAuditEvent", "SQLiteAuditLog", "redact_sensitive",
+    "HARDWARE_IN_LOOP_SCHEMA_VERSION", "LIVE_HARDWARE_ACKNOWLEDGEMENT", "HILMeasurementExpectation", "HardwareInLoopCaseResult", "HardwareInLoopReport", "HardwareInLoopTestCase", "HardwareInLoopTestSuite",
+    "SECURITY_AUDIT_SCHEMA_VERSION", "CredentialAccessPolicy", "CredentialBroker", "CredentialGrant", "CredentialLease", "CredentialReference", "CredentialRequest", "CredentialResolutionError", "CredentialResolver", "SecurityAuditError", "SecurityAuditEvent", "SQLiteAuditLog", "redact_sensitive",
     "density_bloch_vector", "entanglement_entropy", "state_fidelity",
     "ExperimentSpec", "LabBackend", "MeasurementRecord", "VirtualLab", "DieOutcome",
     "ProductionEvidence", "ProductionReadiness", "ProductionReadinessReport", "ReliabilityAnalyzer", "ReliabilityObservation", "ReliabilityReport", "YieldAnalyzer", "YieldReport",

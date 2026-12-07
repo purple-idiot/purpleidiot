@@ -125,9 +125,11 @@ __all__ = [
     "StabilizerRunResult", "StabilizerSimulator", "StabilizerState",
     "CHARACTERIZATION_TEMPLATE_SCHEMA_VERSION", "CharacterizationTemplate", "CharacterizationTemplateCatalog", "standard_characterization_templates",
     "STATISTICAL_ANALYSIS_SCHEMA_VERSION", "ExponentialDecayStatisticalFit", "LinearFit", "LinearModelSelection", "StatisticalCharacterizationAnalyzer",
+    "DEFECT_ANALYSIS_SCHEMA_VERSION", "DefectCategory", "NonconformanceRecord", "FailureAnalysisObservation", "ContainmentAction", "CorrectiveActionReference", "DefectAnalysisReport", "DefectAnalysisLedger",
 ]
 from .characterization_templates import (CHARACTERIZATION_TEMPLATE_SCHEMA_VERSION, CharacterizationTemplate, CharacterizationTemplateCatalog, standard_characterization_templates)
 from .statistical_analysis import (STATISTICAL_ANALYSIS_SCHEMA_VERSION, ExponentialDecayStatisticalFit, LinearFit, LinearModelSelection, StatisticalCharacterizationAnalyzer)
 
 from .manufacturing_genealogy import (MANUFACTURING_GENEALOGY_SCHEMA_VERSION, GenealogyEvent, ManufacturingEntity, ManufacturingTraceabilityGraph, TraceabilityReport)
 from .manufacturing_traveler import (PROCESS_TRAVELER_SCHEMA_VERSION, OperatorEvidence, ProcessRouteRevision, ProcessStepDefinition, ProcessStepExecution, ProcessTravelerLedger, ProcessTravelerReport)
+from .manufacturing_defects import (DEFECT_ANALYSIS_SCHEMA_VERSION, DefectCategory, NonconformanceRecord, FailureAnalysisObservation, ContainmentAction, CorrectiveActionReference, DefectAnalysisReport, DefectAnalysisLedger)

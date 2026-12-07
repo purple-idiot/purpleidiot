@@ -118,3 +118,4 @@ __all__ = [
     "StabilizerRunResult", "StabilizerSimulator", "StabilizerState",
 ]
 from .characterization_templates import (CHARACTERIZATION_TEMPLATE_SCHEMA_VERSION, CharacterizationTemplate, CharacterizationTemplateCatalog, standard_characterization_templates)
+from .statistical_analysis import (STATISTICAL_ANALYSIS_SCHEMA_VERSION, ExponentialDecayStatisticalFit, LinearFit, StatisticalCharacterizationAnalyzer)

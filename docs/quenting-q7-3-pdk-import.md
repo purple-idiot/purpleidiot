@@ -1,6 +1,6 @@
 # Q7.3 — Versioned PDK Import Contract and Technology-Layer Metadata
 
-Status: implementation submitted for CI verification  
+Status: Verified — PR #242 merged as `082fc0c09f1ab9fdd213b05a182b2f6b1999df60`  
 Scope: import and validate a caller-supplied PDK manifest and its technology-layer map.
 
 ## Public API
@@ -30,3 +30,10 @@ tests/test_quenting_q7_3_pdk_import.py covers valid import, strict JSON/schema r
 ## Next increment
 
 Q7.4 — explicit design-rule metadata and provenance. Imported layer metadata remains separate from rule-deck execution and sign-off.
+
+
+## Acceptance evidence
+
+- PR CI [#47807362503](https://github.com/purple-idiot/purpleidiot/actions/runs/47807362503) passed all ten jobs.
+- Post-merge main CI [#47807599151](https://github.com/purple-idiot/purpleidiot/actions/runs/47807599151) passed all ten jobs across Python 3.9–3.13 and MPS optional extras.
+- Quenting tracker deployment [#47807599056](https://github.com/purple-idiot/purpleidiot/actions/runs/47807599056) succeeded.

@@ -612,17 +612,39 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Added focused tests including exact one-edge MaxCut optimum at one-layer reference angles, identity-term equivalence, multi-layer structure, input immutability and invalid-input rejection.
 - Added [Q5.5 QAOA documentation](quenting-q5-5-qaoa.md) and the QAOA package-content audit.
 - Focused QAOA tests passed in CI. Full pre-merge workflow run `47748727265` passed all ten jobs: Python 3.9–3.13 each ran 1,144 tests with 23 skips; all five MPS optional-extra jobs passed; wheel/sdist package audit and clean installation checks passed.
-- PR #223 is open on the reviewed branch head. Remaining acceptance: explicit user merge authorization, post-merge main CI and successful tracker deployment.
-- Status: **Implemented / CI verified; merge and deployment pending**.
+- PR #223 squash-merged to main as `4083524d43134eec991589f1402d5ae3f5bd4262` after explicit user authorization.
+- Post-merge main CI run `47749594928` passed all ten jobs across Python 3.9–3.13 and MPS optional extras. Each Python version ran 1,144 tests with 23 skips; all passed.
+- Tracker deployment run `47749594963` completed successfully; Configure Pages, Upload static site and Deploy all passed.
+- Q5.5 status: **Verified**.
 
 
 ### Q5.5 pre-merge verification snapshot
 
-- PR: [#223](https://github.com/purple-idiot/purpleidiot/pull/223), open and unmerged.
+- PR: [#223](https://github.com/purple-idiot/purpleidiot/pull/223), merged.
 - Branch: `quenting/q5-5-qaoa`.
 - CI: [run #47748727265](https://github.com/purple-idiot/purpleidiot/actions/runs/47748727265) — all ten jobs passed.
 - Core suite: Python 3.9–3.13 each ran 1,144 tests; all reported OK with 23 skips.
 - Optional MPS: Python 3.9–3.13 all passed.
 - Packaging: wheel and sdist include `idiot/quenting/qaoa.py`; package audit, clean installs and import checks passed.
-- Tracker: Q5.5 status/evidence is recorded in the PR branch; Pages deployment awaits merge.
-- Do not merge without explicit user authorization.
+- Tracker: Q5.5 changes deployed successfully by run `47749594963`.
+
+
+## 2026-12-07 — Q5.5 verified; Q5.6 MaxCut reference implementation started
+
+### Q5.5 post-merge evidence
+
+- PR #223 squash-merged to main as `4083524d43134eec991589f1402d5ae3f5bd4262` after explicit user authorization.
+- Pre-merge CI run `47748944578` and post-merge main CI run `47749594928` passed all ten jobs. Python 3.9–3.13 each ran 1,144 tests with 23 skips; all five MPS optional-extra jobs passed. Wheel/sdist packaging audits and clean install checks passed.
+- Tracker deployment run `47749594963` succeeded: Configure Pages, Upload static site and Deploy completed successfully.
+- Q5.5 status: **Verified**.
+
+### Q5.6 — MaxCut encoding and exact classical reference
+
+- Branch: `quenting/q5-6-maxcut-reference`, based on Q5.5 merge commit `4083524d43134eec991589f1402d5ae3f5bd4262`.
+- Added `maxcut_hamiltonian(vertices, edges)`, encoding each weighted edge as `w(I - Z_u Z_v)/2`; computational-basis energy equals the weighted cut value.
+- Added `maxcut_value(vertices, edges, assignment)` and `solve_maxcut_bruteforce(vertices, edges)`. The exhaustive baseline is intentionally capped at 20 vertices, reports evaluated assignments and deterministically resolves ties by smallest basis index.
+- Assignment bit `q` maps to qubit `q`, preserving Quenting's least-significant-qubit convention and direct compatibility with Q5.5 QAOA.
+- Added tests comparing Hamiltonian energies with direct cut values for all basis states of a weighted graph, exact classical baseline results, deterministic tie-breaking, graph immutability and fail-closed validation.
+- Added [Q5.6 MaxCut reference documentation](quenting-q5-6-maxcut-reference.md), public exports and wheel/sdist package audit entry.
+- Remaining acceptance: focused tests, full Python 3.9–3.13/MPS CI, packaging checks, PR review, explicit merge authorization, post-merge CI and tracker deployment.
+- Status: **In progress**.

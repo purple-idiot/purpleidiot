@@ -979,7 +979,7 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - PR #252 squash-merged to `main` as `6869cb61096a36dc874dd36e518ad47ed87feef5`.
 - Corrected-head PR CI #47827447734 passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs.
 - Post-merge main CI #47827729949 passed all ten jobs.
-- Tracker deployment #47827730457 completed successfully.
+- Tracker publication PR #253 merged; final hosted tracker deployment #47828510467 completed successfully. PR #253 CI #47828151636 and post-publication main CI #47828510360 both passed all ten jobs.
 - Python 3.11 full repository suite: 1,331 tests, 23 skipped; all 22 focused Q8.1 tests passed.
 - Wheel/sdist package audits, clean installs, public import smoke test and optional-extra package checks passed.
 - Public async instrument lifecycle, typed capabilities/identity/request/measurement/result contracts, explicit operator/authorization/safety declarations, finite JSON provenance, timeout/cancellation handling and deterministic software-only simulator are integrated.

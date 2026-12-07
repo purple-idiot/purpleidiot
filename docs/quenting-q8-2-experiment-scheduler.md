@@ -1,6 +1,6 @@
 # Quenting Q8.2 — Experiment Scheduler
 
-Status: implementation in progress on `quenting/q8-2-experiment-scheduler`.
+Status: verified and merged in PR #254 as `304df12767b2058784ad10c2f92a80a04dccdb67`.
 
 ## Scope
 
@@ -49,3 +49,8 @@ PR CI run [#47829492248](https://github.com/purple-idiot/purpleidiot/actions/run
 ## Latest-head CI evidence
 
 Final latest-head PR CI run [#47830157305](https://github.com/purple-idiot/purpleidiot/actions/runs/47830157305) passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs. Python 3.11 ran 1,347 repository tests (23 skipped), including all 16 focused Q8.2 tests. Wheel/sdist audits, clean installs and optional-extra package checks passed. Merge and post-merge verification remain pending.
+
+
+## Post-merge acceptance
+
+PR #254 merged as `304df12767b2058784ad10c2f92a80a04dccdb67`. Post-merge main CI [#47830766914](https://github.com/purple-idiot/purpleidiot/actions/runs/47830766914) passed all ten jobs across Python 3.9–3.13 and MPS optional extras. Hosted tracker deployment [#47830767063](https://github.com/purple-idiot/purpleidiot/actions/runs/47830767063) succeeded. Q8.2 is complete.

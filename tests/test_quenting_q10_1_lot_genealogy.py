@@ -119,7 +119,7 @@ class ManufacturingGenealogyTests(unittest.TestCase):
         self.assertTrue(report.valid)
         self.assertEqual(report.entity_count, 4)
         self.assertEqual(report.event_count, 4)
-        self.assertEqual(report.unreferenced_entities, ("LOT-001",))
+        self.assertEqual(report.root_entities, ("LOT-001",))
 
 
 if __name__ == "__main__":

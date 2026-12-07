@@ -1052,3 +1052,14 @@ When resuming after a chat interruption, read this file first, then inspect the 
 - Templates validate required caller context, finite JSON-compatible values, sweep ordering/types, both readout basis states and bounded sweep size; generated plans use existing `ExperimentPlan` / `ExperimentSpec` records.
 - No hardware/provider selection, instrument connection, scheduling, execution, fit engine or calibration mutation is performed by the template layer.
 - Added focused Q9.1 tests, public API exports, wheel/sdist package audit coverage and Q9.1 design documentation. PR CI and acceptance verification are pending.
+
+
+## 2026-12-07 — Q9.1 merged; Q9.2 statistical analysis started
+
+- Q9.1 PR #258 squash-merged as `142e8f6b9808e138545586fb25b9c081cbadfa11`. Latest-head PR CI #47859422472 passed all ten jobs across Python 3.9–3.13 and all five MPS optional-extra jobs. Post-merge main CI #47861886611 was queued/running at this checkpoint; post-merge completion and tracker deployment remain to be verified.
+- Q9.1 provides five provider-neutral templates and compiles them into the existing lab plan/spec contracts. No hardware execution or vendor selection is introduced.
+- Q9.2 branch: `quenting/q9-2-statistical-analysis-engine`, based on Q9.1 merge `142e8f6b9808e138545586fb25b9c081cbadfa11`.
+- Q9.2 implementation adds weighted linear least squares, optional known standard deviations, residual/chi-square diagnostics, standard errors, Student-t confidence intervals and uncertainty-aware log-linear exponential decay fitting.
+- Existing `CharacterizationAnalyzer` and `DecaySample` APIs remain unchanged. New statistical APIs are additive and use only the Python standard library.
+- Added AICc model comparison between constant and linear trends with a minimum sample-size guard; the candidate set is explicit and does not imply automatic multi-exponential physical model selection.
+- Focused Q9.2 tests cover Student-t quantiles, weighted/unweighted fits, known uncertainty propagation, confidence intervals, residual diagnostics and AICc selection. Public exports, wheel/sdist package audit coverage and design documentation are added. PR and CI acceptance pending.

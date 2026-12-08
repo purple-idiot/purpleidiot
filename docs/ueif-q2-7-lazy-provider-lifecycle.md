@@ -102,6 +102,7 @@ The optional console entry point is `idiot-eda`:
 - `idiot-eda doctor [provider]`
 - `idiot-eda plan-install PROVIDER [--version VERSION]`
 - `idiot-eda install PROVIDER [--version VERSION]`
+- `idiot-eda audit` (read and verify local installation evidence)
 
 The install command displays the pinned package/version and requires the operator to type the exact `provider@version` confirmation in an interactive terminal. It does not invoke sudo or elevate privileges. The caller must already have administrator rights.
 
@@ -113,6 +114,7 @@ The local Studio host exposes:
 - `GET /api/eda/providers/{provider_id}`
 - `POST /api/eda/providers/{provider_id}/install-plan` (body may contain only optional `version`)
 - `POST /api/eda/providers/install/{plan_id}` (no client-supplied authorization payload)
+- `GET /api/eda/install-audit` (digest-verified audit records)
 
 The API defaults to read-only lifecycle access. Installation requests are denied unless the trusted host injects both authorization and administrator callbacks (or a preconfigured lifecycle service). A host deploying outside the default loopback-only Studio process must enforce client authentication and request authorization at its own middleware boundary. A client cannot supply a callback, actor identity or authorization context in the request body.
 

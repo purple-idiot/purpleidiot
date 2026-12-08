@@ -255,6 +255,7 @@ class OpenROADFlowAdapter:
             "check_placement",
             "global_route",
             "detailed_route",
+            "estimate_parasitics -global_routing",
             "write_def {}".format(_safe_tcl_path(output_dir / "design.def")),
             "write_verilog {}".format(_safe_tcl_path(output_dir / "design.v")),
             "report_checks -path_delay max > {}".format(_safe_tcl_path(output_dir / "timing.rpt")),

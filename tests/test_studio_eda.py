@@ -872,6 +872,7 @@ class EDAStudioOnboardingTests(unittest.TestCase):
         self.assertEqual(quenting_response.json()["domain"], "quenting.quantum")
 
         workspace = self.client.app.state.eda_workspace
+        workspace.register_adapter(FakeEDAAdapter())
         tacto_bytes = b"tacto-native-board-fixture"
         quenting_bytes = b"quenting-native-layout-fixture"
         tacto_artifact = workspace.attach_native_artifact(
@@ -951,6 +952,7 @@ class EDAStudioOnboardingTests(unittest.TestCase):
             "/api/eda/projects/tacto", json={"product_id": product_id},
         ).json()
         workspace = self.client.app.state.eda_workspace
+        workspace.register_adapter(FakeEDAAdapter())
         artifact = workspace.attach_native_artifact(
             project["project_id"], "tamper-check", "application/json",
             b"original-native-input", "json",
@@ -980,7 +982,9 @@ class EDAStudioOnboardingTests(unittest.TestCase):
         project = self.client.post(
             "/api/eda/projects/tacto", json={"product_id": product_id},
         ).json()
-        project_store = self.client.app.state.eda_workspace.projects
+        workspace = self.client.app.state.eda_workspace
+        workspace.register_adapter(FakeEDAAdapter())
+        project_store = workspace.projects
         data = project_store._read()
         data["projects"][project["project_id"]]["manifest"]["domain"] = "quenting.quantum"
         project_store._write(data)

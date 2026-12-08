@@ -3,6 +3,7 @@ import argparse
 import os
 import sys
 
+from .audit import JsonlInstallAuditStore
 from .lifecycle import ProviderLifecycleService
 
 
@@ -51,6 +52,7 @@ def main(argv=None, service=None, output=None):
     service = service or ProviderLifecycleService(
         authorize_install=_interactive_authorizer,
         is_admin=_is_admin,
+        audit_store=JsonlInstallAuditStore(JsonlInstallAuditStore.default_path()),
     )
     if args.command == "providers":
         _write_json(service.list_providers(), output)

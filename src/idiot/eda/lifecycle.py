@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 
+from .audit import JsonlInstallAuditStore
 from .install import create_install_plan, execute_install_plan
 from .providers import get_provider_manifest, list_provider_manifests
 
@@ -27,6 +28,8 @@ class ProviderLifecycleService:
         run=None,
         planner=None,
         installer=None,
+        audit_store=None,
+        audit_actor=None,
     ):
         self._authorize_install = authorize_install
         self._is_admin = is_admin
@@ -34,11 +37,17 @@ class ProviderLifecycleService:
         self._run = subprocess.run if run is None else run
         self._planner = create_install_plan if planner is None else planner
         self._installer = execute_install_plan if installer is None else installer
+        self._audit_store = audit_store
+        self._audit_actor = audit_actor
         self._plans = {}
 
     @property
     def installation_authorized_by_host(self):
-        return callable(self._authorize_install) and callable(self._is_admin)
+        return (
+            callable(self._authorize_install)
+            and callable(self._is_admin)
+            and callable(getattr(self._audit_store, "append", None))
+        )
 
     def inspect_provider(self, provider_id):
         try:
@@ -133,13 +142,71 @@ class ProviderLifecycleService:
         plan = self._plans.pop(plan_id, None)
         if plan is None:
             return {"status": "blocked", "reason": "installation_plan_not_found"}
-        return self._installer(
-            plan,
-            authorize=self._authorize_install,
-            run=self._run,
-            is_admin=self._is_admin,
-            which=self._which,
-        )
+        if not callable(getattr(self._audit_store, "append", None)):
+            return {"status": "blocked", "reason": "trusted_install_audit_store_required"}
+        try:
+            manifest = get_provider_manifest(plan.provider_id)
+        except KeyError:
+            return {"status": "blocked", "reason": "unknown_UEIF_provider"}
+        try:
+            actor = self._audit_actor() if callable(self._audit_actor) else None
+        except Exception:
+            actor = "host_actor_resolution_failed"
+        audit_context = {
+            "provider_id": plan.provider_id,
+            "manifest_schema_version": manifest.schema_version,
+            "source_policy_id": manifest.source_policy_id,
+            "backend": plan.backend,
+            "package_id": plan.package_id,
+            "package_version": plan.package_version,
+            "platform_id": plan.platform_id,
+            "plan_id": plan.plan_id,
+            "actor": actor,
+        }
+        try:
+            self._audit_store.append({
+                "event_type": "install_requested",
+                **audit_context,
+            })
+        except Exception:
+            return {"status": "blocked", "reason": "install_audit_write_failed"}
+        try:
+            result = self._installer(
+                plan,
+                authorize=self._authorize_install,
+                run=self._run,
+                is_admin=self._is_admin,
+                which=self._which,
+            )
+        except Exception:
+            result = {
+                "status": "install_failed",
+                "reason": "installer_unexpected_error",
+                "partial_changes_possible": True,
+            }
+        audit_result = dict(result) if isinstance(result, dict) else {
+            "status": "install_failed",
+            "reason": "installer_returned_invalid_result",
+        }
+        stdout_excerpt = audit_result.pop("stdout_excerpt", "")
+        stderr_excerpt = audit_result.pop("stderr_excerpt", "")
+        try:
+            self._audit_store.append({
+                "event_type": "install_outcome",
+                **audit_context,
+                "status": audit_result.get("status"),
+                "reason": audit_result.get("reason"),
+                "return_code": audit_result.get("return_code"),
+                "partial_changes_possible": audit_result.get("partial_changes_possible", False),
+                "stdout_excerpt": stdout_excerpt,
+                "stderr_excerpt": stderr_excerpt,
+            })
+            audit_result["audit_status"] = "recorded"
+        except Exception:
+            # The pre-install event is durable, but the outcome could not be
+            # appended. Report this explicitly; never claim an audited success.
+            audit_result["audit_status"] = "outcome_write_failed"
+        return audit_result
 
 
 __all__ = ["ProviderLifecycleService"]

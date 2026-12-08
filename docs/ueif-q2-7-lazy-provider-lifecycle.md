@@ -1,6 +1,6 @@
 # UEIF Q2.7 — Lazy Provider Lifecycle Architecture
 
-**Status:** Architecture baseline / Q2.7.1 in progress  
+**Status:** Q2.7.3 and Q2.7.4 merged; Q2.7.5 evidence and recovery in progress  
 **Date:** 2026-12-08  
 **Scope:** Provider discovery, explicit installation, configuration and lifecycle entry points for KiCad, KLayout, ngspice, OpenROAD and future integrations.
 
@@ -120,10 +120,13 @@ A successful package-manager operation is reported only as `installed_unverified
 
 ## 8. Evidence and audit
 
-For every install attempt retain provider/manifest version, source identity, selected package/version, authorization actor and policy decision, timestamps, installer backend/version, bounded stdout/stderr references, exit state, integrity verification result and post-install probe. Secrets and license keys must never enter logs or provenance records.
+Q2.7.5 implements a host-configured append-only JSONL audit store. It records a pre-install request event before any installer execution and a separate outcome event afterward. Records include provider/manifest identity, source policy, backend, package/version, platform, plan digest, host actor (when supplied), outcome state, return code and bounded output excerpts. Each record carries a SHA-256 digest; the file is created with owner-only permissions and no-follow protection for its final path component where supported.
+
+Sensitive field names and common inline bearer/token/password patterns are redacted before persistence. Audit storage is host-owned and request payloads cannot select its path. Installation is blocked if a durable audit sink is not configured or the pre-install event cannot be written. If the outcome event cannot be written after the package manager has run, the result explicitly reports \`audit_status=outcome_write_failed\`; the pre-install event remains available.
+
+Package-manager nonzero exit and timeout are reported as \`partial_install\` because system changes may already have occurred. An interrupted operation is reported as \`cancelled\` with partial state unknown. UEIF does not claim rollback where the package manager cannot guarantee it; the operator must inspect the host package-manager state and rerun provider verification. A completed package-manager command remains \`installed_unverified\` until the fixed provider probe passes.
 
 Installation evidence is distinct from EDA job evidence. A provider becoming available does not close Q2.6 live-tool smoke acceptance.
-
 ## 9. Acceptance plan
 
 | Milestone | Acceptance |
@@ -131,8 +134,8 @@ Installation evidence is distinct from EDA job evidence. A provider becoming ava
 | Q2.7.1 Architecture and contracts | State model, manifest schema, authorization boundary, entry-point semantics and non-goals reviewed |
 | Q2.7.2 Catalog and compatibility | Built-in declarative manifests validated; malformed/untrusted manifests rejected |
 | Q2.7.3 Install backends | Explicit pinned install plan, integrity checks, existing-install reuse, bounded failure and no-shell tests | Complete — PR #332, merge `0c7a876` |
-| Q2.7.4 CLI/API/SDK | All entry points share one service; unauthorized requests cannot install; ordinary jobs never auto-install | In progress — PR #333; shared service, CLI, Studio API and SDK tests implemented |
-| Q2.7.5 Evidence and recovery | Auditable install records, secret redaction, cancellation/partial failure tests, Python 3.9–3.13 CI and clean core dependency report |
+| Q2.7.4 CLI/API/SDK | All entry points share one service; unauthorized requests cannot install; ordinary jobs never auto-install | Complete — PR #333, merge `728c577`; CI 10/10 |
+| Q2.7.5 Evidence and recovery | Auditable install records, secret redaction, cancellation/partial failure tests, Python 3.9–3.13 CI and clean core dependency report | In progress — branch `ueif/q2-7-5-evidence-recovery`; append-only audit store, redaction and honest partial/cancelled states implemented; validation pending |
 
 ## 10. Out of scope
 

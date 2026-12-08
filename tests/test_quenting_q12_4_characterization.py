@@ -177,6 +177,46 @@ class Q124CharacterizationWorkflowTests(unittest.TestCase):
                 self.baseline, self.reference, self.lifecycle, dataset,
             )
 
+    def test_readout_assignment_summarizes_both_prepared_states(self):
+        dataset = _dataset(
+            self.baseline, self.reference, self.revision,
+            template_id="readout.assignment",
+            measurement="correct_assignment_probability",
+            sweep_parameter="prepared_state",
+            sweep_unit="basis_state",
+            observations=(
+                CharacterizationObservation(0, 0.97, 0.01),
+                CharacterizationObservation(1, 0.95, 0.02),
+            ),
+        )
+        result = run_reference_characterization_workflow(
+            self.baseline, self.reference, self.lifecycle, dataset,
+            analysis_method="readout_assignment",
+        )
+        self.assertAlmostEqual(
+            result.analysis_result["mean_correct_assignment_probability"], 0.96,
+        )
+        self.assertAlmostEqual(result.analysis_result["assignment_asymmetry"], 0.02)
+        self.assertEqual(result.analysis_result["sample_count"], 2)
+
+    def test_readout_assignment_rejects_probabilities_outside_unit_interval(self):
+        dataset = _dataset(
+            self.baseline, self.reference, self.revision,
+            template_id="readout.assignment",
+            measurement="correct_assignment_probability",
+            sweep_parameter="prepared_state",
+            sweep_unit="basis_state",
+            observations=(
+                CharacterizationObservation(0, 1.2),
+                CharacterizationObservation(1, 0.95),
+            ),
+        )
+        with self.assertRaisesRegex(ValueError, "between zero and one"):
+            run_reference_characterization_workflow(
+                self.baseline, self.reference, self.lifecycle, dataset,
+                analysis_method="readout_assignment",
+            )
+
     def test_calibration_parameter_and_unit_must_match_revision(self):
         wrong_parameter = _dataset(
             self.baseline, self.reference, self.revision,

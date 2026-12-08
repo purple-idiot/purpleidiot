@@ -133,7 +133,7 @@ def validate_provider_manifest(data):
 
     platforms = token_tuple("supported_platforms", _SUPPORTED_PLATFORMS)
     arguments = token_tuple("version_arguments")
-    if any(arg.startswith("-") and len(arg) > 32 for arg in arguments):
+    if any("/" in arg or "\\\\" in arg or any(not (c.isalnum() or c in "-_.") for c in arg) for arg in arguments):
         raise ValueError("version_arguments contains an invalid probe token")
     operations = token_tuple("supported_operations")
     adapters = token_tuple("adapter_ids")

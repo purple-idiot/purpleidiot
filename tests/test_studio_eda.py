@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from idiot.eda import ArtifactRef, EDAResult, ToolCapabilities
+from idiot.ai.engineering import EngineeringOperationPolicy
 
 try:
     from fastapi.testclient import TestClient
@@ -228,6 +229,109 @@ class EDAStudioOnboardingTests(unittest.TestCase):
             self.assertFalse(adapter.submitted)
         finally:
             client.close()
+
+    def test_engineering_loop_approval_execution_and_evidence_survive_studio_restart(self):
+        adapter = FakeEDAAdapter()
+        policy = EngineeringOperationPolicy(
+            "test.adapter", "drc",
+            {
+                "type": "object",
+                "properties": {
+                    "ueif_input_format": {"type": "string"},
+                    "ueif_output_format": {"type": "string"},
+                    "ueif_payload_ref": {
+                        "type": "object",
+                        "properties": {
+                            "kind": {"type": "string"},
+                            "uri": {"type": "string"},
+                            "media_type": {"type": "string"},
+                        },
+                        "required": ["kind", "uri", "media_type"],
+                        "additionalProperties": False,
+                    },
+                },
+                "required": ["ueif_input_format", "ueif_output_format", "ueif_payload_ref"],
+                "additionalProperties": False,
+            },
+            allowed_domains=("quenting.quantum",),
+            accepted_input_media_types=("application/json",),
+            allowed_location_schemes=("workspace",),
+            approval_required=True,
+        )
+        kwargs = {
+            "eda_adapters": (adapter,),
+            "eda_engineering_policies": (policy,),
+            "engineering_approval_authorizer": lambda proposal, actor: actor == "reviewer",
+        }
+        client = TestClient(create_app(self.workspace_root, **kwargs))
+        try:
+            project = client.post("/api/eda/projects/quenting", json={
+                "design_id": "quantum-chip-loop",
+                "revision": "rev-1",
+                "netlist": valid_netlist(),
+            }).json()
+            started = client.post(
+                "/api/eda/projects/{}/engineering-loops".format(project["project_id"]),
+                json={
+                    "run_id": "studio-loop-1", "adapter_id": "test.adapter",
+                    "operation": "drc", "output_format": "text/plain",
+                },
+            )
+            self.assertEqual(started.status_code, 200, started.text)
+            self.assertEqual(started.json()["state"], "pending_approval")
+            self.assertFalse(adapter.submitted)
+            self.assertEqual(
+                client.get("/api/eda/engineering/policies").json()["policies"][0]["adapter_id"],
+                "test.adapter",
+            )
+        finally:
+            client.close()
+
+        # A fresh Studio process has a fresh in-memory action registry, but the
+        # durable loop proposal and its request are sufficient to rehydrate it.
+        restarted_adapter = FakeEDAAdapter()
+        restarted = TestClient(create_app(self.workspace_root, **{
+            **kwargs, "eda_adapters": (restarted_adapter,),
+        }))
+        try:
+            loaded = restarted.get("/api/eda/engineering-loops/studio-loop-1")
+            self.assertEqual(loaded.status_code, 200, loaded.text)
+            approved = restarted.post(
+                "/api/eda/engineering-loops/studio-loop-1/approve",
+                json={"reviewer_id": "reviewer"},
+            )
+            self.assertEqual(approved.status_code, 200, approved.text)
+            self.assertEqual(approved.json()["current_step"] if "current_step" in approved.json() else approved.json()["steps"][-1]["state"], "approved")
+            executed = restarted.post("/api/eda/engineering-loops/studio-loop-1/execute")
+            self.assertEqual(executed.status_code, 200, executed.text)
+            self.assertEqual(executed.json()["state"], "running")
+            self.assertTrue(restarted_adapter.submitted)
+
+            restarted_adapter.provider_state = "succeeded"
+            refreshed = restarted.post("/api/eda/engineering-loops/studio-loop-1/refresh")
+            self.assertEqual(refreshed.status_code, 200, refreshed.text)
+            self.assertEqual(refreshed.json()["state"], "awaiting_assessment")
+            assessed = restarted.post(
+                "/api/eda/engineering-loops/studio-loop-1/assess",
+                json={
+                    "assessment_id": "studio-assessment-1",
+                    "outcome": "pass",
+                    "summary": "Configured checks passed.",
+                    "findings": [],
+                },
+            )
+            self.assertEqual(assessed.status_code, 200, assessed.text)
+            self.assertEqual(assessed.json()["state"], "completed")
+            package = restarted.get(
+                "/api/eda/engineering-loops/studio-loop-1/review-package"
+            )
+            self.assertEqual(package.status_code, 200, package.text)
+            self.assertEqual(package.json()["package"]["steps"][0]["assessment"]["assessment_id"], "studio-assessment-1")
+            events = restarted.get("/api/eda/engineering-loops/studio-loop-1/events")
+            self.assertEqual(events.status_code, 200, events.text)
+            self.assertGreaterEqual(len(events.json()["events"]), 5)
+        finally:
+            restarted.close()
 
     def test_job_submission_refresh_result_and_provenance_are_persisted(self):
         adapter = FakeEDAAdapter()

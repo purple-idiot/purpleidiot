@@ -1182,7 +1182,7 @@ When resuming after a chat interruption, read this file first, then inspect the 
 
 ## Q11 — Unified Quenting Studio
 
-Q11 is bounded to exactly Q11.1–Q11.5. Q11.1 project registry/lifecycle and Q11.2 unified engineering workspaces are verified. Q11.3 results/evidence, Q11.4 recoverable background jobs and Q11.5 adapter management plus integrated accessibility/security/API release gate remain. No Q11.6 is planned.
+Q11 is bounded to exactly Q11.1–Q11.5. Q11.1 project registry/lifecycle and Q11.2 unified engineering workspaces are verified. Q11.3 results/evidence, Q11.4 background job lifecycle is in implementation; Q11.5 adapter management plus integrated accessibility/security/API release gate remains. No Q11.6 is planned.
 
 
 ## Q11.2 — Unified engineering workspaces (verified)
@@ -1192,7 +1192,7 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1 project registry/lifecycle and Q1
 - Adds the project-aware `/quenting/studio` dashboard, eight-domain workspace directory, project lifecycle controls, revision inspection and project-context handoff to the existing circuit/layout workbench.
 - Circuit/simulation and chip layout are interactive Studio surfaces. Algorithms, physics/device models, pulse, lab, characterization and manufacturing/quality remain explicitly classified as Python API-only.
 - Simulation and layout require explicit supported-platform selection; no architecture or project is auto-selected. Existing Creative, TACTO and `/quenting` workbench routes remain available.
-- Q11.2 is verified. Next milestone: Q11.3 — Results and evidence workspace.
+- Q11.2 is verified. Q11.3 Results and Evidence is verified; current milestone: Q11.4 — Background Job Lifecycle.
 
 
 ### Q11.1 — Project registry and lifecycle (verified)

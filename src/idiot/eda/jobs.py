@@ -60,7 +60,7 @@ def normalize_adapter_error(error):
         message = error.__class__.__name__ or "Adapter operation failed"
     # Adapter exception text can accidentally contain credentials or signed tokens.
     message = re.sub(
-        r"(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization)\b(\s*[:=]\s*|\s+)[^\s,;]+",
+        r"(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization)\b(\s*[:=]\s*|\s+)(?:Bearer\s+)?[^\s,;]+",
         r"\1=[REDACTED]", message,
     )
     message = re.sub(

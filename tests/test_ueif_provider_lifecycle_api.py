@@ -11,6 +11,7 @@ except ImportError:  # pragma: no cover
     create_app = None
 
 from idiot.eda.lifecycle import ProviderLifecycleService
+from idiot.eda.install import create_install_plan
 
 
 @unittest.skipIf(TestClient is None, "Studio test dependencies are not installed")
@@ -29,13 +30,20 @@ class ProviderLifecycleApiTests(unittest.TestCase):
         }.get(name)
 
     @staticmethod
+    def planner(provider_id, version=None, which=None, run=None):
+        return create_install_plan(
+            provider_id, version=version, which=which, run=run,
+            system_name="Linux", machine="x86_64", distro_id="ubuntu",
+        )
+
+    @staticmethod
     def run(command, **kwargs):
         return subprocess.CompletedProcess(
             command, 0, stdout="Candidate: 8.0.5+dfsg-1\n", stderr=""
         )
 
     def test_api_exposes_read_only_provider_inspection_and_denies_install_by_default(self):
-        service = ProviderLifecycleService(which=self.which, run=self.run)
+        service = ProviderLifecycleService(which=self.which, run=self.run, planner=self.planner)
         client = TestClient(create_app(
             Path(self.temporary_directory.name) / "workspace",
             eda_provider_lifecycle=service,
@@ -68,6 +76,7 @@ class ProviderLifecycleApiTests(unittest.TestCase):
             which=self.which,
             run=self.run,
             installer=installer,
+            planner=self.planner,
         )
         client = TestClient(create_app(
             Path(self.temporary_directory.name) / "workspace",

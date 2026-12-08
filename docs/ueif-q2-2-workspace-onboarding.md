@@ -1,6 +1,6 @@
 # UEIF Q2.2 — Workbench Workspace and Project Onboarding
 
-Status: Implementation in progress.
+Status: Complete; merged in [PR #304](https://github.com/purple-idiot/purpleidiot/pull/304).
 Prerequisite: Q2.1 architecture merged.
 Implementation branch: `ueif/q2-2-workspace-onboarding`.
 

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from .calibration_lifecycle import CalibrationLifecycle
+from .characterization import CalibrationSet
 from .characterization import DecaySample
 from .characterization_templates import CharacterizationTemplateCatalog
 from .reference_design_baseline import ReferenceDesignBaseline, validate_reference_design_baseline
@@ -155,6 +156,8 @@ class ReferenceCharacterizationDataset:
             "workflow_digest": self.workflow_digest, "template_id": self.template_id,
             "measurement": self.measurement, "sweep_parameter": self.sweep_parameter,
             "sweep_unit": self.sweep_unit, "measurement_unit": self.measurement_unit,
+            "calibration_parameter": self.calibration_parameter,
+            "calibration_unit": self.calibration_unit,
             "calibration_revision_id": self.calibration_revision_id,
             "acquired_at_utc": self.acquired_at_utc,
             "acquisition_conditions": self.acquisition_conditions, "provenance": self.provenance,
@@ -284,8 +287,20 @@ def run_reference_characterization_workflow(
             dataset.acquired_at_utc, "acquired_at_utc"):
         raise ValueError("calibration approval occurred after dataset acquisition")
     calibration_document = calibration.as_dict()
-    if not calibration_document["calibration_set"]["records"]:
-        raise ValueError("calibration revision must contain at least one calibration record")
+    calibration_records = CalibrationSet.from_dict(calibration_document["calibration_set"]).records()
+    matching_calibrations = [item for item in calibration_records
+                             if item.parameter == dataset.calibration_parameter]
+    if not matching_calibrations:
+        raise ValueError("calibration revision does not contain the declared calibration_parameter")
+    matching_calibration = max(
+        matching_calibrations,
+        key=lambda item: _timestamp(item.timestamp_utc, "calibration record timestamp"),
+    )
+    if matching_calibration.unit != dataset.calibration_unit:
+        raise ValueError("calibration_unit does not match the selected calibration record")
+    if _timestamp(matching_calibration.timestamp_utc, "calibration record timestamp") > _timestamp(
+            dataset.acquired_at_utc, "acquired_at_utc"):
+        raise ValueError("calibration record was created after dataset acquisition")
 
     dataset_digest = dataset.digest()
     calibration_digest = _digest(calibration_document)
@@ -339,6 +354,8 @@ def run_reference_characterization_workflow(
         "dataset_id": dataset.dataset_id, "dataset_digest": dataset_digest,
         "template_id": dataset.template_id,
         "calibration_revision_id": calibration.revision_id,
+        "calibration_parameter": dataset.calibration_parameter,
+        "calibration_unit": dataset.calibration_unit,
         "calibration_revision_digest": calibration_digest,
         "analysis_method": analysis_method, "analysis_result": analysis_document,
         "evidence_classification": dataset.evidence_classification,

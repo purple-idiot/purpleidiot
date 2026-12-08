@@ -110,7 +110,8 @@ class OpenROADFlowAdapter:
         self._capabilities = ToolCapabilities(
             _ADAPTER_ID, _ADAPTER_VERSION, "OpenROAD", "host-configured",
             ("physical_design.run",),
-            ("application/vnd.yosys.verilog", "text/plain"),
+            ("application/vnd.yosys.verilog", "text/plain",
+             "application/vnd.openroad.sdc", "text/x-sdc"),
             ("application/vnd.openroad.def", "application/vnd.openroad.report",
              "application/vnd.openroad.verilog", "text/plain"),
             limits={

@@ -15,6 +15,10 @@ from .contracts import (
     EDAResult,
 )
 from .registry import EDAAdapter, AdapterRegistry
+from .jobs import (
+    JOB_STATES, TERMINAL_JOB_STATES, EDAJob, transition_job,
+    normalize_adapter_error, JobStore, MemoryJobStore, EDAService,
+)
 
 __all__ = [
     "EDA_CONTRACT_SCHEMA_VERSION",
@@ -28,4 +32,12 @@ __all__ = [
     "EDAResult",
     "EDAAdapter",
     "AdapterRegistry",
+    "JOB_STATES",
+    "TERMINAL_JOB_STATES",
+    "EDAJob",
+    "transition_job",
+    "normalize_adapter_error",
+    "JobStore",
+    "MemoryJobStore",
+    "EDAService",
 ]

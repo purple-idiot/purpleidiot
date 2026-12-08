@@ -265,6 +265,8 @@ class EngineeringActionRegistry:
             raise ValueError("EDAService must use this registry's exact adapter registry")
         if proposal.state == "submitted":
             return eda_service.get_job(proposal.job_id)
+        if proposal.request.digest() != proposal.request_digest:
+            raise ValueError("proposal request changed after validation")
         if proposal.state != "approved":
             raise ValueError("proposal must be approved before execution")
         policy = self._policies.get((proposal.adapter_id, proposal.request.operation))

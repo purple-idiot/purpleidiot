@@ -45,11 +45,31 @@ def _timestamp(value, name):
     return parsed
 
 
+class _FrozenDict(dict):
+    """JSON-compatible dictionary that rejects mutation."""
+    def __init__(self, value):
+        dict.__init__(self, ((key, _freeze(item)) for key, item in value.items()))
+
+    def _immutable(self, *args, **kwargs):
+        raise TypeError("characterization dataset snapshots are immutable")
+
+    __setitem__ = __delitem__ = clear = pop = popitem = setdefault = update = _immutable
+
+
+def _freeze(value):
+    if isinstance(value, dict):
+        return _FrozenDict(value)
+    if isinstance(value, list):
+        return tuple(_freeze(item) for item in value)
+    return value
+
+
 def _mapping(value, name):
     if not isinstance(value, dict) or not value:
         raise ValueError("{} must be a non-empty dictionary".format(name))
     try:
-        return json.loads(json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False))
+        normalized = json.loads(json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False))
+        return _freeze(normalized)
     except (TypeError, ValueError) as exc:
         raise ValueError("{} must contain finite JSON-compatible data".format(name)) from exc
 

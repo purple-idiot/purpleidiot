@@ -19,7 +19,7 @@ import uuid
 from ..quenting.netlist import Netlist
 from ..quenting.ueif import build_quenting_project_manifest, serialize_quenting_netlist
 from ..tacto.ueif import build_tacto_project_manifest, serialize_tacto_product_document
-from ..eda import PayloadRef, ProjectManifest
+from ..eda import DesignRef, PayloadRef, ProjectManifest
 
 
 SCHEMA_VERSION = "1.0"
@@ -326,7 +326,6 @@ class EDAStudioWorkspace:
                 "operations": list(item.operations),
                 "input_formats": list(item.input_formats),
                 "output_formats": list(item.output_formats),
-                "limits": item.limits,
             }
             for item in self.adapter_registry.list_capabilities()
         ]}
@@ -349,6 +348,18 @@ class EDAStudioWorkspace:
         options = payload.get("options", {})
         if not isinstance(options, dict):
             raise TypeError("options must be an object")
+        reserved = {"ueif_input_format", "ueif_output_format", "ueif_payload_ref"}
+        if reserved.intersection(options):
+            raise ValueError("options must not override reserved UEIF request fields")
+        try:
+            options_bytes = json.dumps(
+                options, sort_keys=True, separators=(",", ":"),
+                ensure_ascii=True, allow_nan=False,
+            ).encode("utf-8")
+        except (TypeError, ValueError) as exc:
+            raise ValueError("options must contain finite JSON-compatible data") from exc
+        if len(options_bytes) > 64 * 1024:
+            raise ValueError("adapter request options exceed 64 KiB")
         project = self.projects.get_project(project_id)
         try:
             adapter = self.adapter_registry.get(adapter_id)
@@ -363,14 +374,16 @@ class EDAStudioWorkspace:
             raise ValueError("selected adapter does not support this project's input format")
         if output_format is not None and output_format not in capabilities.output_formats:
             raise ValueError("selected adapter does not support the requested output format")
+        request_options = dict(options)
+        request_options["ueif_input_format"] = input_format
+        request_options["ueif_output_format"] = output_format
+        request_options["ueif_payload_ref"] = payload_ref
         request = EDARequest(
             request_id=uuid.uuid4().hex,
             project_id=project["project_id"],
-            design_ref=__import__("idiot.eda", fromlist=["DesignRef"]).DesignRef(
-                **project["manifest"]["design_ref"]
-            ),
+            design_ref=DesignRef(**project["manifest"]["design_ref"]),
             operation=operation,
-            options=options,
+            options=request_options,
         )
         try:
             adapter.validate(request)
@@ -416,6 +429,8 @@ class EDAStudioWorkspace:
 __all__ = [
     "SCHEMA_VERSION",
     "EDAStudioProjectNotFoundError",
+    "EDAStudioAdapterNotFoundError",
+    "EDAStudioAdapterValidationError",
     "EDAStudioProjectStore",
     "EDAStudioWorkspace",
 ]

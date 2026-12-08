@@ -75,6 +75,22 @@
         <div id="project-list" class="eda-projects"><p class="eda-muted">Loading projects…</p></div>
         <div id="project-detail" class="eda-detail" hidden><h3>Project details</h3><dl id="project-fields"></dl></div>
       </section>
+      <section class="eda-panel">
+        <h2>Tools &amp; validation</h2>
+        <p class="eda-muted">Only adapters explicitly supplied by the Studio host are available here. Choose the tool and operation yourself; validation never starts a provider job.</p>
+        <label for="eda-adapter">CONFIGURED ADAPTER</label>
+        <select id="eda-adapter"><option value="">Loading configured adapters…</option></select>
+        <div id="eda-adapter-capabilities" class="eda-source-note" aria-live="polite"></div>
+        <label for="eda-operation">OPERATION</label>
+        <select id="eda-operation" disabled><option value="">Select an adapter first</option></select>
+        <label for="eda-output-format">REQUESTED OUTPUT FORMAT</label>
+        <select id="eda-output-format" disabled><option value="">No output format selected</option></select>
+        <label for="eda-options">REQUEST OPTIONS (JSON)</label>
+        <textarea id="eda-options" spellcheck="false">{}</textarea>
+        <button class="eda-button" id="validate-eda-request" disabled>VALIDATE SELECTED ADAPTER</button>
+        <p class="eda-status" id="eda-validation-status" aria-live="polite"></p>
+        <div class="eda-detail" id="eda-validation-result" hidden><h3>Validation result</h3><dl id="eda-validation-fields"></dl></div>
+      </section>
     </div>
   </main>
   <script src="/static/eda.js" defer></script>

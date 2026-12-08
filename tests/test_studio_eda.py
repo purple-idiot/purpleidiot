@@ -3,6 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from idiot.eda import ToolCapabilities
+
 try:
     from fastapi.testclient import TestClient
     from idiot.studio.server import create_app
@@ -36,6 +38,38 @@ def valid_netlist(name="Two-node logical netlist"):
     }
 
 
+
+
+class FakeEDAAdapter:
+    def __init__(self):
+        self._capabilities = ToolCapabilities(
+            "test.adapter", "1.0", "Test EDA Tool", "2026.1",
+            ("drc", "export"), ("application/json",), ("application/gds", "text/plain"),
+            metadata={"internal_note": "must not be exposed"},
+        )
+        self.validated = []
+        self.submitted = False
+
+    @property
+    def capabilities(self):
+        return self._capabilities
+
+    def validate(self, request):
+        self.validated.append(request)
+        if request.options.get("reject"):
+            raise ValueError("test adapter rejected request")
+
+    def submit(self, request):
+        self.submitted = True
+        return "provider-job-1"
+
+    def status(self, job_id):
+        return "queued"
+
+    def cancel(self, job_id):
+        return True
+
+
 @unittest.skipIf(TestClient is None, "Studio test dependencies are not installed")
 class EDAStudioOnboardingTests(unittest.TestCase):
     def setUp(self):
@@ -56,6 +90,116 @@ class EDAStudioOnboardingTests(unittest.TestCase):
         })
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()["product_id"]
+
+    def test_configured_adapter_capabilities_are_listed_without_provider_metadata(self):
+        adapter = FakeEDAAdapter()
+        client = TestClient(create_app(self.workspace_root, eda_adapters=(adapter,)))
+        try:
+            response = client.get("/api/eda/tools")
+            self.assertEqual(response.status_code, 200, response.text)
+            tool = response.json()["tools"][0]
+            self.assertEqual(tool["adapter_id"], "test.adapter")
+            self.assertEqual(tool["operations"], ["drc", "export"])
+            self.assertNotIn("metadata", tool)
+        finally:
+            client.close()
+
+    def test_adapter_selection_is_explicit_and_validated_without_submission(self):
+        adapter = FakeEDAAdapter()
+        client = TestClient(create_app(self.workspace_root, eda_adapters=(adapter,)))
+        try:
+            onboarded = client.post("/api/eda/projects/quenting", json={
+                "design_id": "quantum-chip-adapter",
+                "revision": "rev-1",
+                "netlist": valid_netlist(),
+            })
+            self.assertEqual(onboarded.status_code, 200, onboarded.text)
+            project_id = onboarded.json()["project_id"]
+            response = client.post("/api/eda/projects/{}/validate".format(project_id), json={
+                "adapter_id": "test.adapter",
+                "operation": "export",
+                "output_format": "application/gds",
+                "options": {"density": 0.5},
+            })
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertTrue(response.json()["valid"])
+            self.assertFalse(response.json()["submitted"])
+            self.assertEqual(response.json()["adapter_id"], "test.adapter")
+            self.assertEqual(response.json()["input_format"], "application/json")
+            self.assertEqual(len(adapter.validated), 1)
+            self.assertEqual(adapter.validated[0].options["ueif_input_format"], "application/json")
+            self.assertEqual(adapter.validated[0].options["ueif_output_format"], "application/gds")
+            self.assertEqual(
+                adapter.validated[0].options["ueif_payload_ref"]["kind"],
+                "quenting.logical-netlist.v1",
+            )
+            self.assertFalse(adapter.submitted)
+        finally:
+            client.close()
+
+    def test_adapter_selection_rejects_unknown_adapter_and_unsupported_capabilities(self):
+        adapter = FakeEDAAdapter()
+        client = TestClient(create_app(self.workspace_root, eda_adapters=(adapter,)))
+        try:
+            onboarded = client.post("/api/eda/projects/quenting", json={
+                "design_id": "quantum-chip-adapter-errors",
+                "revision": "rev-1",
+                "netlist": valid_netlist(),
+            })
+            project_id = onboarded.json()["project_id"]
+            unknown = client.post("/api/eda/projects/{}/validate".format(project_id), json={
+                "adapter_id": "not-configured", "operation": "drc",
+            })
+            self.assertEqual(unknown.status_code, 404)
+            unsupported = client.post("/api/eda/projects/{}/validate".format(project_id), json={
+                "adapter_id": "test.adapter", "operation": "simulate",
+            })
+            self.assertEqual(unsupported.status_code, 400)
+            unsupported_output = client.post("/api/eda/projects/{}/validate".format(project_id), json={
+                "adapter_id": "test.adapter", "operation": "export",
+                "output_format": "application/unknown",
+            })
+            self.assertEqual(unsupported_output.status_code, 400)
+            rejected = client.post("/api/eda/projects/{}/validate".format(project_id), json={
+                "adapter_id": "test.adapter", "operation": "drc",
+                "options": {"reject": True},
+            })
+            self.assertEqual(rejected.status_code, 400)
+            self.assertFalse(adapter.submitted)
+        finally:
+            client.close()
+
+    def test_adapter_validation_reserves_ueif_fields_and_bounds_options(self):
+        adapter = FakeEDAAdapter()
+        client = TestClient(create_app(self.workspace_root, eda_adapters=(adapter,)))
+        try:
+            project = client.post("/api/eda/projects/quenting", json={
+                "design_id": "quantum-chip-adapter-options",
+                "revision": "rev-1",
+                "netlist": valid_netlist(),
+            }).json()
+            project_id = project["project_id"]
+            reserved = client.post("/api/eda/projects/{}/validate".format(project_id), json={
+                "adapter_id": "test.adapter",
+                "operation": "drc",
+                "options": {"ueif_input_format": "text/plain"},
+            })
+            self.assertEqual(reserved.status_code, 400)
+            oversized = client.post("/api/eda/projects/{}/validate".format(project_id), json={
+                "adapter_id": "test.adapter",
+                "operation": "drc",
+                "options": {"note": "x" * (65 * 1024)},
+            })
+            self.assertEqual(oversized.status_code, 400)
+            self.assertEqual(adapter.validated, [])
+            self.assertFalse(adapter.submitted)
+        finally:
+            client.close()
+
+    def test_unconfigured_workbench_exposes_no_adapters(self):
+        response = self.client.get("/api/eda/tools")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["tools"], [])
 
     def test_workbench_page_and_dashboard_link_are_served(self):
         page = self.client.get("/eda")

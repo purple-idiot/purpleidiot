@@ -32,7 +32,8 @@ The loop coordinator can rehydrate a proposal from its durable typed request. If
 
 The current API surface is:
 
-- `GET /api/eda/diagnostics` (configuration-only capability and policy coverage; no provider invocation)\n- `GET /api/eda/engineering/policies`
+- `GET /api/eda/diagnostics` (configuration-only capability and policy coverage; no provider invocation)
+- `GET /api/eda/engineering/policies`
 - `GET /api/eda/engineering-loops` (optional `project_id` filter)
 - `POST /api/eda/projects/{project_id}/engineering-loops`
 - `GET /api/eda/engineering-loops/{run_id}`

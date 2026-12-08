@@ -247,6 +247,8 @@ def validate_reference_design_baseline(baseline):
         dependencies[kind] = state
         if not isinstance(state, str) or state not in _ALLOWED_DEPENDENCY_STATES:
             errors.append("invalid_external_dependency_status: {}".format(kind))
+        elif state == "selected" and (not isinstance(item.get("identifier"), str) or not item["identifier"].strip()):
+            errors.append("selected_external_dependency_requires_identifier: {}".format(kind))
     for kind in _REQUIRED_EXTERNAL_DEPENDENCIES:
         if kind not in dependencies:
             errors.append("external_dependency_not_declared: {}".format(kind))

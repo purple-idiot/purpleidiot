@@ -14,13 +14,19 @@ TACTO_UEIF_ADAPTER_VERSION = "1.0"
 TACTO_DOMAIN = "tacto.product"
 
 
-def _product_digest(product):
-    document = product.to_dict()
+def serialize_tacto_product_document(product):
+    """Return canonical UTF-8 JSON bytes for host-controlled payload storage."""
+    if not isinstance(product, Product):
+        raise TypeError("product must be a TACTO Product")
     rendered = json.dumps(
-        document, sort_keys=True, separators=(",", ":"),
+        product.to_dict(), sort_keys=True, separators=(",", ":"),
         ensure_ascii=True, allow_nan=False,
     )
-    return hashlib.sha256(rendered.encode("utf-8")).hexdigest()
+    return rendered.encode("utf-8")
+
+
+def _product_digest(product):
+    return hashlib.sha256(serialize_tacto_product_document(product)).hexdigest()
 
 
 def build_tacto_project_manifest(
@@ -91,6 +97,7 @@ def build_tacto_eda_request(
 __all__ = [
     "TACTO_UEIF_ADAPTER_VERSION",
     "TACTO_DOMAIN",
+    "serialize_tacto_product_document",
     "build_tacto_project_manifest",
     "build_tacto_eda_request",
 ]

@@ -134,7 +134,14 @@ class EDAStudioProjectStore:
             data = self._read()
             existing = data["source_index"].get(source_key)
             if existing is not None:
-                return self._public(data["projects"][existing])
+                existing_record = data["projects"][existing]
+                if existing_record["payload_sha256"] != digest:
+                    raise ValueError(
+                        "source revision is already onboarded with different content"
+                    )
+                return self._public(existing_record)
+            if manifest.project_id in data["projects"]:
+                raise ValueError("UEIF project_id is already registered")
             self._store_payload(payload_bytes)
             data["projects"][manifest.project_id] = record
             data["source_index"][source_key] = manifest.project_id

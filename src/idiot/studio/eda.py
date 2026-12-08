@@ -6,6 +6,7 @@ Studio EDA workspace. It never executes providers or accepts arbitrary paths.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from dataclasses import replace
 import hashlib
 import json
 import os
@@ -68,9 +69,19 @@ class EDAStudioProjectStore:
                 raise ValueError("EDA workbench manifest domain does not match its source")
             if manifest.payload_ref.uri != "workspace://eda/payloads/{}.json".format(digest):
                 raise ValueError("EDA workbench manifest payload reference is invalid")
-            source_key = self._source_key(
-                record.get("domain"), record.get("source_id"), record.get("source_revision")
-            )
+            domain = self._text(record.get("domain"), "domain")
+            source_id = self._text(record.get("source_id"), "source_id")
+            source_revision = self._text(record.get("source_revision"), "source_revision")
+            if (
+                manifest.design_ref.design_id != source_id
+                or manifest.design_ref.revision != source_revision
+                or (
+                    manifest.design_ref.content_digest
+                    and manifest.design_ref.content_digest != digest
+                )
+            ):
+                raise ValueError("EDA workbench manifest source identity or digest is invalid")
+            source_key = self._source_key(domain, source_id, source_revision)
             if record.get("source_key") != source_key:
                 raise ValueError("EDA workbench source identity is invalid")
         for source_key, project_id in data["source_index"].items():
@@ -201,6 +212,9 @@ class EDAStudioProjectStore:
         manifest = build_tacto_project_manifest(
             product, payload_ref, metadata=metadata,
         )
+        # A UEIF project identifies one immutable design revision, not the
+        # long-lived TACTO product record shared by all of its revisions.
+        manifest = replace(manifest, project_id=uuid.uuid4().hex)
         return self._persist_manifest(
             manifest, "tacto.product", product.product_id, payload_bytes,
         )

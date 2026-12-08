@@ -8,6 +8,7 @@ from idiot.quenting.ueif import (
     QUENTING_DOMAIN,
     build_quenting_eda_request,
     build_quenting_project_manifest,
+    serialize_quenting_netlist,
 )
 
 
@@ -43,6 +44,10 @@ class QuentingUEIFBridgeTests(unittest.TestCase):
         self.assertEqual(manifest.design_ref.design_id, "chip-01")
         self.assertEqual(manifest.design_ref.revision, "layout-r3")
         self.assertEqual(manifest.design_ref.content_digest, netlist.digest())
+        self.assertEqual(
+            serialize_quenting_netlist(netlist),
+            netlist.canonical_json().encode("utf-8"),
+        )
         self.assertEqual(manifest.metadata["quenting"]["logical_validation_scope"], "logical_connectivity_only")
         self.assertEqual(manifest.metadata["host"]["workspace"], "local")
 

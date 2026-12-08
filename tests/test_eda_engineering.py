@@ -66,7 +66,8 @@ def make_gateway(approval_required=True):
     adapters = AdapterRegistry()
     adapters.register(adapter)
     gateway = EngineeringActionRegistry(
-        adapters, clock=lambda: "2026-12-08T10:00:00+00:00"
+        adapters, clock=lambda: "2026-12-08T10:00:00+00:00",
+        approval_authorizer=lambda proposal, actor: actor in ("reviewer", "engineer@example.test"),
     )
     gateway.register_policy(EngineeringOperationPolicy(
         "adapter.test", "drc", OPTIONS_SCHEMA,
@@ -188,6 +189,20 @@ class EngineeringActionRegistryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exact adapter registry"):
             gateway.execute("proposal-1", "job-1", other_service)
 
+    def test_reviewer_must_be_authorized_by_trusted_host(self):
+        adapter = FakeAdapter()
+        adapters = AdapterRegistry()
+        adapters.register(adapter)
+        gateway = EngineeringActionRegistry(adapters)
+        gateway.register_policy(EngineeringOperationPolicy(
+            "adapter.test", "drc", OPTIONS_SCHEMA,
+            allowed_domains=("tacto.electronics",),
+            accepted_input_media_types=("application/json",),
+        ))
+        gateway.propose(make_request(), "adapter.test", "proposal-1")
+        with self.assertRaisesRegex(PermissionError, "not authorized"):
+            gateway.approve("proposal-1", "self-asserted-reviewer")
+
     def test_approval_and_rejection_are_terminal_for_proposal(self):
         _, _, gateway, service = make_gateway()
         gateway.propose(make_request(), "adapter.test", "proposal-1")
@@ -204,7 +219,8 @@ class EngineeringActionRegistryTests(unittest.TestCase):
         gateway = EngineeringActionRegistry(adapters)
         with self.assertRaisesRegex(ValueError, "does not declare"):
             gateway.register_policy(EngineeringOperationPolicy(
-                "adapter.test", "simulate", OPTIONS_SCHEMA
+                "adapter.test", "simulate", OPTIONS_SCHEMA,
+                allowed_domains=("tacto.electronics",),
             ))
 
     def test_request_digest_is_rechecked_before_execution(self):

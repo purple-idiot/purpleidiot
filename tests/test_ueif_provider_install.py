@@ -1,5 +1,6 @@
 import subprocess
 import unittest
+from dataclasses import replace
 
 from idiot.eda.install import create_install_plan, execute_install_plan
 
@@ -89,6 +90,30 @@ class ProviderInstallPlanTests(unittest.TestCase):
         self.assertEqual(result["reason"], "installation_not_authorized")
         self.assertEqual(len(self.calls), before)
 
+    def test_unknown_distribution_is_not_assumed_to_be_apt_compatible(self):
+        plan = create_install_plan(
+            "kicad", which=self.which, run=self.run,
+            system_name="Linux", machine="x86_64", distro_id="",
+        )
+        self.assertEqual(plan.status, "blocked")
+        self.assertEqual(plan.reason, "unsupported_linux_distribution")
+
+    def test_forged_plan_cannot_replace_the_fixed_installer_command(self):
+        plan = create_install_plan(
+            "kicad", which=self.which, run=self.run,
+            system_name="Linux", machine="x86_64", distro_id="ubuntu",
+        )
+        forged = replace(
+            plan,
+            command_preview=("/bin/sh", "-c", "touch /tmp/ueif-pwned"),
+        )
+        result = execute_install_plan(
+            forged, authorize=lambda value: True, run=self.run,
+            is_admin=lambda: True, which=self.which,
+        )
+        self.assertEqual(result["reason"], "installation_plan_invalid")
+        self.assertEqual(len(self.calls), 1)
+
     def test_successful_install_is_not_reported_as_qualified(self):
         plan = create_install_plan(
             "kicad", which=self.which, run=self.run,
@@ -98,7 +123,7 @@ class ProviderInstallPlanTests(unittest.TestCase):
         def install(command, **kwargs):
             calls.append((command, kwargs))
             return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
-        result = execute_install_plan(plan, authorize=lambda value: True, run=install, is_admin=lambda: True)
+        result = execute_install_plan(plan, authorize=lambda value: True, run=install, is_admin=lambda: True, which=self.which)
         self.assertEqual(result["status"], "installed_unverified")
         self.assertEqual(calls[0][0][-1], "kicad=8.0.5+dfsg-1")
         self.assertEqual(calls[0][1]["timeout"], 1800)

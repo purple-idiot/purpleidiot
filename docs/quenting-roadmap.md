@@ -35,7 +35,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q8 | Laboratory automation and real QPU/instrument adapters | P1 | In progress — Q8.1–Q8.4 verified; Q8.5 active (final numbered Q8 milestone) |
 | Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
 | Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | Verified — Q10.1–Q10.5 complete; final Q10 checkpoint |
-| Q11 | Unified Quenting Studio and project lifecycle | P1 | In progress — Q11.1–Q11.3 verified; Q11.4 in progress |
+| Q11 | Unified Quenting Studio and project lifecycle | P1 | In progress — Q11.1–Q11.4 verified; Q11.5 active (final milestone) |
 | Q12 | Integrated reference workflow and external qualification evidence | P0 | Planned |
 
 ### Q0 — Baseline audit and acceptance framework

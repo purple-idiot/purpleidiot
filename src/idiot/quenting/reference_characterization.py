@@ -154,8 +154,9 @@ class ReferenceCharacterizationDataset:
             observations = tuple(self.observations)
         except TypeError as exc:
             raise TypeError("observations must be iterable") from exc
-        if len(observations) < 3:
-            raise ValueError("at least three observations are required for Q12.4 analysis")
+        minimum = 2 if self.template_id == "readout.assignment" else 3
+        if len(observations) < minimum:
+            raise ValueError("{} observations are required for Q12.4 analysis".format(minimum))
         if len(observations) > 10000:
             raise ValueError("observations cannot exceed 10000 points")
         if any(not isinstance(item, CharacterizationObservation) for item in observations):
@@ -264,8 +265,8 @@ def run_reference_characterization_workflow(
         raise TypeError("calibration_lifecycle must be a CalibrationLifecycle")
     if not isinstance(dataset, ReferenceCharacterizationDataset):
         raise TypeError("dataset must be a ReferenceCharacterizationDataset")
-    if analysis_method not in ("weighted_linear", "exponential_decay"):
-        raise ValueError("analysis_method must be weighted_linear or exponential_decay")
+    if analysis_method not in ("weighted_linear", "exponential_decay", "readout_assignment"):
+        raise ValueError("analysis_method must be weighted_linear, exponential_decay or readout_assignment")
 
     baseline_report = validate_reference_design_baseline(baseline)
     if not baseline_report.passed:
@@ -328,6 +329,11 @@ def run_reference_characterization_workflow(
             dataset.acquired_at_utc, "acquired_at_utc"):
         raise ValueError("calibration record was created after dataset acquisition")
 
+    if dataset.template_id == "readout.assignment" and analysis_method != "readout_assignment":
+        raise ValueError("readout.assignment requires the readout_assignment analysis method")
+    if analysis_method == "readout_assignment" and dataset.template_id != "readout.assignment":
+        raise ValueError("readout_assignment is only supported for readout.assignment")
+
     dataset_digest = dataset.digest()
     calibration_digest = _digest(calibration_document)
     stages = [
@@ -359,20 +365,39 @@ def run_reference_characterization_workflow(
             samples, signal_uncertainties=uncertainties if uncertainties[0] is not None else None,
             confidence_level=confidence_level,
         )
+        analysis_document = fit.as_dict()
+    elif analysis_method == "readout_assignment":
+        if any(value < 0.0 or value > 1.0 for value in ys):
+            raise ValueError("readout assignment probabilities must be between zero and one")
+        by_state = {int(item.sweep_value): item for item in dataset.observations}
+        if set(by_state) != {0, 1}:
+            raise ValueError("readout assignment requires exactly prepared states 0 and 1")
+        state_zero, state_one = by_state[0], by_state[1]
+        analysis_document = {
+            "model": "two_state_readout_assignment_summary",
+            "state_0_correct_assignment_probability": state_zero.value,
+            "state_1_correct_assignment_probability": state_one.value,
+            "mean_correct_assignment_probability": (state_zero.value + state_one.value) / 2.0,
+            "assignment_asymmetry": abs(state_zero.value - state_one.value),
+            "state_0_uncertainty": state_zero.uncertainty,
+            "state_1_uncertainty": state_one.uncertainty,
+            "sample_count": 2,
+        }
     else:
         fit = analyzer.fit_weighted_linear(
             xs, ys, sigma_y=uncertainties if uncertainties[0] is not None else None,
             confidence_level=confidence_level,
         )
-    analysis_document = fit.as_dict()
+        analysis_document = fit.as_dict()
     analysis_digest = _digest(analysis_document)
     stages.append(ReferenceCharacterizationStage(
         "statistical_analysis", "completed", dataset.evidence_classification,
         dataset_digest, analysis_digest,
         {"analyzer": "StatisticalCharacterizationAnalyzer", "method": analysis_method,
-         "model_assumptions": ("single_exponential_zero_offset_log_linear"
-                              if analysis_method == "exponential_decay"
-                              else "weighted_linear_descriptive_fit")},
+         "model_assumptions": (
+             "single_exponential_zero_offset_log_linear" if analysis_method == "exponential_decay"
+             else "two_state_assignment_summary" if analysis_method == "readout_assignment"
+             else "weighted_linear_descriptive_fit")},
     ))
     body = {
         "schema_version": REFERENCE_CHARACTERIZATION_SCHEMA_VERSION,

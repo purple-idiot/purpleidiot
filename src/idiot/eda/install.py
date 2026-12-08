@@ -8,6 +8,7 @@ is performed by this module.
 from dataclasses import dataclass
 import hashlib
 import json
+import os
 import platform
 import re
 import shutil
@@ -65,6 +66,18 @@ def _platform_id(system_name, machine):
     return None
 
 
+def _host_distro_id():
+    """Read the operating-system vendor ID from the standard host metadata file."""
+    try:
+        with open("/etc/os-release", "r") as handle:
+            for line in handle:
+                if line.startswith("ID="):
+                    return line.split("=", 1)[1].strip().strip('"').lower()
+    except OSError:
+        return ""
+    return ""
+
+
 def _blocked(provider_id, reason, platform_id=""):
     return InstallationPlan(
         provider_id, "blocked", reason, "apt", _PACKAGE_IDS.get(provider_id, ""),
@@ -91,7 +104,8 @@ def create_install_plan(
 
     if platform_id is None or platform_id not in manifest.supported_platforms:
         return _blocked(provider_id, "unsupported_host_platform", platform_id or "")
-    if distro_id is not None and distro_id.lower() not in ("ubuntu", "debian", "linuxmint", "pop"):
+    distro_id = _host_distro_id() if distro_id is None else distro_id
+    if distro_id.lower() not in ("ubuntu", "debian", "linuxmint", "pop"):
         return _blocked(provider_id, "unsupported_linux_distribution", platform_id)
 
     if which(manifest.executable):

@@ -1262,3 +1262,8 @@ The Q12.1 reference fixture is a provider-neutral two-qubit superconducting soft
 The returned `ReferenceDesignWorkflowResult` records baseline/target/source-IR/compiled-IR digests, a metadata-only `DeviceModel` binding, compilation report, simulation report, statevector digest and ordered stage records. Each stage retains status, evidence classification and input/output digests. The workflow digest is deterministic for identical declared inputs, target, shots and seed.
 
 The model binding retains synthetic T1/T2 values but does not run a device-physics solver or infer noise. Simulation is ideal state-vector software execution with no noise model. Physical DRC/LVS remains blocked without a selected PDK and engine; lab characterization remains blocked without an instrument. See [Q12.2 workflow integration](quenting-q12-2-design-to-compile-workflow.md).
+
+
+## Q12.3 — Layout and physical-verification handoff
+
+The public API build_reference_physical_handoff(baseline, workflow, bindings) requires a validated Q12.1 ReferenceDesignBaseline, its matching digest-verified Q12.2 ReferenceDesignWorkflowResult, and explicit NetlistLayoutBinding records for every logical component. It returns a ReferencePhysicalHandoffResult with the placement report, generic geometry status, JSON/SVG planning artifacts and SHA-256 digests. PDK mapping, rule-deck evaluation, GDSII/OASIS export, DRC, LVS and foundry sign-off remain blocked until real external dependencies are explicitly selected and executed.

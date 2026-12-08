@@ -107,7 +107,7 @@ def validate_provider_manifest(data):
     def safe_token(value, field):
         if not isinstance(value, str) or not value or value.strip() != value:
             raise ValueError("{} must be a non-empty trimmed string".format(field))
-        if any(char in value for char in ("\\x00", "\\n", "\\r", ";", "|", "&", "$", "`")):
+        if any(ord(char) < 32 or char in ";|&$\`\\\\" for char in value):
             raise ValueError("{} contains a forbidden character".format(field))
         return value
 
@@ -117,7 +117,7 @@ def validate_provider_manifest(data):
     if data["schema_version"] != PROVIDER_MANIFEST_SCHEMA_VERSION:
         raise ValueError("unsupported provider manifest schema_version")
     executable = safe_token(data["executable"], "executable")
-    if "/" in executable or "\\\\" in executable:
+    if "/" in executable or "\\" in executable:
         raise ValueError("executable must be a basename, not a path")
 
     def token_tuple(field, allowed_values=None):

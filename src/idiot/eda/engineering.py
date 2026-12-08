@@ -276,7 +276,8 @@ class EngineeringActionRegistry:
         try:
             job = eda_service.submit(proposal.request, proposal.adapter_id, job_id)
         except Exception as exc:
-            message = " ".join(str(exc).split())[:512] or exc.__class__.__name__
+            # Do not persist provider/host exception text; it may contain secrets or paths.
+            message = "UEIF dispatch failed; inspect trusted host diagnostics."
             failed = replace(
                 executing, state="execution_failed", error_message=message
             )

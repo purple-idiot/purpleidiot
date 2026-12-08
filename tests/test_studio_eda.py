@@ -85,7 +85,7 @@ class FakeEDAAdapter:
             self.last_request.digest(), self.capabilities.adapter_id,
             self.capabilities.adapter_version, self.capabilities.tool_name,
             self.capabilities.tool_version, "succeeded", "EDA checks completed",
-            (output,),
+            (output,), provider_metadata={"access_token": "do-not-persist"},
         )
 
     def read_artifact(self, artifact):
@@ -252,6 +252,9 @@ class EDAStudioOnboardingTests(unittest.TestCase):
                 [item["status"] for item in record["verifications"]],
                 ["verified", "verified"],
             )
+            self.assertNotIn("provider_metadata", evidence.json()["result"])
+            registry_text = (self.workspace_root / "jobs" / "jobs.json").read_text(encoding="utf-8")
+            self.assertNotIn("do-not-persist", registry_text)
             listed = client.get("/api/eda/jobs")
             self.assertEqual(listed.status_code, 200)
             self.assertEqual(listed.json()["jobs"][0]["job_id"], job["job_id"])

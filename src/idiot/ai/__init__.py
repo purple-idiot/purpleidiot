@@ -80,6 +80,11 @@ from .rag import Document, DocumentChunk, GroundedAnswer, IngestionResult, RAGSe
 from .schema_validation import BuiltinJSONSchemaValidator
 from .routing import CircuitBreakerPolicy, ProviderFailureKind, ProviderLifecycleEvent, ProviderOperation, ProviderRoute, ProviderRouter, RetryPolicy, classify_provider_failure
 from .service import AIService
+from .engineering import (
+    EngineeringOperationPolicy,
+    EngineeringActionProposal,
+    EngineeringActionRegistry,
+)
 from .vector_store import InMemoryVectorStore, VectorRecord, VectorSearchResult, VectorStore
 from .sqlite_vector_store import SQLiteVectorStore
 from .namespaced_vector_store import NamespacedVectorStore
@@ -94,7 +99,8 @@ __all__ = [
     "MemoryCandidateExtractor", "MemoryDecision", "MemoryIntelligence", "MemoryExtractionResult",
     "MemoryExtractionService", "ModelBackedMemoryCandidateExtractor", "MemoryReviewItem",
     "MemoryReviewService", "MemoryReviewEvent", "MemoryReviewRecord", "SQLiteMemoryReviewStore",
-    "AIService", "AcceleratorInfo", "HardwareCapabilities", "ImageModelProfile",
+    "AIService", "EngineeringOperationPolicy", "EngineeringActionProposal",
+    "EngineeringActionRegistry", "AcceleratorInfo", "HardwareCapabilities", "ImageModelProfile",
     "ProfileAssessment", "ModelProfileSelection", "detect_hardware", "assess_model_profile",
     "select_model_profile", "ComfyUIProviderError", "ComfyUIProviderTimeout",
     "ComfyUIWorkflowProfile", "ComfyUIImageProvider", "WorkflowInputBinding",

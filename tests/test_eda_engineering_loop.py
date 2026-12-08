@@ -33,6 +33,7 @@ class FakeAdapter:
         )
         self.submissions = []
         self.provider_state = "queued"
+        self.submit_failure = False
 
     @property
     def capabilities(self):
@@ -42,6 +43,8 @@ class FakeAdapter:
         return None
 
     def submit(self, request):
+        if self.submit_failure:
+            raise RuntimeError("simulated dispatch failure")
         self.submissions.append(request)
         return "provider-job-{}".format(len(self.submissions))
 
@@ -216,6 +219,16 @@ class EngineeringLoopTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside this request"):
             coordinator.assess("run-5", result, assessment)
 
+    def test_dispatch_failure_stops_loop_without_retrying_an_unapproved_proposal(self):
+        adapter, _, _, coordinator = make_coordinator()
+        coordinator.start("run-dispatch", make_request(), "adapter.test")
+        coordinator.approve("run-dispatch", "reviewer")
+        adapter.submit_failure = True
+        stopped = coordinator.execute("run-dispatch")
+        self.assertEqual(stopped.state, "stopped")
+        self.assertIn("dispatch failed", stopped.stop_reason)
+        self.assertEqual(adapter.submissions, [])
+
     def test_provider_failure_stops_without_ai_assessment(self):
         adapter, _, _, coordinator = make_coordinator()
         coordinator.start("run-6", make_request(), "adapter.test")
@@ -242,6 +255,8 @@ class EngineeringLoopTests(unittest.TestCase):
         _, _, _, no_approval = make_coordinator(approval_required=False)
         with self.assertRaisesRegex(ValueError, "human approval policy"):
             no_approval.start("run-9", make_request(), "adapter.test")
+        with self.assertRaisesRegex(ValueError, "cannot be disabled"):
+            EngineeringLoopPolicy(require_immutable_revision_digest=False)
 
     def test_iteration_budget_stops_before_another_correction(self):
         adapter, _, service, coordinator = make_coordinator(

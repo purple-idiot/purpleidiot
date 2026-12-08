@@ -63,10 +63,6 @@ class TactoUEIFBridgeTests(unittest.TestCase):
                 {"product_id": "not-a-product"},
                 PayloadRef("tacto.product-definition.v1", "workspace://product"),
             )
-        quenting_like = build_tacto_project_manifest(
-            self.make_product(),
-            PayloadRef("tacto.product-definition.v1", "workspace://controller/product.json"),
-        )
         from idiot.eda import DesignRef, ProjectManifest
         other = ProjectManifest(
             "p", "other", DesignRef("quenting.quantum", "q", "r1"),

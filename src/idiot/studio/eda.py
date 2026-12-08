@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 import threading
 import uuid
@@ -54,6 +55,24 @@ class EDAStudioProjectStore:
             or not isinstance(data.get("source_index"), dict)
         ):
             raise ValueError("unsupported EDA workbench project registry schema")
+        for project_id, record in data["projects"].items():
+            if not isinstance(record, dict) or record.get("project_id") != project_id:
+                raise ValueError("EDA workbench project record identity is invalid")
+            digest = record.get("payload_sha256")
+            if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                raise ValueError("EDA workbench payload digest is invalid")
+            manifest = ProjectManifest.from_dict(record.get("manifest"))
+            if manifest.project_id != project_id:
+                raise ValueError("EDA workbench manifest project identity is invalid")
+            if manifest.design_ref.domain != record.get("domain"):
+                raise ValueError("EDA workbench manifest domain does not match its source")
+            if manifest.payload_ref.uri != "workspace://eda/payloads/{}.json".format(digest):
+                raise ValueError("EDA workbench manifest payload reference is invalid")
+            source_key = self._source_key(
+                record.get("domain"), record.get("source_id"), record.get("source_revision")
+            )
+            if record.get("source_key") != source_key:
+                raise ValueError("EDA workbench source identity is invalid")
         for source_key, project_id in data["source_index"].items():
             if project_id not in data["projects"]:
                 raise ValueError("EDA workbench source index contains an invalid project reference")
@@ -91,7 +110,9 @@ class EDAStudioProjectStore:
             raise ValueError("domain payload must be between 1 byte and 2 MiB")
         digest = hashlib.sha256(content).hexdigest()
         destination = self.payload_root / (digest + ".json")
-        if destination.exists():
+        if destination.exists() or destination.is_symlink():
+            if destination.is_symlink() or destination.resolve().parent != self.payload_root.resolve():
+                raise ValueError("EDA payload reference escapes the workspace")
             existing = destination.read_bytes()
             if hashlib.sha256(existing).hexdigest() != digest:
                 raise ValueError("existing EDA payload failed digest verification")
@@ -167,7 +188,10 @@ class EDAStudioProjectStore:
         product_id = self._text(product_id, "product_id")
         if metadata is not None and not isinstance(metadata, dict):
             raise TypeError("metadata must be an object")
-        product = tacto_workspace.workspace.load_product(product_id)
+        try:
+            product = tacto_workspace.workspace.load_product(product_id)
+        except FileNotFoundError as exc:
+            raise EDAStudioProjectNotFoundError("TACTO product was not found") from exc
         payload_bytes = serialize_tacto_product_document(product)
         digest = hashlib.sha256(payload_bytes).hexdigest()
         payload_ref = PayloadRef(
@@ -237,6 +261,8 @@ class EDAStudioProjectStore:
         project = self.get_project(project_id)
         digest = project["payload_sha256"]
         path = self.payload_root / (digest + ".json")
+        if path.is_symlink() or path.resolve().parent != self.payload_root.resolve():
+            raise ValueError("EDA project payload reference escapes the workspace")
         try:
             content = path.read_bytes()
         except OSError as exc:

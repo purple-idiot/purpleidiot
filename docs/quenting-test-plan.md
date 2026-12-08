@@ -705,3 +705,14 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - Physical DRC/LVS and lab characterization remain blocked while PDK/DRC-LVS engine and instrument are unselected. No hardware execution, foundry interaction or physical sign-off is implied.
 - Focused tests cover successful Bell-circuit workflow, native-gate output, metadata-only model binding, deterministic digest, seed sensitivity, invalid baseline/target/connectivity/width, directed-connectivity rejection and invalid shots/seed.
 - Acceptance requires focused Q12.2 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.
+
+
+## Q12.3 layout and physical-verification handoff acceptance
+
+- The handoff must bind the exact Q12.1 design ID, revision and baseline digest to a Q12.2 workflow whose canonical digest is revalidated before use.
+- Require source/compiled IR digests and explicit one-to-one bindings for every logical netlist component to a unique existing qubit/coupler geometry object. Missing, duplicate, unknown or mismatched bindings fail closed.
+- Generic layout bounds and circular-footprint spacing checks must pass before a handoff is returned. Their pass status must not be described as PDK DRC.
+- Produce deterministic, digest-bound technology-neutral JSON layout and SVG preview artifacts, placement report, ordered stage records and an overall handoff digest.
+- PDK manifest/layer mapping, PDK-bound design-rule deck, GDSII/OASIS writer, physical DRC, LVS and foundry sign-off must remain visibly blocked when not selected and executed. No synthetic pass or fabrication-ready claim is permitted.
+- Focused tests cover matching/mismatched workflow identity, workflow digest tampering, explicit binding completeness/uniqueness, deterministic artifact and handoff digests, stage ordering, and blocked external dependencies.
+- Acceptance requires focused Q12.3 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.

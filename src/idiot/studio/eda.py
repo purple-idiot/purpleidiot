@@ -614,8 +614,25 @@ class EDAStudioWorkspace:
     def get_job(self, job_id):
         return self._job_detail(self._require_job(job_id))
 
+    @staticmethod
+    def _safe_provider_summary(value):
+        rendered = " ".join(str(value or "").split())
+        rendered = re.sub(
+            r"(?i)\\b(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization)\\b(\\s*[:=]\\s*|\\s+)[^\\s,;]+",
+            r"\\1=[REDACTED]", rendered,
+        )
+        rendered = re.sub(r"(?i)\\bbearer\\s+[A-Za-z0-9._~+/-]+=*", "Bearer [REDACTED]", rendered)
+        return rendered[:1024] or "Provider completed without a summary."
+
+    @staticmethod
+    def _safe_error_code(value):
+        return value if isinstance(value, str) and re.fullmatch(r"[a-z][a-z0-9_.-]{0,63}", value) else "provider_error"
+
     def _finalize_job(self, job):
-        from ..eda import EDAResult, ProjectManifest, build_provenance_record, verify_artifact_bytes
+        from ..eda import (
+            ArtifactRef, EDAResult, ProjectManifest, build_provenance_record,
+            verify_artifact_bytes,
+        )
 
         result = self.job_store.get_result(job.request_digest)
         if result is not None and self.job_store.get_provenance(job.job_id) is not None:
@@ -623,8 +640,9 @@ class EDAStudioWorkspace:
         request = self.job_store.get_request(job.request_id)
         adapter = self.adapter_registry.get(job.adapter_id)
         capabilities = adapter.capabilities
+        provider_artifacts = ()
         result_reader = getattr(adapter, "result", None)
-        if job.state == "succeeded" and callable(result_reader):
+        if result is None and job.state == "succeeded" and callable(result_reader):
             try:
                 candidate = result_reader(job.provider_job_id)
                 if (
@@ -633,20 +651,31 @@ class EDAStudioWorkspace:
                     and candidate.adapter_id == job.adapter_id
                     and candidate.status == job.state
                 ):
-                    # Provider metadata is deliberately not persisted or exposed:
-                    # adapters may include private endpoint details or credentials.
+                    provider_artifacts = tuple(candidate.output_artifacts)
+                    safe_outputs = tuple(
+                        ArtifactRef(
+                            artifact.artifact_id, artifact.role, artifact.media_type,
+                            "artifact://" + artifact.artifact_id,
+                            artifact.sha256, artifact.size_bytes,
+                        )
+                        for artifact in provider_artifacts
+                    )
+                    # Do not persist provider metadata or raw artifact locations:
+                    # either may contain credentials or signed URLs.
                     result = EDAResult(
                         candidate.request_digest, candidate.adapter_id,
                         candidate.adapter_version, candidate.tool_name,
-                        candidate.tool_version, candidate.status, candidate.summary,
-                        candidate.output_artifacts, candidate.error_code, {},
+                        candidate.tool_version, candidate.status,
+                        self._safe_provider_summary(candidate.summary),
+                        safe_outputs, self._safe_error_code(candidate.error_code) if candidate.error_code else None,
+                        {},
                     )
             except Exception:
                 result = None
         if result is None:
             summary = {
                 "succeeded": "Provider reported success; no structured result was supplied.",
-                "failed": job.error_message or "Provider reported a failed job.",
+                "failed": self._safe_provider_summary(job.error_message or "Provider reported a failed job."),
                 "cancelled": "Provider confirmed job cancellation.",
                 "unknown": "Provider job state is unknown.",
             }.get(job.state, "Provider job reached a terminal state.")
@@ -654,8 +683,8 @@ class EDAStudioWorkspace:
                 request.digest(), capabilities.adapter_id,
                 capabilities.adapter_version, capabilities.tool_name,
                 capabilities.tool_version, job.state, summary,
-                error_code=job.error_code if job.state == "failed" else None,
-                provider_metadata={"structured_result": False},
+                error_code=self._safe_error_code(job.error_code) if job.state == "failed" else None,
+                provider_metadata={},
             )
         if job.result_digest != result.digest():
             from ..eda import transition_job
@@ -665,12 +694,19 @@ class EDAStudioWorkspace:
 
         project = self.projects.get_project(request.project_id)
         manifest = ProjectManifest.from_dict(project["manifest"])
-        verifications = [verify_artifact_bytes(request.input_artifacts[0], self.projects.read_payload(project["project_id"]))]
+        verifications = [
+            verify_artifact_bytes(
+                request.input_artifacts[0],
+                self.projects.read_payload(project["project_id"]),
+            )
+        ]
         artifact_reader = getattr(adapter, "read_artifact", None)
+        original_by_id = {item.artifact_id: item for item in provider_artifacts}
         for artifact in result.output_artifacts:
-            if callable(artifact_reader):
+            original = original_by_id.get(artifact.artifact_id)
+            if original is not None and callable(artifact_reader):
                 try:
-                    content = artifact_reader(artifact)
+                    content = artifact_reader(original)
                     verifications.append(verify_artifact_bytes(artifact, content))
                 except Exception:
                     pass

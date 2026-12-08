@@ -1,6 +1,6 @@
 # UEIF Q1.7 — TACTO and Quenting Domain Bridges
 
-Status: Implementation in progress.
+Status: Complete; merged in [PR #301](https://github.com/purple-idiot/purpleidiot/pull/301).
 Prerequisites: Q1.1–Q1.6 merged.
 Packages:
 - `src/idiot/tacto/ueif.py`

@@ -477,11 +477,43 @@ def verify_reference_evidence_bundle(bundle):
             errors.append("calibration_approval_artifact_binding_mismatch")
         elif approval_records[-1].get("decision") != "approved":
             errors.append("calibration_approval_artifact_not_approved")
+        else:
+            try:
+                acquired = _timestamp(by_id["q12.4-characterization-dataset"]["acquired_at_utc"],
+                                      "dataset acquired_at_utc")
+                created = _timestamp(calibration_doc["created_at_utc"], "calibration created_at_utc")
+                approved = _timestamp(approval_records[-1]["timestamp_utc"], "calibration approval timestamp")
+                if created > acquired:
+                    errors.append("calibration_revision_after_dataset_acquisition")
+                if approved > acquired:
+                    errors.append("calibration_approval_after_dataset_acquisition")
+            except (KeyError, TypeError, ValueError):
+                errors.append("calibration_timestamp_evidence_invalid")
+        dataset_doc = by_id["q12.4-characterization-dataset"]
+        analysis_doc = by_id["q12.4-characterization-analysis"]
+        if dataset_doc.get("calibration_revision_id") != bundle.calibration_revision_id:
+            errors.append("dataset_calibration_revision_binding_mismatch")
+        if dataset_doc.get("evidence_classification") != bundle.evidence_classification:
+            errors.append("dataset_evidence_classification_mismatch")
+        if analysis_doc.get("evidence_classification") != bundle.evidence_classification:
+            errors.append("analysis_evidence_classification_mismatch")
+        if by_id["q12.1-baseline"].get("evidence_classification") != "synthetic":
+            errors.append("reference_baseline_classification_invalid")
+        if by_id["q12.2-design-workflow"].get("evidence_classification") != "synthetic":
+            errors.append("reference_workflow_classification_invalid")
     svg = by_id.get("q12.3-layout-svg")
     if svg is not None and "q12.3-layout-handoff" in by_id:
-        declared_svg = by_id["q12.3-layout-handoff"].get("artifacts", {}).get("layout_svg", {}).get("sha256")
+        handoff_artifacts = by_id["q12.3-layout-handoff"].get("artifacts", {})
+        declared_svg = handoff_artifacts.get("layout_svg", {}).get("sha256")
+        declared_layout_json = handoff_artifacts.get("layout_json", {})
         if hashlib.sha256(svg.encode("utf-8")).hexdigest() != declared_svg:
             errors.append("layout_svg_artifact_binding_mismatch")
+        if _digest(declared_layout_json.get("content")) != declared_layout_json.get("sha256"):
+            errors.append("layout_json_nested_artifact_digest_mismatch")
+        if hashlib.sha256(handoff_artifacts.get("layout_svg", {}).get("content", "").encode("utf-8")).hexdigest() != declared_svg:
+            errors.append("layout_svg_nested_artifact_digest_mismatch")
+        if svg != handoff_artifacts.get("layout_svg", {}).get("content"):
+            errors.append("layout_svg_content_disagreement")
 
     document = bundle.as_dict()
     declared = document.pop("bundle_digest", None)

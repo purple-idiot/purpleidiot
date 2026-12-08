@@ -29,7 +29,6 @@ class OpenROADFlowAdapterTests(unittest.TestCase):
             "liberty_files": ["lib/stdcells.lib"],
             "die_area": [0, 0, 1000, 1000],
             "core_area": [10, 10, 990, 990],
-            "clock_period_ns": 10.0,
         }), encoding="utf-8")
         self.verilog = self.root / "top.v"
         self.verilog.write_text("module top(input a, output y); assign y = a; endmodule\n", encoding="utf-8")
@@ -81,7 +80,9 @@ class OpenROADFlowAdapterTests(unittest.TestCase):
         self.assertFalse(kwargs.get("shell", True))
         script = (Path(kwargs["cwd"]) / "run.tcl").read_text(encoding="utf-8")
         self.assertIn("read_verilog", script)
+        self.assertIn("make_tracks", script)
         self.assertIn("global_placement", script)
+        self.assertIn("check_placement", script)
         self.assertIn("detailed_route", script)
         self.assertNotIn("exec ", script)
         result = adapter.result(job)

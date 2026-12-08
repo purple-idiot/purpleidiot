@@ -466,8 +466,16 @@
     if (!list) return;
     list.textContent = "Loading host-configured policies…";
     try {
-      const result = await api("/api/eda/engineering/policies");
+      const [result, diagnostics] = await Promise.all([
+        api("/api/eda/engineering/policies"),
+        api("/api/eda/diagnostics")
+      ]);
       engineeringPolicies = result.policies || [];
+      const diagnosticNode = $("engineering-diagnostics");
+      diagnosticNode.textContent = diagnostics.status.toUpperCase() +
+        " · " + diagnostics.adapter_count + " configured adapter(s) · " +
+        diagnostics.policy_count + " engineering policy/policies. " +
+        (diagnostics.warnings || []).join(" ");
       list.replaceChildren();
       if (!engineeringPolicies.length) {
         const empty = document.createElement("p");

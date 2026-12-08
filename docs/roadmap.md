@@ -167,6 +167,20 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
 - Developer tooling and project scaffolding
 
 
+## Unified EDA Integration Framework (UEIF)
+
+UEIF is an opt-in, domain-neutral EDA integration layer inside the Purple Idiot framework. TACTO and Quenting retain ownership of their respective design models and remain independently usable. UEIF does not bundle a CAD engine, simulator, DRC/LVS engine, PDK, or hardware provider.
+
+- Q1.1 — TACTO/Quenting repository audit and dependency-boundary review: complete; merged in [PR #295](https://github.com/purple-idiot/purpleidiot/pull/295).
+- Q1.2 — common project envelope, adapter, job, artifact-trust, provenance, security and compatibility contracts: complete; merged in [PR #296](https://github.com/purple-idiot/purpleidiot/pull/296).
+- Q1.3 — opt-in `idiot.eda` package with versioned project/design/payload/artifact/capability/request/result contracts, canonical digests and validation tests: complete; merged in [PR #297](https://github.com/purple-idiot/purpleidiot/pull/297). Python 3.9–3.13 build/test and MPS optional-extra matrix passed (10/10 jobs).
+- Q1.4 — explicit in-process adapter protocol, registry, deterministic capability matching and conformance tests: implementation in progress.
+- Q1.5 — bounded job orchestration, lifecycle transitions, cancellation and normalized failures: planned.
+- Q1.6 — provenance capture, artifact verification and host-provided persistence boundary: planned.
+- Q1.7 — independent TACTO and Quenting adapters with Q7 compatibility regression coverage: planned.
+
+Hard boundaries: no automatic plugin discovery or import-by-string; no domain cross-imports; no universal PCB/quantum component schema; no mandatory third-party dependencies; provider success remains a provider assertion, not physical sign-off or certification.
+
 ## M35.6 local image-runtime integration
 
 - M35.6.2a cross-vendor hardware inventory (NVIDIA, AMD, Intel, Apple) and explicit host-verified backend profile assessment: implementation, focused tests, and Python 3.9–3.13 CI complete.

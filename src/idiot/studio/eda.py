@@ -259,20 +259,27 @@ class EDAStudioProjectStore:
             raise ValueError("EDA native artifact failed integrity verification")
         return content
 
-    def resolve_native_artifact_path(self, project_id, artifact):
-        """Trusted adapter resolver: return a verified local path for a manifest artifact."""
+    def resolve_native_artifact_path(self, artifact):
+        """Trusted adapter resolver for a content-addressed native artifact URI."""
         if not isinstance(artifact, ArtifactRef):
             raise TypeError("artifact must be an ArtifactRef")
-        manifest = ProjectManifest.from_dict(self.get_project(project_id)["manifest"])
-        registered = next(
-            (item for item in manifest.artifacts if item.artifact_id == artifact.artifact_id),
-            None,
-        )
-        if registered != artifact:
-            raise ValueError("adapter artifact is not registered to this project")
-        self.read_native_artifact(project_id, artifact.artifact_id)
         match = _ARTIFACT_LOCATION.fullmatch(artifact.location)
-        return str(self.artifact_root / (match.group(1) + "." + match.group(2)))
+        if match is None or match.group(1) != artifact.sha256:
+            raise ValueError("adapter artifact location is invalid")
+        path = self.artifact_root / (match.group(1) + "." + match.group(2))
+        if path.is_symlink() or path.resolve().parent != self.artifact_root.resolve():
+            raise ValueError("EDA native artifact reference escapes the workspace")
+        try:
+            content = path.read_bytes()
+        except OSError as exc:
+            raise ValueError("EDA native artifact is unavailable") from exc
+        if (
+            not content or len(content) > _MAX_NATIVE_ARTIFACT_BYTES
+            or len(content) != artifact.size_bytes
+            or hashlib.sha256(content).hexdigest() != artifact.sha256
+        ):
+            raise ValueError("EDA native artifact failed integrity verification")
+        return str(path)
 
     def _persist_manifest(self, manifest, source_domain, source_id, payload_bytes):
         if not isinstance(manifest, ProjectManifest):
@@ -708,7 +715,7 @@ class EDAStudioWorkspace:
         options = payload.get("options", {})
         if not isinstance(options, dict):
             raise TypeError("options must be an object")
-        reserved = {"ueif_input_format", "ueif_output_format", "ueif_payload_ref"}
+        reserved = {"ueif_input_format", "ueif_input_formats", "ueif_artifact_ids", "ueif_output_format", "ueif_payload_ref"}
         if reserved.intersection(options):
             raise ValueError("options must not override reserved UEIF request fields")
         try:
@@ -777,7 +784,7 @@ class EDAStudioWorkspace:
             raise ValueError("selected adapter does not support the requested output format")
 
         request_options = dict(options)
-        request_options["ueif_input_format"] = input_formats[0] if len(input_formats) == 1 else None
+        request_options["ueif_input_format"] = input_formats[0]
         request_options["ueif_input_formats"] = list(input_formats)
         request_options["ueif_artifact_ids"] = [item.artifact_id for item in input_artifacts]
         request_options["ueif_output_format"] = output_format
@@ -805,6 +812,7 @@ class EDAStudioWorkspace:
             "project_id": project["project_id"],
             "adapter_id": adapter.capabilities.adapter_id,
             "operation": request.operation,
+            "input_format": input_artifact[0].media_type,
             "input_formats": [item.media_type for item in input_artifact],
             "artifact_ids": [item.artifact_id for item in input_artifact],
             "output_format": output_format,
@@ -1195,7 +1203,7 @@ class EDAStudioWorkspace:
         )
 
     def resolve_native_artifact_path(self, project_id, artifact):
-        return self.projects.resolve_native_artifact_path(project_id, artifact)
+        return self.projects.resolve_native_artifact_path(artifact)
 
 
 __all__ = [

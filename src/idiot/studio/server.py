@@ -22,6 +22,7 @@ from .workspace import StudioWorkspace
 from .tacto import TactoStudioWorkspace
 from ..quenting.studio_projects import QuentingProjectNotFoundError, QuentingProjectStore
 from ..quenting.studio_results import QuentingResultNotFoundError, QuentingResultStore
+from ..quenting.studio_jobs import QuentingJobNotFoundError, QuentingJobStore
 from ..creative import CharacterNotFoundError, CharacterRuntimeError
 
 logger = logging.getLogger("idiot.studio")
@@ -59,6 +60,8 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     app.state.quenting_projects = quenting_projects
     quenting_results = QuentingResultStore(root / "quenting-results", quenting_projects)
     app.state.quenting_results = quenting_results
+    quenting_jobs = QuentingJobStore(root / "quenting-jobs", quenting_projects)
+    app.state.quenting_jobs = quenting_jobs
     tacto_workspace = TactoStudioWorkspace(root / "tacto")
     app.state.tacto_workspace = tacto_workspace
 
@@ -93,6 +96,11 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
 
     @app.exception_handler(QuentingResultNotFoundError)
     async def quenting_result_not_found_handler(request, exc):
+        logger.warning("%s: %s", type(exc).__name__, exc)
+        return JSONResponse(status_code=404, content=_error_payload(exc))
+
+    @app.exception_handler(QuentingJobNotFoundError)
+    async def quenting_job_not_found_handler(request, exc):
         logger.warning("%s: %s", type(exc).__name__, exc)
         return JSONResponse(status_code=404, content=_error_payload(exc))
 
@@ -153,9 +161,53 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
             headers={"Content-Disposition": 'attachment; filename="{}"'.format(filename)},
         )
 
+    @app.post("/api/quenting/projects/{project_id}/jobs")
+    async def create_quenting_job(project_id: str, payload: dict):
+        return quenting_jobs.create_job(project_id, payload)
+
+    @app.get("/api/quenting/projects/{project_id}/jobs")
+    async def list_quenting_jobs(project_id: str):
+        return quenting_jobs.list_jobs(project_id)
+
+    @app.get("/api/quenting/jobs/{job_id}")
+    async def get_quenting_job(job_id: str):
+        return quenting_jobs.get_job(job_id)
+
+    @app.post("/api/quenting/jobs/{job_id}/claim")
+    async def claim_quenting_job(job_id: str, payload: dict):
+        if set(payload) != {"worker_id"}:
+            raise ValueError("claim requires worker_id")
+        return quenting_jobs.claim_job(job_id, payload["worker_id"])
+
+    @app.patch("/api/quenting/jobs/{job_id}/progress")
+    async def update_quenting_job_progress(job_id: str, payload: dict):
+        return quenting_jobs.update_progress(job_id, payload)
+
+    @app.post("/api/quenting/jobs/{job_id}/cancel")
+    async def cancel_quenting_job(job_id: str):
+        return quenting_jobs.request_cancel(job_id)
+
+    @app.post("/api/quenting/jobs/{job_id}/cancel/acknowledge")
+    async def acknowledge_quenting_job_cancel(job_id: str, payload: dict):
+        if set(payload) != {"worker_id"}:
+            raise ValueError("cancellation acknowledgement requires worker_id")
+        return quenting_jobs.acknowledge_cancel(job_id, payload["worker_id"])
+
+    @app.post("/api/quenting/jobs/{job_id}/finish")
+    async def finish_quenting_job(job_id: str, payload: dict):
+        return quenting_jobs.finish_job(job_id, payload)
+
+    @app.post("/api/quenting/jobs/{job_id}/recovery")
+    async def resolve_quenting_job_recovery(job_id: str, payload: dict):
+        return quenting_jobs.resolve_interrupted(job_id, payload)
+
     @app.get("/quenting/results", include_in_schema=False)
     async def quenting_results_index():
         return FileResponse(_STATIC_DIR / "quenting-results.html")
+
+    @app.get("/quenting/jobs", include_in_schema=False)
+    async def quenting_jobs_index():
+        return FileResponse(_STATIC_DIR / "quenting-jobs.html")
 
     @app.get("/quenting/studio", include_in_schema=False)
     async def quenting_studio_index():

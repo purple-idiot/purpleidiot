@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quenting · Background Jobs</title>
+<style>
+:root{font-family:Inter,system-ui,sans-serif;color:#172033;background:#f5f7fb}body{margin:0;padding:28px;max-width:1100px;margin-inline:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+a{color:#2457a7}form,.panel{background:white;border:1px solid #dce3ef;border-radius:12px;padding:18px;margin:18px 0}
+label{display:block;font-size:14px;margin:10px 0 4px}input,select,textarea,button{font:inherit;padding:9px;border:1px solid #cbd5e1;border-radius:7px}
+input,textarea{width:min(100%,560px)}button{cursor:pointer;background:#1f4f91;color:white;border:0;margin:8px 6px 0 0}
+.job{border-top:1px solid #e4e9f1;padding:14px 0}.muted{color:#5b6678;font-size:13px}.status{font-weight:650}
+progress{width:min(100%,420px);height:12px}
+#error{color:#a22;white-space:pre-wrap}
+</style></head>
+<body>
+<header><div><h1>Background Jobs</h1><p class="muted">Durable job records, explicit claims, progress and safe recovery.</p></div><a href="/quenting/studio">← Quenting Studio</a></header>
+<p>Choose a project ID to inspect its job history. This workspace records lifecycle state; it does not dispatch jobs.</p>
+<form id="load"><label for="project">Project ID</label><input id="project" required><button>Load jobs</button></form>
+<form id="create"><h2>Queue a job</h2><label>Title</label><input id="title" required maxlength="160"><label>Job type</label><select id="kind"><option>simulation</option><option>benchmark</option><option>diagnostic</option><option>adapter_operation</option><option>other</option></select><label>JSON input</label><textarea id="input" rows="4">{}</textarea><label><input id="external" type="checkbox" style="width:auto"> Requires external operation</label><button>Save queued job</button></form>
+<p id="error" role="alert"></p><section class="panel"><h2>Project jobs</h2><div id="jobs" class="muted">Load a project to view its jobs.</div></section>
+<script>
+const $=id=>document.getElementById(id);let projectId="";
+async function api(path,options={}){const r=await fetch(path,{headers:{"Content-Type":"application/json"},...options});const body=await r.json();if(!r.ok)throw new Error(body.detail?.message||JSON.stringify(body));return body}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function load(){if(!projectId)return;const data=await api("/api/quenting/projects/"+encodeURIComponent(projectId)+"/jobs");$("jobs").innerHTML=data.jobs.length?data.jobs.map(j=>'<article class="job"><div class="status">'+esc(j.title)+' · '+esc(j.status)+'</div><p class="muted">'+esc(j.job_id)+' · '+esc(j.job_type)+' · attempt '+j.attempt+'</p><progress max="100" value="'+j.progress+'"></progress><p>'+esc(j.message)+'</p>'+(j.recovery_required?'<p><strong>Review required:</strong> '+esc(j.recovery_note)+'</p><button data-recover="'+j.job_id+'" data-decision="mark_failed">Mark failed after review</button>':'')+(j.status==="running"?'<button data-cancel="'+j.job_id+'">Request cancellation</button>':'')+'</article>').join(""):"No jobs recorded."}
+$("load").addEventListener("submit",async e=>{e.preventDefault();$("error").textContent="";projectId=$("project").value.trim();try{await load()}catch(x){$("error").textContent=x.message}});
+$("create").addEventListener("submit",async e=>{e.preventDefault();$("error").textContent="";try{if(!projectId)throw new Error("Load a project first.");const input=JSON.parse($("input").value);await api("/api/quenting/projects/"+encodeURIComponent(projectId)+"/jobs",{method:"POST",body:JSON.stringify({title:$("title").value,job_type:$("kind").value,input,requires_external_operation:$("external").checked})});$("title").value="";await load()}catch(x){$("error").textContent=x.message}});
+$("jobs").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;try{if(b.dataset.claim)await api("/api/quenting/jobs/"+b.dataset.claim+"/claim",{method:"POST",body:JSON.stringify({worker_id:"studio-ui"})});if(b.dataset.cancel)await api("/api/quenting/jobs/"+b.dataset.cancel+"/cancel",{method:"POST"});if(b.dataset.recover)await api("/api/quenting/jobs/"+b.dataset.recover+"/recovery",{method:"POST",body:JSON.stringify({decision:b.dataset.decision,message:"Operator reviewed job state in Studio."})});await load()}catch(x){$("error").textContent=x.message}});
+</script></body></html>

@@ -7,6 +7,14 @@ from idiot.eda.install import create_install_plan
 from idiot.eda.cli import main
 
 
+class RecordingAuditStore:
+    def __init__(self):
+        self.events = []
+
+    def append(self, event):
+        self.events.append(dict(event))
+
+
 class ProviderLifecycleServiceTests(unittest.TestCase):
     def setUp(self):
         self.commands = []
@@ -43,7 +51,7 @@ class ProviderLifecycleServiceTests(unittest.TestCase):
         self.assertEqual(len(self.commands), 2)
 
     def test_plan_does_not_install_and_request_requires_host_authority(self):
-        service = ProviderLifecycleService(which=self.which, run=self.fake_run, planner=self.planner)
+        service = ProviderLifecycleService(which=self.which, run=self.fake_run, planner=self.planner, audit_store=RecordingAuditStore())
         plan = service.plan_install("klayout")
         self.assertEqual(plan["status"], "ready")
         self.assertEqual(self.commands[-1][:2], ["/usr/bin/apt-cache", "policy"])
@@ -64,16 +72,37 @@ class ProviderLifecycleServiceTests(unittest.TestCase):
             run=self.fake_run,
             installer=installer,
             planner=self.planner,
+            audit_store=RecordingAuditStore(),
+            audit_actor=lambda: "unit-test-operator",
         )
         plan = service.plan_install("klayout")
         result = service.request_install(plan["plan_id"])
         self.assertEqual(result["status"], "installed_unverified")
+        self.assertEqual(result["audit_status"], "recorded")
         self.assertEqual(len(installs), 1)
         self.assertIs(installs[0][1]["authorize"], service._authorize_install)
         self.assertEqual(
             service.request_install(plan["plan_id"])["reason"],
             "installation_plan_not_found",
         )
+
+    def test_install_is_blocked_when_durable_audit_store_is_missing(self):
+        calls = []
+        def installer(plan, **kwargs):
+            calls.append(plan.plan_id)
+            return {"status": "installed_unverified"}
+        service = ProviderLifecycleService(
+            authorize_install=lambda plan: True,
+            is_admin=lambda: True,
+            which=self.which,
+            run=self.fake_run,
+            installer=installer,
+            planner=self.planner,
+        )
+        plan = service.plan_install("klayout")
+        result = service.request_install(plan["plan_id"])
+        self.assertEqual(result["reason"], "trusted_install_audit_store_required")
+        self.assertEqual(calls, [])
 
     def test_unknown_provider_is_rejected(self):
         service = ProviderLifecycleService(which=self.which, run=self.fake_run)

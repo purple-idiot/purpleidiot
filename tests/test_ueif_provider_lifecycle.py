@@ -162,6 +162,22 @@ class ProviderLifecycleServiceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             service.plan_install("unknown")
 
+    def test_explicit_provider_verification_is_audited(self):
+        audit = RecordingAuditStore()
+        service = ProviderLifecycleService(
+            which=self.which,
+            run=self.fake_run,
+            planner=self.planner,
+            audit_store=audit,
+            audit_actor=lambda: "doctor-operator",
+        )
+        result = service.verify_provider("kicad")
+        self.assertEqual(result["status"], "available")
+        self.assertEqual(result["audit_status"], "recorded")
+        self.assertEqual(audit.events[0]["event_type"], "provider_verification")
+        self.assertEqual(audit.events[0]["actor"], "doctor-operator")
+        self.assertEqual(audit.events[0]["probe_status"], "passed")
+
     def test_cli_list_and_plan_never_install(self):
         service = ProviderLifecycleService(which=self.which, run=self.fake_run)
         output = io.StringIO()

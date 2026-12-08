@@ -36,7 +36,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
 | Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | Verified — Q10.1–Q10.5 complete; final Q10 checkpoint |
 | Q11 | Unified Quenting Studio and project lifecycle | P1 | Verified and complete — Q11.1–Q11.5 verified; no Q11.6 |
-| Q12 | Integrated reference workflow and external qualification evidence | P0 | In progress — Q12.2 design-to-compile workflow integration |
+| Q12 | Integrated reference workflow and external qualification evidence | P0 | In progress — Q12.4 characterization and analysis workflow |
 
 ### Q0 — Baseline audit and acceptance framework
 

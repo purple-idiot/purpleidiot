@@ -49,12 +49,33 @@ class ArtifactVerification:
                 isinstance(value, bool) or not isinstance(value, int) or value < 0
             ):
                 raise ValueError("{} must be a non-negative integer or None".format(name))
-        if self.status == "unavailable" and (
-            self.actual_sha256 or self.actual_size_bytes is not None
-        ):
-            raise ValueError("unavailable verification cannot claim actual byte measurements")
-        if self.status != "unavailable" and not self.actual_sha256:
-            raise ValueError("byte verification requires an actual SHA-256 digest")
+        if self.status == "unavailable":
+            if self.actual_sha256 or self.actual_size_bytes is not None:
+                raise ValueError("unavailable verification cannot claim actual byte measurements")
+        else:
+            if not self.actual_sha256 or self.actual_size_bytes is None:
+                raise ValueError("byte verification requires actual digest and size measurements")
+            if self.status == "verified" and (
+                self.actual_sha256 != self.expected_sha256
+                or (
+                    self.expected_size_bytes is not None
+                    and self.actual_size_bytes != self.expected_size_bytes
+                )
+            ):
+                raise ValueError("verified status requires matching digest and size")
+            if self.status == "digest_mismatch" and (
+                self.actual_sha256 == self.expected_sha256
+                or (
+                    self.expected_size_bytes is not None
+                    and self.actual_size_bytes != self.expected_size_bytes
+                )
+            ):
+                raise ValueError("digest_mismatch status requires only a digest mismatch")
+            if self.status == "size_mismatch" and (
+                self.expected_size_bytes is None
+                or self.actual_size_bytes == self.expected_size_bytes
+            ):
+                raise ValueError("size_mismatch status requires a size mismatch")
 
     def as_dict(self):
         return {
@@ -270,7 +291,7 @@ def build_provenance_record(
         input_artifacts=inputs,
         output_artifacts=outputs,
         verifications=tuple(complete_verifications),
-        metadata=metadata or {},
+        metadata={} if metadata is None else metadata,
     )
 
 

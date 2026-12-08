@@ -26,6 +26,7 @@ def make_run(run_id="run-1"):
     )
     step = EngineeringLoopStep(
         1, run_id + "-i1", "adapter.test", request, request.digest(),
+        action_policy_digest="e" * 64,
     )
     return EngineeringLoopRun(
         run_id, "project-1", "tacto.electronics",

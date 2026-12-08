@@ -7,8 +7,8 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 ## Current checkpoint
 
 - **Overall roadmap:** Q0–Q11 are verified; Q2.4 GPU remains an optional acceleration extension. Q11 is complete and is bounded to exactly Q11.1–Q11.5.
-- **Active phase:** Q12 — Integrated reference workflow and qualification (planned; not started).
-- **Current task:** Q11 is complete. Q11.1–Q11.5 are verified; Q11.5 is the final milestone and no Q11.6 is planned. The next phase is Q12, which remains planned and not started.
+- **Active phase:** Q12 — Integrated reference workflow and qualification (roadmap approved; Q12.1 is next to start).
+- **Current task:** Q12.1 — Reference Platform and Design Baseline. Q11 is complete (Q11.1–Q11.5 verified; no Q11.6). Q12 is decomposed into exactly six milestones; Q12.6 is final and no Q12.7 is planned. Q12.1 implementation has not started.
 - **Status:** Q6.1–Q6.8 are merged and fully verified; the final numbered Q6 checkpoint is complete. Q6.7 evidence: PR #234 squash-merged as `ea2d5b39177a2788648cedacb734edaab73ff1e1`; PR CI #47799409182 and post-merge main CI #47799646703 passed all ten jobs; tracker deployment #47799646603 succeeded. It adds ideal X/Z stabilizer ancilla circuits, signed syndrome records and a caller-supplied decoder contract. Q6.1 PR #227 merged as `052893d97edbaccf7de532d7721711c9f6c71968`; post-merge CI #47774172803 passed all ten jobs and tracker deployment #47774172863 succeeded. Q6.2 PR #228 merged as `96429b76cfcbdba7f64764862b2ab95a3192bbf9`; post-merge CI #47774631713 passed all ten jobs and tracker deployment #47774631731 succeeded. Q6.3 PR #229 merged as `7acea3c77906fc447878362af64584d789d89e82`; post-merge CI #47779095358 passed all ten jobs and tracker deployment #47779095048 succeeded. Q6.4 PR #230 merged as `b2eace99d8b3f96057e759361443463956971b8a`; pre-merge CI #47780202462 and post-merge main CI #47796565140 passed all ten jobs; tracker deployment #47796564790 succeeded. Q6.5 PR #231 merged as `654f2e5ad59e8e0b51c55f82e45695977c9debe2`; PR CI #47796864447 passed all ten Python 3.9–3.13/MPS jobs; post-merge main CI #47797077239 and tracker deployment #47797077250 succeeded. Q6.6 PR #232 squash-merged as `7b6500631c34fc404211d460830741394af1a4d1`; latest-head PR CI #47797445112 and post-merge main CI #47797719048 passed all ten jobs; tracker deployment #47797718751 succeeded. Q6.6 is verified.
 - **Latest repository checkpoint:** tracker PR #200 merged as `5be84330f3250b2727fb2e9d0adc8a05fbddf9e0`; GitHub Pages deployment run [#47725657771](https://github.com/purple-idiot/purpleidiot/actions/runs/47725657771) succeeded and the [live tracker](https://purple-idiot.github.io/purpleidiot/quenting-tracker/) is available.
 - **Q2 acceptance evidence:** PR #180 merged as `805943de3830ad141b362f4c4fe1c5bd17bdf09d`; CI run `47639966953` passed. Q2.2a–e are verified in PRs #173–#177; Q2.5 registry integration is verified in #180. Q2.4 is optional and does not block core development.
@@ -53,7 +53,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q9 Characterization and calibration intelligence | Verified | Q9.1–Q9.5 merged and verified; final numbered Q9 checkpoint |
 | Q10 Manufacturing and quality analytics | In progress | Q10.1 verified; Q10.2 active; exactly five milestones, final Q10.5 |
 | Q11 Unified Studio | Verified | Q11.1–Q11.5 verified; complete five-milestone phase; no Q11.6 |
-| Q12 Integrated reference workflow and qualification | Planned | Not started |
+| Q12 Integrated reference workflow and qualification | In progress | Six bounded milestones approved; Q12.1 Reference Platform and Design Baseline is next; no Q12.7 |
 
 ## Q3.5 — Platform plugin authoring kit
 
@@ -1228,3 +1228,12 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Q11.5 adds persistent adapter metadata inventory, explicit configured-only selection, operator-declared adapter state, allowlisted operation permissions, opaque credential references, accessible management UI and a fail-closed local completeness gate. It does not load plugins, resolve credentials, connect to providers or dispatch external operations.
 - The local release gate indicates metadata completeness for operator review only; it is not provider connectivity, an authorization engine, hardware qualification, certification or production approval.
 - **Next phase: Q12 — Integrated reference workflow and qualification.** Q12 remains planned and has not started.
+
+
+## 2026-12-08 — Q12 roadmap approved; Q12.1 ready to start
+
+- Q12 is decomposed into exactly six bounded milestones: Q12.1 reference platform/design baseline; Q12.2 design-to-compile integration; Q12.3 layout and physical-verification handoff; Q12.4 characterization and analysis; Q12.5 immutable end-to-end evidence/reproducibility; Q12.6 independent review and qualification gate.
+- Q12.6 is the final checkpoint; no Q12.7 is planned.
+- No vendor, foundry, PDK, instrument or reference chip is silently selected. Q12.1 must make the reference case an explicit operator decision and document unavailable dependencies.
+- Physical DRC/LVS, lab execution, foundry sign-off and production qualification are not inferred from software tests or synthetic fixtures. Missing external dependencies remain visibly blocked.
+- **Next task: Q12.1 — Reference Platform and Design Baseline.** Implementation has not started; the next chat should begin by auditing existing platform/design contracts and proposing an explicit, user-reviewable reference-case selection without hardcoding a provider.

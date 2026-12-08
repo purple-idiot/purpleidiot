@@ -83,6 +83,7 @@ class OpenROADFlowAdapterTests(unittest.TestCase):
         self.assertIn("make_tracks", script)
         self.assertIn("global_placement", script)
         self.assertIn("check_placement", script)
+        self.assertIn("timing.rpt", script)
         self.assertIn("detailed_route", script)
         self.assertNotIn("exec ", script)
         result = adapter.result(job)

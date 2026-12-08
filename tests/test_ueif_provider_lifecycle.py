@@ -3,6 +3,7 @@ import subprocess
 import unittest
 
 from idiot.eda.lifecycle import ProviderLifecycleService
+from idiot.eda.install import create_install_plan
 from idiot.eda.cli import main
 
 
@@ -17,6 +18,12 @@ class ProviderLifecycleServiceTests(unittest.TestCase):
             "apt-get": "/usr/bin/apt-get",
         }.get(name)
 
+    def planner(self, provider_id, version=None, which=None, run=None):
+        return create_install_plan(
+            provider_id, version=version, which=which, run=run,
+            system_name="Linux", machine="x86_64", distro_id="ubuntu",
+        )
+
     def run(self, command, **kwargs):
         self.commands.append(command)
         if command[0] == "/usr/bin/apt-cache":
@@ -26,7 +33,7 @@ class ProviderLifecycleServiceTests(unittest.TestCase):
         return subprocess.CompletedProcess(command, 0, stdout="KiCad 9.0", stderr="")
 
     def test_list_and_inspect_are_read_only(self):
-        service = ProviderLifecycleService(which=self.which, run=self.run)
+        service = ProviderLifecycleService(which=self.which, run=self.run, planner=self.planner)
         result = service.inspect_provider("kicad")
         self.assertEqual(result["status"], "available")
         self.assertEqual(result["version"], "KiCad 9.0")
@@ -56,6 +63,7 @@ class ProviderLifecycleServiceTests(unittest.TestCase):
             which=self.which,
             run=self.run,
             installer=installer,
+            planner=self.planner,
         )
         plan = service.plan_install("klayout")
         result = service.request_install(plan["plan_id"])

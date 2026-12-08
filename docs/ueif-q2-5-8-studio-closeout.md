@@ -32,7 +32,7 @@ The loop coordinator can rehydrate a proposal from its durable typed request. If
 
 The current API surface is:
 
-- `GET /api/eda/engineering/policies`
+- `GET /api/eda/diagnostics` (configuration-only capability and policy coverage; no provider invocation)\n- `GET /api/eda/engineering/policies`
 - `GET /api/eda/engineering-loops` (optional `project_id` filter)
 - `POST /api/eda/projects/{project_id}/engineering-loops`
 - `GET /api/eda/engineering-loops/{run_id}`
@@ -45,7 +45,7 @@ The current API surface is:
 - `GET /api/eda/engineering-loops/{run_id}/review-package`
 - `GET /api/eda/engineering-loops/{run_id}/events`
 
-The EDA Workbench now includes an operator panel for configured policy visibility, proposal creation, approval/rejection, execution/refresh, assessment entry, correction snapshot selection, review packages and audit events. It never configures adapters or policies from the browser.
+The EDA Workbench now includes configuration-only provider diagnostics and an operator panel for configured policy visibility, proposal creation, approval/rejection, execution/refresh, assessment entry, correction snapshot selection, review packages and audit events. It never configures adapters or policies from the browser.
 
 Trusted host configuration supplies `eda_adapters`, `eda_engineering_policies` and `engineering_approval_authorizer` to `create_app`. Client payloads cannot register providers or policies. Reviewer identity is only a claim; the host authorizer is the authority.
 

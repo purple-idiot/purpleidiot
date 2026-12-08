@@ -159,6 +159,13 @@ class EDAStudioOnboardingTests(unittest.TestCase):
         self.assertEqual(rejected.status_code, 400)
         self.assertIn("different content", rejected.json()["detail"]["message"])
 
+    def test_tacto_source_not_found_returns_not_found(self):
+        missing = self.client.post("/api/eda/projects/tacto", json={
+            "product_id": "00000000000000000000000000000000",
+        })
+        self.assertEqual(missing.status_code, 404)
+        self.assertIn("TACTO product was not found", missing.json()["detail"]["message"])
+
     def test_api_rejects_unknown_fields_and_missing_projects(self):
         unknown = self.client.post("/api/eda/projects/tacto", json={
             "product_id": "p-1", "path": "/tmp/outside",

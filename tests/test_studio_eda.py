@@ -179,8 +179,6 @@ class EDAStudioOnboardingTests(unittest.TestCase):
         created = self.client.post("/api/eda/projects/tacto", json={"product_id": product_id})
         self.assertEqual(created.status_code, 200, created.text)
         project_id = created.json()["project_id"]
-        self.client.close()
-
         restarted = TestClient(create_app(self.workspace_root))
         try:
             fetched = restarted.get("/api/eda/projects/{}".format(project_id))

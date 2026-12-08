@@ -79,6 +79,7 @@ def _run_from_dict(value):
             adapter_id=item["adapter_id"],
             request=request,
             request_digest=item["request_digest"],
+            action_policy_digest=item["action_policy_digest"],
             job_id=item.get("job_id", ""),
             state=item.get("state", "pending_approval"),
             approved_by=item.get("approved_by", ""),
@@ -114,6 +115,7 @@ def _validate_update(previous, current):
             or old.proposal_id != new.proposal_id
             or old.adapter_id != new.adapter_id
             or old.request_digest != new.request_digest
+            or old.action_policy_digest != new.action_policy_digest
             or old.request.as_dict() != new.request.as_dict()
         ):
             raise ValueError("engineering-loop iteration identity and request are immutable")

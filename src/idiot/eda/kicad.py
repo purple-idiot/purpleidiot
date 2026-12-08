@@ -85,8 +85,11 @@ class KiCadIPCAdapter:
         return self._capabilities
 
     def _resolve_input(self, artifact):
-        path = Path(self.artifact_resolver(artifact)).expanduser().resolve()
-        if path.is_symlink() or not path.is_file():
+        raw_path = Path(self.artifact_resolver(artifact)).expanduser()
+        if raw_path.is_symlink():
+            raise ValueError("resolved KiCad input must not be a symbolic link")
+        path = raw_path.resolve()
+        if not path.is_file():
             raise ValueError("resolved KiCad input must be a regular file")
         return path
 

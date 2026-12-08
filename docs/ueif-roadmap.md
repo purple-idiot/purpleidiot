@@ -28,7 +28,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Phase | Name | Current status |
 |---|---|---|
 | Q1 | UEIF Core Foundation | Complete |
-| Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.5.7 next |
+| Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.5.7 implementation |
 | Q3 | Engineering Intent, Traceability and Revision Control | Planned |
 | Q4 | Verification and Multi-Tool Workflows | Planned |
 | Q5 | Execution Operations, Security and Reliability | Planned |
@@ -179,3 +179,4 @@ The interactive tracker is published separately at:
 - Source: `site/ueif-tracker/index.html`
 
 Update this roadmap and tracker together when a milestone is added, split, renamed, started, merged or accepted. Preserve historical numbering and PR/commit/CI evidence. Do not mark a milestone complete merely because a PR merged if its acceptance criteria remain unmet.
+\n\n### Q2.5.7 implementation record\n\nThe initial bounded coordinator is under development in `src/idiot/ai/engineering_loop.py`, with focused tests in `tests/test_eda_engineering_loop.py` and design/limitations in `docs/ueif-q2-5-7-engineering-loop.md`. It reuses `EngineeringActionRegistry` and `EDAService`; requires human approval for each iteration; binds assessments to request/result digests; and rejects corrections that do not create a new immutable revision. The reference loop store is in-memory only. Durable Studio persistence and UI/API integration remain follow-on acceptance work, not completed claims.\n

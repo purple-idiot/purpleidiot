@@ -84,6 +84,8 @@ def test_capabilities_require_unique_operations_and_are_deterministic():
     assert capabilities.digest() == capabilities.digest()
     with pytest.raises(ValueError, match="duplicates"):
         ToolCapabilities("a", "1", "tool", "1", ("drc", "drc"))
+    with pytest.raises(TypeError, match="sequence"):
+        ToolCapabilities("a", "1", "tool", "1", "drc")
 
 
 def test_request_is_immutable_envelope_with_canonical_digest():

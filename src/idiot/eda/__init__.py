@@ -20,6 +20,7 @@ from .jobs import (
     normalize_adapter_error, JobStore, MemoryJobStore, EDAService,
 )
 from .kicad import KiCadAdapterError, KiCadIPCAdapter
+from .klayout import KLayoutAdapterError, KLayoutBatchAdapter
 from .provenance import (
     VERIFICATION_STATUSES, ArtifactVerification, verify_artifact_bytes,
     mark_artifact_unavailable, ProvenanceRecord, build_provenance_record,
@@ -48,6 +49,8 @@ __all__ = [
     "EDAService",
     "KiCadAdapterError",
     "KiCadIPCAdapter",
+    "KLayoutAdapterError",
+    "KLayoutBatchAdapter",
     "VERIFICATION_STATUSES",
     "ArtifactVerification",
     "verify_artifact_bytes",

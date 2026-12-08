@@ -121,6 +121,13 @@ class Q121ReferenceDesignBaselineTests(unittest.TestCase):
         self.assertFalse(report.passed)
         self.assertIn("invalid_external_dependency_status: vendor", report.errors)
 
+    def test_selected_external_dependency_requires_identifier(self):
+        dependencies = list(_baseline().external_dependencies)
+        dependencies[0] = {"kind": "vendor", "status": "selected"}
+        report = validate_reference_design_baseline(_baseline(external_dependencies=tuple(dependencies)))
+        self.assertFalse(report.passed)
+        self.assertIn("selected_external_dependency_requires_identifier: vendor", report.errors)
+
     def test_layout_connectivity_must_match_device_connectivity(self):
         report = validate_reference_design_baseline(_baseline(connectivity=()))
         self.assertFalse(report.passed)

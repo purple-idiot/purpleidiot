@@ -144,13 +144,18 @@ class ProvenanceRecordTests(unittest.TestCase):
 
     def test_verification_must_match_artifact_reference(self):
         manifest, request, result, job, input_ref, *_ = make_chain()
-        wrong = ArtifactVerification(
-            input_ref.artifact_id, "verified", input_ref.sha256,
+        with self.assertRaisesRegex(ValueError, "verified status"):
+            ArtifactVerification(
+                input_ref.artifact_id, "verified", input_ref.sha256,
+                "0" * 64, input_ref.size_bytes, input_ref.size_bytes,
+            )
+        wrong_digest = ArtifactVerification(
+            input_ref.artifact_id, "digest_mismatch", input_ref.sha256,
             "0" * 64, input_ref.size_bytes, input_ref.size_bytes,
         )
         with self.assertRaisesRegex(ValueError, "does not match"):
             build_provenance_record(
-                manifest, request, result, job, "p-1", verifications=(wrong,)
+                manifest, request, result, job, "p-1", verifications=(wrong_digest,)
             )
 
 

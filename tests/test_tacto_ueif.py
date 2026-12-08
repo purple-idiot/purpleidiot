@@ -6,6 +6,7 @@ from idiot.tacto.ueif import (
     TACTO_DOMAIN,
     build_tacto_eda_request,
     build_tacto_project_manifest,
+    serialize_tacto_product_document,
 )
 
 
@@ -35,6 +36,9 @@ class TactoUEIFBridgeTests(unittest.TestCase):
         self.assertEqual(manifest.design_ref.revision, "unrevised")
         self.assertEqual(manifest.metadata["tacto"]["product_type"], "embedded")
         self.assertEqual(manifest.metadata["host"]["workspace"], "local")
+        payload = serialize_tacto_product_document(product)
+        self.assertIsInstance(payload, bytes)
+        self.assertEqual(len(manifest.design_ref.content_digest), 64)
         self.assertEqual(product.to_dict(), before)
 
     def test_uses_latest_recorded_product_revision(self):

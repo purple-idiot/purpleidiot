@@ -325,8 +325,33 @@ class EngineeringLoopTests(unittest.TestCase):
             DesignRef("quenting.ic", "design-1", "rev-2", "b" * 64),
             "drc", first.input_artifacts, options={"strict": True},
         )
-        with self.assertRaisesRegex(ValueError, "same project and domain"):
+        with self.assertRaisesRegex(ValueError, "same domain"):
             coordinator.propose_correction("run-11", cross_domain, "adapter.test")
+
+    def test_correction_can_use_new_immutable_project_snapshot_for_same_design(self):
+        adapter, _, service, coordinator = make_coordinator()
+        first = make_request()
+        coordinator.start("run-snapshot", first, "adapter.test")
+        self._complete_provider_job(adapter, coordinator, service, "run-snapshot")
+        result = successful_result(first)
+        assessment = EngineeringAssessment(
+            "assessment-snapshot", first.digest(), result.digest(),
+            "needs_correction", "One rule violation remains.",
+            (EngineeringFinding("finding-snapshot", "drc.width", "error", "Width violation."),),
+        )
+        coordinator.assess("run-snapshot", result, assessment)
+        second = EDARequest(
+            "request-rev-2", "project-snapshot-rev-2",
+            DesignRef("tacto.electronics", "design-1", "rev-2", "d" * 64),
+            "drc", first.input_artifacts, options={"strict": True},
+        )
+        proposed = coordinator.propose_correction(
+            "run-snapshot", second, "adapter.test",
+        )
+        self.assertEqual(proposed.project_id, "project-1")
+        self.assertEqual(proposed.current_step.request.project_id, "project-snapshot-rev-2")
+        self.assertEqual(proposed.current_step.request.design_ref.design_id, "design-1")
+        self.assertEqual(proposed.state, "pending_approval")
 
 
 if __name__ == "__main__":

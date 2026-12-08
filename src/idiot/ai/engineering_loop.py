@@ -74,8 +74,8 @@ class EngineeringLoopPolicy:
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= maximum:
                 raise ValueError("{} must be between 1 and {}".format(name, maximum))
-        if not isinstance(self.require_immutable_revision_digest, bool):
-            raise TypeError("require_immutable_revision_digest must be a boolean")
+        if self.require_immutable_revision_digest is not True:
+            raise ValueError("immutable revision digest enforcement cannot be disabled")
 
     def as_dict(self):
         return {
@@ -466,9 +466,16 @@ class EngineeringLoopCoordinator:
             return self._stop(run, "Execution job budget exhausted.")
         step = run.current_step
         job_id = "{}-j{}".format(run.run_id, step.iteration)
-        job = self.action_registry.execute(
-            step.proposal_id, job_id, self.eda_service,
-        )
+        try:
+            job = self.action_registry.execute(
+                step.proposal_id, job_id, self.eda_service,
+            )
+        except Exception:
+            stopped_step = replace(step, state="stopped")
+            return self._save(
+                run, steps=run.steps[:-1] + (stopped_step,), state="stopped",
+                stop_reason="UEIF dispatch failed; inspect trusted host diagnostics.",
+            )
         next_state = "stopped" if job.state in ("failed", "cancelled", "unknown") else "running"
         updated_step = replace(
             step, state="stopped" if next_state == "stopped" else "submitted",
@@ -656,7 +663,9 @@ class EngineeringLoopCoordinator:
         )
 
     def _stop(self, run, reason):
-        step = replace(run.current_step, state="stopped")
+        step = run.current_step
+        if step.assessment is None:
+            step = replace(step, state="stopped")
         return self._save(
             run, steps=run.steps[:-1] + (step,), state="stopped",
             stop_reason=reason,

@@ -1,5 +1,7 @@
 (function () {
   const $ = (id) => document.getElementById(id);
+  let activeProjectId = null;
+  let configuredTools = [];
 
   async function api(path, options) {
     const response = await fetch(path, Object.assign({
@@ -70,7 +72,11 @@
       const meta = document.createElement("small");
       meta.textContent = project.domain + " · " + project.source_id + " · " + project.source_revision;
       button.append(name, meta);
-      button.addEventListener("click", () => loadProjectDetail(project.project_id, button));
+      button.addEventListener("click", () => {
+        activeProjectId = project.project_id;
+        loadProjectDetail(project.project_id, button);
+        updateValidationButton();
+      });
       list.appendChild(button);
     });
   }
@@ -188,7 +194,119 @@
     }
   });
 
+  function updateValidationButton() {
+    $("validate-eda-request").disabled = !activeProjectId || !$("eda-adapter").value || !$("eda-operation").value;
+  }
+
+  function populateSelect(select, values, emptyLabel) {
+    select.replaceChildren();
+    addOption(select, "", emptyLabel);
+    values.forEach((value) => addOption(select, value, value));
+  }
+
+  function renderSelectedTool() {
+    const selected = configuredTools.find((tool) => tool.adapter_id === $("eda-adapter").value);
+    const operations = $("eda-operation");
+    const formats = $("eda-output-format");
+    if (!selected) {
+      $("eda-adapter-capabilities").textContent = configuredTools.length
+        ? "Select an adapter to inspect its declared capabilities."
+        : "No adapters are configured. A trusted Studio host must explicitly register adapter instances; this page cannot install or import tools.";
+      populateSelect(operations, [], "Select an adapter first");
+      populateSelect(formats, [], "No output format selected");
+      operations.disabled = true;
+      formats.disabled = true;
+      updateValidationButton();
+      return;
+    }
+    $("eda-adapter-capabilities").textContent =
+      selected.tool_name + " " + selected.tool_version +
+      " · adapter " + selected.adapter_version +
+      " · input: " + (selected.input_formats.join(", ") || "any declared by adapter") +
+      " · output: " + (selected.output_formats.join(", ") || "not declared");
+    populateSelect(operations, selected.operations, "Choose an operation…");
+    populateSelect(formats, selected.output_formats, "No output format selected");
+    operations.disabled = false;
+    formats.disabled = false;
+    updateValidationButton();
+  }
+
+  async function loadTools() {
+    const select = $("eda-adapter");
+    select.replaceChildren();
+    try {
+      const result = await api("/api/eda/tools");
+      configuredTools = result.tools || [];
+      addOption(select, "", configuredTools.length ? "Choose a configured adapter…" : "No adapters configured");
+      configuredTools.forEach((tool) => {
+        addOption(select, tool.adapter_id, tool.tool_name + " " + tool.tool_version + " · " + tool.adapter_id);
+      });
+      renderSelectedTool();
+    } catch (error) {
+      addOption(select, "", "Could not load adapters");
+      $("eda-adapter-capabilities").textContent = error.message;
+    }
+  }
+
+  $("eda-adapter").addEventListener("change", renderSelectedTool);
+  $("eda-operation").addEventListener("change", updateValidationButton);
+  $("validate-eda-request").addEventListener("click", async () => {
+    if (!activeProjectId) {
+      status("eda-validation-status", "Select a project before validating a request.", "error");
+      return;
+    }
+    let options;
+    try {
+      options = JSON.parse($("eda-options").value || "{}");
+      if (!options || Array.isArray(options) || typeof options !== "object") {
+        throw new Error("Request options must be a JSON object.");
+      }
+    } catch (error) {
+      status("eda-validation-status", error.message || "Request options are not valid JSON.", "error");
+      return;
+    }
+    const button = $("validate-eda-request");
+    button.disabled = true;
+    status("eda-validation-status", "Checking adapter capabilities and validating the request…");
+    try {
+      const result = await api("/api/eda/projects/" + encodeURIComponent(activeProjectId) + "/validate", {
+        method: "POST",
+        body: JSON.stringify({
+          adapter_id: $("eda-adapter").value,
+          operation: $("eda-operation").value,
+          output_format: $("eda-output-format").value || null,
+          options: options
+        })
+      });
+      status("eda-validation-status", "Request validated. No provider job was submitted.", "success");
+      const fields = $("eda-validation-fields");
+      fields.replaceChildren();
+      [
+        ["Project", result.project_id],
+        ["Adapter", result.adapter_id],
+        ["Operation", result.operation],
+        ["Input format", result.input_format],
+        ["Output format", result.output_format || "Not specified"],
+        ["Request digest", result.request_digest],
+        ["Submitted", String(result.submitted)]
+      ].forEach(([label, value]) => {
+        const dt = document.createElement("dt");
+        dt.textContent = label;
+        const dd = document.createElement("dd");
+        dd.textContent = String(value);
+        fields.append(dt, dd);
+      });
+      $("eda-validation-result").hidden = false;
+    } catch (error) {
+      status("eda-validation-status", error.message, "error");
+      $("eda-validation-result").hidden = true;
+    } finally {
+      updateValidationButton();
+    }
+  });
+
   $("refresh-projects").addEventListener("click", loadProjects);
   loadTactoProducts();
   loadProjects();
+  loadTools();
 }());

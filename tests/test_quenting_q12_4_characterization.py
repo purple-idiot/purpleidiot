@@ -50,6 +50,8 @@ def _dataset(baseline, workflow, revision, **overrides):
         "sweep_parameter": "delay_us",
         "sweep_unit": "us",
         "measurement_unit": "probability",
+        "calibration_parameter": "t1",
+        "calibration_unit": "us",
         "calibration_revision_id": revision.revision_id,
         "acquired_at_utc": "2026-12-08T00:05:00Z",
         "acquisition_conditions": {

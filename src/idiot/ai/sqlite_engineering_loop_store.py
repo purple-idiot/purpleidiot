@@ -117,10 +117,27 @@ def _validate_update(previous, current):
             or old.request.as_dict() != new.request.as_dict()
         ):
             raise ValueError("engineering-loop iteration identity and request are immutable")
+        if old.approved_by and new.approved_by != old.approved_by:
+            raise ValueError("recorded approval identity cannot be changed")
+        if old.job_id and new.job_id != old.job_id:
+            raise ValueError("recorded provider job identity cannot be changed")
         if old.assessment is not None and new.assessment != old.assessment:
             raise ValueError("recorded engineering assessments are immutable")
         if old.result_digest and new.result_digest != old.result_digest:
             raise ValueError("recorded provider result digests are immutable")
+        if old.assessment_digest and new.assessment_digest != old.assessment_digest:
+            raise ValueError("recorded assessment digests are immutable")
+        allowed = {
+            "pending_approval": ("pending_approval", "approved", "rejected", "stopped"),
+            "approved": ("approved", "submitted", "stopped"),
+            "submitted": ("submitted", "awaiting_assessment", "stopped"),
+            "awaiting_assessment": ("awaiting_assessment", "assessed", "stopped"),
+            "assessed": ("assessed",),
+            "rejected": ("rejected",),
+            "stopped": ("stopped",),
+        }
+        if new.state not in allowed[old.state]:
+            raise ValueError("loop step state cannot move backwards or skip a gate")
     if current.updated_at < previous.updated_at:
         raise ValueError("engineering-loop timestamps cannot move backwards")
 

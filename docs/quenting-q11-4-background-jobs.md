@@ -36,3 +36,6 @@ On Studio startup, any `running` or `cancel_requested` record becomes `interrupt
 ## Boundaries
 
 This milestone provides lifecycle records and API/UI controls only. It does not add a worker scheduler, automatic dispatch, execution engine, external adapter calls, distributed queue, lease expiry/reassignment, exactly-once execution guarantee, or authentication/authorization for remote multi-user deployments. A worker ID is an ownership label in this local Studio API, not a security credential.
+
+
+Worker progress updates include the claiming worker's `worker_id` so the API can enforce owner-only updates.

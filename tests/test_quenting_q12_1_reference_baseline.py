@@ -165,6 +165,8 @@ class Q121ReferenceDesignBaselineTests(unittest.TestCase):
         self.assertFalse(report.passed)
         self.assertIn("physical_verification_available_without_selected_dependencies", report.errors)
         self.assertIn("lab_characterization_available_without_selected_instrument", report.errors)
+        self.assertIn("workflow_stage_status_mismatch: physical_drc_lvs", report.errors)
+        self.assertIn("workflow_stage_status_mismatch: lab_characterization", report.errors)
 
     def test_wrong_netlist_type_is_rejected(self):
         with self.assertRaises(TypeError):

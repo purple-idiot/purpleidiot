@@ -37,13 +37,13 @@ class ProviderLifecycleApiTests(unittest.TestCase):
         )
 
     @staticmethod
-    def run(command, **kwargs):
+    def fake_run(command, **kwargs):
         return subprocess.CompletedProcess(
             command, 0, stdout="Candidate: 8.0.5+dfsg-1\n", stderr=""
         )
 
     def test_api_exposes_read_only_provider_inspection_and_denies_install_by_default(self):
-        service = ProviderLifecycleService(which=self.which, run=self.run, planner=self.planner)
+        service = ProviderLifecycleService(which=self.which, run=self.fake_run, planner=self.planner)
         client = TestClient(create_app(
             Path(self.temporary_directory.name) / "workspace",
             eda_provider_lifecycle=service,
@@ -74,7 +74,7 @@ class ProviderLifecycleApiTests(unittest.TestCase):
             authorize_install=lambda plan: True,
             is_admin=lambda: True,
             which=self.which,
-            run=self.run,
+            run=self.fake_run,
             installer=installer,
             planner=self.planner,
         )

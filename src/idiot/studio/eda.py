@@ -760,10 +760,9 @@ class EDAStudioWorkspace:
 
         if selected_artifacts:
             input_artifacts = selected_artifacts
-            input_bytes = tuple(
+            for item in selected_artifacts:
                 self.projects.read_native_artifact(project_id, item.artifact_id)
-                for item in selected_artifacts
-            )
+            input_bytes = ()
             input_formats = tuple(item.media_type for item in selected_artifacts)
         else:
             payload_bytes = self.projects.read_payload(project_id)

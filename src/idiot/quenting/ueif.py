@@ -11,6 +11,16 @@ QUENTING_UEIF_ADAPTER_VERSION = "1.0"
 QUENTING_DOMAIN = "quenting.quantum"
 
 
+def serialize_quenting_netlist(netlist):
+    """Return canonical UTF-8 JSON bytes for host-controlled payload storage."""
+    if not isinstance(netlist, Netlist):
+        raise TypeError("netlist must be a Quenting Netlist")
+    report = netlist.validate()
+    if not report.passed:
+        raise ValueError("Quenting netlist must pass logical connectivity validation")
+    return netlist.canonical_json().encode("utf-8")
+
+
 def build_quenting_project_manifest(
     netlist, project_id, design_id, design_revision, payload_ref,
     artifacts=(), metadata=None,
@@ -29,6 +39,9 @@ def build_quenting_project_manifest(
     report = netlist.validate()
     if not report.passed:
         raise ValueError("Quenting netlist must pass logical connectivity validation")
+    payload_bytes = serialize_quenting_netlist(netlist)
+    import hashlib
+    netlist_digest = hashlib.sha256(payload_bytes).hexdigest()
     return ProjectManifest(
         project_id=project_id,
         name=netlist.name,
@@ -36,7 +49,7 @@ def build_quenting_project_manifest(
             domain=QUENTING_DOMAIN,
             design_id=design_id,
             revision=design_revision,
-            content_digest=netlist.digest(),
+            content_digest=netlist_digest,
         ),
         payload_ref=payload_ref,
         artifacts=tuple(artifacts),
@@ -80,6 +93,7 @@ def build_quenting_eda_request(
 __all__ = [
     "QUENTING_UEIF_ADAPTER_VERSION",
     "QUENTING_DOMAIN",
+    "serialize_quenting_netlist",
     "build_quenting_project_manifest",
     "build_quenting_eda_request",
 ]

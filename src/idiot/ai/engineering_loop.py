@@ -284,10 +284,11 @@ class EngineeringLoopRun:
             raise ValueError("proposal IDs must be unique within a loop")
         if len({item.request_digest for item in steps}) != len(steps):
             raise ValueError("each iteration must use a distinct request digest")
-        if any(item.request.project_id != self.project_id for item in steps):
-            raise ValueError("all steps must remain in the same project")
         if any(item.request.design_ref.domain != self.domain for item in steps):
             raise ValueError("all steps must remain in the same domain")
+        design_ids = {item.request.design_ref.design_id for item in steps}
+        if len(design_ids) != 1:
+            raise ValueError("all steps must remain on the same domain-owned design identity")
         object.__setattr__(self, "steps", steps)
         if self.stop_reason:
             object.__setattr__(self, "stop_reason", _text(self.stop_reason, "stop_reason"))
@@ -660,8 +661,8 @@ class EngineeringLoopCoordinator:
         self._revision_check(next_request)
         previous = run.current_step.request.design_ref
         current = next_request.design_ref
-        if next_request.project_id != run.project_id or current.domain != run.domain:
-            raise ValueError("correction must remain within the same project and domain")
+        if current.domain != run.domain:
+            raise ValueError("correction must remain within the same domain")
         if current.design_id != previous.design_id:
             raise ValueError("correction must preserve the domain-owned design identity")
         if current.revision == previous.revision or current.content_digest == previous.content_digest:

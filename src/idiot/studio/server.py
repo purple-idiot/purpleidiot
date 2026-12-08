@@ -156,6 +156,10 @@ def create_app(
         logger.warning("%s: %s", type(exc).__name__, exc)
         return JSONResponse(status_code=404, content=_error_payload(exc))
 
+    @app.get("/api/eda/diagnostics")
+    async def get_eda_configuration_diagnostics():
+        return eda_workspace.diagnostics()
+
     @app.get("/api/eda/engineering/policies")
     async def list_eda_engineering_policies():
         return eda_workspace.list_engineering_policies()

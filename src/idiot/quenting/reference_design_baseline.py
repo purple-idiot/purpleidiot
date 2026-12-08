@@ -13,7 +13,7 @@ from .platforms import platform_parameters
 from .layout import QuantumChipLayout
 
 REFERENCE_DESIGN_BASELINE_SCHEMA_VERSION = "1.0"
-_REQUIRED_EXTERNAL_DEPENDENCIES = ("vendor", "foundry", "pdk", "instrument")
+_REQUIRED_EXTERNAL_DEPENDENCIES = ("vendor", "foundry", "pdk", "instrument", "drc_lvs_engine")
 _ALLOWED_DEPENDENCY_STATES = frozenset(("selected", "unselected", "unavailable"))
 
 
@@ -102,10 +102,10 @@ class ReferenceDesignBaseline:
         object.__setattr__(self, "toolchain", _json_mapping(self.toolchain, "toolchain"))
         object.__setattr__(self, "design_constraints", _json_mapping(self.design_constraints, "design_constraints"))
         stages = tuple(_json_mapping(item, "workflow stage") for item in self.workflow_stages)
-        object.__setattr__(self, "workflow_stages", stages)
+        object.__setattr__(self, "workflow_stages", tuple(sorted(stages, key=lambda item: str(item.get("name", "")))))
         dependencies = tuple(_json_mapping(item, "external dependency")
                              for item in self.external_dependencies)
-        object.__setattr__(self, "external_dependencies", dependencies)
+        object.__setattr__(self, "external_dependencies", tuple(sorted(dependencies, key=lambda item: str(item.get("kind", "")))))
         if not isinstance(self.netlist, Netlist):
             raise TypeError("netlist must be a Quenting Netlist")
         if not isinstance(self.layout, QuantumChipLayout):
@@ -239,6 +239,11 @@ def validate_reference_design_baseline(baseline):
     for kind in _REQUIRED_EXTERNAL_DEPENDENCIES:
         if kind not in dependencies:
             errors.append("external_dependency_not_declared: {}".format(kind))
+    if (stage_names.get("physical_drc_lvs") == "available" and
+            (dependencies.get("pdk") != "selected" or dependencies.get("drc_lvs_engine") != "selected")):
+        errors.append("physical_verification_available_without_selected_dependencies")
+    if stage_names.get("lab_characterization") == "available" and dependencies.get("instrument") != "selected":
+        errors.append("lab_characterization_available_without_selected_instrument")
 
     if not baseline.netlist.validate().passed:
         errors.append("logical_netlist_invalid")

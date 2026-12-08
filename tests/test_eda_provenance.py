@@ -149,13 +149,12 @@ class ProvenanceRecordTests(unittest.TestCase):
                 input_ref.artifact_id, "verified", input_ref.sha256,
                 "0" * 64, input_ref.size_bytes, input_ref.size_bytes,
             )
-        wrong_digest = ArtifactVerification(
-            input_ref.artifact_id, "digest_mismatch", input_ref.sha256,
-            "0" * 64, input_ref.size_bytes, input_ref.size_bytes,
+        unrelated = ArtifactVerification(
+            "unrelated-artifact", "unavailable", input_ref.sha256,
         )
-        with self.assertRaisesRegex(ValueError, "does not match"):
+        with self.assertRaisesRegex(ValueError, "outside the request/result"):
             build_provenance_record(
-                manifest, request, result, job, "p-1", verifications=(wrong_digest,)
+                manifest, request, result, job, "p-1", verifications=(unrelated,)
             )
 
 

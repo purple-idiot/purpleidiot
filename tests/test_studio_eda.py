@@ -1,9 +1,10 @@
 """Integration tests for the shared EDA Workbench project onboarding."""
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from idiot.eda import ToolCapabilities
+from idiot.eda import ArtifactRef, EDAResult, ToolCapabilities
 
 try:
     from fastapi.testclient import TestClient
@@ -49,6 +50,9 @@ class FakeEDAAdapter:
         )
         self.validated = []
         self.submitted = False
+        self.provider_state = "queued"
+        self.last_request = None
+        self.result_artifact_bytes = b"verified-output-report"
 
     @property
     def capabilities(self):
@@ -61,13 +65,32 @@ class FakeEDAAdapter:
 
     def submit(self, request):
         self.submitted = True
+        self.last_request = request
         return "provider-job-1"
 
     def status(self, job_id):
-        return "queued"
+        return self.provider_state
 
     def cancel(self, job_id):
+        self.provider_state = "cancelled"
         return True
+
+    def result(self, job_id):
+        output = ArtifactRef(
+            "test-report", "report", "text/plain",
+            "provider://test/report.txt",
+            __import__("hashlib").sha256(self.result_artifact_bytes).hexdigest(),
+            len(self.result_artifact_bytes),
+        )
+        return EDAResult(
+            self.last_request.digest(), self.capabilities.adapter_id,
+            self.capabilities.adapter_version, self.capabilities.tool_name,
+            self.capabilities.tool_version, "succeeded", "EDA checks completed; access_token=topsecret https://provider.example/report?sig=signed-secret",
+            (output,), provider_metadata={"access_token": "do-not-persist"},
+        )
+
+    def read_artifact(self, artifact):
+        return self.result_artifact_bytes
 
 
 @unittest.skipIf(TestClient is None, "Studio test dependencies are not installed")
@@ -191,10 +214,129 @@ class EDAStudioOnboardingTests(unittest.TestCase):
                 "options": {"note": "x" * (65 * 1024)},
             })
             self.assertEqual(oversized.status_code, 400)
+            secret_key = client.post("/api/eda/projects/{}/validate".format(project_id), json={
+                "adapter_id": "test.adapter", "operation": "drc",
+                "options": {"api_key": "super-secret"},
+            })
+            bearer_value = client.post("/api/eda/projects/{}/validate".format(project_id), json={
+                "adapter_id": "test.adapter", "operation": "drc",
+                "options": {"note": "Bearer super-secret"},
+            })
+            self.assertEqual(secret_key.status_code, 400)
+            self.assertEqual(bearer_value.status_code, 400)
             self.assertEqual(adapter.validated, [])
             self.assertFalse(adapter.submitted)
         finally:
             client.close()
+
+    def test_job_submission_refresh_result_and_provenance_are_persisted(self):
+        adapter = FakeEDAAdapter()
+        client = TestClient(create_app(self.workspace_root, eda_adapters=(adapter,)))
+        try:
+            project = client.post("/api/eda/projects/quenting", json={
+                "design_id": "quantum-chip-job",
+                "revision": "rev-1",
+                "netlist": valid_netlist(),
+            }).json()
+            project_id = project["project_id"]
+            submitted = client.post("/api/eda/projects/{}/jobs".format(project_id), json={
+                "adapter_id": "test.adapter",
+                "operation": "export",
+                "output_format": "application/gds",
+                "options": {"density": 0.5},
+            })
+            self.assertEqual(submitted.status_code, 200, submitted.text)
+            job = submitted.json()
+            self.assertEqual(job["state"], "queued")
+            self.assertNotIn("provider_job_id", job)
+            self.assertTrue(job["provider_job_id_present"])
+            self.assertTrue(adapter.submitted)
+            self.assertEqual(job["operation"], "export")
+            adapter.provider_state = "succeeded"
+            refreshed = client.post("/api/eda/jobs/{}/refresh".format(job["job_id"]))
+            self.assertEqual(refreshed.status_code, 200, refreshed.text)
+            self.assertEqual(refreshed.json()["state"], "succeeded")
+            self.assertTrue(refreshed.json()["result_digest"])
+            evidence = client.get("/api/eda/jobs/{}/evidence".format(job["job_id"]))
+            self.assertEqual(evidence.status_code, 200, evidence.text)
+            record = evidence.json()["provenance"]
+            self.assertEqual(record["status"], "succeeded")
+            self.assertEqual(
+                [item["status"] for item in record["verifications"]],
+                ["verified", "verified"],
+            )
+            self.assertNotIn("provider_metadata", evidence.json()["result"])
+            self.assertNotIn("topsecret", evidence.json()["result"]["summary"])
+            self.assertNotIn("signed-secret", evidence.json()["result"]["summary"])
+            self.assertEqual(
+                record["output_artifacts"][0]["location"],
+                "artifact://" + record["output_artifacts"][0]["artifact_id"],
+            )
+            self.assertNotIn("test-report", json.dumps(record))
+            self.assertNotIn("provider://", json.dumps(record))
+            registry_text = (self.workspace_root / "eda" / "jobs" / "jobs.json").read_text(encoding="utf-8")
+            self.assertNotIn("do-not-persist", registry_text)
+            listed = client.get("/api/eda/jobs")
+            self.assertEqual(listed.status_code, 200)
+            self.assertEqual(listed.json()["jobs"][0]["job_id"], job["job_id"])
+        finally:
+            client.close()
+
+    def test_job_history_and_request_survive_studio_restart(self):
+        adapter = FakeEDAAdapter()
+        client = TestClient(create_app(self.workspace_root, eda_adapters=(adapter,)))
+        project = client.post("/api/eda/projects/quenting", json={
+            "design_id": "quantum-chip-persistent-job",
+            "revision": "rev-1",
+            "netlist": valid_netlist(),
+        }).json()
+        submitted = client.post("/api/eda/projects/{}/jobs".format(project["project_id"]), json={
+            "adapter_id": "test.adapter", "operation": "drc",
+        })
+        job_id = submitted.json()["job_id"]
+        client.close()
+        restarted = TestClient(create_app(self.workspace_root, eda_adapters=(FakeEDAAdapter(),)))
+        try:
+            fetched = restarted.get("/api/eda/jobs/{}".format(job_id))
+            self.assertEqual(fetched.status_code, 200, fetched.text)
+            self.assertEqual(fetched.json()["operation"], "drc")
+            self.assertEqual(fetched.json()["state"], "queued")
+            self.assertEqual(
+                restarted.get("/api/eda/jobs").json()["jobs"][0]["job_id"],
+                job_id,
+            )
+        finally:
+            restarted.close()
+
+    def test_cancel_is_a_request_until_provider_confirms_terminal_state(self):
+        adapter = FakeEDAAdapter()
+        client = TestClient(create_app(self.workspace_root, eda_adapters=(adapter,)))
+        try:
+            project = client.post("/api/eda/projects/quenting", json={
+                "design_id": "quantum-chip-cancel",
+                "revision": "rev-1",
+                "netlist": valid_netlist(),
+            }).json()
+            job = client.post("/api/eda/projects/{}/jobs".format(project["project_id"]), json={
+                "adapter_id": "test.adapter", "operation": "drc",
+            }).json()
+            cancelled = client.post("/api/eda/jobs/{}/cancel".format(job["job_id"]))
+            self.assertEqual(cancelled.status_code, 200, cancelled.text)
+            self.assertEqual(cancelled.json()["state"], "cancel_requested")
+            self.assertFalse(cancelled.json()["state"] == "cancelled")
+            refreshed = client.post("/api/eda/jobs/{}/refresh".format(job["job_id"]))
+            self.assertEqual(refreshed.status_code, 200, refreshed.text)
+            self.assertEqual(refreshed.json()["state"], "cancelled")
+            self.assertEqual(
+                client.get("/api/eda/jobs/{}/evidence".format(job["job_id"])).json()["provenance"]["status"],
+                "cancelled",
+            )
+        finally:
+            client.close()
+
+    def test_missing_job_returns_not_found(self):
+        response = self.client.get("/api/eda/jobs/not-a-job")
+        self.assertEqual(response.status_code, 404)
 
     def test_unconfigured_workbench_exposes_no_adapters(self):
         response = self.client.get("/api/eda/tools")

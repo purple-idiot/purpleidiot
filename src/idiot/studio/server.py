@@ -21,8 +21,8 @@ except ImportError as exc:  # pragma: no cover
 from .workspace import StudioWorkspace
 from .tacto import TactoStudioWorkspace
 from .eda import (
-    EDAStudioAdapterNotFoundError, EDAStudioProjectNotFoundError,
-    EDAStudioWorkspace,
+    EDAStudioAdapterNotFoundError, EDAStudioJobNotFoundError,
+    EDAStudioProjectNotFoundError, EDAStudioWorkspace,
 )
 from ..quenting.studio_projects import QuentingProjectNotFoundError, QuentingProjectStore
 from ..quenting.studio_results import QuentingResultNotFoundError, QuentingResultStore
@@ -103,6 +103,11 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
         logger.warning("%s: %s", type(exc).__name__, exc)
         return JSONResponse(status_code=404, content=_error_payload(exc))
 
+    @app.exception_handler(EDAStudioJobNotFoundError)
+    async def eda_job_not_found_handler(request, exc):
+        logger.warning("%s: %s", type(exc).__name__, exc)
+        return JSONResponse(status_code=404, content=_error_payload(exc))
+
     @app.exception_handler(EDAStudioProjectNotFoundError)
     async def eda_project_not_found_handler(request, exc):
         logger.warning("%s: %s", type(exc).__name__, exc)
@@ -135,6 +140,30 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     @app.post("/api/eda/projects/{project_id}/validate")
     async def validate_eda_adapter_selection(project_id: str, payload: dict):
         return eda_workspace.validate_selection(project_id, payload)
+
+    @app.get("/api/eda/jobs")
+    async def list_eda_jobs():
+        return eda_workspace.list_jobs()
+
+    @app.post("/api/eda/projects/{project_id}/jobs")
+    async def submit_eda_job(project_id: str, payload: dict):
+        return eda_workspace.submit_selection(project_id, payload)
+
+    @app.get("/api/eda/jobs/{job_id}")
+    async def get_eda_job(job_id: str):
+        return eda_workspace.get_job(job_id)
+
+    @app.post("/api/eda/jobs/{job_id}/refresh")
+    async def refresh_eda_job(job_id: str):
+        return eda_workspace.refresh_job(job_id)
+
+    @app.post("/api/eda/jobs/{job_id}/cancel")
+    async def cancel_eda_job(job_id: str):
+        return eda_workspace.cancel_job(job_id)
+
+    @app.get("/api/eda/jobs/{job_id}/evidence")
+    async def get_eda_job_evidence(job_id: str):
+        return eda_workspace.get_job_evidence(job_id)
 
     @app.get("/api/eda/products/tacto")
     async def list_eda_tacto_products():

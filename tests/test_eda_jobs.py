@@ -8,6 +8,7 @@ from idiot.eda import (
     EDARequest,
     EDAService,
     MemoryJobStore,
+    normalize_adapter_error,
     ToolCapabilities,
     transition_job,
 )
@@ -79,6 +80,16 @@ def make_service(adapter):
 
 
 class EDAJobLifecycleTests(unittest.TestCase):
+    def test_adapter_error_redacts_credentials_and_bounds_message(self):
+        code, message = normalize_adapter_error(
+            RuntimeError("authorization=Bearer super-secret api_key=private-key https://provider.example/report?sig=signed-secret")
+        )
+        self.assertEqual(code, "adapter_error")
+        self.assertNotIn("super-secret", message)
+        self.assertNotIn("private-key", message)
+        self.assertNotIn("signed-secret", message)
+        self.assertIn("[REDACTED]", message)
+
     def test_job_state_transitions_and_terminal_immutability(self):
         job = EDAJob(
             "job-1", "request-1", "a" * 64, "adapter.test",

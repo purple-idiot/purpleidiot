@@ -188,7 +188,7 @@ Q2 turns the merged UEIF integration foundation into a shared Studio experience.
 - Q2.1 — shared EDA Workbench architecture, dependency boundaries, user flows, Studio API target, workspace/persistence constraints and security model: architecture defined in [docs/ueif-q2-1-workbench-architecture.md](ueif-q2-1-workbench-architecture.md); implementation follows in Q2.2.
 - Q2.2 — local workbench workspace, TACTO Product onboarding, Quenting logical-netlist import, and shared project list/detail experience: complete; merged in [PR #304](https://github.com/purple-idiot/purpleidiot/pull/304). Python 3.9–3.13 build/test and MPS optional-extra matrix passed (10/10 jobs).
 - Q2.3 — explicit host-configured adapter instances, capability presentation, user selection and request validation without provider execution: complete; merged in [PR #306](https://github.com/purple-idiot/purpleidiot/pull/306). Python 3.9–3.13 build/test and MPS optional-extra CI passed (10/10 jobs).
-- Q2.4 — job list/detail/cancellation, status refresh, artifact summaries and provenance viewer: planned.
+- Q2.4 — durable job submission/list/detail/cancellation, status refresh, result summaries and artifact provenance viewer: implementation in progress; scope and acceptance criteria in [docs/ueif-q2-4-job-operations-evidence.md](ueif-q2-4-job-operations-evidence.md).
 - Q2.5 — external EDA provider integration behind the UEIF adapter protocol, with isolated optional dependencies: planned; provider selection remains explicit.
 - Q2.6 — end-to-end acceptance, security/operational checks, packaging and regression CI: planned.
 

@@ -88,8 +88,23 @@
         <label for="eda-options">REQUEST OPTIONS (JSON)</label>
         <textarea id="eda-options" spellcheck="false">{}</textarea>
         <button class="eda-button" id="validate-eda-request" disabled>VALIDATE SELECTED ADAPTER</button>
+        <button class="eda-button" id="submit-eda-job" disabled>SUBMIT EDA JOB</button>
         <p class="eda-status" id="eda-validation-status" aria-live="polite"></p>
         <div class="eda-detail" id="eda-validation-result" hidden><h3>Validation result</h3><dl id="eda-validation-fields"></dl></div>
+      </section>
+      <section class="eda-panel" style="grid-column:1/-1">
+        <h2>EDA jobs &amp; evidence</h2>
+        <p class="eda-muted">Track submitted jobs, refresh provider status, request cancellation, and inspect output artifact integrity and provenance. A cancellation request is not completion.</p>
+        <button class="eda-button" id="refresh-eda-jobs">REFRESH JOB LIST</button>
+        <div id="eda-job-list" class="eda-projects"><p class="eda-muted">Loading jobs…</p></div>
+        <div id="eda-job-detail" class="eda-detail" hidden>
+          <h3>Job details &amp; evidence</h3>
+          <dl id="eda-job-fields"></dl>
+          <div class="eda-rule"></div>
+          <h3>Provenance and artifact verification</h3>
+          <dl id="eda-evidence-fields"></dl>
+        </div>
+        <p class="eda-status" id="eda-job-status" aria-live="polite"></p>
       </section>
     </div>
   </main>

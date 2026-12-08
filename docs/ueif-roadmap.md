@@ -70,7 +70,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Q2.5.6 | OpenROAD adapter | Host-approved platform manifest, fixed Tcl flow, bounded physical-design run and digest-bound DEF/Verilog/timing evidence | Merged — PR #318, commit `f02051c1328608676c51f77ffbe01befb5bb9a99`; CI 10/10; live OpenROAD/platform smoke pending |
 | Q2.5.7 | AI design/verify/correct orchestration | Bounded iterative loop, revision-bound inputs/results, findings analysis, correction proposals, approval and stop conditions | Complete — PR #321; 10/10 CI jobs passed |
 | Q2.5.8 | Multi-provider Studio closeout | Durable approval-gated engineering loops, Studio APIs/UI, multi-provider diagnostics, audit/evidence, security and Python 3.9–3.13 CI | Complete — PR #322, merge `28558c5`; post-merge CI 10/10 passed. Cross-domain/live-tool acceptance continues in Q2.6 |
-| Q2.6 | Cross-domain end-to-end acceptance | Representative TACTO and Quenting native-artifact scenarios; live-tool smoke reports and limitations | In progress — acceptance plan established |
+| Q2.6 | Cross-domain end-to-end acceptance | Representative TACTO and Quenting native-artifact scenarios; live-tool smoke reports and limitations | In progress — TACTO/Quenting handoff bridges implemented; provider preflight underway |
 
 ### Q2.5.7 detailed acceptance contract
 
@@ -112,9 +112,9 @@ Q2.6 validates the already-merged UEIF workbench through independent product ent
 
 | Sub-milestone | Scope | Acceptance evidence | Status |
 |---|---|---|---|
-| Q2.6.1 | Trusted native-artifact handoff and TACTO scenario | Host-only byte ingestion, content-addressed storage, digest verification, safe adapter resolver, explicit artifact selection; then exercise TACTO native artifact path | In progress — handoff implemented; TACTO native artifact source still to be wired and exercised |
-| Q2.6.2 | Quenting geometry-export handoff | Verify Quenting GDSII/OASIS export report, project design identity and trusted output bytes; attach digest-bound native artifact to UEIF | In progress — bridge helper implemented; CI and real-writer qualification pending |
-| Q2.6.3 | Four-provider live-tool smoke matrix | Record actual KiCad 11, KLayout plus compatible PDK/deck, ngspice and OpenROAD plus compatible platform versions, inputs, commands/configuration, outputs, logs, digests and limitations; unavailable dependencies are Blocked, never simulated as live passes | Planned |
+| Q2.6.1 | Trusted native-artifact handoff and TACTO scenario | Host-only byte ingestion, content-addressed storage, digest verification, safe adapter resolver, explicit artifact selection; then exercise TACTO native artifact path | In progress — handoff and TACTO boundary fixture merged; actual TACTO native artifact source and real-tool run pending |
+| Q2.6.2 | Quenting geometry-export handoff | Verify Quenting GDSII/OASIS export report, project design identity and trusted output bytes; attach digest-bound native artifact to UEIF | In progress — bridge helper merged; real writer and PDK qualification pending |
+| Q2.6.3 | Four-provider live-tool smoke matrix | Host-side executable/version preflight followed by actual KiCad, KLayout/PDK, ngspice and OpenROAD/platform smoke runs with native inputs and digest-bound evidence | In progress — read-only preflight utility implemented; actual host/tool runs pending |
 | Q2.6.4 | Cross-domain isolation and lifecycle regression | TACTO and Quenting can run independently; reject wrong-domain manifests/artifacts; verify approvals, restart, correction lineage, evidence freshness, tamper detection and failure handling | Planned |
 | Q2.6.5 | Acceptance report and exit review | Per-scenario and per-provider pass/fail/blocked matrix, reproducible evidence references, unresolved risks and explicit non-claims; human review of exit gate | Planned |
 

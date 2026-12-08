@@ -174,8 +174,8 @@ UEIF is an opt-in, domain-neutral EDA integration layer inside the Purple Idiot 
 - Q1.1 — TACTO/Quenting repository audit and dependency-boundary review: complete; merged in [PR #295](https://github.com/purple-idiot/purpleidiot/pull/295).
 - Q1.2 — common project envelope, adapter, job, artifact-trust, provenance, security and compatibility contracts: complete; merged in [PR #296](https://github.com/purple-idiot/purpleidiot/pull/296).
 - Q1.3 — opt-in `idiot.eda` package with versioned project/design/payload/artifact/capability/request/result contracts, canonical digests and validation tests: complete; merged in [PR #297](https://github.com/purple-idiot/purpleidiot/pull/297). Python 3.9–3.13 build/test and MPS optional-extra matrix passed (10/10 jobs).
-- Q1.4 — explicit in-process adapter protocol, registry, deterministic capability matching and conformance tests: implementation in progress.
-- Q1.5 — bounded job orchestration, lifecycle transitions, cancellation and normalized failures: planned.
+- Q1.4 — explicit in-process adapter protocol, registry, deterministic capability matching and conformance tests: complete; merged in [PR #298](https://github.com/purple-idiot/purpleidiot/pull/298). Python 3.9–3.13 build/test and MPS optional-extra matrix passed (10/10 jobs).
+- Q1.5 — bounded job orchestration, lifecycle transitions, cancellation and normalized failures: implementation in progress.
 - Q1.6 — provenance capture, artifact verification and host-provided persistence boundary: planned.
 - Q1.7 — independent TACTO and Quenting adapters with Q7 compatibility regression coverage: planned.
 

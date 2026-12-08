@@ -6,9 +6,9 @@ Roadmap: [Quenting Product Roadmap](quenting-roadmap.md)
 Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868f7c64a6207ff767fddca20b4d2c4d`.
 ## Current checkpoint
 
-- **Overall roadmap:** Q0–Q10 are verified; Q2.4 GPU remains an optional acceleration extension. Q11 is active and is bounded to exactly Q11.1–Q11.5.
-- **Active phase:** Q11 — Unified Quenting Studio and project lifecycle.
-- **Current task:** Q11.5 — Adapter Management and Integrated Release Gate. Q11.1–Q11.4 are verified; Q11.5 is the final milestone; no Q11.6 is planned.
+- **Overall roadmap:** Q0–Q11 are verified; Q2.4 GPU remains an optional acceleration extension. Q11 is complete and is bounded to exactly Q11.1–Q11.5.
+- **Active phase:** Q12 — Integrated reference workflow and qualification (planned; not started).
+- **Current task:** Q11 is complete. Q11.1–Q11.5 are verified; Q11.5 is the final milestone and no Q11.6 is planned. The next phase is Q12, which remains planned and not started.
 - **Status:** Q6.1–Q6.8 are merged and fully verified; the final numbered Q6 checkpoint is complete. Q6.7 evidence: PR #234 squash-merged as `ea2d5b39177a2788648cedacb734edaab73ff1e1`; PR CI #47799409182 and post-merge main CI #47799646703 passed all ten jobs; tracker deployment #47799646603 succeeded. It adds ideal X/Z stabilizer ancilla circuits, signed syndrome records and a caller-supplied decoder contract. Q6.1 PR #227 merged as `052893d97edbaccf7de532d7721711c9f6c71968`; post-merge CI #47774172803 passed all ten jobs and tracker deployment #47774172863 succeeded. Q6.2 PR #228 merged as `96429b76cfcbdba7f64764862b2ab95a3192bbf9`; post-merge CI #47774631713 passed all ten jobs and tracker deployment #47774631731 succeeded. Q6.3 PR #229 merged as `7acea3c77906fc447878362af64584d789d89e82`; post-merge CI #47779095358 passed all ten jobs and tracker deployment #47779095048 succeeded. Q6.4 PR #230 merged as `b2eace99d8b3f96057e759361443463956971b8a`; pre-merge CI #47780202462 and post-merge main CI #47796565140 passed all ten jobs; tracker deployment #47796564790 succeeded. Q6.5 PR #231 merged as `654f2e5ad59e8e0b51c55f82e45695977c9debe2`; PR CI #47796864447 passed all ten Python 3.9–3.13/MPS jobs; post-merge main CI #47797077239 and tracker deployment #47797077250 succeeded. Q6.6 PR #232 squash-merged as `7b6500631c34fc404211d460830741394af1a4d1`; latest-head PR CI #47797445112 and post-merge main CI #47797719048 passed all ten jobs; tracker deployment #47797718751 succeeded. Q6.6 is verified.
 - **Latest repository checkpoint:** tracker PR #200 merged as `5be84330f3250b2727fb2e9d0adc8a05fbddf9e0`; GitHub Pages deployment run [#47725657771](https://github.com/purple-idiot/purpleidiot/actions/runs/47725657771) succeeded and the [live tracker](https://purple-idiot.github.io/purpleidiot/quenting-tracker/) is available.
 - **Q2 acceptance evidence:** PR #180 merged as `805943de3830ad141b362f4c4fe1c5bd17bdf09d`; CI run `47639966953` passed. Q2.2a–e are verified in PRs #173–#177; Q2.5 registry integration is verified in #180. Q2.4 is optional and does not block core development.
@@ -52,7 +52,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 | Q8 Laboratory and hardware integration | Verified | Q8.1–Q8.5 merged and verified; final numbered Q8 checkpoint |
 | Q9 Characterization and calibration intelligence | Verified | Q9.1–Q9.5 merged and verified; final numbered Q9 checkpoint |
 | Q10 Manufacturing and quality analytics | In progress | Q10.1 verified; Q10.2 active; exactly five milestones, final Q10.5 |
-| Q11 Unified Studio | In progress | Q11.1–Q11.3 verified; Q11.4 active |
+| Q11 Unified Studio | Verified | Q11.1–Q11.5 verified; complete five-milestone phase; no Q11.6 |
 | Q12 Integrated reference workflow and qualification | Planned | Not started |
 
 ## Q3.5 — Platform plugin authoring kit
@@ -1182,7 +1182,7 @@ When resuming after a chat interruption, read this file first, then inspect the 
 
 ## Q11 — Unified Quenting Studio
 
-Q11 is bounded to exactly Q11.1–Q11.5. Q11.1 project registry/lifecycle, Q11.2 unified engineering workspaces and Q11.3 results/evidence are verified. Q11.4 background job lifecycle is in implementation; Q11.5 adapter management plus integrated accessibility/security/API release gate remains. No Q11.6 is planned.
+Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is complete. Q11 contains exactly five milestones; no Q11.6 is planned. Q12 is the next planned phase.
 
 
 ## Q11.2 — Unified engineering workspaces (verified)
@@ -1192,7 +1192,7 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1 project registry/lifecycle, Q11.2
 - Adds the project-aware `/quenting/studio` dashboard, eight-domain workspace directory, project lifecycle controls, revision inspection and project-context handoff to the existing circuit/layout workbench.
 - Circuit/simulation and chip layout are interactive Studio surfaces. Algorithms, physics/device models, pulse, lab, characterization and manufacturing/quality remain explicitly classified as Python API-only.
 - Simulation and layout require explicit supported-platform selection; no architecture or project is auto-selected. Existing Creative, TACTO and `/quenting` workbench routes remain available.
-- Q11.2 is verified. Q11.3 Results and Evidence is verified; current milestone: Q11.4 — Background Job Lifecycle.
+- Q11.2 is verified. Q11.3 Results and Evidence follows as the next milestone in the historical Q11 sequence.
 
 
 ### Q11.1 — Project registry and lifecycle (verified)
@@ -1211,7 +1211,7 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1 project registry/lifecycle, Q11.2
 - Acceptance is pending latest-head CI, merge and post-merge validation.
 
 
-## 2026-12-08 — Q11.4 verified; Q11.5 adapter management started
+## 2026-12-08 — Q11.4 verified; Q11.5 adapter management started (historical checkpoint)
 
 - Q11.4 PR #277 squash-merged to `main` as `1b88610b6ae2d9846e0eff7db0688187a839cd62`. Latest-head PR CI [#47957885494](https://github.com/purple-idiot/purpleidiot/actions/runs/47957885494) passed all ten jobs; post-merge main CI [#47958193696](https://github.com/purple-idiot/purpleidiot/actions/runs/47958193696) passed all ten jobs; tracker deployment [#47958193723](https://github.com/purple-idiot/purpleidiot/actions/runs/47958193723) succeeded. **Q11.4 is verified.**
 - Q11 remains bounded to exactly Q11.1–Q11.5. Q11.5 is the final checkpoint; no Q11.6 is planned.
@@ -1219,3 +1219,12 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1 project registry/lifecycle, Q11.2
 - Added atomic local adapter metadata registry with strict schema/field validation, explicit configured-only selection, operator-declared offline/configured/blocked/disabled states, allowlisted operation permissions and opaque credential references. Added Studio APIs, accessible Adapter Management UI and a local fail-closed completeness gate.
 - The gate reports `ready_for_operator_review` only after explicit selection and permissions are present; it is not a connectivity, authorization or production-readiness claim. No plugin import, credential resolution, network access or external dispatch is implemented.
 - Added focused Q11.5 store/API tests and UI accessibility/package-asset checks; updated roadmap, test plan and tracker. PR and CI acceptance pending.
+
+
+## 2026-12-08 — Q11 complete; Q12 is next
+
+- **Q11.5 is verified and Q11 is complete.** PR #278 squash-merged to `main` as `2252b5b2120138f5cd7d22eab3500a5fbddbd715`. Latest-head PR CI [#47958818283](https://github.com/purple-idiot/purpleidiot/actions/runs/47958818283) passed all ten jobs; post-merge main CI [#47959843850](https://github.com/purple-idiot/purpleidiot/actions/runs/47959843850) passed all ten jobs; tracker deployment [#47959843794](https://github.com/purple-idiot/purpleidiot/actions/runs/47959843794) succeeded.
+- Q11.1–Q11.5 are all verified. Q11 contains exactly five milestones; no Q11.6 exists.
+- Q11.5 adds persistent adapter metadata inventory, explicit configured-only selection, operator-declared adapter state, allowlisted operation permissions, opaque credential references, accessible management UI and a fail-closed local completeness gate. It does not load plugins, resolve credentials, connect to providers or dispatch external operations.
+- The local release gate indicates metadata completeness for operator review only; it is not provider connectivity, an authorization engine, hardware qualification, certification or production approval.
+- **Next phase: Q12 — Integrated reference workflow and qualification.** Q12 remains planned and has not started.

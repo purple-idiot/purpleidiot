@@ -21,6 +21,9 @@ class RecordingAuditStore:
     def append(self, event):
         self.events.append(dict(event))
 
+    def read_verified(self):
+        return list(self.events)
+
 
 @unittest.skipIf(TestClient is None, "Studio test dependencies are not installed")
 class ProviderLifecycleApiTests(unittest.TestCase):
@@ -60,6 +63,9 @@ class ProviderLifecycleApiTests(unittest.TestCase):
             providers = client.get("/api/eda/providers")
             self.assertEqual(providers.status_code, 200)
             self.assertEqual(len(providers.json()["providers"]), 4)
+            audit = client.get("/api/eda/install-audit")
+            self.assertEqual(audit.status_code, 200)
+            self.assertEqual(audit.json()["status"], "not_configured")
             plan = client.post(
                 "/api/eda/providers/kicad/install-plan", json={}
             )

@@ -207,6 +207,15 @@ class EngineeringActionRegistryTests(unittest.TestCase):
                 "adapter.test", "simulate", OPTIONS_SCHEMA
             ))
 
+    def test_request_digest_is_rechecked_before_execution(self):
+        adapter, _, gateway, service = make_gateway()
+        proposal = gateway.propose(make_request(), "adapter.test", "proposal-1")
+        gateway.approve("proposal-1", "reviewer")
+        proposal.request.options["strict"] = False
+        with self.assertRaisesRegex(ValueError, "request changed"):
+            gateway.execute("proposal-1", "job-1", service)
+        self.assertEqual(adapter.submissions, [])
+
     def test_policy_digest_is_rechecked_before_execution(self):
         _, _, gateway, service = make_gateway()
         gateway.propose(make_request(), "adapter.test", "proposal-1")

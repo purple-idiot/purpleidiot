@@ -680,3 +680,14 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - UI tests verify packaged HTML/JS assets, associated labels, live status regions, keyboard-operable native controls and release-gate interaction hooks.
 - Acceptance requires focused Q11.5 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, latest-head PR CI, merge, post-merge main CI and tracker deployment.
 - No dynamic plugin loading, secret-manager integration, provider connection, adapter execution, remote multi-user authorization or production release approval is implied.
+
+
+## Q12.1 reference platform and design baseline acceptance
+
+- The reference case records an explicitly selected supported platform and documented chip/design revision; no platform, vendor, foundry, PDK or instrument is inferred or silently defaulted.
+- The baseline records exact toolchain/version identifiers, design inputs and constraints, platform capabilities, required workflow stages, evidence sources and known external dependencies.
+- Unsupported or unavailable capabilities are represented explicitly as blocked/unavailable, not as successful synthetic execution.
+- Selection and baseline records are deterministic, schema-validated and auditable; changing the selected platform/design creates a distinguishable revision rather than overwriting prior evidence.
+- Tests cover missing/ambiguous selection, unsupported platform, incomplete design identity, version/provenance capture, blocked dependencies, deterministic serialization and revision history.
+- Acceptance requires focused Q12.1 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.
+- Q12.1 does not execute hardware, submit fabrication, claim DRC/LVS sign-off, perform lab characterization or authorize production.

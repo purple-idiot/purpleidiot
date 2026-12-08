@@ -28,7 +28,7 @@ The store does not persist adapter objects, credentials, provider secrets or raw
 
 The loop coordinator can rehydrate a proposal from its durable typed request. If the durable step records a trusted approval actor, the proposal is revalidated against the currently registered host policy and that actor is re-authorized by the host before execution. Missing or changed policy and denied approval fail closed.
 
-### Studio API
+### Studio API and operator UI
 
 The current API surface is:
 
@@ -45,7 +45,7 @@ The current API surface is:
 - `GET /api/eda/engineering-loops/{run_id}/review-package`
 - `GET /api/eda/engineering-loops/{run_id}/events`
 
-Trusted host configuration supplies `eda_adapters`, `eda_engineering_policies` and `engineering_approval_authorizer` to `create_app`. Client payloads cannot register providers or policies. Reviewer identity is only a claim; the host authorizer is the authority.
+The EDA Workbench now includes an operator panel for configured policy visibility, proposal creation, approval/rejection, execution/refresh, assessment entry, correction snapshot selection, review packages and audit events. It never configures adapters or policies from the browser.\n\nTrusted host configuration supplies `eda_adapters`, `eda_engineering_policies` and `engineering_approval_authorizer` to `create_app`. Client payloads cannot register providers or policies. Reviewer identity is only a claim; the host authorizer is the authority.
 
 ### Revision identity
 

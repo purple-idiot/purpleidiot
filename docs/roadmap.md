@@ -192,7 +192,7 @@ Q2 turns the merged UEIF integration foundation into a shared Studio experience.
 - Q2.5.1 — AI-native EDA architecture, reuse of existing AIService/structured generation/tool-calling/orchestration, provider API strategy and trust boundaries: complete; merged in PR #314 (CI 10/10).
 - Q2.5.2 — typed AI-to-UEIF engineering interface, guarded tool registration, schema validation, policy/approval gates and deterministic dispatch: complete; merged in PR #313 (CI 10/10).
 - Q2.5.3 — KiCad IPC-first adapter for board inspection, Gerber/netlist export and fixed CLI ERC/DRC fallback: merged in PR #315 (CI 10/10); real KiCad 11 smoke tests remain before production use. See [Q2.5.3 KiCad adapter](ueif-q2-5-3-kicad-ipc-adapter.md).
-- Q2.5.4 — KLayout batch adapter for GDSII/OASIS inspection, conversion and host-configured DRC: implementation in progress; see [Q2.5.4 KLayout adapter](ueif-q2-5-4-klayout-batch-adapter.md).
+- Q2.5.4 — KLayout batch adapter for GDSII/OASIS inspection, conversion and host-configured DRC: merged in PR #316 (CI 10/10); real KLayout/PDK DRC acceptance remains before production use. See [Q2.5.4 KLayout adapter](ueif-q2-5-4-klayout-batch-adapter.md).
 - Q2.5.5 — ngspice shared-library/API adapter for SPICE simulation: planned.
 - Q2.5.6 — OpenROAD controlled flow integration for digital ASIC physical design: planned.
 - Q2.5.7 — bounded AI design/verify/correct orchestration with revision-bound evidence and human review: planned.

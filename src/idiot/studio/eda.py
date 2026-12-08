@@ -502,7 +502,7 @@ class EDAStudioWorkspace:
             r"(?i)(?:^|[_-])(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization)(?:$|[_-])"
         )
         sensitive_value = re.compile(
-            r"(?i)\\b(?:bearer\\s+[A-Za-z0-9._~+/-]+=*|(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization)\\s*[:=]\\s*[^\\s,;]+)"
+            r"(?i)\b(?:bearer\s+[A-Za-z0-9._~+/-]+=*|(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization)\s*[:=]\s*[^\s,;]+)"
         )
         if isinstance(value, dict):
             return any(

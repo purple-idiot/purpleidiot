@@ -212,13 +212,13 @@ Q10 exit criteria: traceability is end-to-end for a sample lot; process and qual
 
 Q11 is bounded to exactly five milestones:
 
-- **Q11.1 — Project registry and lifecycle:** local project creation, listing, explicit activation, metadata revisions, archive/restore and persistent history. See [Q11.1 project lifecycle](quenting-q11-1-project-lifecycle.md).
-- **Q11.2 verified — Unified engineering workspaces:** PR #272 merged as `2dee0ddf84713adb793824b84cc0387b53e59494`; latest-head PR CI #47884102867 and post-merge main CI #47884362027 passed all ten jobs each. The project-aware dashboard exposes eight domains, clearly distinguishes interactive circuit/layout surfaces from Python API-only capabilities, carries project context into the workbench and requires explicit supported-platform selection. See [Q11.2 unified Studio workspaces](quenting-q11-2-unified-studio-workspaces.md).
-- **Q11.3 — Results and evidence workspace:** visual results, diagnostics, benchmark comparisons, provenance and export management.
-- **Q11.4 — Background job lifecycle (in progress):** durable job records, progress/status, cancellation and safe recovery after restart; no implicit replay of external operations.
-- **Q11.5 — Adapter management and integrated release gate:** explicit plugin/adapter selection, offline/connected state, permission boundaries, accessibility, security and API integration tests.
+- **Q11.1 verified — Project registry and lifecycle:** local project creation, listing, explicit activation, metadata revisions, archive/restore and persistent history. PR #271 merged as `94269bc481f80f0cf9fe04797e2afba3406dd316`; latest-head PR CI #47882439012 and post-merge main CI #47882689507 passed all ten jobs.
+- **Q11.2 verified — Unified engineering workspaces:** PR #272 merged as `2dee0ddf84713adb793824b84cc0387b53e59494`; latest-head PR CI #47884102867 and post-merge main CI #47884362027 passed all ten jobs. The project-aware dashboard exposes eight domains, distinguishes interactive circuit/layout surfaces from Python API-only capabilities, carries project context and requires explicit supported-platform selection.
+- **Q11.3 verified — Results and evidence workspace:** PR #275 merged as `2e2a192803f2aed76794a31451d9ff0dbecbbbad`; PR CI #47887701159 and post-merge main CI #47887951436 passed all ten jobs. Project-scoped result/evidence archive with provenance and digest-checked exports.
+- **Q11.4 verified — Background job lifecycle:** PR #277 squash-merged as `1b88610b6ae2d9846e0eff7db0688187a839cd62`; latest-head PR CI #47957885494 and post-merge main CI #47958193696 passed all ten jobs; tracker deployment #47958193723 succeeded. Durable jobs, explicit worker claims, progress, cooperative cancellation and operator-directed restart recovery; no automatic dispatch or replay.
+- **Q11.5 — Adapter management and integrated release gate (in progress; final milestone):** persistent adapter metadata inventory, explicit selection, offline/configured/blocked/disabled state, allowlisted operation permissions, opaque credential references, accessible management UI, security/API integration tests and fail-closed local completeness checks. See [Q11.5 adapter management and release gate](quenting-q11-5-adapter-management-release-gate.md).
 
-Exit criteria: a developer can complete the supported reference workflow through the UI and API; project history is durable; jobs are recoverable without unsafe replay; adapters are explicitly selected; accessibility, security and API tests pass. Q11 contains no Q11.6.
+Exit criteria: supported project workflows are accessible through UI and API; project history and jobs are durable; recovery avoids unsafe replay; adapters are explicitly selected and permission-scoped; accessibility, security and API tests pass. Q11 contains no Q11.6.
 
 ### Q12 — Integrated reference workflow and qualification
 

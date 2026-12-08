@@ -198,6 +198,10 @@ def create_app(
             return JSONResponse(status_code=403, content=result)
         return result
 
+    @app.get("/api/eda/install-audit")
+    async def read_eda_install_audit():
+        return provider_lifecycle.read_install_audit()
+
     @app.get("/api/eda/diagnostics")
     async def get_eda_configuration_diagnostics():
         return eda_workspace.diagnostics()

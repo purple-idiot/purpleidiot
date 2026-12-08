@@ -221,6 +221,17 @@ def validate_reference_design_baseline(baseline):
     for name in required_stages:
         if name not in stage_names:
             errors.append("workflow_stage_not_declared: {}".format(name))
+    required_stage_states = {
+        "platform_contract_validation": "available",
+        "logical_netlist_validation": "available",
+        "parametric_layout_validation": "available",
+        "design_to_compile_integration": "planned",
+        "physical_drc_lvs": "blocked",
+        "lab_characterization": "blocked",
+    }
+    for name, expected_state in required_stage_states.items():
+        if name in stage_names and stage_names[name] != expected_state:
+            errors.append("workflow_stage_status_mismatch: {}".format(name))
 
     dependencies = {}
     for item in baseline.external_dependencies:

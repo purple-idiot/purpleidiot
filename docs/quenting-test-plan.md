@@ -693,3 +693,15 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - Focused tests cover valid baseline, deterministic digest, unsupported platform, parameter/unit mismatch, missing or invalid dependency declarations, netlist/layout contract failures, layout/connectivity mismatch, synthetic evidence classification and invalid input types.
 - Acceptance requires focused Q12.1 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.
 - Q12.1 does not execute hardware, submit fabrication, claim DRC/LVS sign-off, perform lab characterization or authorize qualification/production.
+
+
+## Q12.2 design-to-compile workflow integration acceptance
+
+- The public `run_reference_design_workflow` API requires a validated Q12.1 baseline, an explicit circuit and an explicit `TargetProfile`. Circuit width, target width and target connectivity must match the baseline exactly; no default target or provider is inferred.
+- The metadata-only `DeviceModel` binding must retain the baseline platform, connectivity, T1/T2 values, design revision, baseline digest and synthetic evidence classification. It must explicitly report that no physics solver ran.
+- Existing `compile_circuit_for_target` must produce a compiled circuit using only the caller-declared native gate set; source and compiled IR digests are recorded.
+- Ideal state-vector simulation must use explicit shot count and seed, produce deterministic outputs for identical inputs and retain a statevector digest. No noise model is inferred from T1/T2.
+- Stage records must cover baseline validation, model binding, target binding, compilation and simulation with honest statuses, evidence classifications and input/output digests.
+- Physical DRC/LVS and lab characterization remain blocked while PDK/DRC-LVS engine and instrument are unselected. No hardware execution, foundry interaction or physical sign-off is implied.
+- Focused tests cover successful Bell-circuit workflow, native-gate output, metadata-only model binding, deterministic digest, seed sensitivity, invalid baseline/target/connectivity/width, directed-connectivity rejection and invalid shots/seed.
+- Acceptance requires focused Q12.2 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.

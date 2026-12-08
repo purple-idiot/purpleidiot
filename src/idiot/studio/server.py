@@ -84,7 +84,8 @@ def create_app(
     app.state.eda_workspace = eda_workspace
     app.state.eda_engineering_loop_store = eda_workspace.engineering_loop_store
     app.state.tacto_workspace = tacto_workspace
-    app.add_event_handler("shutdown", eda_workspace.close)
+    if callable(getattr(app, "add_event_handler", None)):
+        app.add_event_handler("shutdown", eda_workspace.close)
 
     # HTTP status is transport metadata. The response always preserves the
     # concrete Python exception type and message for the Studio developer UI.

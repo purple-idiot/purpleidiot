@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quenting Studio — Adapter Management</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101018;color:#f1eff8;--panel:#191823;--line:#393348;--muted:#aaa5b8;--accent:#b9a2ff}
+*{box-sizing:border-box}body{margin:0}header{padding:18px 5vw;border-bottom:1px solid var(--line)}main{max-width:1100px;margin:32px auto;padding:0 20px 60px}a{color:var(--accent)}h1{font-size:clamp(30px,5vw,46px);margin:8px 0}p{color:var(--muted);line-height:1.5}.grid{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:16px;margin-top:22px}.panel,.adapter,.check{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:17px;margin-bottom:12px}label{display:block;font-size:12px;color:#c9c2d7;margin:12px 0 5px}input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #514963;background:#101018;color:white}button{border:1px solid #6c5b92;background:#9b82e8;color:#171320;padding:9px 13px;border-radius:8px;font-weight:700;cursor:pointer;margin:8px 6px 0 0}button.secondary{background:#242132;color:#eee;border-color:#49425b}.muted,.status{font-size:12px;color:var(--muted)}.status{min-height:20px}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.pill{font-size:11px;border:1px solid #62547f;border-radius:30px;padding:3px 9px}.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}.check{margin:0}.pass{color:#8fe0b4}.blocked{color:#f4c56f}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><a href="/quenting/studio">← Quenting Studio</a></header>
+<main>
+<p class="muted">Q11.5 / INTEGRATIONS</p><h1>Adapter management</h1>
+<p>Register adapter metadata, declare capabilities and permissions, and explicitly select a configured adapter. This workspace does not load plugin code, resolve secrets, connect to providers or dispatch operations.</p>
+<div class="grid">
+<section class="panel">
+<h2>Register adapter</h2>
+<form id="register">
+<label for="adapter-id">Adapter ID</label><input id="adapter-id" required pattern="[a-z0-9._-]+" maxlength="100">
+<label for="display-name">Display name</label><input id="display-name" required maxlength="160">
+<label for="kind">Adapter type</label><select id="kind"><option>qpu</option><option>instrument</option><option>foundry</option><option>mes</option><option>other</option></select>
+<label for="version">Version</label><input id="version" value="1.0.0">
+<label for="state">Declared state</label><select id="state"><option value="offline">offline</option><option value="configured">configured</option><option value="blocked">blocked</option></select>
+<label for="capabilities">Capabilities (comma-separated)</label><input id="capabilities" placeholder="qasm3, status">
+<label for="permissions">Explicit permissions (comma-separated)</label><input id="permissions" placeholder="read_status, read_results">
+<label for="credential-reference">Opaque credential reference (optional)</label><input id="credential-reference" maxlength="200">
+<button type="submit">Register adapter</button>
+</form><p id="message" class="status" role="status" aria-live="polite"></p>
+</section>
+<section>
+<div class="panel"><div class="row"><h2>Registered adapters</h2><button id="refresh" class="secondary">Refresh</button></div><div id="adapters" aria-live="polite"></div></div>
+<div class="panel"><div class="row"><h2>Integrated release gate</h2><button id="gate" class="secondary">Run checks</button></div><p id="gate-status" class="status" role="status" aria-live="polite">Run the local completeness checks.</p><div id="checks" class="checks"></div></div>
+</section>
+</div>
+<script src="/static/quenting-adapters.js"></script>
+</main>
+</body></html>

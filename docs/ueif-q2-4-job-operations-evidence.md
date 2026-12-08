@@ -1,8 +1,8 @@
 # UEIF Q2.4 — Job Operations and Evidence
 
-Status: Implementation in progress.
+Status: Complete (PR #308; merged to main as `ac2a99c7024d80f26b0fdcaa4ca926267cfbd2e1`).
 Prerequisites: Q2.1 shared workbench architecture, Q2.2 project onboarding and Q2.3 explicit adapter selection merged.
-Branch: `ueif/q2-4-job-operations-evidence`.
+Branch: `ueif/q2-4-job-operations-evidence` (merged).
 
 ## Objective
 

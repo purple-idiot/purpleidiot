@@ -243,7 +243,9 @@ def run_reference_characterization_workflow(
         raise ValueError("reference baseline validation failed: {}".format("; ".join(baseline_report.errors)))
     if reference_workflow.baseline_digest != baseline.digest():
         raise ValueError("reference workflow does not match the supplied baseline")
-    if reference_workflow.workflow_digest != _digest(reference_workflow.as_dict()):
+    workflow_document = reference_workflow.as_dict()
+    workflow_document.pop("workflow_digest", None)
+    if reference_workflow.workflow_digest != _digest(workflow_document):
         raise ValueError("reference workflow digest does not match its content")
     if reference_workflow.evidence_classification != "synthetic":
         raise ValueError("Q12 reference workflow evidence classification is not synthetic")
@@ -265,7 +267,9 @@ def run_reference_characterization_workflow(
     CharacterizationTemplateCatalog._validate_sweep(template, [item.sweep_value for item in dataset.observations])
 
     calibration = calibration_lifecycle.get_revision(dataset.calibration_revision_id)
-    if calibration.created_at_utc > dataset.acquired_at_utc:
+    if _timestamp(calibration.created_at_utc, "calibration creation timestamp") > _timestamp(
+            dataset.acquired_at_utc, "acquired_at_utc"):
+
         raise ValueError("calibration revision was created after dataset acquisition")
     decisions = [item for item in calibration_lifecycle.approvals()
                  if item.revision_id == calibration.revision_id]

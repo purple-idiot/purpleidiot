@@ -1,125 +1,196 @@
-# UEIF Q2.5 — Multi-Provider EDA Integration Plan
+# UEIF Q2.5.1 — AI-Native EDA Architecture
 
-Status: Multi-provider scope approved. Four initial integrations are in scope: KiCad, KLayout, ngspice and OpenROAD.
+Status: Architecture baseline proposed for implementation. This milestone supersedes the earlier provider-only sequencing while retaining all four approved EDA engines.
 
-## 1. Objective
+## 1. Product direction
 
-Integrate four complementary external EDA tools behind the existing neutral `idiot.eda.EDAAdapter` protocol. Keep the core dependency-free and preserve independent TACTO and Quenting design ownership.
+Purple Idiot is an AI-native engineering platform. Its own AI capabilities provide engineering intent interpretation, planning, structured design proposals, tool coordination, result analysis and iterative improvement. UEIF is the neutral execution, validation, job, artifact and evidence backbone. Specialist EDA engines perform deterministic engineering operations.
 
-This is a multi-provider program, not a one-provider choice. Each integration is an independent, optional adapter. Hosts may enable any subset; the workbench presents configured capabilities and users explicitly select the adapter for each job.
+The AI is not a replacement for KiCad, KLayout, ngspice or OpenROAD. Those engines remain authoritative for the operations they actually execute. Likewise, a provider-reported pass is not physical measurement, foundry sign-off, certification or proof that the design meets requirements outside the provider's checks.
 
-The architecture remains open to additional tools after these four.
+## 2. Existing foundation to reuse
 
-## 2. Verified baseline
+The repository already contains substantial AI infrastructure that should be composed rather than duplicated:
 
-The merged baseline already provides:
+- Provider-neutral AI service and model routing/reliability.
+- Structured generation and schema validation.
+- Native model tool-calling contracts and explicit tool registry.
+- Bounded agents and multi-agent DAG orchestration.
+- Explicit provider registration and capability declarations.
+- UEIF neutral project/request/result/artifact contracts, adapter registry, jobs and provenance.
 
-- Versioned neutral project, request, result, artifact and capability contracts.
-- Explicit in-process adapter registration; no package discovery or import-by-string.
-- Capability matching and explicit adapter selection.
-- Durable Studio jobs, refresh/cancellation requests, result summaries and provenance.
-- Input payload digest verification and bounded public evidence.
-- TACTO and Quenting project bridges without cross-domain imports.
+Q2.5 adds an engineering-specific typed interface and guarded orchestration on top of these foundations. It must not create a second general-purpose AI framework or bypass UEIF's adapter/job lifecycle.
 
-The remaining work is to add real tool adapters, safe host configuration and availability diagnostics, domain-owned input/export bridges where required, and provider-specific conformance tests.
-
-## 3. Multi-provider integration matrix
-
-| Provider | Initial workflows | Main domain fit | Required input boundary |
-|---|---|---|---|
-| KiCad CLI | Schematic ERC, PCB DRC, manufacturing/export reports | TACTO electronics | KiCad-native schematic/PCB artifacts; a TACTO Product JSON record is not itself a PCB design |
-| KLayout | GDSII/OASIS inspection, geometry checks and scripted DRC workflows | Quenting IC/photonic layout; also general layout | GDSII/OASIS layout plus explicitly selected, compatible technology/rule inputs |
-| ngspice | Batch circuit simulation and reproducible simulation outputs | TACTO electronics | SPICE netlist/model files; a product record or quantum logical netlist is not a SPICE circuit |
-| OpenROAD | Digital ASIC floorplanning, placement, routing and reports | Quenting digital ASIC flows | Synthesized Verilog, LEF/DEF, Liberty, SDC and a compatible platform/technology configuration |
-
-These tools are complementary, not interchangeable. They do not all consume the same payload, and none is a universal PCB/IC/quantum EDA backend. The UEIF envelope stays neutral while domain-owned export/translation steps create provider-native inputs. A bridge must never invent missing physical design data from a logical netlist or product description.
-
-## 4. Integration architecture
+## 3. Target architecture
 
 ```text
-TACTO-owned engineering data                 Quenting-owned design data
-          |                                             |
-          +---- domain-owned exporters / validated input artifacts ----+
-                                                                        |
-Studio host configuration (trusted code)                               |
-          |                                                             |
-          v                                                             v
-UEIF AdapterRegistry <---- explicit adapter selection by the user
-   |           |            |             |
-   v           v            v             v
- KiCad       KLayout      ngspice       OpenROAD
- adapter     adapter      adapter       adapter
-   |           |            |             |
-   +------ provider-native tool processes / local APIs ----------------+
-                              |
-                              v
-                 UEIF jobs, results and provenance
+User / TACTO / Quenting engineering intent
+                  |
+                  v
+       Purple Idiot AI engineering layer
+  interpret -> clarify -> plan -> propose -> analyze
+                  |
+                  v
+     Typed Engineering Workflow / Tool Gate
+  schema validation | policy | approval | budgets
+                  |
+                  v
+          UEIF neutral core
+  project | request | registry | jobs | evidence
+          /       |        |        \
+         v        v        v         v
+      KiCad    KLayout  ngspice   OpenROAD
+       API       API     API/       API/
+      /CLI      /API    library    flow API
+          \       |        |        /
+                  v
+        Reports, artifacts and telemetry
+                  |
+                  v
+       AI analysis and next-step proposal
+                  |
+          approval / bounded iteration
+                  |
+                  v
+       Verified evidence and human review
 ```
 
-Rules:
+## 4. Integration principle: API-first, capability-specific
 
-1. Provider-specific imports and executable integrations live only inside their adapter modules.
-2. The default Purple Idiot install does not require an EDA executable or vendor SDK.
-3. Each adapter instance is constructed by trusted host code and explicitly registered; no automatic discovery, import-by-string, auto-install or hidden default.
-4. Hosts may configure all four adapters at once. The user selects the adapter for each job; there is no implicit provider fallback.
-5. Native executable paths and environment configuration are trusted host settings, never request fields or browser-controlled values.
-6. If a provider uses a CLI, the adapter invokes it with a fixed executable and structured argument list using a process API with `shell=False`. It must not accept arbitrary command strings, shell fragments or user-selected executable paths.
-7. Generated scripts (for example KLayout DRC scripts or OpenROAD Tcl) are created from validated typed inputs and fixed templates. No arbitrary user-supplied script is executed.
-8. Provider credentials remain in the host's environment/secret manager. They are never accepted in UI request options or persisted in jobs, manifests or provenance.
-9. Jobs have bounded runtime, output size, log size and cancellation behavior. Process termination is controlled by the adapter and host.
-10. Provider output is an assertion. Artifact bytes are verified only when the adapter can supply them; a reported pass is not fabrication/foundry sign-off.
-11. TACTO and Quenting bridges remain independent; no domain-specific model is imported by UEIF core.
+Use a provider's documented native API when it is available and suitable. A local API, IPC interface, shared library, or controlled CLI may be used where that is the supported integration surface. The adapter hides transport differences behind UEIF; the AI never connects directly to arbitrary provider endpoints or constructs raw shell commands.
 
-## 5. Provider adapter responsibilities
+Initial provider direction:
 
-Every provider adapter must:
+| Engine | Preferred integration surface | Initial capability |
+|---|---|---|
+| KiCad | IPC API / supported Python interfaces; controlled CLI fallback for supported batch checks | Schematic and PCB inspection, ERC/DRC, supported exports |
+| KLayout | Python API and layout database | GDSII/OASIS inspection, geometry queries and validated DRC |
+| ngspice | Shared-library API where practical; controlled batch interface otherwise | Explicit SPICE netlist simulation and result capture |
+| OpenROAD | Supported flow/Tcl interface with generated fixed-template scripts | Digital ASIC floorplan, placement, routing and reports |
 
-- Declare stable adapter/tool identity, version, operations and supported media formats.
-- Report availability/version diagnostics without running a design job.
-- Validate operation, required native inputs, options and tool prerequisites before side effects.
-- Bind the submitted job to the immutable UEIF request digest and input artifact digests.
-- Submit/poll/cancel through the existing UEIF lifecycle, with cancellation represented as a request until confirmed.
-- Normalize provider exit codes, states and errors into bounded UEIF results.
-- Capture bounded logs and structured reports as artifacts.
-- Avoid exposing raw environment variables, credentials, private paths or provider-internal IDs in public evidence.
-- Verify output bytes and digests when available; mark unavailable outputs explicitly rather than implying verification.
-- Be testable with deterministic fake executables/provider fixtures without requiring the real tool.
+The implementation must verify actual version-specific APIs before claiming a workflow is supported. No provider is assumed to expose a hosted HTTP API. Remote execution is an optional host deployment mode, not a prerequisite.
 
-## 6. Delivery sequence
+## 5. Typed AI-to-UEIF boundary
 
-The four adapters will be implemented independently, with shared conformance tests and Studio wiring:
+The model may propose a structured engineering action, but only registered tools are callable. Every action must resolve to:
 
-- **Q2.5.1 — integration boundary and initial provider matrix:** complete in [PR #310](https://github.com/purple-idiot/purpleidiot/pull/310).
-- **Q2.5.2 — KiCad adapter:** planned. Start with explicit availability/version check, ERC/DRC and export workflows over KiCad-native artifacts.
-- **Q2.5.3 — KLayout adapter:** planned. Add GDSII/OASIS inspection and validated scripted layout checks; do not infer a PDK/rule deck.
-- **Q2.5.4 — ngspice adapter:** planned. Add batch simulation for explicit SPICE netlist/model inputs with bounded logs/results.
-- **Q2.5.5 — OpenROAD adapter:** planned. Add digital physical-design flows with explicit platform files and validated generated flow scripts.
-- **Q2.5.6 — shared Studio integration and multi-provider acceptance:** planned. Configure any subset of all four, present capabilities/availability, verify explicit selection, lifecycle, cancellation, output evidence, security and Python 3.9–3.13 CI.
+- A known UEIF project and domain owner (TACTO or Quenting).
+- A registered adapter and declared operation.
+- Provider-native input artifacts with media types and content digests.
+- A validated, bounded option object matching the operation schema.
+- A declared output/evidence expectation.
+- An execution policy covering resource limits and whether approval is required.
 
-Each provider milestone includes adapter implementation, optional dependency/executable boundary, fake-provider conformance tests, docs and CI. The shared Studio integration follows after the provider adapters establish stable capabilities.
+The model cannot supply executable paths, endpoint URLs, arbitrary scripts, shell fragments, environment variables, credentials, filesystem paths or raw process arguments. Those remain trusted host configuration. Unknown operations, unsupported formats, missing native inputs and invalid options fail closed before side effects.
 
-## 7. Acceptance criteria
+The AI may request an operation, but UEIF performs deterministic validation and dispatch. The AI must not be able to bypass the adapter registry or call a provider directly.
 
-1. Default install and unrelated Studio/domain imports work without provider tools installed.
-2. Each adapter registers only when trusted host code explicitly enables it.
-3. All four adapters can be configured simultaneously; none is silently selected.
-4. Each adapter declares only workflows and formats it actually supports.
-5. Unsupported operations or missing native inputs fail before execution.
-6. Provider execution uses fixed structured process arguments or documented local APIs; no shell interpolation or arbitrary scripts.
-7. Provider jobs are bounded and can be polled/cancelled through UEIF.
-8. Request and input digests are preserved through results and provenance.
-9. Credentials, environment values, raw provider IDs and unsafe paths are not exposed in public API responses or evidence.
-10. Provider artifacts are digest-checked when bytes are available; otherwise explicitly unavailable/unverified.
-11. Fake-provider tests cover success, violations/failure, unavailable tool, timeout, cancellation, malformed output and artifact integrity without requiring the real tool.
-12. Python 3.9–3.13 build/test and optional-extra CI pass.
-13. Documentation clearly states tool prerequisites and what provider-reported success does not certify.
+## 6. Engineering workflow and authority
 
-## 8. Out of scope
+The target workflow is:
 
-- Automatically discovering/installing tools or plugins.
-- Arbitrary shell execution or user-supplied executable paths/scripts.
-- Storing provider secrets in Studio settings, jobs, manifests or evidence.
-- Claiming physical/foundry sign-off or certification.
-- Replacing domain-owned TACTO/Quenting design models.
-- Treating product descriptions or logical quantum netlists as complete physical layouts, circuit netlists, PDKs or platform files.
-- Assuming one provider's formats, rules or capabilities apply to another provider.
+1. Interpret user intent and identify missing engineering constraints.
+2. Produce a structured, domain-owned design proposal; do not silently invent physical constraints, components, PDKs, models or platform files.
+3. Validate the proposal against domain and provider capability schemas.
+4. Identify the required native artifacts and conversion/export steps.
+5. Present a reviewable plan, including operations, expected outputs, resource cost and risks.
+6. Obtain explicit approval for consequential actions such as design mutation, expensive simulation, remote execution or release/export.
+7. Submit each approved operation through UEIF.
+8. Collect normalized status, logs, reports and digest-verified artifacts.
+9. Analyze provider findings and propose corrections as a new revision.
+10. Re-run only the required checks and preserve full revision/provenance history.
+11. Present unresolved violations and request human engineering review.
+
+AI-generated corrections are proposals until accepted. Provider checks are evidence for the exact input revision/digests they examined; results must not be carried forward as proof for changed inputs.
+
+## 7. Domain separation and native data
+
+TACTO owns product/electronics requirements, BOM and hardware architecture. Quenting owns quantum/IC design models and logical netlists. Both may use the shared UEIF orchestration and evidence system, but neither imports the other's domain model.
+
+Provider-native artifacts remain explicit:
+- KiCad requires KiCad schematic/PCB artifacts. A TACTO Product JSON record is not a PCB layout.
+- KLayout requires GDSII/OASIS and compatible technology/rule inputs.
+- ngspice requires SPICE netlists and model files.
+- OpenROAD requires compatible synthesized Verilog, LEF/DEF, Liberty, SDC and platform configuration.
+
+Domain-owned exporters or reviewed importers must produce these artifacts. AI must not fabricate missing physical data or represent a logical design as a completed physical implementation.
+
+## 8. API and execution security
+
+- Provider adapters are explicitly instantiated by trusted host code; no auto-discovery, auto-install or import-by-string.
+- Provider endpoints, executable paths, working directories and environment are trusted host configuration, not model/request fields.
+- Remote endpoints, if enabled, use TLS, host allowlists, authenticated service identities and least-privilege credentials.
+- Secrets stay in host secret stores/environment and are never sent to the model or persisted in requests, jobs, logs or provenance.
+- CLI fallback uses fixed executable plus structured argv and `shell=False`; scripts are generated from validated typed inputs and fixed templates.
+- Enforce per-operation time, memory, output, log and concurrency budgets; cancellation is confirmed by the execution host.
+- Treat provider output and imported files as untrusted; validate schemas, sizes, paths and digests.
+- Keep audit records for user intent, AI proposal, human approval, exact request/input digests, provider/tool versions, outputs and follow-up revisions.
+- Default installation remains dependency-free and does not require EDA tools.
+
+## 9. Milestone sequence
+
+- **Q2.5.1 — AI-native architecture and trust boundaries:** this document; approved architecture baseline.
+- **Q2.5.2 — typed AI-to-UEIF engineering interface:** schemas, guarded tool registration, policy/approval gates, deterministic dispatch and fake-tool tests.
+- **Q2.5.3 — KiCad integration:** API-first adapter, with controlled CLI fallback only for operations not supported by the selected API; ERC/DRC and supported exports.
+- **Q2.5.4 — KLayout integration:** Python/layout database adapter, GDSII/OASIS inspection and validated geometry/DRC workflows.
+- **Q2.5.5 — ngspice integration:** shared-library-first adapter, explicit netlist/model simulation and bounded result capture.
+- **Q2.5.6 — OpenROAD integration:** controlled flow interface, generated fixed-template scripts and digital physical-design reports.
+- **Q2.5.7 — AI design/verify/correct orchestration:** bounded iterative workflow, revision binding, result analysis and human review.
+- **Q2.5.8 — shared Studio and multi-provider acceptance:** configure all four providers, explicit selection, API diagnostics, audit/evidence, security and Python 3.9–3.13 CI.
+- **Q2.6 — end-to-end engineering acceptance:** TACTO and Quenting scenarios with representative native artifacts and documented real-tool smoke tests.
+
+## 10. Acceptance criteria
+
+1. Existing AIService, structured generation, tool-calling and orchestration foundations are reused.
+2. AI-to-UEIF actions are typed, schema-validated, allowlisted and dispatched only through registered adapters.
+3. Human approval gates are enforced for consequential operations and design revisions.
+4. All four providers can be configured together and selected explicitly; each exposes only verified capabilities.
+5. Local API, IPC, shared-library and controlled CLI transports are encapsulated behind adapters; no unsupported hosted API is assumed.
+6. Provider-native artifacts and required technology/model/platform inputs are explicit and digest-bound.
+7. The model cannot choose endpoints, executables, scripts, credentials, filesystem paths or arbitrary arguments.
+8. Jobs are bounded, observable, cancellable where the host can confirm cancellation, and auditable.
+9. AI analysis never upgrades provider assertions into physical/foundry sign-off.
+10. Fake providers cover success, violations, unavailable tools, timeouts, cancellation, malformed outputs, unsafe inputs and digest integrity.
+11. Default install remains dependency-free; Python 3.9–3.13 CI passes.
+12. Real-tool smoke tests are clearly distinguished from fake-provider tests and are run only where the corresponding engine/version is installed.
+
+## 11. Non-goals
+
+- Building a new foundation model as part of this milestone.
+- Replacing specialist EDA engines with language-model guesses.
+- Assuming every provider has a hosted REST API.
+- Arbitrary model-directed shell, script, URL or filesystem execution.
+- Automatic generation of missing PDKs, SPICE models, Liberty files or physical design constraints.
+- Claiming design correctness, fabrication readiness or certification from AI opinion or a single provider pass.
+
+
+---
+
+# Q2.5 Provider integration matrix and execution plan
+
+This section retains the approved four-provider scope and defines the adapter work governed by Q2.5.1.
+
+## Provider matrix
+
+| Provider | Domain fit | Initial workflows | Required native inputs |
+|---|---|---|---|
+| KiCad | TACTO electronics | Schematic/PCB inspection, ERC/DRC, supported exports | KiCad-native schematic and PCB files |
+| KLayout | Quenting IC/photonic layout; general layout | GDSII/OASIS inspection, geometry queries and validated DRC | GDSII/OASIS plus compatible technology/rule inputs |
+| ngspice | TACTO electronics | Batch circuit simulation and result capture | SPICE netlists and model files |
+| OpenROAD | Quenting digital ASIC | Floorplan, placement, routing and reports | Synthesized Verilog, LEF/DEF, Liberty, SDC and compatible platform configuration |
+
+These providers are complementary, not interchangeable. TACTO Product JSON is not a KiCad PCB design or SPICE netlist; a Quenting logical netlist is not a physical layout or a complete OpenROAD flow. Domain-owned exporters/importers must create or validate provider-native artifacts.
+
+## Delivery tracking
+
+- **Q2.5.1 — AI-native architecture and trust boundaries:** baseline defined in this document.
+- **Q2.5.2 — typed AI-to-UEIF engineering interface:** planned.
+- **Q2.5.3 — KiCad API-first integration:** planned.
+- **Q2.5.4 — KLayout Python/API integration:** planned.
+- **Q2.5.5 — ngspice shared-library/API integration:** planned.
+- **Q2.5.6 — OpenROAD controlled flow integration:** planned.
+- **Q2.5.7 — AI design/verify/correct orchestration:** planned.
+- **Q2.5.8 — shared Studio multi-provider acceptance:** planned.
+- **Q2.6 — TACTO and Quenting end-to-end engineering acceptance:** planned.
+
+Every adapter milestone includes capability/version diagnostics, typed input validation, explicit trusted host configuration, bounded execution, normalized UEIF results, digest-bound evidence, fake-provider tests and documentation. Real-tool smoke tests are separately reported and never inferred from fake tests.

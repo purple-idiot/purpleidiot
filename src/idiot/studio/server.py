@@ -23,6 +23,7 @@ from .tacto import TactoStudioWorkspace
 from ..quenting.studio_projects import QuentingProjectNotFoundError, QuentingProjectStore
 from ..quenting.studio_results import QuentingResultNotFoundError, QuentingResultStore
 from ..quenting.studio_jobs import QuentingJobNotFoundError, QuentingJobStore
+from ..quenting.studio_adapters import QuentingAdapterNotFoundError, QuentingAdapterStore
 from ..creative import CharacterNotFoundError, CharacterRuntimeError
 
 logger = logging.getLogger("idiot.studio")
@@ -62,6 +63,8 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     app.state.quenting_results = quenting_results
     quenting_jobs = QuentingJobStore(root / "quenting-jobs", quenting_projects)
     app.state.quenting_jobs = quenting_jobs
+    quenting_adapters = QuentingAdapterStore(root / "quenting-adapters")
+    app.state.quenting_adapters = quenting_adapters
     tacto_workspace = TactoStudioWorkspace(root / "tacto")
     app.state.tacto_workspace = tacto_workspace
 
@@ -96,6 +99,11 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
 
     @app.exception_handler(QuentingResultNotFoundError)
     async def quenting_result_not_found_handler(request, exc):
+        logger.warning("%s: %s", type(exc).__name__, exc)
+        return JSONResponse(status_code=404, content=_error_payload(exc))
+
+    @app.exception_handler(QuentingAdapterNotFoundError)
+    async def quenting_adapter_not_found_handler(request, exc):
         logger.warning("%s: %s", type(exc).__name__, exc)
         return JSONResponse(status_code=404, content=_error_payload(exc))
 
@@ -200,6 +208,38 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     @app.post("/api/quenting/jobs/{job_id}/recovery")
     async def resolve_quenting_job_recovery(job_id: str, payload: dict):
         return quenting_jobs.resolve_interrupted(job_id, payload)
+
+    @app.get("/api/quenting/adapters")
+    async def list_quenting_adapters():
+        return quenting_adapters.list_adapters()
+
+    @app.post("/api/quenting/adapters")
+    async def register_quenting_adapter(payload: dict):
+        return quenting_adapters.register_adapter(payload)
+
+    @app.get("/api/quenting/adapters/{adapter_id}")
+    async def get_quenting_adapter(adapter_id: str):
+        return quenting_adapters.get_adapter(adapter_id)
+
+    @app.patch("/api/quenting/adapters/{adapter_id}")
+    async def update_quenting_adapter(adapter_id: str, payload: dict):
+        return quenting_adapters.update_adapter(adapter_id, payload)
+
+    @app.post("/api/quenting/adapters/{adapter_id}/select")
+    async def select_quenting_adapter(adapter_id: str):
+        return quenting_adapters.select_adapter(adapter_id)
+
+    @app.delete("/api/quenting/adapters/selection")
+    async def clear_quenting_adapter_selection():
+        return quenting_adapters.clear_selection()
+
+    @app.get("/api/quenting/release-gate")
+    async def quenting_release_gate():
+        return quenting_adapters.release_gate()
+
+    @app.get("/quenting/adapters", include_in_schema=False)
+    async def quenting_adapters_index():
+        return FileResponse(_STATIC_DIR / "quenting-adapters.html")
 
     @app.get("/quenting/results", include_in_schema=False)
     async def quenting_results_index():

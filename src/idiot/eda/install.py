@@ -162,7 +162,7 @@ def create_install_plan(
     )
 
 
-def execute_install_plan(plan, authorize, run=None, is_admin=None, which=None):
+def execute_install_plan(plan, authorize, run=None, is_admin=None, which=None, include_output=False):
     """Execute one plan only after explicit host authorization.
 
     The authorization callback must be supplied by the trusted host, not by an
@@ -223,8 +223,10 @@ def execute_install_plan(plan, authorize, run=None, is_admin=None, which=None):
             "status": "partial_install",
             "reason": "installation_timed_out_partial_state_unknown",
             "partial_changes_possible": True,
-            "stdout_excerpt": _bounded_process_output(exc.stdout),
-            "stderr_excerpt": _bounded_process_output(exc.stderr),
+            **({
+                "stdout_excerpt": _bounded_process_output(exc.stdout),
+                "stderr_excerpt": _bounded_process_output(exc.stderr),
+            } if include_output else {}),
         }
     except KeyboardInterrupt:
         return {
@@ -245,7 +247,7 @@ def execute_install_plan(plan, authorize, run=None, is_admin=None, which=None):
             "reason": "package_manager_returned_nonzero_partial_state_unknown",
             "return_code": result.returncode,
             "partial_changes_possible": True,
-            **output,
+            **(output if include_output else {}),
         }
     return {
         "status": "installed_unverified",
@@ -254,7 +256,7 @@ def execute_install_plan(plan, authorize, run=None, is_admin=None, which=None):
         "package_id": plan.package_id,
         "package_version": plan.package_version,
         "plan_id": plan.plan_id,
-        **output,
+        **(output if include_output else {}),
     }
 
 

@@ -106,6 +106,10 @@ def build_reference_physical_handoff(baseline, workflow, bindings):
         raise ValueError("workflow must contain a valid SHA-256 digest")
     if not workflow.compiled_ir_digest or not workflow.source_ir_digest:
         raise ValueError("workflow must contain source and compiled IR digests")
+    workflow_document = workflow.as_dict()
+    declared_workflow_digest = workflow_document.pop("workflow_digest", None)
+    if _digest(workflow_document) != declared_workflow_digest:
+        raise ValueError("Q12.2 workflow digest integrity check failed")
     baseline_report = validate_reference_design_baseline(baseline)
     if not baseline_report.passed:
         raise ValueError("reference baseline validation failed: {}".format("; ".join(baseline_report.errors)))

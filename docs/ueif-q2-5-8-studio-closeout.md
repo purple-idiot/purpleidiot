@@ -45,7 +45,9 @@ The current API surface is:
 - `GET /api/eda/engineering-loops/{run_id}/review-package`
 - `GET /api/eda/engineering-loops/{run_id}/events`
 
-The EDA Workbench now includes an operator panel for configured policy visibility, proposal creation, approval/rejection, execution/refresh, assessment entry, correction snapshot selection, review packages and audit events. It never configures adapters or policies from the browser.\n\nTrusted host configuration supplies `eda_adapters`, `eda_engineering_policies` and `engineering_approval_authorizer` to `create_app`. Client payloads cannot register providers or policies. Reviewer identity is only a claim; the host authorizer is the authority.
+The EDA Workbench now includes an operator panel for configured policy visibility, proposal creation, approval/rejection, execution/refresh, assessment entry, correction snapshot selection, review packages and audit events. It never configures adapters or policies from the browser.
+
+Trusted host configuration supplies `eda_adapters`, `eda_engineering_policies` and `engineering_approval_authorizer` to `create_app`. Client payloads cannot register providers or policies. Reviewer identity is only a claim; the host authorizer is the authority.
 
 ### Revision identity
 

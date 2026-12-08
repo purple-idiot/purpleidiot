@@ -86,6 +86,57 @@ class ProviderLifecycleServiceTests(unittest.TestCase):
             "installation_plan_not_found",
         )
 
+    def test_install_outcome_logs_are_not_returned_to_api_caller(self):
+        audit = RecordingAuditStore()
+        def installer(plan, **kwargs):
+            return {
+                "status": "partial_install",
+                "reason": "partial_state",
+                "stdout_excerpt": "token=secret-output",
+                "stderr_excerpt": "package step failed",
+            }
+        service = ProviderLifecycleService(
+            authorize_install=lambda plan: True,
+            is_admin=lambda: True,
+            which=self.which,
+            run=self.fake_run,
+            installer=installer,
+            planner=self.planner,
+            audit_store=audit,
+            audit_actor=lambda: "operator-2",
+        )
+        plan = service.plan_install("klayout")
+        result = service.request_install(plan["plan_id"])
+        self.assertEqual(result["status"], "partial_install")
+        self.assertNotIn("stdout_excerpt", result)
+        self.assertNotIn("stderr_excerpt", result)
+        self.assertEqual(audit.events[0]["event_type"], "install_requested")
+        self.assertEqual(audit.events[1]["event_type"], "install_outcome")
+        self.assertEqual(audit.events[1]["actor"], "operator-2")
+        self.assertEqual(audit.events[1]["stdout_excerpt"], "token=secret-output")
+
+    def test_audit_write_failure_prevents_installer_execution(self):
+        class BrokenAuditStore:
+            def append(self, event):
+                raise OSError("disk unavailable")
+        calls = []
+        def installer(plan, **kwargs):
+            calls.append(plan.plan_id)
+            return {"status": "installed_unverified"}
+        service = ProviderLifecycleService(
+            authorize_install=lambda plan: True,
+            is_admin=lambda: True,
+            which=self.which,
+            run=self.fake_run,
+            installer=installer,
+            planner=self.planner,
+            audit_store=BrokenAuditStore(),
+        )
+        plan = service.plan_install("klayout")
+        result = service.request_install(plan["plan_id"])
+        self.assertEqual(result["reason"], "install_audit_write_failed")
+        self.assertEqual(calls, [])
+
     def test_install_is_blocked_when_durable_audit_store_is_missing(self):
         calls = []
         def installer(plan, **kwargs):

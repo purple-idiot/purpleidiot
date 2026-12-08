@@ -359,7 +359,7 @@
         ["State", job.state],
         ["Operation", job.operation],
         ["Adapter", job.adapter_id],
-        ["Provider job ID", job.provider_job_id || "Not assigned"],
+        ["Provider job reference", job.provider_job_id_present ? "Stored securely by Studio host" : "Not assigned"],
         ["Request SHA-256", job.request_digest],
         ["Result SHA-256", job.result_digest || "Pending"],
         ["Created", job.created_at],

@@ -277,6 +277,18 @@ class EngineeringLoopTests(unittest.TestCase):
             restored.execute("run-policy-change")
         self.assertEqual(adapter.submissions, [])
 
+    def test_approval_fails_closed_without_host_authorizer(self):
+        adapter, actions, _, _ = make_coordinator()
+        untrusted_host = EngineeringActionRegistry(actions.adapter_registry)
+        untrusted_host.register_policy(actions.list_policies()[0])
+        proposal = untrusted_host.propose(
+            make_request(), "adapter.test", "proposal-no-auth",
+        )
+        self.assertEqual(proposal.state, "pending_approval")
+        with self.assertRaisesRegex(PermissionError, "trusted host"):
+            untrusted_host.approve("proposal-no-auth", "reviewer")
+        self.assertEqual(adapter.submissions, [])
+
     def test_provider_failure_stops_without_ai_assessment(self):
         adapter, _, _, coordinator = make_coordinator()
         coordinator.start("run-6", make_request(), "adapter.test")

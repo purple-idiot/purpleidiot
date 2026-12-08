@@ -1,3 +1,4 @@
+import hashlib
 import unittest
 
 from idiot.eda import PayloadRef
@@ -38,7 +39,9 @@ class TactoUEIFBridgeTests(unittest.TestCase):
         self.assertEqual(manifest.metadata["host"]["workspace"], "local")
         payload = serialize_tacto_product_document(product)
         self.assertIsInstance(payload, bytes)
-        self.assertEqual(len(manifest.design_ref.content_digest), 64)
+        self.assertEqual(
+            hashlib.sha256(payload).hexdigest(), manifest.design_ref.content_digest
+        )
         self.assertEqual(product.to_dict(), before)
 
     def test_uses_latest_recorded_product_revision(self):

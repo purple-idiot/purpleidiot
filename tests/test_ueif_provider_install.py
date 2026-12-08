@@ -130,6 +130,7 @@ class ProviderInstallPlanTests(unittest.TestCase):
         self.assertEqual(result["status"], "partial_install")
         self.assertTrue(result["partial_changes_possible"])
         self.assertEqual(result["return_code"], 100)
+        self.assertEqual(result["recovery_action"], "inspect_package_manager_state_then_run_provider_verification")
         self.assertEqual(result["stderr_excerpt"], "token=private-value")
 
     def test_timeout_reports_partial_state_unknown(self):
@@ -146,6 +147,7 @@ class ProviderInstallPlanTests(unittest.TestCase):
         self.assertEqual(result["status"], "partial_install")
         self.assertEqual(result["reason"], "installation_timed_out_partial_state_unknown")
         self.assertTrue(result["partial_changes_possible"])
+        self.assertEqual(result["recovery_action"], "inspect_package_manager_state_then_run_provider_verification")
 
     def test_keyboard_interrupt_is_reported_as_cancelled(self):
         plan = create_install_plan(
@@ -160,6 +162,7 @@ class ProviderInstallPlanTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "cancelled")
         self.assertTrue(result["partial_changes_possible"])
+        self.assertEqual(result["recovery_action"], "inspect_package_manager_state_then_run_provider_verification")
 
     def test_successful_install_is_not_reported_as_qualified(self):
         plan = create_install_plan(

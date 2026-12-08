@@ -20,7 +20,10 @@ except ImportError as exc:  # pragma: no cover
 
 from .workspace import StudioWorkspace
 from .tacto import TactoStudioWorkspace
-from .eda import (\n    EDAStudioAdapterNotFoundError, EDAStudioProjectNotFoundError,\n    EDAStudioWorkspace,\n)
+from .eda import (
+    EDAStudioAdapterNotFoundError, EDAStudioProjectNotFoundError,
+    EDAStudioWorkspace,
+)
 from ..quenting.studio_projects import QuentingProjectNotFoundError, QuentingProjectStore
 from ..quenting.studio_results import QuentingResultNotFoundError, QuentingResultStore
 from ..quenting.studio_jobs import QuentingJobNotFoundError, QuentingJobStore

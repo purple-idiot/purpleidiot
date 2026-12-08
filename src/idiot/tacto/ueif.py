@@ -35,6 +35,8 @@ def build_tacto_project_manifest(
         raise TypeError("product must be a TACTO Product")
     if not isinstance(payload_ref, PayloadRef):
         raise TypeError("payload_ref must be a UEIF PayloadRef")
+    if metadata is not None and not isinstance(metadata, dict):
+        raise TypeError("metadata must be a dictionary or None")
     document_digest = _product_digest(product)
     latest_revision = (
         str(product.revisions[-1].revision) if product.revisions else "unrevised"

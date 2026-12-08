@@ -201,6 +201,43 @@ class EngineeringActionRegistry:
     def list_policies(self):
         return tuple(self._policies[key] for key in sorted(self._policies))
 
+    def as_ai_tool(self, request_schema, request_decoder, name="ueif.propose_engineering_action"):
+        """Build a guarded AI Tool that can propose, but never approve or execute, actions.
+
+        request_decoder is trusted host code that converts the JSON request envelope
+        into an EDARequest. The gateway applies its own policy checks after decoding.
+        """
+        if not callable(request_decoder):
+            raise TypeError("request_decoder must be a trusted callable")
+        name = _text(name, "tool name")
+        self.validator.validate_schema(request_schema)
+        if request_schema.get("type") != "object" or request_schema.get("additionalProperties") is not False:
+            raise ValueError("request_schema must be a closed JSON object schema")
+        parameters = {
+            "type": "object",
+            "properties": {
+                "adapter_id": {"type": "string", "minLength": 1},
+                "proposal_id": {"type": "string", "minLength": 1},
+                "request": request_schema,
+            },
+            "required": ["adapter_id", "proposal_id", "request"],
+            "additionalProperties": False,
+        }
+
+        def handler(adapter_id, proposal_id, request):
+            typed_request = request_decoder(request)
+            proposal = self.propose(typed_request, adapter_id, proposal_id)
+            return proposal.as_dict()
+
+        from .agents import Tool
+        return Tool(
+            name=name,
+            description="Propose a typed engineering action through the trusted UEIF policy gate. This tool cannot approve or execute actions.",
+            handler=handler,
+            required_arguments=("adapter_id", "proposal_id", "request"),
+            allowed_arguments=("adapter_id", "proposal_id", "request"),
+            parameters=parameters,
+        )
     def propose(self, request, adapter_id, proposal_id):
         """Validate and store a model/user proposal without causing provider side effects."""
         if not isinstance(request, EDARequest):

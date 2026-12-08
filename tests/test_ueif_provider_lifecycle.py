@@ -14,6 +14,9 @@ class RecordingAuditStore:
     def append(self, event):
         self.events.append(dict(event))
 
+    def read_verified(self):
+        return list(self.events)
+
 
 class ProviderLifecycleServiceTests(unittest.TestCase):
     def setUp(self):
@@ -177,6 +180,20 @@ class ProviderLifecycleServiceTests(unittest.TestCase):
         self.assertEqual(audit.events[0]["event_type"], "provider_verification")
         self.assertEqual(audit.events[0]["actor"], "doctor-operator")
         self.assertEqual(audit.events[0]["probe_status"], "passed")
+
+    def test_install_audit_can_be_read_through_sdk(self):
+        audit = RecordingAuditStore()
+        service = ProviderLifecycleService(
+            which=self.which,
+            run=self.fake_run,
+            planner=self.planner,
+            audit_store=audit,
+        )
+        plan = service.plan_install("klayout")
+        service.request_install(plan["plan_id"])
+        result = service.read_install_audit()
+        self.assertEqual(result["status"], "verified")
+        self.assertEqual(len(result["events"]), 2)
 
     def test_cli_list_and_plan_never_install(self):
         service = ProviderLifecycleService(which=self.which, run=self.fake_run)

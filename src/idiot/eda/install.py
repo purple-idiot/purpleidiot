@@ -218,16 +218,34 @@ def execute_install_plan(plan, authorize, run=None, is_admin=None, which=None):
             timeout=1800,
             check=False,
         )
-    except subprocess.TimeoutExpired:
-        return {"status": "install_failed", "reason": "installation_timed_out"}
+    except subprocess.TimeoutExpired as exc:
+        return {
+            "status": "partial_install",
+            "reason": "installation_timed_out_partial_state_unknown",
+            "partial_changes_possible": True,
+            "stdout_excerpt": _bounded_process_output(exc.stdout),
+            "stderr_excerpt": _bounded_process_output(exc.stderr),
+        }
+    except KeyboardInterrupt:
+        return {
+            "status": "cancelled",
+            "reason": "installation_interrupted_partial_state_unknown",
+            "partial_changes_possible": True,
+        }
     except OSError:
         return {"status": "install_failed", "reason": "installer_execution_failed"}
 
+    output = {
+        "stdout_excerpt": _bounded_process_output(result.stdout),
+        "stderr_excerpt": _bounded_process_output(result.stderr),
+    }
     if result.returncode != 0:
         return {
-            "status": "install_failed",
-            "reason": "package_manager_returned_nonzero",
+            "status": "partial_install",
+            "reason": "package_manager_returned_nonzero_partial_state_unknown",
             "return_code": result.returncode,
+            "partial_changes_possible": True,
+            **output,
         }
     return {
         "status": "installed_unverified",
@@ -236,7 +254,16 @@ def execute_install_plan(plan, authorize, run=None, is_admin=None, which=None):
         "package_id": plan.package_id,
         "package_version": plan.package_version,
         "plan_id": plan.plan_id,
+        **output,
     }
+
+
+def _bounded_process_output(value):
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", errors="replace")
+    if not isinstance(value, str):
+        return ""
+    return value[-4096:]
 
 
 __all__ = ["InstallationPlan", "create_install_plan", "execute_install_plan"]

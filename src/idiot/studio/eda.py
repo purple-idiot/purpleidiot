@@ -298,11 +298,172 @@ class EDAStudioProjectStore:
         return content
 
 
+class EDAStudioJobStore:
+    """Atomic local persistence for UEIF jobs, requests, results and provenance."""
+
+    SCHEMA_VERSION = "1.0"
+
+    def __init__(self, root_path):
+        from ..eda import EDAJob
+
+        self.root_path = Path(root_path).expanduser()
+        self.root_path.mkdir(parents=True, exist_ok=True)
+        self.registry_path = self.root_path / "jobs.json"
+        self._lock = threading.RLock()
+        self._job_type = EDAJob
+        if not self.registry_path.exists():
+            self._write({
+                "schema_version": self.SCHEMA_VERSION,
+                "jobs": {}, "requests": {}, "results": {}, "provenance": {},
+            })
+        self._read()
+
+    def _read(self):
+        try:
+            data = json.loads(self.registry_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ValueError("EDA job registry is unreadable") from exc
+        if not isinstance(data, dict) or data.get("schema_version") != self.SCHEMA_VERSION:
+            raise ValueError("unsupported EDA job registry schema")
+        for key in ("jobs", "requests", "results", "provenance"):
+            if not isinstance(data.get(key), dict):
+                raise ValueError("EDA job registry {} index is invalid".format(key))
+        for job_id, record in data["jobs"].items():
+            if not isinstance(record, dict) or record.get("job_id") != job_id:
+                raise ValueError("EDA job record identity is invalid")
+            self._job_type(**record)
+        return data
+
+    def _write(self, data):
+        rendered = json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n"
+        fd, temporary = tempfile.mkstemp(prefix=".eda-jobs-", suffix=".json", dir=str(self.root_path))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                stream.write(rendered)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, self.registry_path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+
+    def create(self, job):
+        if not isinstance(job, self._job_type):
+            raise TypeError("job must be an EDAJob")
+        with self._lock:
+            data = self._read()
+            if job.job_id in data["jobs"]:
+                raise ValueError("job_id is already stored")
+            data["jobs"][job.job_id] = job.as_dict()
+            self._write(data)
+        return job
+
+    def get(self, job_id):
+        if not isinstance(job_id, str) or not job_id.strip():
+            raise ValueError("job_id must be a non-empty string")
+        with self._lock:
+            record = self._read()["jobs"].get(job_id.strip())
+        if record is None:
+            raise KeyError(job_id)
+        return self._job_type(**record)
+
+    def update(self, job):
+        if not isinstance(job, self._job_type):
+            raise TypeError("job must be an EDAJob")
+        with self._lock:
+            data = self._read()
+            existing = data["jobs"].get(job.job_id)
+            if existing is None:
+                raise KeyError(job.job_id)
+            previous = self._job_type(**existing)
+            if (
+                previous.request_id != job.request_id
+                or previous.request_digest != job.request_digest
+                or previous.adapter_id != job.adapter_id
+                or previous.created_at != job.created_at
+            ):
+                raise ValueError("job identity fields cannot be changed")
+            data["jobs"][job.job_id] = job.as_dict()
+            self._write(data)
+        return job
+
+    def list(self):
+        with self._lock:
+            records = list(self._read()["jobs"].values())
+        records.sort(key=lambda item: (item["updated_at"], item["created_at"]), reverse=True)
+        return [self._job_type(**item) for item in records]
+
+    def save_request(self, request):
+        with self._lock:
+            data = self._read()
+            existing = data["requests"].get(request.request_id)
+            rendered = request.as_dict()
+            if existing is not None and existing != rendered:
+                raise ValueError("request identity is already stored with different content")
+            data["requests"][request.request_id] = rendered
+            self._write(data)
+
+    def get_request(self, request_id):
+        from ..eda import ArtifactRef, DesignRef, EDARequest
+
+        with self._lock:
+            value = self._read()["requests"].get(request_id)
+        if value is None:
+            raise KeyError(request_id)
+        return EDARequest(
+            request_id=value["request_id"],
+            project_id=value["project_id"],
+            design_ref=DesignRef(**value["design_ref"]),
+            operation=value["operation"],
+            input_artifacts=tuple(ArtifactRef(**item) for item in value.get("input_artifacts", [])),
+            options=value.get("options", {}),
+            idempotency_key=value.get("idempotency_key"),
+            schema_version=value.get("schema_version", "1.0"),
+        )
+
+    def save_result(self, result):
+        with self._lock:
+            data = self._read()
+            data["results"][result.request_digest] = result.as_dict()
+            self._write(data)
+
+    def get_result(self, request_digest):
+        from ..eda import ArtifactRef, EDAResult
+
+        with self._lock:
+            value = self._read()["results"].get(request_digest)
+        if value is None:
+            return None
+        return EDAResult(
+            request_digest=value["request_digest"],
+            adapter_id=value["adapter_id"],
+            adapter_version=value["adapter_version"],
+            tool_name=value["tool_name"],
+            tool_version=value["tool_version"],
+            status=value["status"],
+            summary=value["summary"],
+            output_artifacts=tuple(ArtifactRef(**item) for item in value.get("output_artifacts", [])),
+            error_code=value.get("error_code"),
+            provider_metadata=value.get("provider_metadata", {}),
+            schema_version=value.get("schema_version", "1.0"),
+        )
+
+    def save_provenance(self, record):
+        with self._lock:
+            data = self._read()
+            data["provenance"][record.job_id] = record.as_dict()
+            self._write(data)
+
+    def get_provenance(self, job_id):
+        with self._lock:
+            return self._read()["provenance"].get(job_id)
+
+
 class EDAStudioWorkspace:
-    """Studio facade joining TACTO source access to the neutral EDA project store."""
+    """Studio facade joining project onboarding, adapter execution and evidence."""
 
     def __init__(self, root_path, tacto_workspace, adapters=()):
-        from ..eda import AdapterRegistry
+        from ..eda import AdapterRegistry, EDAService
 
         self.root_path = Path(root_path).expanduser()
         self.tacto_workspace = tacto_workspace
@@ -310,13 +471,14 @@ class EDAStudioWorkspace:
         self.adapter_registry = AdapterRegistry()
         for adapter in adapters:
             self.register_adapter(adapter)
+        self.job_store = EDAStudioJobStore(self.root_path / "jobs")
+        self.eda_service = EDAService(self.adapter_registry, self.job_store)
 
     def register_adapter(self, adapter, replace=False):
         """Register an adapter instance supplied explicitly by trusted host code."""
         return self.adapter_registry.register(adapter, replace=replace)
 
     def list_tools(self):
-        """Expose a browser-safe, provider-neutral capability summary."""
         return {"tools": [
             {
                 "adapter_id": item.adapter_id,
@@ -330,9 +492,8 @@ class EDAStudioWorkspace:
             for item in self.adapter_registry.list_capabilities()
         ]}
 
-    def validate_selection(self, project_id, payload):
-        """Validate one explicit adapter selection without submitting a provider job."""
-        from ..eda import EDARequest
+    def _build_request(self, project_id, payload):
+        from ..eda import ArtifactRef, EDARequest
 
         if not isinstance(payload, dict):
             raise TypeError("adapter selection must be an object")
@@ -360,6 +521,7 @@ class EDAStudioWorkspace:
             raise ValueError("options must contain finite JSON-compatible data") from exc
         if len(options_bytes) > 64 * 1024:
             raise ValueError("adapter request options exceed 64 KiB")
+
         project = self.projects.get_project(project_id)
         try:
             adapter = self.adapter_registry.get(adapter_id)
@@ -374,6 +536,13 @@ class EDAStudioWorkspace:
             raise ValueError("selected adapter does not support this project's input format")
         if output_format is not None and output_format not in capabilities.output_formats:
             raise ValueError("selected adapter does not support the requested output format")
+
+        payload_bytes = self.projects.read_payload(project_id)
+        input_artifact = ArtifactRef(
+            "source-" + project["payload_sha256"][:24],
+            "input", input_format, payload_ref["uri"],
+            project["payload_sha256"], len(payload_bytes),
+        )
         request_options = dict(options)
         request_options["ueif_input_format"] = input_format
         request_options["ueif_output_format"] = output_format
@@ -383,8 +552,13 @@ class EDAStudioWorkspace:
             project_id=project["project_id"],
             design_ref=DesignRef(**project["manifest"]["design_ref"]),
             operation=operation,
+            input_artifacts=(input_artifact,),
             options=request_options,
         )
+        return project, adapter, request, input_artifact, payload_bytes, output_format
+
+    def validate_selection(self, project_id, payload):
+        project, adapter, request, input_artifact, payload_bytes, output_format = self._build_request(project_id, payload)
         try:
             adapter.validate(request)
         except Exception as exc:
@@ -394,12 +568,128 @@ class EDAStudioWorkspace:
         return {
             "valid": True,
             "project_id": project["project_id"],
-            "adapter_id": capabilities.adapter_id,
-            "operation": operation,
-            "input_format": input_format,
+            "adapter_id": adapter.capabilities.adapter_id,
+            "operation": request.operation,
+            "input_format": input_artifact.media_type,
             "output_format": output_format,
             "request_digest": request.digest(),
             "submitted": False,
+        }
+
+    def submit_selection(self, project_id, payload):
+        project, adapter, request, input_artifact, payload_bytes, output_format = self._build_request(project_id, payload)
+        self.job_store.save_request(request)
+        job = self.eda_service.submit(request, adapter.capabilities.adapter_id, uuid.uuid4().hex)
+        if job.terminal:
+            job = self._finalize_job(job)
+        return self._job_summary(job)
+
+    def refresh_job(self, job_id):
+        job = self.eda_service.refresh(job_id)
+        if job.terminal:
+            job = self._finalize_job(job)
+        return self._job_detail(job)
+
+    def cancel_job(self, job_id):
+        job = self.eda_service.cancel(job_id)
+        if job.terminal:
+            job = self._finalize_job(job)
+        return self._job_detail(job)
+
+    def list_jobs(self):
+        return {"jobs": [self._job_summary(job) for job in self.job_store.list()]}
+
+    def get_job(self, job_id):
+        return self._job_detail(self.job_store.get(job_id))
+
+    def _finalize_job(self, job):
+        from ..eda import EDAResult, ProjectManifest, build_provenance_record, verify_artifact_bytes
+
+        existing = self.job_store.get_result(job.request_digest)
+        if existing is not None:
+            return job
+        request = self.job_store.get_request(job.request_id)
+        adapter = self.adapter_registry.get(job.adapter_id)
+        capabilities = adapter.capabilities
+        result = None
+        result_reader = getattr(adapter, "result", None)
+        if job.state == "succeeded" and callable(result_reader):
+            try:
+                candidate = result_reader(job.provider_job_id)
+                if (
+                    isinstance(candidate, EDAResult)
+                    and candidate.request_digest == job.request_digest
+                    and candidate.adapter_id == job.adapter_id
+                    and candidate.status == job.state
+                ):
+                    result = candidate
+            except Exception:
+                result = None
+        if result is None:
+            summary = {
+                "succeeded": "Provider reported success; no structured result was supplied.",
+                "failed": job.error_message or "Provider reported a failed job.",
+                "cancelled": "Provider confirmed job cancellation.",
+                "unknown": "Provider job state is unknown.",
+            }.get(job.state, "Provider job reached a terminal state.")
+            result = EDAResult(
+                request.digest(), capabilities.adapter_id,
+                capabilities.adapter_version, capabilities.tool_name,
+                capabilities.tool_version, job.state, summary,
+                error_code=job.error_code if job.state == "failed" else None,
+                provider_metadata={"structured_result": False},
+            )
+        if job.result_digest != result.digest():
+            from ..eda import transition_job
+            job = transition_job(job, job.state, result_digest=result.digest())
+            job = self.job_store.update(job)
+        self.job_store.save_result(result)
+
+        project = self.projects.get_project(request.project_id)
+        manifest = ProjectManifest.from_dict(project["manifest"])
+        verifications = [verify_artifact_bytes(request.input_artifacts[0], self.projects.read_payload(project["project_id"]))]
+        artifact_reader = getattr(adapter, "read_artifact", None)
+        for artifact in result.output_artifacts:
+            if callable(artifact_reader):
+                try:
+                    content = artifact_reader(artifact)
+                    verifications.append(verify_artifact_bytes(artifact, content))
+                except Exception:
+                    pass
+        provenance = build_provenance_record(
+            manifest, request, result, job, uuid.uuid4().hex,
+            verifications=tuple(verifications),
+        )
+        self.job_store.save_provenance(provenance)
+        return job
+
+    def _job_summary(self, job):
+        result = self.job_store.get_result(job.request_digest)
+        provenance = self.job_store.get_provenance(job.job_id)
+        return {
+            **job.as_dict(),
+            "operation": self.job_store.get_request(job.request_id).operation,
+            "result_status": result.status if result else None,
+            "artifact_count": len(result.output_artifacts) if result else 0,
+            "provenance_id": provenance.get("provenance_id") if provenance else None,
+        }
+
+    def _job_detail(self, job):
+        summary = self._job_summary(job)
+        summary["result"] = (
+            self.job_store.get_result(job.request_digest).as_dict()
+            if self.job_store.get_result(job.request_digest) else None
+        )
+        summary["provenance"] = self.job_store.get_provenance(job.job_id)
+        return summary
+
+    def get_job_evidence(self, job_id):
+        job = self.job_store.get(job_id)
+        result = self.job_store.get_result(job.request_digest)
+        return {
+            "job_id": job.job_id,
+            "result": result.as_dict() if result else None,
+            "provenance": self.job_store.get_provenance(job.job_id),
         }
 
     @staticmethod

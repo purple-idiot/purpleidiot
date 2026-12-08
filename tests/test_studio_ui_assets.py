@@ -20,6 +20,12 @@ def test_studio_html_exposes_dashboard_and_character_workspace():
     assert 'id="prompt"' in html
     assert 'href="/quenting/studio"' in html
     assert 'href="/eda"' in html
+    eda_html = studio.joinpath("eda.html").read_text(encoding="utf-8")
+    assert 'id="eda-adapter"' in eda_html
+    assert 'id="validate-eda-request"' in eda_html
+    eda_js = studio.joinpath("eda.js").read_text(encoding="utf-8")
+    assert '/api/eda/tools' in eda_js
+    assert '/validate' in eda_js
     assert 'id="character-name"' in html
 
 

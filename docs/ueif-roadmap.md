@@ -71,6 +71,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Q2.5.7 | AI design/verify/correct orchestration | Bounded iterative loop, revision-bound inputs/results, findings analysis, correction proposals, approval and stop conditions | Complete — PR #321; 10/10 CI jobs passed |
 | Q2.5.8 | Multi-provider Studio closeout | Durable approval-gated engineering loops, Studio APIs/UI, multi-provider diagnostics, audit/evidence, security and Python 3.9–3.13 CI | Complete — PR #322, merge `28558c5`; post-merge CI 10/10 passed. Cross-domain/live-tool acceptance continues in Q2.6 |
 | Q2.6 | Cross-domain end-to-end acceptance | Representative TACTO and Quenting native-artifact scenarios; live-tool smoke reports and limitations | In progress — Q2.6.4 regression suite complete; acceptance report now consolidates remaining native-tool blockers |
+| Q2.7 | Lazy provider lifecycle and on-demand installation | Lightweight core; declarative provider catalog; explicit host-authorized discovery/install through shared CLI/API/SDK service | In progress — Q2.7.1 architecture and contracts being established |
 
 ### Q2.5.7 detailed acceptance contract
 
@@ -121,6 +122,10 @@ Q2.6 validates the already-merged UEIF workbench through independent product ent
 **Q2.6 guardrails:** use real native artifacts and declared inputs; do not invent constraints, PDKs, models, technology files or tool results. Provider availability is not assumed. A fake runner may test contracts but cannot satisfy live-tool smoke acceptance. Provider-reported success, DRC cleanliness or timing reports are not fabrication approval, foundry sign-off or product certification. Preserve each product's independent requirements and design identity; do not create cross-imports between TACTO and Quenting.
 
 
+### Q2.7 detailed acceptance contract
+
+| Sub-milestone | Scope | Acceptance evidence | Status |
+|---|---|---|---|
 | Q2.7.1 | Lazy provider lifecycle architecture and contracts | Provider manifest, installation-plan, host authorization, discovery and evidence contracts; dependency-light core | In progress — architecture and acceptance contract being established |
 | Q2.7.2 | Provider catalog and compatibility metadata | Declarative allowlisted provider manifests, version/platform constraints, source integrity and license metadata | Planned |
 | Q2.7.3 | On-demand installation backends | Explicitly invoked, pinned and verified installers; existing installations reused; no silent downloads or model-directed commands | Planned |

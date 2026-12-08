@@ -121,6 +121,22 @@ Q2.6 validates the already-merged UEIF workbench through independent product ent
 **Q2.6 guardrails:** use real native artifacts and declared inputs; do not invent constraints, PDKs, models, technology files or tool results. Provider availability is not assumed. A fake runner may test contracts but cannot satisfy live-tool smoke acceptance. Provider-reported success, DRC cleanliness or timing reports are not fabrication approval, foundry sign-off or product certification. Preserve each product's independent requirements and design identity; do not create cross-imports between TACTO and Quenting.
 
 
+| Q2.7.1 | Lazy provider lifecycle architecture and contracts | Provider manifest, installation-plan, host authorization, discovery and evidence contracts; dependency-light core | In progress — architecture and acceptance contract being established |
+| Q2.7.2 | Provider catalog and compatibility metadata | Declarative allowlisted provider manifests, version/platform constraints, source integrity and license metadata | Planned |
+| Q2.7.3 | On-demand installation backends | Explicitly invoked, pinned and verified installers; existing installations reused; no silent downloads or model-directed commands | Planned |
+| Q2.7.4 | CLI, host API and SDK entry points | Common lifecycle service; CLI install/doctor; authenticated host API and SDK trigger with approval policy | Planned |
+| Q2.7.5 | Lifecycle evidence, recovery and acceptance | Installation provenance, logs/digests, failure/rollback behavior, policy tests and dependency-light CI | Planned |
+
+**Q2.7 architecture contract**
+
+UEIF core remains dependency-light and contains no bundled EDA executables or mandatory provider SDKs. Provider integrations are registered as declarative, versioned manifests and resolved by a trusted host lifecycle service. Existing compatible installations are discovered and reused. Installation is a separate, explicit operator-authorized action; an unavailable provider produces a structured blocked result and an installation offer, never an implicit download.
+
+The same lifecycle service is exposed through three entry points: a CLI for operators, an authenticated host-side API for Studio or other trusted applications, and an SDK for product integrations. These are interfaces to one host-controlled service, not three independent installer implementations. Browser clients, AI models, job payloads and design files cannot choose executable paths, package sources, versions, commands, credentials or privilege levels.
+
+Installer backends use fixed, reviewed provider-specific operations and argument arrays without a shell. Manifests constrain supported operating systems/architectures, versions, package source identities, checksums/signatures where available, license requirements and required post-install probes. Installation must be bounded, auditable, cancellable where supported, and report partial/failure states honestly. User-managed or proprietary installations remain supported without attempting to redistribute them.
+
+**Q2.7 non-goals:** bundling EDA tools in the core wheel; installing providers during ordinary import, project opening or job submission; arbitrary package URLs or commands; model-directed installation; bypassing license acceptance, administrator policy or operating-system permissions; claiming provider qualification from installation success.
+
 **Q2 exit gate:** all four adapters are explicitly configurable; AI actions are typed and approval-gated; job and evidence lineage is revision-bound; Studio workflows work independently from both TACTO and Quenting; provider-specific live-tool acceptance is reported separately from CI.
 
 ## Q3 — Engineering Intent, Traceability and Revision Control

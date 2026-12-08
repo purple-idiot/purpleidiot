@@ -22,7 +22,8 @@ from .workspace import StudioWorkspace
 from .tacto import TactoStudioWorkspace
 from .eda import (
     EDAStudioAdapterNotFoundError, EDAStudioJobNotFoundError,
-    EDAStudioProjectNotFoundError, EDAStudioWorkspace,
+    EDAStudioEngineeringLoopNotFoundError, EDAStudioProjectNotFoundError,
+    EDAStudioWorkspace,
 )
 from ..quenting.studio_projects import QuentingProjectNotFoundError, QuentingProjectStore
 from ..quenting.studio_results import QuentingResultNotFoundError, QuentingResultStore
@@ -44,7 +45,12 @@ def _error_payload(exc: Exception) -> dict:
     }
 
 
-def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_seconds=7 * 24 * 60 * 60, eda_adapters=()) -> FastAPI:
+def create_app(
+    data_dir=None, *, ai_service=None,
+    visual_candidate_retention_seconds=7 * 24 * 60 * 60,
+    eda_adapters=(), eda_engineering_policies=(),
+    engineering_approval_authorizer=None,
+) -> FastAPI:
     """Create the local Studio API and UI without starting a server."""
     root = Path(data_dir).expanduser() if data_dir is not None else (
         Path.home() / ".purpleidiot" / "studio" / "default"
@@ -70,8 +76,13 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     quenting_adapters = QuentingAdapterStore(root / "quenting-adapters")
     app.state.quenting_adapters = quenting_adapters
     tacto_workspace = TactoStudioWorkspace(root / "tacto")
-    eda_workspace = EDAStudioWorkspace(root / "eda", tacto_workspace, adapters=eda_adapters)
+    eda_workspace = EDAStudioWorkspace(
+        root / "eda", tacto_workspace, adapters=eda_adapters,
+        engineering_policies=eda_engineering_policies,
+        approval_authorizer=engineering_approval_authorizer,
+    )
     app.state.eda_workspace = eda_workspace
+    app.state.eda_engineering_loop_store = eda_workspace.engineering_loop_store
     app.state.tacto_workspace = tacto_workspace
 
     # HTTP status is transport metadata. The response always preserves the
@@ -108,6 +119,16 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
         logger.warning("%s: %s", type(exc).__name__, exc)
         return JSONResponse(status_code=404, content=_error_payload(exc))
 
+    @app.exception_handler(EDAStudioEngineeringLoopNotFoundError)
+    async def eda_engineering_loop_not_found_handler(request, exc):
+        logger.warning("%s: %s", type(exc).__name__, exc)
+        return JSONResponse(status_code=404, content=_error_payload(exc))
+
+    @app.exception_handler(PermissionError)
+    async def permission_error_handler(request, exc):
+        logger.warning("%s: %s", type(exc).__name__, exc)
+        return JSONResponse(status_code=403, content=_error_payload(exc))
+
     @app.exception_handler(EDAStudioProjectNotFoundError)
     async def eda_project_not_found_handler(request, exc):
         logger.warning("%s: %s", type(exc).__name__, exc)
@@ -132,6 +153,54 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     async def quenting_job_not_found_handler(request, exc):
         logger.warning("%s: %s", type(exc).__name__, exc)
         return JSONResponse(status_code=404, content=_error_payload(exc))
+
+    @app.get("/api/eda/engineering/policies")
+    async def list_eda_engineering_policies():
+        return eda_workspace.list_engineering_policies()
+
+    @app.get("/api/eda/engineering-loops")
+    async def list_eda_engineering_loops(project_id: str = None):
+        return eda_workspace.list_engineering_loops(project_id)
+
+    @app.post("/api/eda/projects/{project_id}/engineering-loops")
+    async def start_eda_engineering_loop(project_id: str, payload: dict):
+        return eda_workspace.start_engineering_loop(project_id, payload)
+
+    @app.get("/api/eda/engineering-loops/{run_id}")
+    async def get_eda_engineering_loop(run_id: str):
+        return eda_workspace.get_engineering_loop(run_id)
+
+    @app.post("/api/eda/engineering-loops/{run_id}/approve")
+    async def approve_eda_engineering_loop(run_id: str, payload: dict):
+        return eda_workspace.approve_engineering_loop(run_id, payload)
+
+    @app.post("/api/eda/engineering-loops/{run_id}/reject")
+    async def reject_eda_engineering_loop(run_id: str, payload: dict):
+        return eda_workspace.reject_engineering_loop(run_id, payload)
+
+    @app.post("/api/eda/engineering-loops/{run_id}/execute")
+    async def execute_eda_engineering_loop(run_id: str):
+        return eda_workspace.execute_engineering_loop(run_id)
+
+    @app.post("/api/eda/engineering-loops/{run_id}/refresh")
+    async def refresh_eda_engineering_loop(run_id: str):
+        return eda_workspace.refresh_engineering_loop(run_id)
+
+    @app.post("/api/eda/engineering-loops/{run_id}/assess")
+    async def assess_eda_engineering_loop(run_id: str, payload: dict):
+        return eda_workspace.assess_engineering_loop(run_id, payload)
+
+    @app.post("/api/eda/engineering-loops/{run_id}/corrections")
+    async def propose_eda_engineering_correction(run_id: str, payload: dict):
+        return eda_workspace.propose_engineering_loop_correction(run_id, payload)
+
+    @app.get("/api/eda/engineering-loops/{run_id}/review-package")
+    async def get_eda_engineering_review_package(run_id: str):
+        return eda_workspace.engineering_loop_review_package(run_id)
+
+    @app.get("/api/eda/engineering-loops/{run_id}/events")
+    async def get_eda_engineering_loop_events(run_id: str):
+        return eda_workspace.engineering_loop_events(run_id)
 
     @app.get("/api/eda/tools")
     async def list_eda_tools():

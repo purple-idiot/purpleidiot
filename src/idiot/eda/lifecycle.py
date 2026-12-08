@@ -121,6 +121,8 @@ class ProviderLifecycleService:
         )
         value = plan.to_dict()
         if plan.plan_id:
+            if len(self._plans) >= 64:
+                self._plans.pop(next(iter(self._plans)))
             self._plans[plan.plan_id] = plan
         return value
 

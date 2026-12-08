@@ -189,13 +189,13 @@ class EngineeringActionRegistryTests(unittest.TestCase):
             gateway.execute("proposal-1", "job-1", other_service)
 
     def test_approval_and_rejection_are_terminal_for_proposal(self):
-        _, _, gateway, _ = make_gateway()
+        _, _, gateway, service = make_gateway()
         gateway.propose(make_request(), "adapter.test", "proposal-1")
         gateway.reject("proposal-1", "reviewer")
         with self.assertRaisesRegex(ValueError, "pending proposals"):
             gateway.approve("proposal-1", "reviewer")
         with self.assertRaisesRegex(ValueError, "approved"):
-            gateway.execute("proposal-1", "job-1", object())
+            gateway.execute("proposal-1", "job-1", service)
 
     def test_policy_requires_registered_capability(self):
         adapter = FakeAdapter()

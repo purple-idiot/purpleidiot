@@ -64,6 +64,8 @@ class ReferenceDesignBaseline:
     netlist: Netlist
     layout: QuantumChipLayout
     toolchain: dict
+    design_constraints: dict
+    workflow_stages: tuple
     external_dependencies: tuple
     evidence_classification: str = "synthetic"
     schema_version: str = REFERENCE_DESIGN_BASELINE_SCHEMA_VERSION
@@ -98,6 +100,9 @@ class ReferenceDesignBaseline:
         object.__setattr__(self, "parameter_units",
                            _json_mapping(self.parameter_units, "parameter_units"))
         object.__setattr__(self, "toolchain", _json_mapping(self.toolchain, "toolchain"))
+        object.__setattr__(self, "design_constraints", _json_mapping(self.design_constraints, "design_constraints"))
+        stages = tuple(_json_mapping(item, "workflow stage") for item in self.workflow_stages)
+        object.__setattr__(self, "workflow_stages", stages)
         dependencies = tuple(_json_mapping(item, "external dependency")
                              for item in self.external_dependencies)
         object.__setattr__(self, "external_dependencies", dependencies)
@@ -118,6 +123,8 @@ class ReferenceDesignBaseline:
             "netlist_digest": self.netlist.digest(),
             "layout": _layout_dict(self.layout),
             "toolchain": self.toolchain,
+            "design_constraints": self.design_constraints,
+            "workflow_stages": list(self.workflow_stages),
             "external_dependencies": list(self.external_dependencies),
             "evidence_classification": self.evidence_classification,
             "scope": "software_reference_baseline_not_physical_qualification",
@@ -176,6 +183,44 @@ def validate_reference_design_baseline(baseline):
     for key in ("quenting_version", "python_requires"):
         if not isinstance(baseline.toolchain.get(key), str) or not baseline.toolchain[key].strip():
             errors.append("toolchain_field_missing: {}".format(key))
+
+    required_constraints = ("qubit_count", "layout_units", "layout_width_um",
+                            "layout_height_um", "min_spacing_um")
+    for key in required_constraints:
+        if key not in baseline.design_constraints:
+            errors.append("design_constraint_missing: {}".format(key))
+    if baseline.design_constraints.get("qubit_count") != baseline.qubit_count:
+        errors.append("design_constraint_qubit_count_mismatch")
+    if baseline.design_constraints.get("layout_units") != "um":
+        errors.append("design_constraint_layout_units_mismatch")
+    for key, actual in (("layout_width_um", baseline.layout.width_um),
+                        ("layout_height_um", baseline.layout.height_um),
+                        ("min_spacing_um", baseline.layout.min_spacing_um)):
+        declared = baseline.design_constraints.get(key)
+        if isinstance(declared, bool) or not isinstance(declared, (int, float)) or declared != actual:
+            errors.append("design_constraint_mismatch: {}".format(key))
+
+    stage_names = {}
+    allowed_stage_states = frozenset(("available", "planned", "blocked"))
+    for stage in baseline.workflow_stages:
+        if not isinstance(stage, dict):
+            errors.append("workflow_stage_must_be_a_mapping")
+            continue
+        name, state = stage.get("name"), stage.get("status")
+        if not isinstance(name, str) or not name.strip():
+            errors.append("workflow_stage_name_missing")
+            continue
+        if name in stage_names:
+            errors.append("duplicate_workflow_stage: {}".format(name))
+        stage_names[name] = state
+        if not isinstance(state, str) or state not in allowed_stage_states:
+            errors.append("invalid_workflow_stage_status: {}".format(name))
+    required_stages = ("platform_contract_validation", "logical_netlist_validation",
+                       "parametric_layout_validation", "design_to_compile_integration",
+                       "physical_drc_lvs", "lab_characterization")
+    for name in required_stages:
+        if name not in stage_names:
+            errors.append("workflow_stage_not_declared: {}".format(name))
 
     dependencies = {}
     for item in baseline.external_dependencies:

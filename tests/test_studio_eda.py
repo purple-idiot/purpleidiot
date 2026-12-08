@@ -274,7 +274,7 @@ class EDAStudioOnboardingTests(unittest.TestCase):
             )
             self.assertNotIn("test-report", json.dumps(record))
             self.assertNotIn("provider://", json.dumps(record))
-            registry_text = (self.workspace_root / "jobs" / "jobs.json").read_text(encoding="utf-8")
+            registry_text = (self.workspace_root / "eda" / "jobs" / "jobs.json").read_text(encoding="utf-8")
             self.assertNotIn("do-not-persist", registry_text)
             listed = client.get("/api/eda/jobs")
             self.assertEqual(listed.status_code, 200)

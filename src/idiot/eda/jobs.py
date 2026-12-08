@@ -54,9 +54,8 @@ def normalize_adapter_error(error):
     except Exception:
         raw = ""
     message = " ".join(
-        character if character.isprintable() else " "
-        for character in raw
-    ).strip()
+        "".join(character if character.isprintable() else " " for character in raw).split()
+    )
     if not message:
         message = error.__class__.__name__ or "Adapter operation failed"
     return code, message[:_MAX_ERROR_MESSAGE]

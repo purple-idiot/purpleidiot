@@ -46,7 +46,7 @@ These are synthetic test inputs, not published device specifications, measured o
 - Parametric layout with declared micrometre units, outline, qubit placements and coupler.
 - Toolchain identity and supported Python range.
 - Explicit design constraints bound to the layout dimensions and units.
-- Workflow-stage inventory distinguishing available software checks, planned integration, and blocked physical/lab stages.
+- Workflow-stage inventory distinguishing available software checks, planned integration, and blocked physical/lab stages. Physical verification cannot be marked available without explicit PDK and DRC/LVS-engine selection; lab characterization cannot be marked available without an instrument selection.
 - Explicit status for vendor, foundry, PDK and instrument dependencies.
 - Synthetic evidence classification.
 - Canonical JSON and SHA-256 baseline digest.
@@ -107,6 +107,7 @@ baseline = ReferenceDesignBaseline(
         {"kind": "foundry", "status": "unselected"},
         {"kind": "pdk", "status": "unselected"},
         {"kind": "instrument", "status": "unselected"},
+        {"kind": "drc_lvs_engine", "status": "unselected"},
     ),
 )
 report = validate_reference_design_baseline(baseline)

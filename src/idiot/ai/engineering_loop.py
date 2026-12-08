@@ -240,6 +240,7 @@ class EngineeringLoopStep:
             "proposal_id": self.proposal_id,
             "adapter_id": self.adapter_id,
             "request_digest": self.request_digest,
+            "request": self.request.as_dict(),
             "design_ref": self.request.design_ref.as_dict(),
             "job_id": self.job_id,
             "state": self.state,

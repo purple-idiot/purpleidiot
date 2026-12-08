@@ -7,7 +7,6 @@ import re
 import shutil
 import subprocess
 
-from .audit import JsonlInstallAuditStore
 from .install import create_install_plan, execute_install_plan
 from .providers import get_provider_manifest, list_provider_manifests
 
@@ -46,7 +45,6 @@ class ProviderLifecycleService:
         return (
             callable(self._authorize_install)
             and callable(self._is_admin)
-            and callable(getattr(self._audit_store, "append", None))
         )
 
     def inspect_provider(self, provider_id):

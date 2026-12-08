@@ -48,6 +48,18 @@ def _baseline(**overrides):
         },
         "netlist": netlist, "layout": layout,
         "toolchain": {"quenting_version": "0.2.0", "python_requires": ">=3.9"},
+        "design_constraints": {
+            "qubit_count": 2, "layout_units": "um", "layout_width_um": 200.0,
+            "layout_height_um": 100.0, "min_spacing_um": 10.0,
+        },
+        "workflow_stages": (
+            {"name": "platform_contract_validation", "status": "available"},
+            {"name": "logical_netlist_validation", "status": "available"},
+            {"name": "parametric_layout_validation", "status": "available"},
+            {"name": "design_to_compile_integration", "status": "planned"},
+            {"name": "physical_drc_lvs", "status": "blocked"},
+            {"name": "lab_characterization", "status": "blocked"},
+        ),
         "external_dependencies": (
             {"kind": "vendor", "status": "unselected"},
             {"kind": "foundry", "status": "unselected"},
@@ -119,6 +131,21 @@ class Q121ReferenceDesignBaselineTests(unittest.TestCase):
     def test_duplicate_connectivity_is_rejected_at_construction(self):
         with self.assertRaises(ValueError):
             _baseline(connectivity=((0, 1), (1, 0)))
+
+    def test_design_constraints_must_match_layout(self):
+        baseline = _baseline(design_constraints={
+            "qubit_count": 2, "layout_units": "um", "layout_width_um": 999.0,
+            "layout_height_um": 100.0, "min_spacing_um": 10.0,
+        })
+        report = validate_reference_design_baseline(baseline)
+        self.assertFalse(report.passed)
+        self.assertIn("design_constraint_mismatch: layout_width_um", report.errors)
+
+    def test_required_workflow_stages_must_be_declared(self):
+        baseline = _baseline(workflow_stages=({"name": "physical_drc_lvs", "status": "blocked"},))
+        report = validate_reference_design_baseline(baseline)
+        self.assertFalse(report.passed)
+        self.assertIn("workflow_stage_not_declared: lab_characterization", report.errors)
 
     def test_wrong_netlist_type_is_rejected(self):
         with self.assertRaises(TypeError):

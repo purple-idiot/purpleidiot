@@ -5,7 +5,7 @@ Status: implementation in progress. Q12.4 connects the existing Q9.1 templates, 
 ## Public API
 
 - CharacterizationObservation: one caller-supplied sweep/value point and optional one-standard-deviation uncertainty.
-- ReferenceCharacterizationDataset: immutable dataset declaration binding the design/revision, baseline digest, Q12.2 workflow digest, Q9.1 template, measurement and sweep units, calibration revision, acquisition conditions, provenance, evidence classification and observations.
+- ReferenceCharacterizationDataset: immutable dataset declaration binding the design/revision, baseline digest, Q12.2 workflow digest, Q9.1 template, measurement and sweep units, calibration parameter and unit, acquisition conditions, provenance, evidence classification and observations.
 - run_reference_characterization_workflow(baseline, reference_workflow, calibration_lifecycle, dataset, analysis_method="weighted_linear", confidence_level=0.95): validates all bindings and calls the existing Q9.2 analyzer.
 - ReferenceCharacterizationWorkflowResult: returns dataset/calibration digests, selected analysis, ordered stages, evidence classification and a deterministic workflow digest.
 
@@ -22,7 +22,7 @@ The workflow preserves the dataset classification unchanged. A synthetic referen
 
 ## Calibration binding
 
-The dataset must name an existing Q9.3 calibration revision. The revision must contain calibration records, and its creation and latest approved decision must predate acquisition. Its content-addressed revision ID and snapshot digest are recorded in the output. This validates declared provenance; it does not execute calibration, establish reviewer identity or prove physical accuracy. A calibration revision is not inferred or selected automatically.
+The dataset must name an existing Q9.3 calibration revision, calibration parameter and calibration unit. The revision must contain that parameter, the selected record unit must match exactly, and the record timestamp, revision creation and latest approved decision must predate acquisition. Its content-addressed revision ID and snapshot digest are recorded in the output. This validates declared provenance; it does not execute calibration, establish reviewer identity or prove physical accuracy. A calibration revision is not inferred or selected automatically.
 
 ## Analysis and limitations
 

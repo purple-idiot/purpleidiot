@@ -231,6 +231,31 @@ class EngineeringLoopTests(unittest.TestCase):
         self.assertIn("dispatch failed", stopped.stop_reason)
         self.assertEqual(adapter.submissions, [])
 
+    def test_approved_proposal_is_rehydrated_after_host_restart(self):
+        adapter, actions, service, coordinator = make_coordinator()
+        request = make_request()
+        coordinator.start("run-restart", request, "adapter.test")
+        coordinator.approve("run-restart", "reviewer")
+
+        # A fresh action registry models a Studio process restart. The durable
+        # loop record carries the approved actor and exact request identity.
+        restored_actions = EngineeringActionRegistry(
+            actions.adapter_registry,
+            clock=lambda: "2026-12-08T10:00:00+00:00",
+            approval_authorizer=lambda proposal, actor: actor == "reviewer",
+        )
+        for policy in actions.list_policies():
+            restored_actions.register_policy(policy)
+        restored = EngineeringLoopCoordinator(
+            restored_actions, service, coordinator.store,
+            policy=coordinator.policy,
+            clock=lambda: "2026-12-08T10:00:02+00:00",
+        )
+        executing = restored.execute("run-restart")
+        self.assertEqual(executing.state, "running")
+        self.assertEqual(executing.current_step.approved_by, "reviewer")
+        self.assertEqual(len(adapter.submissions), 1)
+
     def test_provider_failure_stops_without_ai_assessment(self):
         adapter, _, _, coordinator = make_coordinator()
         coordinator.start("run-6", make_request(), "adapter.test")

@@ -214,6 +214,16 @@ class EDAStudioOnboardingTests(unittest.TestCase):
                 "options": {"note": "x" * (65 * 1024)},
             })
             self.assertEqual(oversized.status_code, 400)
+            secret_key = client.post("/api/eda/projects/{}/validate".format(project_id), json={
+                "adapter_id": "test.adapter", "operation": "drc",
+                "options": {"api_key": "super-secret"},
+            })
+            bearer_value = client.post("/api/eda/projects/{}/validate".format(project_id), json={
+                "adapter_id": "test.adapter", "operation": "drc",
+                "options": {"note": "Bearer super-secret"},
+            })
+            self.assertEqual(secret_key.status_code, 400)
+            self.assertEqual(bearer_value.status_code, 400)
             self.assertEqual(adapter.validated, [])
             self.assertFalse(adapter.submitted)
         finally:
@@ -259,8 +269,9 @@ class EDAStudioOnboardingTests(unittest.TestCase):
             self.assertNotIn("topsecret", evidence.json()["result"]["summary"])
             self.assertEqual(
                 record["output_artifacts"][0]["location"],
-                "artifact://test-report",
+                "artifact://" + record["output_artifacts"][0]["artifact_id"],
             )
+            self.assertNotIn("test-report", json.dumps(record))
             self.assertNotIn("provider://", json.dumps(record))
             registry_text = (self.workspace_root / "jobs" / "jobs.json").read_text(encoding="utf-8")
             self.assertNotIn("do-not-persist", registry_text)

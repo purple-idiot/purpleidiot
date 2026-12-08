@@ -49,7 +49,7 @@ __all__ = [
     "ProviderManifest",
     "list_provider_manifests",
     "get_provider_manifest",
-    "validate_provider_manifest",
+    "validate_provider_manifest",\n    "InstallationPlan",\n    "create_install_plan",\n    "execute_install_plan",
     "JOB_STATES",
     "TERMINAL_JOB_STATES",
     "EDAJob",

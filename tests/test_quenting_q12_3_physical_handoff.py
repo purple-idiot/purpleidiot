@@ -1,7 +1,9 @@
 """Acceptance tests for Q12.3 layout and physical-verification handoff."""
 import unittest
+from dataclasses import replace
 
-from idiot.quenting import NetlistLayoutBinding, build_reference_physical_handoff, run_reference_design_workflow
+from idiot.quenting import (NetlistLayoutBinding, QuantumChipLayout,
+                            build_reference_physical_handoff, run_reference_design_workflow)
 from test_quenting_q12_1_reference_baseline import _baseline
 from test_quenting_q12_2_reference_workflow import _circuit, _target
 
@@ -81,6 +83,20 @@ class Q123ReferencePhysicalHandoffTests(unittest.TestCase):
     def test_handoff_digest_is_deterministic(self):
         first = build_reference_physical_handoff(_baseline(), _workflow(), _bindings())
         second = build_reference_physical_handoff(_baseline(), _workflow(), _bindings())
+        self.assertEqual(first.handoff_digest, second.handoff_digest)
+
+    def test_artifacts_are_stable_for_reordered_layout_insertions(self):
+        baseline = _baseline()
+        reordered = QuantumChipLayout(200, 100, min_spacing_um=10)
+        reordered.place_qubit("q1", 150, 50, diameter_um=20, kind="transmon")
+        reordered.place_qubit("q0", 50, 50, diameter_um=20, kind="transmon")
+        reordered.connect("c01", "q0", "q1", width_um=3)
+        equivalent = replace(baseline, layout=reordered)
+        self.assertEqual(baseline.digest(), equivalent.digest())
+        first = build_reference_physical_handoff(baseline, _workflow(baseline), _bindings())
+        second = build_reference_physical_handoff(equivalent, _workflow(equivalent), _bindings())
+        self.assertEqual(first.layout_json_digest, second.layout_json_digest)
+        self.assertEqual(first.layout_svg_digest, second.layout_svg_digest)
         self.assertEqual(first.handoff_digest, second.handoff_digest)
 
     def test_stage_order_is_fixed_and_explicit(self):

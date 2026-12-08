@@ -92,6 +92,8 @@ class ReferenceCharacterizationDataset:
     sweep_parameter: str
     sweep_unit: str
     measurement_unit: str
+    calibration_parameter: str
+    calibration_unit: str
     calibration_revision_id: str
     acquired_at_utc: str
     acquisition_conditions: dict
@@ -102,7 +104,7 @@ class ReferenceCharacterizationDataset:
     def __post_init__(self):
         for name in ("dataset_id", "design_id", "design_revision", "baseline_digest", "workflow_digest",
                      "template_id", "measurement", "sweep_parameter", "sweep_unit", "measurement_unit",
-                     "calibration_revision_id"):
+                     "calibration_parameter", "calibration_unit", "calibration_revision_id"):
             object.__setattr__(self, name, _text(getattr(self, name), name))
         for name in ("baseline_digest", "workflow_digest"):
             value = getattr(self, name)
@@ -195,6 +197,8 @@ class ReferenceCharacterizationWorkflowResult:
     dataset_digest: str
     template_id: str
     calibration_revision_id: str
+    calibration_parameter: str
+    calibration_unit: str
     calibration_revision_digest: str
     analysis_method: str
     analysis_result: dict
@@ -212,6 +216,8 @@ class ReferenceCharacterizationWorkflowResult:
             "dataset_id": self.dataset_id, "dataset_digest": self.dataset_digest,
             "template_id": self.template_id,
             "calibration_revision_id": self.calibration_revision_id,
+            "calibration_parameter": self.calibration_parameter,
+            "calibration_unit": self.calibration_unit,
             "calibration_revision_digest": self.calibration_revision_digest,
             "analysis_method": self.analysis_method, "analysis_result": self.analysis_result,
             "evidence_classification": self.evidence_classification,
@@ -315,6 +321,8 @@ def run_reference_characterization_workflow(
             "calibration_revision_binding", "completed", dataset.evidence_classification,
             dataset_digest, calibration_digest,
             {"calibration_revision_id": calibration.revision_id,
+             "calibration_parameter": dataset.calibration_parameter,
+             "calibration_unit": dataset.calibration_unit,
              "approval_required": True, "calibration_execution": "not_run"},
         ),
     ]
@@ -366,8 +374,9 @@ def run_reference_characterization_workflow(
     return ReferenceCharacterizationWorkflowResult(
         baseline.design_id, baseline.revision, baseline.digest(),
         reference_workflow.workflow_digest, dataset.dataset_id, dataset_digest,
-        dataset.template_id, calibration.revision_id, calibration_digest,
-        analysis_method, analysis_document, dataset.evidence_classification,
+        dataset.template_id, calibration.revision_id, dataset.calibration_parameter,
+        dataset.calibration_unit, calibration_digest, analysis_method, analysis_document,
+        dataset.evidence_classification,
         tuple(stages), "analysis_of_caller_supplied_characterization_data_only",
         result_digest,
     )

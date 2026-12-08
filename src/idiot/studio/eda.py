@@ -19,7 +19,7 @@ import uuid
 from ..quenting.netlist import Netlist
 from ..quenting.ueif import build_quenting_project_manifest, serialize_quenting_netlist
 from ..tacto.ueif import build_tacto_project_manifest, serialize_tacto_product_document
-from ..eda import PayloadRef, ProjectManifest
+from ..eda import DesignRef, PayloadRef, ProjectManifest
 
 
 SCHEMA_VERSION = "1.0"

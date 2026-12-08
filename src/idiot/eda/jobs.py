@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Protocol, runtime_checkable
 
-from .contracts import EDARequest, _digest, _optional_text, _text
+from .contracts import EDARequest, _digest, _text
 from .registry import AdapterRegistry
 
 
@@ -87,7 +87,9 @@ class EDAJob:
         if self.state not in JOB_STATES:
             raise ValueError("unsupported job state")
         for name in ("provider_job_id", "error_code", "error_message"):
-            object.__setattr__(self, name, _optional_text(getattr(self, name), name) or "")
+            value = getattr(self, name)
+            normalized = "" if value is None or value == "" else _text(value, name)
+            object.__setattr__(self, name, normalized)
         _digest(self.result_digest, "result_digest", optional=True)
         if self.state == "failed" and not self.error_code:
             raise ValueError("failed jobs require an error_code")

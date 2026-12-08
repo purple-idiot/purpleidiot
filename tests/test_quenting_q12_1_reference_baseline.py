@@ -65,6 +65,7 @@ def _baseline(**overrides):
             {"kind": "foundry", "status": "unselected"},
             {"kind": "pdk", "status": "unselected"},
             {"kind": "instrument", "status": "unselected"},
+            {"kind": "drc_lvs_engine", "status": "unselected"},
         ),
         "evidence_classification": "synthetic",
     }
@@ -80,7 +81,13 @@ class Q121ReferenceDesignBaselineTests(unittest.TestCase):
         self.assertEqual(report.as_dict()["scope"], "reference_baseline_contract_validation_only")
 
     def test_digest_is_deterministic(self):
-        self.assertEqual(_baseline().digest(), _baseline(connectivity=((1, 0),)).digest())
+        first = _baseline()
+        second = _baseline(
+            connectivity=((1, 0),),
+            workflow_stages=tuple(reversed(first.workflow_stages)),
+            external_dependencies=tuple(reversed(first.external_dependencies)),
+        )
+        self.assertEqual(first.digest(), second.digest())
 
     def test_parameter_units_must_cover_numeric_values_exactly(self):
         report = validate_reference_design_baseline(_baseline(parameter_units={"ej_ghz": "GHz"}))
@@ -108,6 +115,7 @@ class Q121ReferenceDesignBaselineTests(unittest.TestCase):
             {"kind": "foundry", "status": "unselected"},
             {"kind": "pdk", "status": "unselected"},
             {"kind": "instrument", "status": "unselected"},
+            {"kind": "drc_lvs_engine", "status": "unselected"},
         ))
         report = validate_reference_design_baseline(baseline)
         self.assertFalse(report.passed)
@@ -146,6 +154,17 @@ class Q121ReferenceDesignBaselineTests(unittest.TestCase):
         report = validate_reference_design_baseline(baseline)
         self.assertFalse(report.passed)
         self.assertIn("workflow_stage_not_declared: lab_characterization", report.errors)
+
+    def test_physical_and_lab_stages_cannot_be_marked_available_without_dependencies(self):
+        stages = tuple(
+            {"name": item["name"],
+             "status": "available" if item["name"] in ("physical_drc_lvs", "lab_characterization") else item["status"]}
+            for item in _baseline().workflow_stages
+        )
+        report = validate_reference_design_baseline(_baseline(workflow_stages=stages))
+        self.assertFalse(report.passed)
+        self.assertIn("physical_verification_available_without_selected_dependencies", report.errors)
+        self.assertIn("lab_characterization_available_without_selected_instrument", report.errors)
 
     def test_wrong_netlist_type_is_rejected(self):
         with self.assertRaises(TypeError):

@@ -1,4 +1,5 @@
 """Integration tests for the shared EDA Workbench project onboarding."""
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -84,7 +85,7 @@ class FakeEDAAdapter:
         return EDAResult(
             self.last_request.digest(), self.capabilities.adapter_id,
             self.capabilities.adapter_version, self.capabilities.tool_name,
-            self.capabilities.tool_version, "succeeded", "EDA checks completed",
+            self.capabilities.tool_version, "succeeded", "EDA checks completed; access_token=topsecret",
             (output,), provider_metadata={"access_token": "do-not-persist"},
         )
 
@@ -253,6 +254,12 @@ class EDAStudioOnboardingTests(unittest.TestCase):
                 ["verified", "verified"],
             )
             self.assertNotIn("provider_metadata", evidence.json()["result"])
+            self.assertNotIn("topsecret", evidence.json()["result"]["summary"])
+            self.assertEqual(
+                record["output_artifacts"][0]["location"],
+                "artifact://test-report",
+            )
+            self.assertNotIn("provider://", json.dumps(record))
             registry_text = (self.workspace_root / "jobs" / "jobs.json").read_text(encoding="utf-8")
             self.assertNotIn("do-not-persist", registry_text)
             listed = client.get("/api/eda/jobs")

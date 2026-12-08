@@ -30,6 +30,18 @@ class EDAStudioProjectNotFoundError(LookupError):
     """Raised when an EDA workbench project is not present."""
 
 
+class EDAStudioAdapterNotFoundError(LookupError):
+    """Raised when a host-configured EDA adapter is unavailable."""
+
+
+class EDAStudioAdapterValidationError(ValueError):
+    """Raised when a selected adapter rejects a request."""
+
+    def __init__(self, code, message):
+        self.code = code
+        super().__init__(message)
+
+
 class EDAStudioProjectStore:
     """Atomic local registry for neutral project manifests and source references."""
 
@@ -289,10 +301,99 @@ class EDAStudioProjectStore:
 class EDAStudioWorkspace:
     """Studio facade joining TACTO source access to the neutral EDA project store."""
 
-    def __init__(self, root_path, tacto_workspace):
+    def __init__(self, root_path, tacto_workspace, adapters=()):
+        from ..eda import AdapterRegistry
+
         self.root_path = Path(root_path).expanduser()
         self.tacto_workspace = tacto_workspace
         self.projects = EDAStudioProjectStore(self.root_path)
+        self.adapter_registry = AdapterRegistry()
+        for adapter in adapters:
+            self.register_adapter(adapter)
+
+    def register_adapter(self, adapter, replace=False):
+        """Register an adapter instance supplied explicitly by trusted host code."""
+        return self.adapter_registry.register(adapter, replace=replace)
+
+    def list_tools(self):
+        """Expose a browser-safe, provider-neutral capability summary."""
+        return {"tools": [
+            {
+                "adapter_id": item.adapter_id,
+                "adapter_version": item.adapter_version,
+                "tool_name": item.tool_name,
+                "tool_version": item.tool_version,
+                "operations": list(item.operations),
+                "input_formats": list(item.input_formats),
+                "output_formats": list(item.output_formats),
+                "limits": item.limits,
+            }
+            for item in self.adapter_registry.list_capabilities()
+        ]}
+
+    def validate_selection(self, project_id, payload):
+        """Validate one explicit adapter selection without submitting a provider job."""
+        from ..eda import EDARequest
+
+        if not isinstance(payload, dict):
+            raise TypeError("adapter selection must be an object")
+        allowed = {"adapter_id", "operation", "output_format", "options"}
+        unknown = set(payload) - allowed
+        if unknown:
+            raise ValueError("unsupported adapter selection fields: " + ", ".join(sorted(unknown)))
+        adapter_id = self._required_text(payload.get("adapter_id"), "adapter_id")
+        operation = self._required_text(payload.get("operation"), "operation")
+        output_format = payload.get("output_format")
+        if output_format is not None:
+            output_format = self._required_text(output_format, "output_format")
+        options = payload.get("options", {})
+        if not isinstance(options, dict):
+            raise TypeError("options must be an object")
+        project = self.projects.get_project(project_id)
+        try:
+            adapter = self.adapter_registry.get(adapter_id)
+        except KeyError as exc:
+            raise EDAStudioAdapterNotFoundError("configured EDA adapter was not found") from exc
+        capabilities = adapter.capabilities
+        if operation not in capabilities.operations:
+            raise ValueError("selected adapter does not support the requested operation")
+        payload_ref = project["manifest"]["payload_ref"]
+        input_format = payload_ref["media_type"]
+        if capabilities.input_formats and input_format not in capabilities.input_formats:
+            raise ValueError("selected adapter does not support this project's input format")
+        if output_format is not None and output_format not in capabilities.output_formats:
+            raise ValueError("selected adapter does not support the requested output format")
+        request = EDARequest(
+            request_id=uuid.uuid4().hex,
+            project_id=project["project_id"],
+            design_ref=__import__("idiot.eda", fromlist=["DesignRef"]).DesignRef(
+                **project["manifest"]["design_ref"]
+            ),
+            operation=operation,
+            options=options,
+        )
+        try:
+            adapter.validate(request)
+        except Exception as exc:
+            from ..eda.jobs import normalize_adapter_error
+            code, message = normalize_adapter_error(exc)
+            raise EDAStudioAdapterValidationError(code, message) from exc
+        return {
+            "valid": True,
+            "project_id": project["project_id"],
+            "adapter_id": capabilities.adapter_id,
+            "operation": operation,
+            "input_format": input_format,
+            "output_format": output_format,
+            "request_digest": request.digest(),
+            "submitted": False,
+        }
+
+    @staticmethod
+    def _required_text(value, field):
+        if not isinstance(value, str) or not value.strip() or len(value.strip()) > 160:
+            raise ValueError("{} must be a non-empty string of at most 160 characters".format(field))
+        return value.strip()
 
     def list_tacto_products(self):
         return {"products": self.tacto_workspace.products()}

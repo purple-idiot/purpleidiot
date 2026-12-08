@@ -29,10 +29,17 @@ def test_studio_html_exposes_dashboard_and_character_workspace():
     assert 'id="submit-eda-job"' in eda_html
     assert 'id="eda-job-list"' in eda_html
     assert 'id="eda-job-detail"' in eda_html
+    assert 'id="start-engineering-loop"' in eda_html
+    assert 'id="engineering-diagnostics"' in eda_html
+    assert 'id="engineering-loop-assessment"' in eda_html
     assert '/api/eda/jobs' in eda_js
     assert '/cancel' in eda_js
     assert '/refresh' in eda_js
     assert '/evidence' in eda_js
+    assert '/api/eda/engineering/policies' in eda_js
+    assert '/api/eda/diagnostics' in eda_js
+    assert '/api/eda/engineering-loops' in eda_js
+    assert 'APPROVE' in eda_js
     assert 'id="character-name"' in html
 
 

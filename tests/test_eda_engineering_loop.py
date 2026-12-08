@@ -231,6 +231,64 @@ class EngineeringLoopTests(unittest.TestCase):
         self.assertIn("dispatch failed", stopped.stop_reason)
         self.assertEqual(adapter.submissions, [])
 
+    def test_approved_proposal_is_rehydrated_after_host_restart(self):
+        adapter, actions, service, coordinator = make_coordinator()
+        request = make_request()
+        coordinator.start("run-restart", request, "adapter.test")
+        coordinator.approve("run-restart", "reviewer")
+
+        # A fresh action registry models a Studio process restart. The durable
+        # loop record carries the approved actor and exact request identity.
+        restored_actions = EngineeringActionRegistry(
+            actions.adapter_registry,
+            clock=lambda: "2026-12-08T10:00:00+00:00",
+            approval_authorizer=lambda proposal, actor: actor == "reviewer",
+        )
+        for policy in actions.list_policies():
+            restored_actions.register_policy(policy)
+        restored = EngineeringLoopCoordinator(
+            restored_actions, service, coordinator.store,
+            policy=coordinator.policy,
+            clock=lambda: "2026-12-08T10:00:02+00:00",
+        )
+        executing = restored.execute("run-restart")
+        self.assertEqual(executing.state, "running")
+        self.assertEqual(executing.current_step.approved_by, "reviewer")
+        self.assertEqual(len(adapter.submissions), 1)
+
+    def test_restart_rejects_changed_trusted_action_policy(self):
+        adapter, actions, service, coordinator = make_coordinator()
+        coordinator.start("run-policy-change", make_request(), "adapter.test")
+        coordinator.approve("run-policy-change", "reviewer")
+        from dataclasses import replace
+        changed_policy = replace(
+            actions.list_policies()[0], max_input_artifacts=15,
+        )
+        changed_actions = EngineeringActionRegistry(
+            actions.adapter_registry,
+            approval_authorizer=lambda proposal, actor: actor == "reviewer",
+        )
+        changed_actions.register_policy(changed_policy)
+        restored = EngineeringLoopCoordinator(
+            changed_actions, service, coordinator.store,
+            policy=coordinator.policy,
+        )
+        with self.assertRaisesRegex(ValueError, "policy changed"):
+            restored.execute("run-policy-change")
+        self.assertEqual(adapter.submissions, [])
+
+    def test_approval_fails_closed_without_host_authorizer(self):
+        adapter, actions, _, _ = make_coordinator()
+        untrusted_host = EngineeringActionRegistry(actions.adapter_registry)
+        untrusted_host.register_policy(actions.list_policies()[0])
+        proposal = untrusted_host.propose(
+            make_request(), "adapter.test", "proposal-no-auth",
+        )
+        self.assertEqual(proposal.state, "pending_approval")
+        with self.assertRaisesRegex(PermissionError, "trusted host"):
+            untrusted_host.approve("proposal-no-auth", "reviewer")
+        self.assertEqual(adapter.submissions, [])
+
     def test_provider_failure_stops_without_ai_assessment(self):
         adapter, _, _, coordinator = make_coordinator()
         coordinator.start("run-6", make_request(), "adapter.test")
@@ -300,8 +358,33 @@ class EngineeringLoopTests(unittest.TestCase):
             DesignRef("quenting.ic", "design-1", "rev-2", "b" * 64),
             "drc", first.input_artifacts, options={"strict": True},
         )
-        with self.assertRaisesRegex(ValueError, "same project and domain"):
+        with self.assertRaisesRegex(ValueError, "same domain"):
             coordinator.propose_correction("run-11", cross_domain, "adapter.test")
+
+    def test_correction_can_use_new_immutable_project_snapshot_for_same_design(self):
+        adapter, _, service, coordinator = make_coordinator()
+        first = make_request()
+        coordinator.start("run-snapshot", first, "adapter.test")
+        self._complete_provider_job(adapter, coordinator, service, "run-snapshot")
+        result = successful_result(first)
+        assessment = EngineeringAssessment(
+            "assessment-snapshot", first.digest(), result.digest(),
+            "needs_correction", "One rule violation remains.",
+            (EngineeringFinding("finding-snapshot", "drc.width", "error", "Width violation."),),
+        )
+        coordinator.assess("run-snapshot", result, assessment)
+        second = EDARequest(
+            "request-rev-2", "project-snapshot-rev-2",
+            DesignRef("tacto.electronics", "design-1", "rev-2", "d" * 64),
+            "drc", first.input_artifacts, options={"strict": True},
+        )
+        proposed = coordinator.propose_correction(
+            "run-snapshot", second, "adapter.test",
+        )
+        self.assertEqual(proposed.project_id, "project-1")
+        self.assertEqual(proposed.current_step.request.project_id, "project-snapshot-rev-2")
+        self.assertEqual(proposed.current_step.request.design_ref.design_id, "design-1")
+        self.assertEqual(proposed.state, "pending_approval")
 
 
 if __name__ == "__main__":

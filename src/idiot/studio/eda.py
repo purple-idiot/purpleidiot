@@ -38,6 +38,10 @@ class EDAStudioJobNotFoundError(LookupError):
     """Raised when an EDA workbench job is not present."""
 
 
+class EDAStudioEngineeringLoopNotFoundError(LookupError):
+    """Raised when a durable engineering loop is not present."""
+
+
 class EDAStudioAdapterValidationError(ValueError):
     """Raised when a selected adapter rejects a request."""
 
@@ -466,8 +470,14 @@ class EDAStudioJobStore:
 class EDAStudioWorkspace:
     """Studio facade joining project onboarding, adapter execution and evidence."""
 
-    def __init__(self, root_path, tacto_workspace, adapters=()):
+    def __init__(
+        self, root_path, tacto_workspace, adapters=(),
+        engineering_policies=(), approval_authorizer=None,
+    ):
         from ..eda import AdapterRegistry, EDAService
+        from ..ai.engineering import EngineeringActionRegistry
+        from ..ai.engineering_loop import EngineeringLoopCoordinator
+        from ..ai.sqlite_engineering_loop_store import SQLiteEngineeringLoopStore
 
         self.root_path = Path(root_path).expanduser()
         self.tacto_workspace = tacto_workspace
@@ -477,6 +487,19 @@ class EDAStudioWorkspace:
             self.register_adapter(adapter)
         self.job_store = EDAStudioJobStore(self.root_path / "jobs")
         self.eda_service = EDAService(self.adapter_registry, self.job_store)
+        self.engineering_action_registry = EngineeringActionRegistry(
+            self.adapter_registry, approval_authorizer=approval_authorizer,
+        )
+        for policy in engineering_policies:
+            self.engineering_action_registry.register_policy(policy)
+        self.engineering_loop_store = SQLiteEngineeringLoopStore(
+            self.root_path / "engineering-loops.sqlite3",
+            owner_id="studio-local",
+        )
+        self.engineering_loop_coordinator = EngineeringLoopCoordinator(
+            self.engineering_action_registry, self.eda_service,
+            self.engineering_loop_store,
+        )
 
     def register_adapter(self, adapter, replace=False):
         """Register an adapter instance supplied explicitly by trusted host code."""
@@ -495,6 +518,44 @@ class EDAStudioWorkspace:
             }
             for item in self.adapter_registry.list_capabilities()
         ]}
+
+    def diagnostics(self):
+        """Report host configuration coverage without executing any provider."""
+        tools = self.list_tools()["tools"]
+        policies = self.engineering_action_registry.list_policies()
+        by_adapter = {}
+        for policy in policies:
+            by_adapter.setdefault(policy.adapter_id, set()).add(policy.operation)
+        adapters = []
+        warnings = []
+        for tool in tools:
+            configured = sorted(by_adapter.get(tool["adapter_id"], set()))
+            missing = sorted(set(tool["operations"]) - set(configured))
+            adapters.append({
+                "adapter_id": tool["adapter_id"],
+                "tool_name": tool["tool_name"],
+                "tool_version": tool["tool_version"],
+                "adapter_version": tool["adapter_version"],
+                "declared_operations": tool["operations"],
+                "policy_operations": configured,
+                "operations_without_policy": missing,
+            })
+            if missing:
+                warnings.append(
+                    "{} has no registered engineering policy for: {}".format(
+                        tool["adapter_id"], ", ".join(missing),
+                    )
+                )
+        if not tools:
+            warnings.append("No EDA adapters are configured by the trusted Studio host.")
+        return {
+            "status": "configured" if tools and not warnings else "incomplete",
+            "adapter_count": len(tools),
+            "policy_count": len(policies),
+            "adapters": adapters,
+            "warnings": warnings,
+            "mode": "configuration-only; no provider executable or job was invoked",
+        }
 
     @staticmethod
     def _contains_request_secret(value):
@@ -611,6 +672,158 @@ class EDAStudioWorkspace:
         if job.terminal:
             job = self._finalize_job(job)
         return self._job_summary(job)
+
+    def list_engineering_policies(self):
+        return {"policies": [
+            {
+                "adapter_id": item.adapter_id,
+                "operation": item.operation,
+                "allowed_domains": list(item.allowed_domains),
+                "accepted_input_media_types": list(item.accepted_input_media_types),
+                "approval_required": item.approval_required,
+                "policy_digest": item.digest(),
+            }
+            for item in self.engineering_action_registry.list_policies()
+        ]}
+
+    def list_engineering_loops(self, project_id=None):
+        return {"runs": [
+            run.as_dict() for run in self.engineering_loop_store.list(project_id=project_id)
+        ]}
+
+    def _require_engineering_loop(self, run_id):
+        try:
+            return self.engineering_loop_coordinator.get(run_id)
+        except KeyError as exc:
+            raise EDAStudioEngineeringLoopNotFoundError(
+                "EDA engineering loop was not found"
+            ) from exc
+
+    def get_engineering_loop(self, run_id):
+        return self._require_engineering_loop(run_id).as_dict()
+
+    def start_engineering_loop(self, project_id, payload):
+        if not isinstance(payload, dict):
+            raise TypeError("engineering loop request must be an object")
+        allowed = {"run_id", "adapter_id", "operation", "output_format", "options"}
+        unknown = set(payload) - allowed
+        if unknown:
+            raise ValueError("unsupported engineering loop fields: " + ", ".join(sorted(unknown)))
+        run_id = self._required_text(payload.get("run_id"), "run_id")
+        selection = {key: value for key, value in payload.items() if key != "run_id"}
+        project, adapter, request, input_artifact, payload_bytes, output_format = self._build_request(
+            project_id, selection,
+        )
+        self.job_store.save_request(request)
+        run = self.engineering_loop_coordinator.start(
+            run_id, request, adapter.capabilities.adapter_id,
+        )
+        return run.as_dict()
+
+    def approve_engineering_loop(self, run_id, payload):
+        if not isinstance(payload, dict) or set(payload) != {"reviewer_id"}:
+            raise ValueError("approval requires exactly reviewer_id")
+        reviewer = self._required_text(payload.get("reviewer_id"), "reviewer_id")
+        return self.engineering_loop_coordinator.approve(run_id, reviewer).as_dict()
+
+    def reject_engineering_loop(self, run_id, payload):
+        if not isinstance(payload, dict) or set(payload) != {"reviewer_id"}:
+            raise ValueError("rejection requires exactly reviewer_id")
+        reviewer = self._required_text(payload.get("reviewer_id"), "reviewer_id")
+        return self.engineering_loop_coordinator.reject(run_id, reviewer).as_dict()
+
+    def execute_engineering_loop(self, run_id):
+        run = self.engineering_loop_coordinator.execute(run_id)
+        if run.current_step.job_id:
+            job = self._require_job(run.current_step.job_id)
+            if job.terminal:
+                self._finalize_job(job)
+        return run.as_dict()
+
+    def refresh_engineering_loop(self, run_id):
+        run = self.engineering_loop_coordinator.refresh(run_id)
+        if run.state == "awaiting_assessment":
+            job = self._require_job(run.current_step.job_id)
+            if job.terminal:
+                self._finalize_job(job)
+        return run.as_dict()
+
+    def assess_engineering_loop(self, run_id, payload):
+        from ..ai.engineering_loop import EngineeringAssessment, EngineeringFinding
+
+        if not isinstance(payload, dict):
+            raise TypeError("assessment must be an object")
+        allowed = {"assessment_id", "outcome", "summary", "findings"}
+        if set(payload) - allowed or not {"assessment_id", "outcome", "summary"}.issubset(payload):
+            raise ValueError("assessment requires assessment_id, outcome and summary; only findings are optional")
+        findings_value = payload.get("findings", [])
+        if not isinstance(findings_value, list) or len(findings_value) > 500:
+            raise ValueError("findings must be a list of at most 500 items")
+        findings = []
+        for item in findings_value:
+            if not isinstance(item, dict) or set(item) - {
+                "finding_id", "code", "severity", "message", "evidence_artifact_ids",
+            } or not {"finding_id", "code", "severity", "message"}.issubset(item):
+                raise ValueError("each finding must contain only its typed fields")
+            if self._contains_request_secret(item):
+                raise ValueError("finding content must not contain credentials")
+            evidence_ids = item.get("evidence_artifact_ids", [])
+            if not isinstance(evidence_ids, list):
+                raise TypeError("evidence_artifact_ids must be a list")
+            findings.append(EngineeringFinding(
+                item["finding_id"], item["code"], item["severity"],
+                item["message"], tuple(evidence_ids),
+            ))
+        if self._contains_request_secret(payload.get("summary", "")):
+            raise ValueError("assessment summary must not contain credentials")
+        run = self._require_engineering_loop(run_id)
+        result = self.job_store.get_result(run.current_step.request_digest)
+        if result is None:
+            raise ValueError("the exact provider result is not yet available for assessment")
+        assessment = EngineeringAssessment(
+            payload["assessment_id"], run.current_step.request_digest,
+            result.digest(), payload["outcome"], payload["summary"], tuple(findings),
+        )
+        return self.engineering_loop_coordinator.assess(
+            run_id, result, assessment,
+        ).as_dict()
+
+    def propose_engineering_loop_correction(self, run_id, payload):
+        if not isinstance(payload, dict):
+            raise TypeError("correction request must be an object")
+        allowed = {"project_id", "adapter_id", "operation", "output_format", "options"}
+        unknown = set(payload) - allowed
+        if unknown or not {"project_id", "adapter_id", "operation"}.issubset(payload):
+            raise ValueError("correction requires project_id, adapter_id and operation")
+        project_id = self._required_text(payload["project_id"], "project_id")
+        selection = {key: value for key, value in payload.items() if key != "project_id"}
+        project, adapter, request, input_artifact, payload_bytes, output_format = self._build_request(
+            project_id, selection,
+        )
+        self.job_store.save_request(request)
+        return self.engineering_loop_coordinator.propose_correction(
+            run_id, request, adapter.capabilities.adapter_id,
+        ).as_dict()
+
+    def engineering_loop_review_package(self, run_id):
+        run = self._require_engineering_loop(run_id)
+        results = {}
+        for step in run.steps:
+            if step.result_digest:
+                result = self.job_store.get_result(step.request_digest)
+                if result is None:
+                    raise ValueError("a recorded provider result is unavailable from the Studio job store")
+                results[step.iteration] = result
+        return self.engineering_loop_coordinator.build_review_package(
+            run_id, results,
+        )
+
+    def engineering_loop_events(self, run_id):
+        self._require_engineering_loop(run_id)
+        return {"events": self.engineering_loop_store.events(run_id)}
+
+    def close(self):
+        self.engineering_loop_store.close()
 
     def _require_job(self, job_id):
         try:
@@ -834,6 +1047,7 @@ __all__ = [
     "EDAStudioProjectNotFoundError",
     "EDAStudioAdapterNotFoundError",
     "EDAStudioJobNotFoundError",
+    "EDAStudioEngineeringLoopNotFoundError",
     "EDAStudioAdapterValidationError",
     "EDAStudioProjectStore",
     "EDAStudioJobStore",

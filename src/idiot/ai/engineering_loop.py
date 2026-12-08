@@ -188,6 +188,7 @@ class EngineeringLoopStep:
     adapter_id: str
     request: EDARequest
     request_digest: str
+    action_policy_digest: str
     job_id: str = ""
     state: str = "pending_approval"
     approved_by: str = ""
@@ -213,6 +214,8 @@ class EngineeringLoopStep:
             value = getattr(self, name)
             if value:
                 object.__setattr__(self, name, _text(value, name))
+        if not re.fullmatch(r"[0-9a-f]{64}", self.action_policy_digest):
+            raise ValueError("action_policy_digest must be a lowercase SHA-256 digest")
         for name in ("result_digest", "assessment_digest"):
             value = getattr(self, name)
             if value and not re.fullmatch(r"[0-9a-f]{64}", value):
@@ -240,6 +243,8 @@ class EngineeringLoopStep:
             "proposal_id": self.proposal_id,
             "adapter_id": self.adapter_id,
             "request_digest": self.request_digest,
+            "action_policy_digest": self.action_policy_digest,
+            "request": self.request.as_dict(),
             "design_ref": self.request.design_ref.as_dict(),
             "job_id": self.job_id,
             "state": self.state,
@@ -283,10 +288,13 @@ class EngineeringLoopRun:
             raise ValueError("proposal IDs must be unique within a loop")
         if len({item.request_digest for item in steps}) != len(steps):
             raise ValueError("each iteration must use a distinct request digest")
-        if any(item.request.project_id != self.project_id for item in steps):
-            raise ValueError("all steps must remain in the same project")
+        if steps[0].request.project_id != self.project_id:
+            raise ValueError("run project_id must identify the first immutable project snapshot")
         if any(item.request.design_ref.domain != self.domain for item in steps):
             raise ValueError("all steps must remain in the same domain")
+        design_ids = {item.request.design_ref.design_id for item in steps}
+        if len(design_ids) != 1:
+            raise ValueError("all steps must remain on the same domain-owned design identity")
         object.__setattr__(self, "steps", steps)
         if self.stop_reason:
             object.__setattr__(self, "stop_reason", _text(self.stop_reason, "stop_reason"))
@@ -357,6 +365,7 @@ class MemoryEngineeringLoopStore:
                 or previous.proposal_id != current.proposal_id
                 or previous.adapter_id != current.adapter_id
                 or previous.request_digest != current.request_digest
+                or previous.action_policy_digest != current.action_policy_digest
                 or previous.request.digest() != current.request.digest()
             ):
                 raise ValueError("loop step identity and request cannot be changed")
@@ -415,6 +424,7 @@ class EngineeringLoopCoordinator:
             raise ValueError("every loop iteration requires a human approval policy")
         return EngineeringLoopStep(
             iteration, proposal_id, adapter_id, request, request.digest(),
+            action_policy_digest=policy.digest(),
         ), job_id
 
     def start(self, run_id, request, adapter_id):
@@ -440,10 +450,34 @@ class EngineeringLoopCoordinator:
                 raise ValueError("loop request changed after proposal creation")
         return run
 
+    def _ensure_action_proposal(self, step):
+        try:
+            proposal = self.action_registry.get(step.proposal_id)
+        except KeyError:
+            proposal = self.action_registry.propose(
+                step.request, step.adapter_id, step.proposal_id,
+            )
+        policy = next((
+            item for item in self.action_registry.list_policies()
+            if item.adapter_id == step.adapter_id
+            and item.operation == step.request.operation
+        ), None)
+        if policy is None or policy.digest() != step.action_policy_digest:
+            raise ValueError("trusted engineering action policy changed since this loop was created")
+        if (
+            proposal.request_digest != step.request_digest
+            or proposal.policy_digest != step.action_policy_digest
+        ):
+            raise ValueError("restored action proposal does not match the durable request and policy")
+        if step.approved_by and proposal.state == "pending_approval":
+            proposal = self.action_registry.approve(step.proposal_id, step.approved_by)
+        return proposal
+
     def approve(self, run_id, approved_by):
         run = self.get(run_id)
         if run.state != "pending_approval" or run.current_step.state != "pending_approval":
             raise ValueError("loop is not awaiting approval")
+        self._ensure_action_proposal(run.current_step)
         approved = self.action_registry.approve(run.current_step.proposal_id, approved_by)
         step = replace(run.current_step, state="approved", approved_by=approved.approved_by)
         return self._save(run, steps=run.steps[:-1] + (step,), state="approved")
@@ -452,6 +486,7 @@ class EngineeringLoopCoordinator:
         run = self.get(run_id)
         if run.state != "pending_approval" or run.current_step.state != "pending_approval":
             raise ValueError("loop is not awaiting approval")
+        self._ensure_action_proposal(run.current_step)
         self.action_registry.reject(run.current_step.proposal_id, rejected_by)
         step = replace(run.current_step, state="rejected")
         return self._save(
@@ -467,6 +502,7 @@ class EngineeringLoopCoordinator:
             return self._stop(run, "Execution job budget exhausted.")
         step = run.current_step
         job_id = "{}-j{}".format(run.run_id, step.iteration)
+        self._ensure_action_proposal(step)
         try:
             job = self.action_registry.execute(
                 step.proposal_id, job_id, self.eda_service,
@@ -643,8 +679,8 @@ class EngineeringLoopCoordinator:
         self._revision_check(next_request)
         previous = run.current_step.request.design_ref
         current = next_request.design_ref
-        if next_request.project_id != run.project_id or current.domain != run.domain:
-            raise ValueError("correction must remain within the same project and domain")
+        if current.domain != run.domain:
+            raise ValueError("correction must remain within the same domain")
         if current.design_id != previous.design_id:
             raise ValueError("correction must preserve the domain-owned design identity")
         if current.revision == previous.revision or current.content_digest == previous.content_digest:

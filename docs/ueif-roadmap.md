@@ -28,7 +28,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Phase | Name | Current status |
 |---|---|---|
 | Q1 | UEIF Core Foundation | Complete |
-| Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.5.7 implementation |
+| Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.5.8 Studio closeout |
 | Q3 | Engineering Intent, Traceability and Revision Control | Planned |
 | Q4 | Verification and Multi-Tool Workflows | Planned |
 | Q5 | Execution Operations, Security and Reliability | Planned |
@@ -68,8 +68,8 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Q2.5.4 | KLayout adapter | GDSII/OASIS inspection, conversion and host-configured DRC | Merged — PR #316; live KLayout/PDK DRC pending |
 | Q2.5.5 | ngspice adapter | Bounded SPICE simulation and digest-bound raw/log evidence | Merged — PR #317; live ngspice smoke pending |
 | Q2.5.6 | OpenROAD adapter | Host-approved platform manifest, fixed Tcl flow, bounded physical-design run and digest-bound DEF/Verilog/timing evidence | Merged — PR #318, commit `f02051c1328608676c51f77ffbe01befb5bb9a99`; CI 10/10; live OpenROAD/platform smoke pending |
-| Q2.5.7 | AI design/verify/correct orchestration | Bounded iterative loop, revision-bound inputs/results, findings analysis, correction proposals, approval and stop conditions | Planned — next |
-| Q2.5.8 | Multi-provider Studio closeout | Configure all four providers together; explicit selection, diagnostics, audit/evidence, security and Python 3.9–3.13 CI | Planned |
+| Q2.5.7 | AI design/verify/correct orchestration | Bounded iterative loop, revision-bound inputs/results, findings analysis, correction proposals, approval and stop conditions | Complete — PR #321; 10/10 CI jobs passed |
+| Q2.5.8 | Multi-provider Studio closeout | Durable approval-gated engineering loops, Studio APIs/UI, multi-provider diagnostics, audit/evidence, security and Python 3.9–3.13 CI | In progress — branch `ueif/q2-5-8-studio-closeout` |
 | Q2.6 | Cross-domain end-to-end acceptance | Representative TACTO and Quenting native-artifact scenarios; live-tool smoke reports and limitations | Planned |
 
 ### Q2.5.7 detailed acceptance contract
@@ -90,6 +90,21 @@ The AI loop must implement the following deterministic sequence:
 12. Produce a review package showing passed checks, violations, unresolved items, evidence freshness and explicit limitations.
 
 **Q2.5.7 non-goals:** autonomous release/fabrication approval; unbounded self-modification; model-directed shell/Tcl; invented PDK/model/constraint data; treating a provider pass as physical sign-off.
+
+### Q2.5.8 detailed acceptance contract
+
+1. Persist engineering-loop snapshots and complete typed request envelopes in a workspace-scoped durable store; verify stored record digests on read.
+2. Append an immutable audit event for every accepted loop creation/update, retaining state, timestamp, version and snapshot digest.
+3. Enforce transactional updates, owner/workspace isolation, optimistic concurrency and immutable prior iteration identity, approval actor, job/result/assessment digests.
+4. Rehydrate approval-gated action proposals from the durable loop record after Studio restart; never trust a client-supplied approval identity without a host-injected authorizer.
+5. Expose Studio APIs for provider policy discovery, loop creation/list/detail, approval/rejection, execution, refresh, assessment, correction proposals, review packages and audit events.
+6. Keep provider adapters and operation policies explicitly configured by trusted host code. A client may select only an already configured adapter and operation; it cannot install, discover or configure executables, credentials, scripts or arbitrary paths.
+7. Preserve revision lineage across immutable Studio project snapshots: corrections may reference a new project snapshot ID but must retain the same domain and domain-owned design identity.
+8. Preserve the existing provider job/provenance store as the source of result evidence; never fabricate results after restart or infer physical sign-off from a provider pass.
+9. Provide Studio diagnostics and an operator-facing workflow for configured providers, pending approvals, running jobs, findings and evidence. TACTO and Quenting remain independent domain entry points.
+10. Validate restart recovery, concurrent updates, unauthorized approval, cross-workspace isolation, tamper detection, multi-provider selection and Python 3.9–3.13 CI.
+
+**Q2.5.8 non-goals:** automatic provider discovery/install; browser-supplied credentials or approval authority; model-directed executable configuration; replacing provider-native reports; autonomous fabrication/release approval.
 
 **Q2 exit gate:** all four adapters are explicitly configurable; AI actions are typed and approval-gated; job and evidence lineage is revision-bound; Studio workflows work independently from both TACTO and Quenting; provider-specific live-tool acceptance is reported separately from CI.
 
@@ -179,4 +194,10 @@ The interactive tracker is published separately at:
 - Source: `site/ueif-tracker/index.html`
 
 Update this roadmap and tracker together when a milestone is added, split, renamed, started, merged or accepted. Preserve historical numbering and PR/commit/CI evidence. Do not mark a milestone complete merely because a PR merged if its acceptance criteria remain unmet.
-\n\n### Q2.5.7 implementation record\n\nThe initial bounded coordinator is under development in `src/idiot/ai/engineering_loop.py`, with focused tests in `tests/test_eda_engineering_loop.py` and design/limitations in `docs/ueif-q2-5-7-engineering-loop.md`. It reuses `EngineeringActionRegistry` and `EDAService`; requires human approval for each iteration; binds assessments to request/result digests; and rejects corrections that do not create a new immutable revision. It retains structured assessments and builds a digest-bound review package with evidence references. The reference loop store is in-memory only. Durable Studio persistence and UI/API integration remain follow-on acceptance work, not completed claims.\n
+### Q2.5.7 implementation record
+
+Merged as PR #321, commit `fb6c1b270037b68b81809fdf51b07aee01b05e18`. The bounded coordinator, approval-gated dispatch, revision-bound assessments, correction proposals and digest-bound review-package generation are merged. CI passed 10/10 jobs; focused tests are in `tests/test_eda_engineering_loop.py`.
+
+### Q2.5.8 implementation record
+
+Active branch: `ueif/q2-5-8-studio-closeout`; draft PR #322. Work includes SQLite-backed durable loop snapshots, append-only audit events, exact action-policy digest binding, restart-safe proposal rehydration and Studio APIs/operator UI for policy diagnostics, approval, execution, assessment, correction and evidence review. CI and full acceptance remain in progress.\n

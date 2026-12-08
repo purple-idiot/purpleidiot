@@ -1,7 +1,11 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   let activeProjectId = null;
+  let activeProjectDomain = null;
+  let knownProjects = [];
   let configuredTools = [];
+  let engineeringPolicies = [];
+  let activeEngineeringLoopId = null;
 
   async function api(path, options) {
     const response = await fetch(path, Object.assign({
@@ -52,6 +56,7 @@
   }
 
   function renderProjects(projects) {
+    knownProjects = projects.slice();
     const list = $("project-list");
     list.replaceChildren();
     if (!projects.length) {
@@ -74,8 +79,11 @@
       button.append(name, meta);
       button.addEventListener("click", () => {
         activeProjectId = project.project_id;
+        activeProjectDomain = project.domain;
         loadProjectDetail(project.project_id, button);
         updateValidationButton();
+        updateEngineeringStartButton();
+        loadEngineeringLoops();
       });
       list.appendChild(button);
     });
@@ -107,6 +115,8 @@
       const manifest = project.manifest || {};
       const design = manifest.design_ref || {};
       const payload = manifest.payload_ref || {};
+      activeProjectDomain = project.domain;
+      updateEngineeringStartButton();
       const rows = [
         ["Project ID", project.project_id],
         ["Domain", project.domain],
@@ -217,6 +227,7 @@
       operations.disabled = true;
       formats.disabled = true;
       updateValidationButton();
+      updateEngineeringStartButton();
       return;
     }
     $("eda-adapter-capabilities").textContent =
@@ -229,6 +240,7 @@
     operations.disabled = false;
     formats.disabled = false;
     updateValidationButton();
+    updateEngineeringStartButton();
   }
 
   async function loadTools() {
@@ -449,6 +461,266 @@
     }
   }
 
+  async function loadEngineeringPolicies() {
+    const list = $("engineering-policies");
+    if (!list) return;
+    list.textContent = "Loading host-configured policies…";
+    try {
+      const [result, diagnostics] = await Promise.all([
+        api("/api/eda/engineering/policies"),
+        api("/api/eda/diagnostics")
+      ]);
+      engineeringPolicies = result.policies || [];
+      const diagnosticNode = $("engineering-diagnostics");
+      diagnosticNode.textContent = diagnostics.status.toUpperCase() +
+        " · " + diagnostics.adapter_count + " configured adapter(s) · " +
+        diagnostics.policy_count + " engineering policy/policies. " +
+        (diagnostics.warnings || []).join(" ");
+      list.replaceChildren();
+      if (!engineeringPolicies.length) {
+        const empty = document.createElement("p");
+        empty.className = "eda-muted";
+        empty.textContent = "No engineering policies are configured. A trusted host must register operation policies and an approval authorizer; this page cannot configure either.";
+        list.appendChild(empty);
+      } else {
+        engineeringPolicies.forEach((policy) => {
+          const card = document.createElement("div");
+          card.className = "eda-project";
+          const title = document.createElement("strong");
+          title.textContent = policy.adapter_id + " · " + policy.operation;
+          const meta = document.createElement("small");
+          meta.textContent = "domains: " + policy.allowed_domains.join(", ") +
+            " · approval required: " + String(policy.approval_required) +
+            " · policy " + policy.policy_digest.slice(0, 12);
+          card.append(title, meta);
+          list.appendChild(card);
+        });
+      }
+      updateEngineeringStartButton();
+    } catch (error) {
+      list.textContent = "Could not load engineering policies: " + error.message;
+    }
+  }
+
+  function matchingEngineeringPolicy() {
+    return engineeringPolicies.find((policy) =>
+      policy.adapter_id === $("eda-adapter").value &&
+      policy.operation === $("eda-operation").value &&
+      policy.allowed_domains.includes(activeProjectDomain) &&
+      policy.approval_required
+    );
+  }
+
+  function updateEngineeringStartButton() {
+    const button = $("start-engineering-loop");
+    if (!button) return;
+    button.disabled = !activeProjectId || !matchingEngineeringPolicy();
+  }
+
+  async function loadEngineeringLoops() {
+    const list = $("engineering-loop-list");
+    if (!list) return;
+    if (!activeProjectId) {
+      list.textContent = "Select a project to view its engineering loops.";
+      return;
+    }
+    list.textContent = "Loading engineering loops…";
+    try {
+      const result = await api("/api/eda/engineering-loops?project_id=" + encodeURIComponent(activeProjectId));
+      const runs = result.runs || [];
+      list.replaceChildren();
+      if (!runs.length) {
+        const empty = document.createElement("p");
+        empty.className = "eda-muted";
+        empty.textContent = "No engineering loops for this project snapshot.";
+        list.appendChild(empty);
+        return;
+      }
+      runs.forEach((run) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "eda-project" + (run.run_id === activeEngineeringLoopId ? " selected" : "");
+        const title = document.createElement("strong");
+        title.textContent = run.run_id + " · " + run.state;
+        const meta = document.createElement("small");
+        meta.textContent = run.domain + " · " + run.steps.length + " iteration(s) · " + run.updated_at;
+        button.append(title, meta);
+        button.addEventListener("click", () => loadEngineeringLoop(run.run_id));
+        list.appendChild(button);
+      });
+    } catch (error) {
+      list.textContent = "Could not load engineering loops: " + error.message;
+    }
+  }
+
+  function loopActionButton(label, action, disabled) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "eda-button";
+    button.textContent = label;
+    button.disabled = Boolean(disabled);
+    button.addEventListener("click", action);
+    $("engineering-loop-actions").appendChild(button);
+    return button;
+  }
+
+  async function loadEngineeringLoop(runId) {
+    activeEngineeringLoopId = runId;
+    try {
+      const run = await api("/api/eda/engineering-loops/" + encodeURIComponent(runId));
+      $("engineering-loop-detail").hidden = false;
+      const step = run.steps[run.steps.length - 1];
+      appendRows($("engineering-loop-fields"), [
+        ["Run ID", run.run_id],
+        ["State", run.state],
+        ["Initial project snapshot", run.project_id],
+        ["Domain", run.domain],
+        ["Iteration count", run.steps.length],
+        ["Current adapter", step.adapter_id],
+        ["Current operation", step.request.operation],
+        ["Current revision", step.request.design_ref.revision],
+        ["Revision SHA-256", step.request.design_ref.content_digest],
+        ["Request SHA-256", step.request_digest || step.request_digest],
+        ["Approval actor", step.approved_by || "Pending"],
+        ["Provider job", step.job_id || "Not submitted"],
+        ["Assessment", step.assessment_outcome || "Pending"],
+        ["Stop reason", run.stop_reason || "—"]
+      ]);
+      const actions = $("engineering-loop-actions");
+      actions.replaceChildren();
+      $("engineering-loop-assessment").hidden = true;
+
+      if (run.state === "pending_approval") {
+        loopActionButton("APPROVE", async () => {
+          const reviewer = window.prompt("Reviewer identity (verified by the trusted host):");
+          if (!reviewer) return;
+          await runLoopAction("approve", { reviewer_id: reviewer });
+        });
+        loopActionButton("REJECT", async () => {
+          const reviewer = window.prompt("Reviewer identity (verified by the trusted host):");
+          if (!reviewer) return;
+          await runLoopAction("reject", { reviewer_id: reviewer });
+        });
+      } else if (run.state === "approved") {
+        loopActionButton("EXECUTE APPROVED ITERATION", () => runLoopAction("execute"));
+      } else if (run.state === "running") {
+        loopActionButton("REFRESH PROVIDER STATUS", () => runLoopAction("refresh"));
+      } else if (run.state === "awaiting_assessment") {
+        $("engineering-loop-assessment").hidden = false;
+      } else if (run.state === "awaiting_correction") {
+        const select = document.createElement("select");
+        select.id = "engineering-correction-project";
+        const eligible = knownProjects.filter((project) =>
+          project.domain === run.domain &&
+          project.source_id === step.request.design_ref.design_id &&
+          project.project_id !== step.request.project_id
+        );
+        addOption(select, "", "Choose a new immutable revision snapshot…");
+        eligible.forEach((project) => addOption(
+          select, project.project_id,
+          project.name + " · " + project.source_revision + " · " + project.project_id
+        ));
+        actions.appendChild(select);
+        loopActionButton("PROPOSE NEW REVISION", async () => {
+          if (!select.value) {
+            status("engineering-loop-status", "Select a new immutable project snapshot.", "error");
+            return;
+          }
+          let selection;
+          try { selection = selectedRequestPayload(); }
+          catch (error) {
+            status("engineering-loop-status", error.message, "error");
+            return;
+          }
+          await runLoopAction("corrections", Object.assign({
+            project_id: select.value
+          }, selection));
+        });
+      }
+
+      const evidence = $("engineering-loop-evidence");
+      evidence.textContent = "Loading audit events…";
+      const events = await api("/api/eda/engineering-loops/" + encodeURIComponent(runId) + "/events");
+      evidence.textContent = JSON.stringify(events.events, null, 2);
+      if (run.state === "completed" || run.state === "stopped") {
+        try {
+          const review = await api("/api/eda/engineering-loops/" + encodeURIComponent(runId) + "/review-package");
+          evidence.textContent += "\n\nREVIEW PACKAGE\n" + JSON.stringify(review, null, 2);
+        } catch (error) {
+          evidence.textContent += "\n\nReview package unavailable: " + error.message;
+        }
+      }
+      await loadEngineeringLoops();
+      status("engineering-loop-status", "Loaded " + runId + " · " + run.state, "success");
+    } catch (error) {
+      status("engineering-loop-status", error.message, "error");
+    }
+  }
+
+  async function runLoopAction(action, payload) {
+    const method = action === "execute" || action === "refresh" ? "POST" : "POST";
+    const path = "/api/eda/engineering-loops/" + encodeURIComponent(activeEngineeringLoopId) + "/" + action;
+    try {
+      await api(path, { method, body: payload ? JSON.stringify(payload) : undefined });
+      status("engineering-loop-status", "Engineering loop updated.", "success");
+      await loadEngineeringLoop(activeEngineeringLoopId);
+    } catch (error) {
+      status("engineering-loop-status", error.message, "error");
+    }
+  }
+
+  $("start-engineering-loop").addEventListener("click", async () => {
+    if (!activeProjectId || !matchingEngineeringPolicy()) return;
+    let selection;
+    try { selection = selectedRequestPayload(); }
+    catch (error) {
+      status("engineering-loop-status", error.message, "error");
+      return;
+    }
+    const runId = "studio-" + (window.crypto && crypto.randomUUID
+      ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
+    try {
+      const run = await api("/api/eda/projects/" + encodeURIComponent(activeProjectId) + "/engineering-loops", {
+        method: "POST",
+        body: JSON.stringify(Object.assign({ run_id: runId }, selection))
+      });
+      status("engineering-loop-status", "Proposal created. No provider job has been submitted.", "success");
+      await loadEngineeringLoops();
+      await loadEngineeringLoop(run.run_id);
+    } catch (error) {
+      status("engineering-loop-status", error.message, "error");
+    }
+  });
+
+  $("submit-engineering-assessment").addEventListener("click", async () => {
+    if (!activeEngineeringLoopId) return;
+    let findings;
+    try {
+      findings = JSON.parse($("engineering-assessment-findings").value || "[]");
+      if (!Array.isArray(findings)) throw new Error("Findings must be a JSON array.");
+    } catch (error) {
+      status("engineering-loop-status", error.message || "Invalid findings JSON.", "error");
+      return;
+    }
+    const summary = $("engineering-assessment-summary").value.trim();
+    if (!summary) {
+      status("engineering-loop-status", "A review summary is required.", "error");
+      return;
+    }
+    const assessmentId = "assessment-" + (window.crypto && crypto.randomUUID
+      ? crypto.randomUUID() : Date.now().toString(36));
+    await runLoopAction("assess", {
+      assessment_id: assessmentId,
+      outcome: $("engineering-assessment-outcome").value,
+      summary: summary,
+      findings: findings
+    });
+  });
+
+  $("refresh-engineering-loops").addEventListener("click", loadEngineeringLoops);
+  $("eda-adapter").addEventListener("change", updateEngineeringStartButton);
+  $("eda-operation").addEventListener("change", updateEngineeringStartButton);
+
   $("refresh-eda-jobs").addEventListener("click", loadJobs);
 
   $("refresh-projects").addEventListener("click", loadProjects);
@@ -456,4 +728,5 @@
   loadProjects();
   loadTools();
   loadJobs();
+  loadEngineeringPolicies();
 }());

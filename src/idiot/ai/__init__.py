@@ -90,6 +90,7 @@ from .engineering_loop import (
     EngineeringLoopStep, EngineeringLoopRun, EngineeringLoopStore,
     MemoryEngineeringLoopStore, EngineeringLoopCoordinator,
 )
+from .sqlite_engineering_loop_store import SQLiteEngineeringLoopStore
 from .vector_store import InMemoryVectorStore, VectorRecord, VectorSearchResult, VectorStore
 from .sqlite_vector_store import SQLiteVectorStore
 from .namespaced_vector_store import NamespacedVectorStore
@@ -129,4 +130,5 @@ __all__ = [
     "EngineeringLoopPolicy", "EngineeringFinding", "EngineeringAssessment",
     "EngineeringLoopStep", "EngineeringLoopRun", "EngineeringLoopStore",
     "MemoryEngineeringLoopStore", "EngineeringLoopCoordinator",
+    "SQLiteEngineeringLoopStore",
 ]

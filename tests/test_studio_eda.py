@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from idiot.eda import ArtifactRef, EDAResult, ToolCapabilities
+from idiot.ai.engineering import EngineeringOperationPolicy
 
 try:
     from fastapi.testclient import TestClient
@@ -42,9 +43,9 @@ def valid_netlist(name="Two-node logical netlist"):
 
 
 class FakeEDAAdapter:
-    def __init__(self):
+    def __init__(self, adapter_id="test.adapter"):
         self._capabilities = ToolCapabilities(
-            "test.adapter", "1.0", "Test EDA Tool", "2026.1",
+            adapter_id, "1.0", "Test EDA Tool", "2026.1",
             ("drc", "export"), ("application/json",), ("application/gds", "text/plain"),
             metadata={"internal_note": "must not be exposed"},
         )
@@ -124,6 +125,27 @@ class EDAStudioOnboardingTests(unittest.TestCase):
             self.assertEqual(tool["adapter_id"], "test.adapter")
             self.assertEqual(tool["operations"], ["drc", "export"])
             self.assertNotIn("metadata", tool)
+        finally:
+            client.close()
+
+    def test_multiple_host_configured_providers_are_listed_together(self):
+        adapters = tuple(FakeEDAAdapter(adapter_id) for adapter_id in (
+            "kicad.adapter", "klayout.adapter", "ngspice.adapter", "openroad.adapter",
+        ))
+        client = TestClient(create_app(self.workspace_root, eda_adapters=adapters))
+        try:
+            response = client.get("/api/eda/tools")
+            self.assertEqual(response.status_code, 200, response.text)
+            ids = {tool["adapter_id"] for tool in response.json()["tools"]}
+            self.assertEqual(ids, {
+                "kicad.adapter", "klayout.adapter", "ngspice.adapter", "openroad.adapter",
+            })
+            self.assertEqual(len(response.json()["tools"]), 4)
+            diagnostics = client.get("/api/eda/diagnostics")
+            self.assertEqual(diagnostics.status_code, 200, diagnostics.text)
+            self.assertEqual(diagnostics.json()["adapter_count"], 4)
+            self.assertEqual(diagnostics.json()["status"], "incomplete")
+            self.assertIn("configuration-only", diagnostics.json()["mode"])
         finally:
             client.close()
 
@@ -226,6 +248,202 @@ class EDAStudioOnboardingTests(unittest.TestCase):
             self.assertEqual(bearer_value.status_code, 400)
             self.assertEqual(adapter.validated, [])
             self.assertFalse(adapter.submitted)
+        finally:
+            client.close()
+
+    def test_engineering_loop_approval_execution_and_evidence_survive_studio_restart(self):
+        adapter = FakeEDAAdapter()
+        policy = EngineeringOperationPolicy(
+            "test.adapter", "drc",
+            {
+                "type": "object",
+                "properties": {
+                    "ueif_input_format": {"type": "string"},
+                    "ueif_output_format": {"type": "string"},
+                    "ueif_payload_ref": {
+                        "type": "object",
+                        "properties": {
+                            "kind": {"type": "string"},
+                            "uri": {"type": "string"},
+                            "media_type": {"type": "string"},
+                        },
+                        "required": ["kind", "uri", "media_type"],
+                        "additionalProperties": False,
+                    },
+                },
+                "required": ["ueif_input_format", "ueif_output_format", "ueif_payload_ref"],
+                "additionalProperties": False,
+            },
+            allowed_domains=("quenting.quantum",),
+            accepted_input_media_types=("application/json",),
+            allowed_location_schemes=("workspace",),
+            approval_required=True,
+        )
+        kwargs = {
+            "eda_adapters": (adapter,),
+            "eda_engineering_policies": (policy,),
+            "engineering_approval_authorizer": lambda proposal, actor: actor == "reviewer",
+        }
+        client = TestClient(create_app(self.workspace_root, **kwargs))
+        try:
+            project = client.post("/api/eda/projects/quenting", json={
+                "design_id": "quantum-chip-loop",
+                "revision": "rev-1",
+                "netlist": valid_netlist(),
+            }).json()
+            started = client.post(
+                "/api/eda/projects/{}/engineering-loops".format(project["project_id"]),
+                json={
+                    "run_id": "studio-loop-1", "adapter_id": "test.adapter",
+                    "operation": "drc", "output_format": "text/plain",
+                },
+            )
+            self.assertEqual(started.status_code, 200, started.text)
+            self.assertEqual(started.json()["state"], "pending_approval")
+            self.assertFalse(adapter.submitted)
+            self.assertEqual(
+                client.get("/api/eda/engineering/policies").json()["policies"][0]["adapter_id"],
+                "test.adapter",
+            )
+        finally:
+            client.close()
+
+        # A fresh Studio process has a fresh in-memory action registry, but the
+        # durable loop proposal and its request are sufficient to rehydrate it.
+        restarted_adapter = FakeEDAAdapter()
+        restarted = TestClient(create_app(self.workspace_root, **{
+            **kwargs, "eda_adapters": (restarted_adapter,),
+        }))
+        try:
+            loaded = restarted.get("/api/eda/engineering-loops/studio-loop-1")
+            self.assertEqual(loaded.status_code, 200, loaded.text)
+            approved = restarted.post(
+                "/api/eda/engineering-loops/studio-loop-1/approve",
+                json={"reviewer_id": "reviewer"},
+            )
+            self.assertEqual(approved.status_code, 200, approved.text)
+            self.assertEqual(approved.json()["current_step"] if "current_step" in approved.json() else approved.json()["steps"][-1]["state"], "approved")
+            executed = restarted.post("/api/eda/engineering-loops/studio-loop-1/execute")
+            self.assertEqual(executed.status_code, 200, executed.text)
+            self.assertEqual(executed.json()["state"], "running")
+            self.assertTrue(restarted_adapter.submitted)
+
+            restarted_adapter.provider_state = "succeeded"
+            refreshed = restarted.post("/api/eda/engineering-loops/studio-loop-1/refresh")
+            self.assertEqual(refreshed.status_code, 200, refreshed.text)
+            self.assertEqual(refreshed.json()["state"], "awaiting_assessment")
+            assessed = restarted.post(
+                "/api/eda/engineering-loops/studio-loop-1/assess",
+                json={
+                    "assessment_id": "studio-assessment-1",
+                    "outcome": "pass",
+                    "summary": "Configured checks passed.",
+                    "findings": [],
+                },
+            )
+            self.assertEqual(assessed.status_code, 200, assessed.text)
+            self.assertEqual(assessed.json()["state"], "completed")
+            package = restarted.get(
+                "/api/eda/engineering-loops/studio-loop-1/review-package"
+            )
+            self.assertEqual(package.status_code, 200, package.text)
+            self.assertEqual(package.json()["package"]["steps"][0]["assessment"]["assessment_id"], "studio-assessment-1")
+            events = restarted.get("/api/eda/engineering-loops/studio-loop-1/events")
+            self.assertEqual(events.status_code, 200, events.text)
+            self.assertGreaterEqual(len(events.json()["events"]), 5)
+        finally:
+            restarted.close()
+
+    def test_studio_correction_uses_new_immutable_project_snapshot(self):
+        adapter = FakeEDAAdapter()
+        policy = EngineeringOperationPolicy(
+            "test.adapter", "drc",
+            {
+                "type": "object",
+                "properties": {
+                    "ueif_input_format": {"type": "string"},
+                    "ueif_output_format": {"type": "string"},
+                    "ueif_payload_ref": {
+                        "type": "object",
+                        "properties": {
+                            "kind": {"type": "string"},
+                            "uri": {"type": "string"},
+                            "media_type": {"type": "string"},
+                        },
+                        "required": ["kind", "uri", "media_type"],
+                        "additionalProperties": False,
+                    },
+                },
+                "required": ["ueif_input_format", "ueif_output_format", "ueif_payload_ref"],
+                "additionalProperties": False,
+            },
+            allowed_domains=("quenting.quantum",),
+            accepted_input_media_types=("application/json",),
+            allowed_location_schemes=("workspace",),
+            approval_required=True,
+        )
+        client = TestClient(create_app(
+            self.workspace_root, eda_adapters=(adapter,),
+            eda_engineering_policies=(policy,),
+            engineering_approval_authorizer=lambda proposal, actor: actor == "reviewer",
+        ))
+        try:
+            first = client.post("/api/eda/projects/quenting", json={
+                "design_id": "quantum-chip-correction",
+                "revision": "rev-1",
+                "netlist": valid_netlist(),
+            }).json()
+            run = client.post(
+                "/api/eda/projects/{}/engineering-loops".format(first["project_id"]),
+                json={
+                    "run_id": "studio-correction-1", "adapter_id": "test.adapter",
+                    "operation": "drc", "output_format": "text/plain",
+                },
+            )
+            self.assertEqual(run.status_code, 200, run.text)
+            approved = client.post(
+                "/api/eda/engineering-loops/studio-correction-1/approve",
+                json={"reviewer_id": "reviewer"},
+            )
+            self.assertEqual(approved.status_code, 200, approved.text)
+            executed = client.post("/api/eda/engineering-loops/studio-correction-1/execute")
+            self.assertEqual(executed.status_code, 200, executed.text)
+            adapter.provider_state = "succeeded"
+            refreshed = client.post("/api/eda/engineering-loops/studio-correction-1/refresh")
+            self.assertEqual(refreshed.json()["state"], "awaiting_assessment")
+            assessed = client.post(
+                "/api/eda/engineering-loops/studio-correction-1/assess",
+                json={
+                    "assessment_id": "studio-correction-assessment",
+                    "outcome": "needs_correction",
+                    "summary": "One rule violation remains.",
+                    "findings": [{
+                        "finding_id": "clearance-1", "code": "drc.clearance",
+                        "severity": "error", "message": "Configured clearance was not met.",
+                    }],
+                },
+            )
+            self.assertEqual(assessed.status_code, 200, assessed.text)
+            second = client.post("/api/eda/projects/quenting", json={
+                "design_id": "quantum-chip-correction",
+                "revision": "rev-2",
+                "netlist": valid_netlist(name="Corrected logical netlist"),
+            }).json()
+            self.assertNotEqual(first["project_id"], second["project_id"])
+            proposed = client.post(
+                "/api/eda/engineering-loops/studio-correction-1/corrections",
+                json={
+                    "project_id": second["project_id"],
+                    "adapter_id": "test.adapter",
+                    "operation": "drc",
+                    "output_format": "text/plain",
+                },
+            )
+            self.assertEqual(proposed.status_code, 200, proposed.text)
+            self.assertEqual(proposed.json()["state"], "pending_approval")
+            self.assertEqual(proposed.json()["project_id"], first["project_id"])
+            self.assertEqual(proposed.json()["steps"][1]["request"]["project_id"], second["project_id"])
+            self.assertEqual(proposed.json()["steps"][1]["request"]["design_ref"]["revision"], "rev-2")
         finally:
             client.close()
 
@@ -348,9 +566,13 @@ class EDAStudioOnboardingTests(unittest.TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn("EDA Workbench", page.text)
         self.assertIn("/static/eda.js", page.text)
+        self.assertIn("AI engineering loop", page.text)
+        self.assertIn("start-engineering-loop", page.text)
         script = self.client.get("/static/eda.js")
         self.assertEqual(script.status_code, 200)
         self.assertIn("/api/eda/projects/quenting", script.text)
+        self.assertIn("/api/eda/engineering-loops", script.text)
+        self.assertIn("APPROVE", script.text)
         home = self.client.get("/")
         self.assertIn('href="/eda"', home.text)
 

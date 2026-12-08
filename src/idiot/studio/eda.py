@@ -691,63 +691,19 @@ class EDAStudioWorkspace:
                     and candidate.status == job.state
                 ):
                     provider_artifacts = tuple(candidate.output_artifacts)
-                    safe_outputs = tuple(
-                        ArtifactRef(
-                            "artifact-" + hashlib.sha256(artifact.artifact_id.encode("utf-8")).hexdigest()[:24],
-                            artifact.role,
-                            artifact.media_type if re.fullmatch(
-                                r"[A-Za-z0-9!#                    and candidate.adapter_id == job.adapter_id
-                    and candidate.status == job.state
-                ):
-                    provider_artifacts = tuple(candidate.output_artifacts)
-                    safe_outputs = tuple(
-                        ArtifactRef(
-                            artifact.artifact_id, artifact.role, artifact.media_type,
-                            "artifact://" + artifact.artifact_id,
+                    safe_outputs = []
+                    for artifact in provider_artifacts:
+                        safe_id = "artifact-" + hashlib.sha256(
+                            artifact.artifact_id.encode("utf-8")
+                        ).hexdigest()[:24]
+                        media_type = artifact.media_type
+                        if not re.fullmatch(r"[A-Za-z0-9.+-]+/[A-Za-z0-9.+-]+", media_type):
+                            media_type = "application/octet-stream"
+                        safe_outputs.append(ArtifactRef(
+                            safe_id, artifact.role, media_type,
+                            "artifact://" + safe_id,
                             artifact.sha256, artifact.size_bytes,
-                        )
-                        for artifact in provider_artifacts
-                    )
-                    # Do not persist provider metadata or raw artifact locations:
-                    # either may contain credentials or signed URLs.
-                    result = EDAResult(
-                        candidate.request_digest, candidate.adapter_id,
-                        candidate.adapter_version, candidate.tool_name,
-                        candidate.tool_version, candidate.status,
-                        self._safe_provider_summary(candidate.summary),
-                        safe_outputs, self._safe_error_code(candidate.error_code) if candidate.error_code else None,
-                        {},
-                    )
-^_.+-]+/[A-Za-z0-9!#                    and candidate.adapter_id == job.adapter_id
-                    and candidate.status == job.state
-                ):
-                    provider_artifacts = tuple(candidate.output_artifacts)
-                    safe_outputs = tuple(
-                        ArtifactRef(
-                            artifact.artifact_id, artifact.role, artifact.media_type,
-                            "artifact://" + artifact.artifact_id,
-                            artifact.sha256, artifact.size_bytes,
-                        )
-                        for artifact in provider_artifacts
-                    )
-                    # Do not persist provider metadata or raw artifact locations:
-                    # either may contain credentials or signed URLs.
-                    result = EDAResult(
-                        candidate.request_digest, candidate.adapter_id,
-                        candidate.adapter_version, candidate.tool_name,
-                        candidate.tool_version, candidate.status,
-                        self._safe_provider_summary(candidate.summary),
-                        safe_outputs, self._safe_error_code(candidate.error_code) if candidate.error_code else None,
-                        {},
-                    )
-_.+-]+",
-                                artifact.media_type,
-                            ) else "application/octet-stream",
-                            "artifact://artifact-" + hashlib.sha256(artifact.artifact_id.encode("utf-8")).hexdigest()[:24],
-                            artifact.sha256, artifact.size_bytes,
-                        )
-                        for artifact in provider_artifacts
-                    )
+                        ))
                     # Do not persist provider metadata, raw artifact IDs or
                     # external locations: these may contain credentials or signed URLs.
                     result = EDAResult(
@@ -755,7 +711,8 @@ _.+-]+",
                         capabilities.adapter_version, capabilities.tool_name,
                         capabilities.tool_version, candidate.status,
                         self._safe_provider_summary(candidate.summary),
-                        safe_outputs, self._safe_error_code(candidate.error_code) if candidate.error_code else None,
+                        tuple(safe_outputs),
+                        self._safe_error_code(candidate.error_code) if candidate.error_code else None,
                         {},
                     )
             except Exception:

@@ -16,6 +16,7 @@ These are domain translation bridges, not external CAD/EDA provider implementati
 
 Import `idiot.tacto.ueif` explicitly to use:
 
+- `serialize_tacto_product_document(product)` returns canonical UTF-8 JSON bytes for host-controlled storage
 - `build_tacto_project_manifest(product, payload_ref, ...)`
 - `build_tacto_eda_request(manifest, request_id, operation, ...)`
 
@@ -25,6 +26,7 @@ The bridge uses the TACTO product ID/name, canonical digest of the validated pro
 
 Import `idiot.quenting.ueif` explicitly to use:
 
+- `serialize_quenting_netlist(netlist)` returns canonical UTF-8 JSON bytes after logical validation
 - `build_quenting_project_manifest(netlist, project_id, design_id, design_revision, payload_ref, ...)`
 - `build_quenting_eda_request(manifest, request_id, operation, ...)`
 

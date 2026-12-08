@@ -9,6 +9,7 @@ import json
 import re
 from dataclasses import dataclass
 
+from .layout import QuantumChipLayout
 from .netlist_placement import NetlistLayoutBinding, validate_netlist_placement
 from .reference_design_baseline import ReferenceDesignBaseline, validate_reference_design_baseline
 from .reference_workflow import ReferenceDesignWorkflowResult
@@ -132,7 +133,15 @@ def build_reference_physical_handoff(baseline, workflow, bindings):
     layout_json["qubits"] = sorted(layout_json["qubits"], key=lambda item: item["identifier"])
     layout_json["couplers"] = sorted(layout_json["couplers"], key=lambda item: item["identifier"])
     layout_json_digest = _digest(layout_json)
-    layout_svg = baseline.layout.export_svg()
+    canonical_layout = QuantumChipLayout(
+        baseline.layout.width_um, baseline.layout.height_um,
+        min_spacing_um=baseline.layout.min_spacing_um)
+    for item in sorted(baseline.layout.qubits.values(), key=lambda item: item.identifier):
+        canonical_layout.place_qubit(item.identifier, item.x_um, item.y_um,
+                                     diameter_um=item.diameter_um, kind=item.kind)
+    for item in sorted(baseline.layout.couplers.values(), key=lambda item: item.identifier):
+        canonical_layout.connect(item.identifier, item.source, item.target, width_um=item.width_um)
+    layout_svg = canonical_layout.export_svg()
     layout_svg_digest = _artifact_digest(layout_svg)
     placement_document = placement.as_dict()
     placement_digest = _digest(placement_document)

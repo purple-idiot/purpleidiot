@@ -19,11 +19,14 @@ import uuid
 from ..quenting.netlist import Netlist
 from ..quenting.ueif import build_quenting_project_manifest, serialize_quenting_netlist
 from ..tacto.ueif import build_tacto_project_manifest, serialize_tacto_product_document
-from ..eda import DesignRef, PayloadRef, ProjectManifest
+from ..eda import ArtifactRef, DesignRef, PayloadRef, ProjectManifest
 
 
 SCHEMA_VERSION = "1.0"
 _MAX_PAYLOAD_BYTES = 2 * 1024 * 1024
+_MAX_NATIVE_ARTIFACT_BYTES = 64 * 1024 * 1024
+_MAX_PROJECT_ARTIFACTS = 32
+_ARTIFACT_LOCATION = re.compile(r"^workspace://eda/artifacts/([0-9a-f]{64})\.([a-z0-9_]{1,16})$")
 
 
 class EDAStudioProjectNotFoundError(LookupError):
@@ -56,7 +59,9 @@ class EDAStudioProjectStore:
     def __init__(self, root_path):
         self.root_path = Path(root_path).expanduser()
         self.payload_root = self.root_path / "payloads"
+        self.artifact_root = self.root_path / "artifacts"
         self.payload_root.mkdir(parents=True, exist_ok=True)
+        self.artifact_root.mkdir(parents=True, exist_ok=True)
         self.root_path.mkdir(parents=True, exist_ok=True)
         self.registry_path = self.root_path / "projects.json"
         self._lock = threading.RLock()
@@ -104,6 +109,12 @@ class EDAStudioProjectStore:
             source_key = self._source_key(domain, source_id, source_revision)
             if record.get("source_key") != source_key:
                 raise ValueError("EDA workbench source identity is invalid")
+            if len(manifest.artifacts) > _MAX_PROJECT_ARTIFACTS:
+                raise ValueError("EDA project exceeds the native artifact limit")
+            for artifact in manifest.artifacts:
+                match = _ARTIFACT_LOCATION.fullmatch(artifact.location)
+                if artifact.role != "input" or match is None or match.group(1) != artifact.sha256:
+                    raise ValueError("EDA native artifact reference is invalid")
         for source_key, project_id in data["source_index"].items():
             if project_id not in data["projects"]:
                 raise ValueError("EDA workbench source index contains an invalid project reference")
@@ -159,6 +170,116 @@ class EDAStudioProjectStore:
             if os.path.exists(temporary):
                 os.unlink(temporary)
         return digest
+
+    def _store_native_artifact(self, content, suffix):
+        if not isinstance(content, bytes):
+            raise TypeError("native artifact content must be bytes")
+        if not content or len(content) > _MAX_NATIVE_ARTIFACT_BYTES:
+            raise ValueError("native artifact must be between 1 byte and 64 MiB")
+        if not isinstance(suffix, str) or not re.fullmatch(r"[a-z0-9_]{1,16}", suffix):
+            raise ValueError("native artifact suffix must be a safe lowercase extension")
+        digest = hashlib.sha256(content).hexdigest()
+        destination = self.artifact_root / (digest + "." + suffix)
+        if destination.exists() or destination.is_symlink():
+            if destination.is_symlink() or destination.resolve().parent != self.artifact_root.resolve():
+                raise ValueError("EDA native artifact reference escapes the workspace")
+            existing = destination.read_bytes()
+            if hashlib.sha256(existing).hexdigest() != digest:
+                raise ValueError("existing EDA native artifact failed digest verification")
+            return digest, destination
+        fd, temporary = tempfile.mkstemp(prefix=".eda-artifact-", suffix=".tmp", dir=str(self.artifact_root))
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(content)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, destination)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+        return digest, destination
+
+    def attach_native_artifact(
+        self, project_id, artifact_id, media_type, content, suffix,
+    ):
+        """Attach immutable native bytes from trusted host code, never a client path."""
+        project_id = self._text(project_id, "project_id")
+        artifact_id = self._text(artifact_id, "artifact_id")
+        media_type = self._text(media_type, "media_type")
+        if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.+-]{0,127}/[a-zA-Z0-9][a-zA-Z0-9.+-]{0,127}", media_type):
+            raise ValueError("media_type must be a valid type/subtype token")
+        with self._lock:
+            data = self._read()
+            record = data["projects"].get(project_id)
+            if record is None:
+                raise EDAStudioProjectNotFoundError("EDA workbench project was not found")
+            manifest = ProjectManifest.from_dict(record["manifest"])
+            digest, destination = self._store_native_artifact(content, suffix)
+            location = "workspace://eda/artifacts/{}.{}".format(digest, suffix)
+            artifact = ArtifactRef(
+                artifact_id, "input", media_type, location, digest, len(content),
+            )
+            existing = next((item for item in manifest.artifacts if item.artifact_id == artifact_id), None)
+            if existing is not None:
+                if existing != artifact:
+                    raise ValueError("native artifact ID is already bound to different content")
+                return artifact.as_dict()
+            if len(manifest.artifacts) >= _MAX_PROJECT_ARTIFACTS:
+                raise ValueError("EDA project has reached the native artifact limit")
+            updated = replace(manifest, artifacts=manifest.artifacts + (artifact,))
+            record["manifest"] = updated.as_dict()
+            self._write(data)
+        return artifact.as_dict()
+
+    def read_native_artifact(self, project_id, artifact_id):
+        """Read one attached artifact after workspace containment and digest checks."""
+        project = self.get_project(project_id)
+        manifest = ProjectManifest.from_dict(project["manifest"])
+        artifact = next(
+            (item for item in manifest.artifacts if item.artifact_id == artifact_id),
+            None,
+        )
+        if artifact is None:
+            raise EDAStudioProjectNotFoundError("native artifact was not found in this project")
+        match = _ARTIFACT_LOCATION.fullmatch(artifact.location)
+        if match is None or match.group(1) != artifact.sha256:
+            raise ValueError("native artifact location is invalid")
+        path = self.artifact_root / (match.group(1) + "." + match.group(2))
+        if path.is_symlink() or path.resolve().parent != self.artifact_root.resolve():
+            raise ValueError("EDA native artifact reference escapes the workspace")
+        try:
+            content = path.read_bytes()
+        except OSError as exc:
+            raise ValueError("EDA native artifact is unavailable") from exc
+        if (
+            not content or len(content) > _MAX_NATIVE_ARTIFACT_BYTES
+            or len(content) != artifact.size_bytes
+            or hashlib.sha256(content).hexdigest() != artifact.sha256
+        ):
+            raise ValueError("EDA native artifact failed integrity verification")
+        return content
+
+    def resolve_native_artifact_path(self, artifact):
+        """Trusted adapter resolver for a content-addressed native artifact URI."""
+        if not isinstance(artifact, ArtifactRef):
+            raise TypeError("artifact must be an ArtifactRef")
+        match = _ARTIFACT_LOCATION.fullmatch(artifact.location)
+        if match is None or match.group(1) != artifact.sha256:
+            raise ValueError("adapter artifact location is invalid")
+        path = self.artifact_root / (match.group(1) + "." + match.group(2))
+        if path.is_symlink() or path.resolve().parent != self.artifact_root.resolve():
+            raise ValueError("EDA native artifact reference escapes the workspace")
+        try:
+            content = path.read_bytes()
+        except OSError as exc:
+            raise ValueError("EDA native artifact is unavailable") from exc
+        if (
+            not content or len(content) > _MAX_NATIVE_ARTIFACT_BYTES
+            or len(content) != artifact.size_bytes
+            or hashlib.sha256(content).hexdigest() != artifact.sha256
+        ):
+            raise ValueError("EDA native artifact failed integrity verification")
+        return str(path)
 
     def _persist_manifest(self, manifest, source_domain, source_id, payload_bytes):
         if not isinstance(manifest, ProjectManifest):
@@ -582,7 +703,7 @@ class EDAStudioWorkspace:
 
         if not isinstance(payload, dict):
             raise TypeError("adapter selection must be an object")
-        allowed = {"adapter_id", "operation", "output_format", "options"}
+        allowed = {"adapter_id", "operation", "output_format", "options", "artifact_ids"}
         unknown = set(payload) - allowed
         if unknown:
             raise ValueError("unsupported adapter selection fields: " + ", ".join(sorted(unknown)))
@@ -594,7 +715,7 @@ class EDAStudioWorkspace:
         options = payload.get("options", {})
         if not isinstance(options, dict):
             raise TypeError("options must be an object")
-        reserved = {"ueif_input_format", "ueif_output_format", "ueif_payload_ref"}
+        reserved = {"ueif_input_format", "ueif_input_formats", "ueif_artifact_ids", "ueif_output_format", "ueif_payload_ref"}
         if reserved.intersection(options):
             raise ValueError("options must not override reserved UEIF request fields")
         try:
@@ -620,20 +741,49 @@ class EDAStudioWorkspace:
         if operation not in capabilities.operations:
             raise ValueError("selected adapter does not support the requested operation")
         payload_ref = project["manifest"]["payload_ref"]
-        input_format = payload_ref["media_type"]
-        if capabilities.input_formats and input_format not in capabilities.input_formats:
-            raise ValueError("selected adapter does not support this project's input format")
+        manifest = ProjectManifest.from_dict(project["manifest"])
+        selected_ids = payload.get("artifact_ids")
+        if selected_ids is None:
+            selected_artifacts = ()
+        else:
+            if (
+                not isinstance(selected_ids, list) or not selected_ids
+                or len(selected_ids) > _MAX_PROJECT_ARTIFACTS
+                or any(not isinstance(item, str) or not item.strip() for item in selected_ids)
+                or len(selected_ids) != len(set(selected_ids))
+            ):
+                raise ValueError("artifact_ids must be a non-empty list of unique registered artifact IDs")
+            by_id = {item.artifact_id: item for item in manifest.artifacts}
+            if any(item not in by_id for item in selected_ids):
+                raise ValueError("one or more selected native artifacts are not registered to this project")
+            selected_artifacts = tuple(by_id[item] for item in selected_ids)
+
+        if selected_artifacts:
+            input_artifacts = selected_artifacts
+            for item in selected_artifacts:
+                self.projects.read_native_artifact(project_id, item.artifact_id)
+            input_bytes = ()
+            input_formats = tuple(item.media_type for item in selected_artifacts)
+        else:
+            payload_bytes = self.projects.read_payload(project_id)
+            input_format = payload_ref["media_type"]
+            input_artifacts = (ArtifactRef(
+                "source-" + project["payload_sha256"][:24],
+                "input", input_format, payload_ref["uri"],
+                project["payload_sha256"], len(payload_bytes),
+            ),)
+            input_bytes = (payload_bytes,)
+            input_formats = (input_format,)
+
+        if capabilities.input_formats and any(
+            item not in capabilities.input_formats for item in input_formats
+        ):
+            raise ValueError("selected adapter does not support one or more project input formats")
         if output_format is not None and output_format not in capabilities.output_formats:
             raise ValueError("selected adapter does not support the requested output format")
 
-        payload_bytes = self.projects.read_payload(project_id)
-        input_artifact = ArtifactRef(
-            "source-" + project["payload_sha256"][:24],
-            "input", input_format, payload_ref["uri"],
-            project["payload_sha256"], len(payload_bytes),
-        )
         request_options = dict(options)
-        request_options["ueif_input_format"] = input_format
+        request_options["ueif_input_format"] = input_formats[0]
         request_options["ueif_output_format"] = output_format
         request_options["ueif_payload_ref"] = payload_ref
         request = EDARequest(
@@ -641,10 +791,10 @@ class EDAStudioWorkspace:
             project_id=project["project_id"],
             design_ref=DesignRef(**project["manifest"]["design_ref"]),
             operation=operation,
-            input_artifacts=(input_artifact,),
+            input_artifacts=tuple(input_artifacts),
             options=request_options,
         )
-        return project, adapter, request, input_artifact, payload_bytes, output_format
+        return project, adapter, request, input_artifacts, input_bytes, output_format
 
     def validate_selection(self, project_id, payload):
         project, adapter, request, input_artifact, payload_bytes, output_format = self._build_request(project_id, payload)
@@ -659,7 +809,9 @@ class EDAStudioWorkspace:
             "project_id": project["project_id"],
             "adapter_id": adapter.capabilities.adapter_id,
             "operation": request.operation,
-            "input_format": input_artifact.media_type,
+            "input_format": input_artifact[0].media_type,
+            "input_formats": [item.media_type for item in input_artifact],
+            "artifact_ids": [item.artifact_id for item in input_artifact],
             "output_format": output_format,
             "request_digest": request.digest(),
             "submitted": False,
@@ -1040,6 +1192,15 @@ class EDAStudioWorkspace:
 
     def onboard_quenting_netlist(self, payload):
         return self.projects.onboard_quenting_netlist(payload)
+
+    def attach_native_artifact(self, project_id, artifact_id, media_type, content, suffix):
+        """Trusted in-process host hook; deliberately not exposed as a path-based HTTP API."""
+        return self.projects.attach_native_artifact(
+            project_id, artifact_id, media_type, content, suffix,
+        )
+
+    def resolve_native_artifact_path(self, artifact):
+        return self.projects.resolve_native_artifact_path(artifact)
 
 
 __all__ = [

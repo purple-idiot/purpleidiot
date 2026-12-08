@@ -1244,7 +1244,7 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Approved reference case: provider-neutral two-qubit superconducting (transmon-family) software reference design. The selection is scoped to this reference case and does not set a Quenting-wide default.
 - Implementation branch: `quenting/q12-1-reference-design-baseline`, based on the current Q12 roadmap/tracker checkpoint.
 - Added `ReferenceDesignBaseline`, `ReferenceDesignValidationReport` and `validate_reference_design_baseline`. The contract binds explicit platform parameters and numeric units to a logical netlist, technology-neutral parametric layout, toolchain identity, layout-bound design constraints, explicit workflow-stage availability and external dependency states.
-- Vendor, foundry, PDK and instrument are each recorded as unselected. Synthetic values are required for Q12.1; no measured-device claims are made.
+- Vendor, foundry, PDK, instrument and DRC/LVS engine are each recorded as unselected. Synthetic values are required for Q12.1; no measured-device claims are made.
 - Added focused tests for valid baseline, deterministic digest, platform/schema rejection, parameter-unit coverage, design-constraint/layout consistency, required workflow stages, external dependency declarations, layout/connectivity consistency, synthetic evidence classification and invalid inputs.
 - Added Q12.1 design/acceptance documentation and public API exports. Full CI and acceptance remain pending; do not mark Q12.1 verified until all ten jobs pass and merge/post-merge tracker deployment are confirmed.
 - No hardware execution, DRC/LVS, lab qualification, foundry sign-off or production certification is claimed.

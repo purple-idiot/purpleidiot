@@ -11,8 +11,8 @@ _SENSITIVE_KEY = re.compile(
     re.IGNORECASE,
 )
 _INLINE_SECRET = re.compile(
-    r"(?i)(bearer\\s+)[A-Za-z0-9._~+/=-]+|"
-    r"((?:password|passwd|secret|token|api[_-]?key|authorization)\\s*[:=]\\s*)[^\\s,;]+"
+    r"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]+|"
+    r"((?:password|passwd|secret|token|api[_-]?key|authorization)\s*[:=]\s*)[^\s,;]+"
 )
 
 

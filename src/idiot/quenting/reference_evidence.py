@@ -431,9 +431,13 @@ def verify_reference_evidence_bundle(bundle):
         for artifact_id in stage.artifact_ids:
             if artifact_id not in artifact_digests:
                 errors.append("stage_artifact_missing: {}".format(artifact_id))
-        if (stage.name != "q12.4_characterization_analysis" and stage.artifact_ids
-                and stage.artifact_ids[0] in artifact_digests):
-            if stage.output_digest != artifact_digests[stage.artifact_ids[0]]:
+        expected_output_artifact = (
+            "q12.4-characterization-analysis"
+            if stage.name == "q12.4_characterization_analysis"
+            else (stage.artifact_ids[0] if stage.artifact_ids else None)
+        )
+        if expected_output_artifact in artifact_digests:
+            if stage.output_digest != artifact_digests[expected_output_artifact]:
                 errors.append("stage_output_digest_mismatch: {}".format(stage.name))
 
     by_id = {item.artifact_id: item.content for item in bundle.artifacts}
@@ -498,10 +502,7 @@ def verify_reference_evidence_bundle(bundle):
             errors.append("dataset_evidence_classification_mismatch")
         if analysis_doc.get("evidence_classification") != bundle.evidence_classification:
             errors.append("analysis_evidence_classification_mismatch")
-        if _digest(analysis_doc.get("analysis_result")) != next(
-                stage.output_digest for stage in bundle.stages
-                if stage.name == "q12.4_characterization_analysis"):
-            errors.append("characterization_analysis_output_digest_mismatch")
+
         if by_id["q12.1-baseline"].get("evidence_classification") != "synthetic":
             errors.append("reference_baseline_classification_invalid")
         if by_id["q12.2-design-workflow"].get("evidence_classification") != "synthetic":

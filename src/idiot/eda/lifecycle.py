@@ -112,8 +112,29 @@ class ProviderLifecycleService:
         ]}
 
     def verify_provider(self, provider_id):
-        """Run only the manifest's fixed version probe; this is not live-tool smoke."""
-        return self.inspect_provider(provider_id)
+        """Run and audit the fixed version probe; this is not live-tool smoke."""
+        result = self.inspect_provider(provider_id)
+        if not callable(getattr(self._audit_store, "append", None)):
+            result["audit_status"] = "not_configured"
+            return result
+        try:
+            manifest = get_provider_manifest(provider_id)
+            actor = self._audit_actor() if callable(self._audit_actor) else None
+            self._audit_store.append({
+                "event_type": "provider_verification",
+                "provider_id": manifest.provider_id,
+                "manifest_schema_version": manifest.schema_version,
+                "source_policy_id": manifest.source_policy_id,
+                "actor": actor,
+                "status": result.get("status"),
+                "probe_status": result.get("probe_status"),
+                "version": result.get("version"),
+                "reason": result.get("reason"),
+            })
+            result["audit_status"] = "recorded"
+        except Exception:
+            result["audit_status"] = "write_failed"
+        return result
 
     def plan_install(self, provider_id, version=None):
         try:

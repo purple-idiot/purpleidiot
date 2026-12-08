@@ -1,0 +1,143 @@
+"""Shared host-side lifecycle service for UEIF provider entry points.
+
+The SDK, CLI and Studio API delegate to this service. It never installs during
+provider listing, inspection, job submission or module import.
+"""
+import re
+import shutil
+import subprocess
+
+from .install import create_install_plan, execute_install_plan
+from .providers import get_provider_manifest, list_provider_manifests
+
+
+class ProviderLifecycleService:
+    """One policy boundary for provider discovery, planning and installation.
+
+    `authorize_install` and `is_admin` are trusted host callbacks. They are
+    deliberately constructor-only: request payloads cannot supply or replace
+    either callback.
+    """
+
+    def __init__(
+        self,
+        authorize_install=None,
+        is_admin=None,
+        which=None,
+        run=None,
+        planner=None,
+        installer=None,
+    ):
+        self._authorize_install = authorize_install
+        self._is_admin = is_admin
+        self._which = shutil.which if which is None else which
+        self._run = subprocess.run if run is None else run
+        self._planner = create_install_plan if planner is None else planner
+        self._installer = execute_install_plan if installer is None else installer
+        self._plans = {}
+
+    @property
+    def installation_authorized_by_host(self):
+        return callable(self._authorize_install) and callable(self._is_admin)
+
+    def inspect_provider(self, provider_id):
+        try:
+            manifest = get_provider_manifest(provider_id)
+        except KeyError as exc:
+            raise ValueError("unknown UEIF provider: {}".format(provider_id)) from exc
+        executable = self._which(manifest.executable)
+        result = {
+            "provider_id": manifest.provider_id,
+            "display_name": manifest.display_name,
+            "manifest_schema_version": manifest.schema_version,
+            "executable": manifest.executable,
+            "status": "not_installed",
+            "resolved": False,
+            "version": None,
+            "probe_status": "not_run",
+            "reason": "provider_executable_not_found",
+            "supported_platforms": list(manifest.supported_platforms),
+            "supported_operations": list(manifest.supported_operations),
+            "adapter_ids": list(manifest.adapter_ids),
+            "install_backend": manifest.install_backend,
+            "source_policy_id": manifest.source_policy_id,
+        }
+        if not executable:
+            return result
+        result["resolved"] = True
+        try:
+            probe = self._run(
+                [executable] + list(manifest.version_arguments),
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            result.update(
+                status="installed_unverified",
+                probe_status="failed",
+                reason="provider_version_probe_failed",
+            )
+            return result
+        output = " ".join(
+            part.strip() for part in (probe.stdout or "", probe.stderr or "") if part.strip()
+        )
+        result["version"] = output[:512] if output else None
+        if probe.returncode == 0 and output:
+            result.update(
+                status="available",
+                probe_status="passed",
+                reason="fixed_version_probe_passed",
+            )
+        else:
+            result.update(
+                status="installed_unverified",
+                probe_status="failed",
+                reason="provider_version_probe_failed",
+            )
+        return result
+
+    def list_providers(self):
+        return {"providers": [
+            self.inspect_provider(item.provider_id)
+            for item in list_provider_manifests()
+        ]}
+
+    def verify_provider(self, provider_id):
+        """Run only the manifest's fixed version probe; this is not live-tool smoke."""
+        return self.inspect_provider(provider_id)
+
+    def plan_install(self, provider_id, version=None):
+        try:
+            manifest = get_provider_manifest(provider_id)
+        except KeyError as exc:
+            raise ValueError("unknown UEIF provider: {}".format(provider_id)) from exc
+        plan = self._planner(
+            manifest.provider_id,
+            version=version,
+            which=self._which,
+            run=self._run,
+        )
+        value = plan.to_dict()
+        if plan.plan_id:
+            self._plans[plan.plan_id] = plan
+        return value
+
+    def request_install(self, plan_id):
+        """Consume a previously created plan; authorization is host-owned."""
+        if not isinstance(plan_id, str) or not re.fullmatch(r"[a-f0-9]{64}", plan_id):
+            return {"status": "blocked", "reason": "installation_plan_not_found"}
+        plan = self._plans.pop(plan_id, None)
+        if plan is None:
+            return {"status": "blocked", "reason": "installation_plan_not_found"}
+        return self._installer(
+            plan,
+            authorize=self._authorize_install,
+            run=self._run,
+            is_admin=self._is_admin,
+            which=self._which,
+        )
+
+
+__all__ = ["ProviderLifecycleService"]

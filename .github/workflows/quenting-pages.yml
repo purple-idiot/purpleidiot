@@ -1,10 +1,11 @@
-name: Deploy Quenting milestone tracker
+name: Deploy engineering milestone trackers
 
 on:
   push:
     branches: [main]
     paths:
       - "site/quenting-tracker/**"
+      - "site/ueif-tracker/**"
       - ".github/workflows/quenting-pages.yml"
   workflow_dispatch:
 

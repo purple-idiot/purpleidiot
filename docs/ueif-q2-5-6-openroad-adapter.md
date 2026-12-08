@@ -1,6 +1,6 @@
 # UEIF Q2.5.6 — OpenROAD Controlled Flow Adapter
 
-Status: Design and implementation work in progress. This milestone follows Q2.5.5 and targets the fourth approved EDA provider.
+Status: Merged in PR #318 as commit `f02051c1328608676c51f77ffbe01befb5bb9a99`; all 10 CI jobs passed. Real OpenROAD/platform smoke acceptance remains pending. This milestone follows Q2.5.5 and delivers the fourth approved EDA provider.
 
 ## Scope
 

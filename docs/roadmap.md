@@ -169,38 +169,98 @@ The M32 baseline remains dependency-light: FFmpeg is an optional host-installed 
 
 ## Unified EDA Integration Framework (UEIF)
 
-UEIF is an opt-in, domain-neutral EDA integration layer inside the Purple Idiot framework. TACTO and Quenting retain ownership of their respective design models and remain independently usable. UEIF does not bundle a CAD engine, simulator, DRC/LVS engine, PDK, or hardware provider.
+UEIF is the domain-neutral EDA integration layer shared by TACTO and Quenting. It provides contracts, adapters, orchestration, jobs, artifact integrity, provenance and Studio integration. TACTO and Quenting remain independent products: each owns its requirements, engineering data, revisions and domain-specific workflows. UEIF does not bundle CAD engines, simulators, DRC/LVS engines, PDKs, or hardware providers.
 
-- Q1.1 — TACTO/Quenting repository audit and dependency-boundary review: complete; merged in [PR #295](https://github.com/purple-idiot/purpleidiot/pull/295).
-- Q1.2 — common project envelope, adapter, job, artifact-trust, provenance, security and compatibility contracts: complete; merged in [PR #296](https://github.com/purple-idiot/purpleidiot/pull/296).
-- Q1.3 — opt-in `idiot.eda` package with versioned project/design/payload/artifact/capability/request/result contracts, canonical digests and validation tests: complete; merged in [PR #297](https://github.com/purple-idiot/purpleidiot/pull/297). Python 3.9–3.13 build/test and MPS optional-extra matrix passed (10/10 jobs).
-- Q1.4 — explicit in-process adapter protocol, registry, deterministic capability matching and conformance tests: complete; merged in [PR #298](https://github.com/purple-idiot/purpleidiot/pull/298). Python 3.9–3.13 build/test and MPS optional-extra matrix passed (10/10 jobs).
-- Q1.5 — bounded job orchestration, lifecycle transitions, cancellation and normalized failures: complete; merged in [PR #299](https://github.com/purple-idiot/purpleidiot/pull/299). Python 3.9–3.13 build/test and MPS optional-extra matrix passed (10/10 jobs).
-- Q1.6 — provenance capture, artifact verification and host-provided persistence boundary: complete; merged in [PR #300](https://github.com/purple-idiot/purpleidiot/pull/300). Python 3.9–3.13 build/test and MPS optional-extra matrix passed (10/10 jobs).
-- Q1.7 — independent TACTO and Quenting domain bridges, canonical payload serialization and Q7 compatibility regression coverage: complete; merged in [PR #301](https://github.com/purple-idiot/purpleidiot/pull/301). Python 3.9–3.13 build/test and MPS optional-extra matrix passed (10/10 jobs).
+The **master UEIF roadmap and acceptance register** is maintained in [docs/ueif-roadmap.md](ueif-roadmap.md). The separate interactive dashboard is published at [UEIF Milestone Tracker](../site/ueif-tracker/index.html) (GitHub Pages: https://purple-idiot.github.io/purpleidiot/ueif-tracker/).
 
-Hard boundaries: no automatic plugin discovery or import-by-string; no domain cross-imports; no universal PCB/quantum component schema; no mandatory third-party dependencies; provider success remains a provider assertion, not physical sign-off or certification.
+### Q1 — UEIF Core Foundation
 
-## UEIF Q2 — Shared EDA Workbench
+- Q1.1 — TACTO/Quenting repository audit and dependency-boundary review: complete; PR #295.
+- Q1.2 — common project envelope, adapter, job, artifact-trust, provenance, security and compatibility contracts: complete; PR #296.
+- Q1.3 — opt-in `idiot.eda` package with versioned contracts, canonical digests and validation: complete; PR #297.
+- Q1.4 — in-process adapter protocol, registry, deterministic capability matching and conformance tests: complete; PR #298.
+- Q1.5 — bounded job orchestration, lifecycle transitions, cancellation and normalized failures: complete; PR #299.
+- Q1.6 — provenance capture, artifact verification and host-provided persistence boundary: complete; PR #300.
+- Q1.7 — independent TACTO and Quenting domain bridges, canonical payload serialization and compatibility coverage: complete; PR #301.
 
-Q2 turns the merged UEIF integration foundation into a shared Studio experience. The existing FastAPI-based Purple Idiot Studio is the host; TACTO and Quenting retain their independent engineering models and domain-owned workflows.
+### Q2 — Shared EDA Workbench and Provider Integration
 
-- Q2.1 — shared EDA Workbench architecture, dependency boundaries, user flows, Studio API target, workspace/persistence constraints and security model: architecture defined in [docs/ueif-q2-1-workbench-architecture.md](ueif-q2-1-workbench-architecture.md); implementation follows in Q2.2.
-- Q2.2 — local workbench workspace, TACTO Product onboarding, Quenting logical-netlist import, and shared project list/detail experience: complete; merged in [PR #304](https://github.com/purple-idiot/purpleidiot/pull/304). Python 3.9–3.13 build/test and MPS optional-extra matrix passed (10/10 jobs).
-- Q2.3 — explicit host-configured adapter instances, capability presentation, user selection and request validation without provider execution: complete; merged in [PR #306](https://github.com/purple-idiot/purpleidiot/pull/306). Python 3.9–3.13 build/test and MPS optional-extra CI passed (10/10 jobs).
-- Q2.4 — durable job submission/list/detail/cancellation, status refresh, result summaries and artifact provenance viewer: complete (PR #308; CI 10/10). Scope and acceptance criteria: [Q2.4 job operations and evidence](ueif-q2-4-job-operations-evidence.md).
-- Q2.5.1 — AI-native EDA architecture, reuse of existing AIService/structured generation/tool-calling/orchestration, provider API strategy and trust boundaries: complete; merged in PR #314 (CI 10/10).
-- Q2.5.2 — typed AI-to-UEIF engineering interface, guarded tool registration, schema validation, policy/approval gates and deterministic dispatch: complete; merged in PR #313 (CI 10/10).
-- Q2.5.3 — KiCad IPC-first adapter for board inspection, Gerber/netlist export and fixed CLI ERC/DRC fallback: merged in PR #315 (CI 10/10); real KiCad 11 smoke tests remain before production use. See [Q2.5.3 KiCad adapter](ueif-q2-5-3-kicad-ipc-adapter.md).
-- Q2.5.4 — KLayout batch adapter for GDSII/OASIS inspection, conversion and host-configured DRC: merged in PR #316 (CI 10/10); real KLayout/PDK DRC acceptance remains before production use. See [Q2.5.4 KLayout adapter](ueif-q2-5-4-klayout-batch-adapter.md).
-- Q2.5.5 — ngspice batch adapter for bounded SPICE simulation and digest-bound raw/log evidence: complete; merged in [PR #317](https://github.com/purple-idiot/purpleidiot/pull/317) (CI 10/10). Real ngspice smoke tests with representative decks remain before production use. See [Q2.5.5 ngspice adapter](ueif-q2-5-5-ngspice-batch-adapter.md).
-- Q2.5.6 — OpenROAD controlled digital physical-design flow integration: implementation in progress on `ueif/q2-5-6-openroad-adapter`; design boundary defined in [Q2.5.6 OpenROAD adapter](ueif-q2-5-6-openroad-adapter.md).
-- Q2.5.6 — OpenROAD controlled flow integration for digital ASIC physical design: planned.
-- Q2.5.7 — bounded AI design/verify/correct orchestration with revision-bound evidence and human review: planned.
+- Q2.1 — shared EDA Workbench architecture, dependency boundaries, user flows, Studio API target, workspace/persistence constraints and security model: architecture complete; [design](ueif-q2-1-workbench-architecture.md).
+- Q2.2 — local workbench workspace, TACTO Product onboarding, Quenting logical-netlist import, and shared project list/detail experience: complete; PR #304.
+- Q2.3 — explicit host-configured adapter instances, capability presentation, user selection and request validation: complete; PR #306.
+- Q2.4 — durable job submission/list/detail/cancellation, status refresh, result summaries and artifact provenance viewer: complete; PR #308; CI 10/10.
+- Q2.5.1 — AI-native EDA architecture, AIService reuse, provider API strategy and trust boundaries: complete; PR #314.
+- Q2.5.2 — typed AI-to-UEIF engineering interface, guarded tool registration, schema validation, policy/approval gates and deterministic dispatch: complete; PR #313.
+- Q2.5.3 — KiCad IPC-first adapter, board inspection, Gerber/netlist export and fixed CLI ERC/DRC fallback: merged; PR #315. Real KiCad 11 smoke acceptance remains open.
+- Q2.5.4 — KLayout batch adapter for GDSII/OASIS inspection, conversion and host-configured DRC: merged; PR #316. Real KLayout/PDK DRC acceptance remains open.
+- Q2.5.5 — ngspice batch adapter for bounded SPICE simulation and digest-bound raw/log evidence: complete in CI; PR #317. Real ngspice smoke acceptance remains open.
+- Q2.5.6 — OpenROAD controlled digital physical-design flow integration: merged; PR #318, merge commit `f02051c1328608676c51f77ffbe01befb5bb9a99`, CI 10/10. Real OpenROAD plus compatible platform smoke acceptance remains open.
+- Q2.5.7 — bounded AI design/verify/correct orchestration with revision-bound evidence, controlled iteration budgets and human review: planned; next implementation milestone.
 - Q2.5.8 — shared Studio multi-provider configuration, diagnostics, audit/evidence, security and Python 3.9–3.13 CI closeout: planned.
-- Q2.6 — TACTO and Quenting end-to-end engineering acceptance using representative native artifacts: planned.
+- Q2.6 — TACTO and Quenting end-to-end engineering acceptance using representative native artifacts and documented real-tool smoke tests: planned.
 
-Q2 boundaries: extend the existing Studio host rather than creating a second server; no universal PCB/quantum design schema; no automatic tool discovery/installation; no arbitrary shell execution; no credentials in project/job/provenance payloads; no claim of fabrication sign-off from provider success.
+Q2 exit gate: all four adapters are explicitly configurable and selected; native inputs and host collateral are validated; job/evidence lineage is revision-bound; AI actions are schema-validated and approval-gated; the Studio flow is tested across both independent domain entry points. Provider fake-runner CI and real-tool smoke evidence are reported separately.
+
+### Q3 — Engineering Intent, Traceability and Revision Control (planned)
+
+- Q3.1 — domain-owned requirement intake and normalization: typed requirements with stable IDs, units, constraints, source and owner; no forced universal domain schema.
+- Q3.2 — requirement-to-design trace links: link requirements to TACTO/Quenting design objects and revisions with explicit coverage states.
+- Q3.3 — native artifact intake/export registry: format/media-type validation, checksums, source tool/version and domain-owned conversion boundaries.
+- Q3.4 — engineering constraints and assumptions register: explicit operating conditions, tolerances, technology/platform selections and unresolved assumptions.
+- Q3.5 — design revision and change-impact graph: immutable revision identities and affected requirements, artifacts, jobs and evidence.
+- Q3.6 — review and approval workflow: named human decisions, approval scope, expiry/revocation and audit events.
+- Q3.7 — requirement coverage and verification mapping: every requirement has a planned check or an explicit justified exception.
+- Q3.8 — engineering readiness report: reproducible summary of traceability gaps, unresolved constraints, change impact and evidence freshness.
+
+Q3 exit gate: every accepted design revision can be traced to its source requirements, assumptions, native artifacts, review decisions and verification plan; changed inputs invalidate stale evidence.
+
+### Q4 — Verification and Multi-Tool Workflows (planned)
+
+- Q4.1 — reusable verification-plan and test-profile contracts with explicit provider/version/input requirements.
+- Q4.2 — deterministic multi-tool workflow DAGs with dependency validation, bounded concurrency and failure propagation.
+- Q4.3 — normalized findings and measurement records preserving provider-native details and units.
+- Q4.4 — regression comparison across design revisions and named baselines.
+- Q4.5 — failure triage and root-cause workspaces linking findings to constraints, changes and artifacts.
+- Q4.6 — evidence bundle format with manifests, digests, tool versions, logs, reports and provenance.
+- Q4.7 — verification review gates and exception handling with human sign-off.
+- Q4.8 — reproducibility and acceptance regression across representative TACTO and Quenting projects.
+
+Q4 exit gate: a reviewer can reproduce the checks for an exact revision, compare against a baseline and inspect a complete, integrity-checked evidence bundle.
+
+### Q5 — Execution Operations, Security and Reliability (planned; optional deployment capabilities)
+
+- Q5.1 — host execution profiles and isolated local runner lifecycle.
+- Q5.2 — optional remote runner contract with authenticated host allowlists and explicit deployment configuration.
+- Q5.3 — secret-provider boundary and credential redaction for tools that require credentials.
+- Q5.4 — resource quotas for time, memory, disk, output, concurrency and cancellation.
+- Q5.5 — operational telemetry, structured logs and adapter health diagnostics.
+- Q5.6 — failure recovery, retry policy, idempotency and interrupted-job reconciliation.
+- Q5.7 — workspace backup, restore and evidence retention policies.
+- Q5.8 — security threat review, dependency review and operational acceptance.
+
+Q5 exit gate: execution is bounded, observable and recoverable; remote execution remains opt-in and cannot be selected or configured by model-generated content.
+
+### Q6 — Adapter Ecosystem and Developer Extensibility (planned)
+
+- Q6.1 — adapter authoring SDK and reference adapter template.
+- Q6.2 — automated adapter conformance and adversarial security test suite.
+- Q6.3 — adapter/API compatibility policy, version negotiation and deprecation rules.
+- Q6.4 — explicit package distribution and administrator-controlled installation/update workflow.
+- Q6.5 — optional language interoperability boundaries for C/C++, Rust, Python, JavaScript and Dart where justified by concrete provider needs.
+- Q6.6 — developer documentation, sample projects and integration cookbook.
+- Q6.7 — compatibility matrix and ecosystem release gate.
+
+Q6 exit gate: third-party adapters can be authored, tested, versioned and installed through an explicit trusted workflow without weakening UEIF's execution or domain-isolation boundaries.
+
+### Permanent UEIF boundaries
+
+- No automatic plugin discovery, import-by-string, auto-install or model-directed executable selection.
+- No arbitrary shell, Tcl, scripts, URLs, environment variables, credentials or filesystem paths supplied by the model.
+- No cross-import between TACTO and Quenting domain packages.
+- No universal PCB/quantum/IC component schema that erases domain semantics.
+- No mandatory third-party EDA dependency in the core package.
+- Provider success is evidence for the exact submitted inputs, not physical sign-off, certification, foundry approval or production qualification.
+- Real-tool acceptance must name the tested engine version, platform/PDK, representative design and evidence; fake-runner CI must never be represented as a live-tool test.
 
 ## M35.6 local image-runtime integration
 

@@ -1,0 +1,181 @@
+# UEIF Master Roadmap and Milestone Register
+
+**Revision:** 1.0  
+**Baseline date:** 2026-12-08  
+**Repository:** `purple-idiot/purpleidiot`  
+**Status policy:** historical work is marked complete only where merged repository evidence exists; future work remains planned until implementation, tests, review and acceptance are recorded.
+
+## Mission and boundaries
+
+The Unified EDA Integration Framework (UEIF) is a shared, domain-neutral integration and orchestration layer. It connects engineering applications to specialist EDA tools and organizes requests, jobs, artifacts, provenance, validation and evidence.
+
+UEIF is shared infrastructure, not a replacement for product engineering models. TACTO independently owns product/electronics requirements, BOM and product lifecycle records. Quenting independently owns quantum/IC design models and its own engineering workflows. Each enters UEIF through its own bridge. Neither product depends on the other.
+
+UEIF does not itself become a CAD editor, circuit simulator, quantum physical solver, PDK, foundry, fabrication system or certification authority. Specialist tools remain authoritative only for the operations they actually perform.
+
+## Status definitions
+
+- **Complete:** implementation and stated software acceptance evidence are merged and verified.
+- **Merged — external validation pending:** code and CI are merged, but a real engine/platform acceptance test remains outstanding.
+- **In progress:** implementation is actively underway on a tracked branch or PR.
+- **Planned:** defined scope, not yet implemented.
+- **Blocked:** a named dependency prevents work; the dependency must be recorded.
+
+A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter is not proof of physical correctness.
+
+## Phase overview
+
+| Phase | Name | Current status |
+|---|---|---|
+| Q1 | UEIF Core Foundation | Complete |
+| Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.5.7 next |
+| Q3 | Engineering Intent, Traceability and Revision Control | Planned |
+| Q4 | Verification and Multi-Tool Workflows | Planned |
+| Q5 | Execution Operations, Security and Reliability | Planned |
+| Q6 | Adapter Ecosystem and Developer Extensibility | Planned |
+
+---
+
+## Q1 — UEIF Core Foundation
+
+**Objective:** establish stable neutral contracts and a safe integration core.
+
+| Milestone | Deliverable | Acceptance evidence | Status |
+|---|---|---|---|
+| Q1.1 | TACTO/Quenting repository audit and dependency-boundary review | Domain ownership and dependency constraints documented | Complete — PR #295 |
+| Q1.2 | Common project envelope, adapter, job, artifact-trust, provenance, security and compatibility contracts | Reviewed contract and boundary specification | Complete — PR #296 |
+| Q1.3 | Opt-in `idiot.eda` package and versioned project/design/payload/artifact/capability/request/result contracts | Canonical digests, validation tests, Python 3.9–3.13 CI | Complete — PR #297 |
+| Q1.4 | In-process adapter protocol and explicit registry | Deterministic capability matching and conformance tests | Complete — PR #298 |
+| Q1.5 | Job orchestration and lifecycle | Bounded submission, state transitions, cancellation and normalized failures | Complete — PR #299 |
+| Q1.6 | Provenance and artifact verification | Digest checks and host-provided persistence boundary | Complete — PR #300 |
+| Q1.7 | Independent TACTO and Quenting domain bridges | Canonical serialization and cross-domain isolation regression tests | Complete — PR #301 |
+
+**Q1 exit gate:** all seven milestones merged; Python compatibility CI green; core remains opt-in and dependency-light; neither product imports the other's domain model.
+
+## Q2 — Shared EDA Workbench and Provider Integration
+
+**Objective:** expose UEIF through the existing Purple Idiot Studio and integrate the first specialist engines without weakening domain separation or execution safety.
+
+| Milestone | Deliverable | Acceptance evidence | Status |
+|---|---|---|---|
+| Q2.1 | Shared Workbench architecture | Studio host, layer boundaries, navigation, user flows, workspace and security constraints documented | Complete — architecture document |
+| Q2.2 | Shared workspace and project onboarding | TACTO Product and Quenting logical-netlist onboarding; shared project list/detail | Complete — PR #304 |
+| Q2.3 | Explicit adapter configuration | Host-configured instances, capability display, explicit selection and request validation | Complete — PR #306 |
+| Q2.4 | Job operations and evidence viewer | Durable submit/list/detail/cancel, status refresh, result summaries and provenance | Complete — PR #308; CI 10/10 |
+| Q2.5.1 | AI-native EDA architecture | Reuse AIService, structured generation, tool calling and orchestration; define trust boundaries | Complete — PR #314 |
+| Q2.5.2 | Typed AI-to-UEIF engineering interface | Guarded tools, schema validation, policy/approval gates and deterministic dispatch | Complete — PR #313 |
+| Q2.5.3 | KiCad adapter | IPC-first board inspection and exports; fixed CLI ERC/DRC fallback | Merged — PR #315; live KiCad 11 smoke pending |
+| Q2.5.4 | KLayout adapter | GDSII/OASIS inspection, conversion and host-configured DRC | Merged — PR #316; live KLayout/PDK DRC pending |
+| Q2.5.5 | ngspice adapter | Bounded SPICE simulation and digest-bound raw/log evidence | Merged — PR #317; live ngspice smoke pending |
+| Q2.5.6 | OpenROAD adapter | Host-approved platform manifest, fixed Tcl flow, bounded physical-design run and digest-bound DEF/Verilog/timing evidence | Merged — PR #318, commit `f02051c1328608676c51f77ffbe01befb5bb9a99`; CI 10/10; live OpenROAD/platform smoke pending |
+| Q2.5.7 | AI design/verify/correct orchestration | Bounded iterative loop, revision-bound inputs/results, findings analysis, correction proposals, approval and stop conditions | Planned — next |
+| Q2.5.8 | Multi-provider Studio closeout | Configure all four providers together; explicit selection, diagnostics, audit/evidence, security and Python 3.9–3.13 CI | Planned |
+| Q2.6 | Cross-domain end-to-end acceptance | Representative TACTO and Quenting native-artifact scenarios; live-tool smoke reports and limitations | Planned |
+
+### Q2.5.7 detailed acceptance contract
+
+The AI loop must implement the following deterministic sequence:
+
+1. Resolve the selected domain-owned project and immutable design revision.
+2. Read explicit requirements, constraints, assumptions and available native artifacts; ask for missing critical inputs rather than inventing them.
+3. Generate a structured proposed design/action plan with target provider operations and expected evidence.
+4. Validate schemas, provider capabilities, artifact types/digests, resource budgets and policy.
+5. Present consequential changes and execution plans for human approval.
+6. Dispatch only approved actions through registered UEIF adapters and bounded job orchestration.
+7. Bind every result to exact project revision, input digests, adapter identity/version and execution configuration.
+8. Normalize findings without discarding provider-native reports or units.
+9. Propose corrections as a new design revision; never silently overwrite an approved revision.
+10. Re-run only the necessary checks, subject to iteration/time/cost limits and stop conditions.
+11. Stop on convergence, budget exhaustion, unavailable capability, repeated failure, unsafe input or required human decision.
+12. Produce a review package showing passed checks, violations, unresolved items, evidence freshness and explicit limitations.
+
+**Q2.5.7 non-goals:** autonomous release/fabrication approval; unbounded self-modification; model-directed shell/Tcl; invented PDK/model/constraint data; treating a provider pass as physical sign-off.
+
+**Q2 exit gate:** all four adapters are explicitly configurable; AI actions are typed and approval-gated; job and evidence lineage is revision-bound; Studio workflows work independently from both TACTO and Quenting; provider-specific live-tool acceptance is reported separately from CI.
+
+## Q3 — Engineering Intent, Traceability and Revision Control
+
+**Objective:** make requirements, design changes, artifacts and review decisions traceable without imposing one universal engineering schema.
+
+| Milestone | Deliverable | Acceptance criteria | Status |
+|---|---|---|---|
+| Q3.1 | Domain-owned requirement intake | Stable IDs, units, constraints, source and owner; typed domain payloads | Planned |
+| Q3.2 | Requirement-to-design trace links | Links to domain objects and immutable revisions; explicit coverage states | Planned |
+| Q3.3 | Native artifact intake/export registry | Media type, digest, source tool/version and reviewed conversion boundary | Planned |
+| Q3.4 | Constraints and assumptions register | Explicit operating conditions, tolerances, technology/platform selections and unresolved assumptions | Planned |
+| Q3.5 | Revision and change-impact graph | Immutable revisions; affected requirements, artifacts, jobs and evidence identified | Planned |
+| Q3.6 | Review and approval workflow | Human decision identity, scope, timestamps, expiry/revocation and audit history | Planned |
+| Q3.7 | Verification mapping | Each requirement maps to checks or a justified exception | Planned |
+| Q3.8 | Engineering readiness report | Reproducible traceability gaps, constraints, change impact and evidence freshness | Planned |
+
+**Q3 exit gate:** every accepted design revision traces to requirements, assumptions, native artifacts, review decisions and a verification plan; changed inputs invalidate stale evidence.
+
+## Q4 — Verification and Multi-Tool Workflows
+
+**Objective:** coordinate repeatable workflows across tools and preserve evidence sufficient for engineering review.
+
+| Milestone | Deliverable | Acceptance criteria | Status |
+|---|---|---|---|
+| Q4.1 | Verification plan and test profiles | Explicit provider/version/input requirements and deterministic profile identity | Planned |
+| Q4.2 | Multi-tool workflow DAGs | Dependency validation, bounded concurrency, deterministic ordering and failure propagation | Planned |
+| Q4.3 | Normalized findings and measurements | Preserve provider-native details, units, severity and source references | Planned |
+| Q4.4 | Regression comparison | Compare named baselines and immutable design revisions | Planned |
+| Q4.5 | Failure triage workspace | Link findings to constraints, changes, jobs and artifacts | Planned |
+| Q4.6 | Evidence bundle format | Manifest, digests, tool versions, logs, reports and provenance | Planned |
+| Q4.7 | Verification review gates | Human sign-off, exception rationale and audit history | Planned |
+| Q4.8 | Cross-domain acceptance regression | Reproducible TACTO and Quenting representative projects | Planned |
+
+**Q4 exit gate:** reviewers can reproduce checks for an exact revision, compare against a baseline and inspect a complete integrity-checked evidence bundle.
+
+## Q5 — Execution Operations, Security and Reliability
+
+**Objective:** make local execution dependable and define safe optional remote execution without making it a core dependency.
+
+| Milestone | Deliverable | Acceptance criteria | Status |
+|---|---|---|---|
+| Q5.1 | Host execution profiles | Explicit local runner configuration and lifecycle | Planned |
+| Q5.2 | Optional remote runner contract | Authenticated host allowlists and trusted deployment configuration | Planned |
+| Q5.3 | Secret-provider boundary | Credentials isolated from models, requests, logs and artifacts | Planned |
+| Q5.4 | Resource quotas | Time, memory, disk, output, concurrency and cancellation limits | Planned |
+| Q5.5 | Telemetry and diagnostics | Structured logs, metrics and adapter health | Planned |
+| Q5.6 | Failure recovery | Idempotency, bounded retries and interrupted-job reconciliation | Planned |
+| Q5.7 | Backup and retention | Workspace restore tests and evidence retention policy | Planned |
+| Q5.8 | Security and operational acceptance | Threat review, dependency review and operational regression | Planned |
+
+**Q5 exit gate:** execution is bounded, observable and recoverable; remote execution is opt-in and cannot be configured by model-generated content.
+
+## Q6 — Adapter Ecosystem and Developer Extensibility
+
+**Objective:** allow trusted developers to add integrations without weakening compatibility, safety or domain ownership.
+
+| Milestone | Deliverable | Acceptance criteria | Status |
+|---|---|---|---|
+| Q6.1 | Adapter authoring SDK | Reference template and typed developer interfaces | Planned |
+| Q6.2 | Adapter conformance/security suite | Reusable success, failure, timeout, malformed output and adversarial tests | Planned |
+| Q6.3 | Compatibility policy | API versioning, capability negotiation and deprecation rules | Planned |
+| Q6.4 | Explicit adapter distribution | Administrator-controlled package installation and update workflow | Planned |
+| Q6.5 | Language interoperability | Optional C/C++, Rust, JavaScript and Dart boundaries justified by concrete integrations | Planned |
+| Q6.6 | Developer documentation | Samples, tutorials and integration cookbook | Planned |
+| Q6.7 | Ecosystem release gate | Compatibility matrix and release acceptance | Planned |
+
+**Q6 exit gate:** third-party adapters can be authored, tested, versioned and installed through an explicit trusted workflow.
+
+## Permanent architecture and safety rules
+
+1. No automatic plugin discovery, import-by-string, auto-install or model-directed executable selection.
+2. No arbitrary shell, Tcl, scripts, URLs, environment variables, credentials or filesystem paths supplied by the model.
+3. No TACTO-to-Quenting or Quenting-to-TACTO domain imports.
+4. No universal PCB/quantum/IC schema that erases domain semantics.
+5. No mandatory third-party EDA dependency in the core package.
+6. Provider success is evidence for the exact submitted inputs, not physical sign-off, certification, foundry approval or production qualification.
+7. Fake-runner CI and real-tool smoke acceptance must always be labeled separately.
+8. Every milestone closes only with implementation, focused tests, documentation, CI, review and its stated acceptance evidence.
+
+## Tracker and change control
+
+The interactive tracker is published separately at:
+
+- GitHub Pages: https://purple-idiot.github.io/purpleidiot/ueif-tracker/
+- Source: `site/ueif-tracker/index.html`
+
+Update this roadmap and tracker together when a milestone is added, split, renamed, started, merged or accepted. Preserve historical numbering and PR/commit/CI evidence. Do not mark a milestone complete merely because a PR merged if its acceptance criteria remain unmet.

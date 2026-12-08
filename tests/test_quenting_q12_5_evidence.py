@@ -152,6 +152,24 @@ class Q125ReferenceEvidenceTests(unittest.TestCase):
         self.assertFalse(report.passed)
         self.assertIn("bundle_digest_mismatch", report.errors)
 
+    def test_stage_output_digest_mismatch_is_detected(self):
+        bundle = _bundle()
+        stage = replace(bundle.stages[0], output_digest="0" * 64)
+        changed = replace(bundle, stages=(stage,) + bundle.stages[1:])
+        report = verify_reference_evidence_bundle(changed)
+        self.assertFalse(report.passed)
+        self.assertIn("stage_output_digest_mismatch: q12.1_reference_baseline", report.errors)
+
+    def test_calibration_approval_tampering_is_detected(self):
+        bundle = _bundle()
+        approval = bundle.artifacts[7]
+        altered = replace(approval, content=({"revision_id": bundle.calibration_revision_id,
+                                               "decision": "rejected"},))
+        changed = replace(bundle, artifacts=bundle.artifacts[:7] + (altered,))
+        report = verify_reference_evidence_bundle(changed)
+        self.assertFalse(report.passed)
+        self.assertIn("calibration_approval_artifact_not_approved", report.errors)
+
     def test_missing_stage_artifact_is_detected(self):
         bundle = _bundle()
         stage = replace(bundle.stages[0], artifact_ids=("missing-artifact",))

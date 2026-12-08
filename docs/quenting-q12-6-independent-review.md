@@ -1,6 +1,6 @@
 # Quenting Q12.6 — Independent Review and Qualification Gate
 
-Status: implementation in progress. Q12.6 is the final milestone in Q12; there is no Q12.7.
+Status: verified. Q12.6 is complete as the final software evidence review gate. Q12.6 is the final milestone in Q12; there is no Q12.7.
 
 ## Purpose
 

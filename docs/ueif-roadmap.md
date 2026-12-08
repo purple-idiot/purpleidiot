@@ -28,7 +28,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Phase | Name | Current status |
 |---|---|---|
 | Q1 | UEIF Core Foundation | Complete |
-| Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.5.7 implementation |
+| Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.5.8 Studio closeout |
 | Q3 | Engineering Intent, Traceability and Revision Control | Planned |
 | Q4 | Verification and Multi-Tool Workflows | Planned |
 | Q5 | Execution Operations, Security and Reliability | Planned |
@@ -194,4 +194,10 @@ The interactive tracker is published separately at:
 - Source: `site/ueif-tracker/index.html`
 
 Update this roadmap and tracker together when a milestone is added, split, renamed, started, merged or accepted. Preserve historical numbering and PR/commit/CI evidence. Do not mark a milestone complete merely because a PR merged if its acceptance criteria remain unmet.
-\n\n### Q2.5.7 implementation record\n\nThe initial bounded coordinator is under development in `src/idiot/ai/engineering_loop.py`, with focused tests in `tests/test_eda_engineering_loop.py` and design/limitations in `docs/ueif-q2-5-7-engineering-loop.md`. It reuses `EngineeringActionRegistry` and `EDAService`; requires human approval for each iteration; binds assessments to request/result digests; and rejects corrections that do not create a new immutable revision. It retains structured assessments and builds a digest-bound review package with evidence references. The reference loop store is in-memory only; the production Studio integration is tracked separately in Q2.5.8.\n
+### Q2.5.7 implementation record
+
+Merged as PR #321, commit `fb6c1b270037b68b81809fdf51b07aee01b05e18`. The bounded coordinator, approval-gated dispatch, revision-bound assessments, correction proposals and digest-bound review-package generation are merged. CI passed 10/10 jobs; focused tests are in `tests/test_eda_engineering_loop.py`.
+
+### Q2.5.8 implementation record
+
+Active branch: `ueif/q2-5-8-studio-closeout`; draft PR #322. Work includes SQLite-backed durable loop snapshots, append-only audit events, exact action-policy digest binding, restart-safe proposal rehydration and Studio APIs/operator UI for policy diagnostics, approval, execution, assessment, correction and evidence review. CI and full acceptance remain in progress.\n

@@ -9,6 +9,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import uuid
@@ -110,7 +111,7 @@ class OpenROADFlowAdapter:
         self._capabilities = ToolCapabilities(
             _ADAPTER_ID, _ADAPTER_VERSION, "OpenROAD", "host-configured",
             ("physical_design.run",),
-            ("application/vnd.yosys.verilog", "text/plain",
+            ("application/vnd.yosys.verilog", "text/x-verilog",
              "application/vnd.openroad.sdc", "text/x-sdc"),
             ("application/vnd.openroad.def", "application/vnd.openroad.report",
              "application/vnd.openroad.verilog", "text/plain"),
@@ -213,7 +214,7 @@ class OpenROADFlowAdapter:
             raise ValueError("physical_design.run requires exactly one Verilog and one SDC artifact")
         by_media = {}
         for artifact in request.input_artifacts:
-            if artifact.media_type in ("application/vnd.yosys.verilog", "text/plain"):
+            if artifact.media_type in ("application/vnd.yosys.verilog", "text/x-verilog"):
                 if artifact.artifact_id in by_media:
                     raise ValueError("duplicate Verilog input")
                 by_media["verilog"] = artifact
@@ -227,8 +228,8 @@ class OpenROADFlowAdapter:
         self._resolve_input(by_media["sdc"], (".sdc",), "SDC input")
         return None
 
-    def _output_dir(self, request):
-        key = hashlib.sha256(request.digest().encode("ascii")).hexdigest()[:24]
+    def _output_dir(self, request, run_id):
+        key = hashlib.sha256(request.digest().encode("ascii")).hexdigest()[:16] + "-" + run_id[:12]
         destination = self.output_root / key
         destination.mkdir(parents=True, exist_ok=True)
         if destination.is_symlink() or destination.resolve().parent != self.output_root:
@@ -257,7 +258,7 @@ class OpenROADFlowAdapter:
             "detailed_route",
             "write_def {}".format(_safe_tcl_path(output_dir / "design.def")),
             "write_verilog {}".format(_safe_tcl_path(output_dir / "design.v")),
-            "report_checks -path_delay max",
+            "report_checks -path_delay max > {}".format(_safe_tcl_path(output_dir / "timing.rpt")),
             "exit",
         ])
         return "\n".join(lines) + "\n"
@@ -304,10 +305,19 @@ class OpenROADFlowAdapter:
                 inputs["verilog"] = artifact
             else:
                 inputs["sdc"] = artifact
-        verilog = self._resolve_input(inputs["verilog"], (".v", ".sv"), "Verilog input")
-        sdc = self._resolve_input(inputs["sdc"], (".sdc",), "SDC input")
-        output_dir = self._output_dir(request)
+        verilog_source = self._resolve_input(inputs["verilog"], (".v", ".sv"), "Verilog input")
+        sdc_source = self._resolve_input(inputs["sdc"], (".sdc",), "SDC input")
         run_id = uuid.uuid4().hex
+        output_dir = self._output_dir(request, run_id)
+        verilog = output_dir / "input.v"
+        sdc = output_dir / "input.sdc"
+        verilog.write_bytes(verilog_source.read_bytes())
+        sdc.write_bytes(sdc_source.read_bytes())
+        # Bind the exact staged bytes to the request digests before launching the tool.
+        for staged, artifact in ((verilog, inputs["verilog"]), (sdc, inputs["sdc"])):
+            payload = staged.read_bytes()
+            if hashlib.sha256(payload).hexdigest() != artifact.sha256:
+                raise OpenROADAdapterError("input_integrity_failed", "staged input digest mismatch")
         script = output_dir / "run.tcl"
         try:
             script.write_text(self._make_tcl(verilog, sdc, output_dir), encoding="utf-8")
@@ -331,6 +341,9 @@ class OpenROADFlowAdapter:
             required = {"design.def", "design.v"}
             if not required.issubset({item.name for item in output_dir.iterdir()}):
                 raise OpenROADAdapterError("openroad_missing_output", "OpenROAD did not produce DEF and Verilog outputs")
+            if any(not (output_dir / name).is_file() or (output_dir / name).stat().st_size == 0
+                   for name in required):
+                raise OpenROADAdapterError("openroad_missing_output", "OpenROAD produced an empty DEF or Verilog output")
             result = EDAResult(
                 request.digest(), _ADAPTER_ID, _ADAPTER_VERSION,
                 "OpenROAD", "host-configured", "succeeded",

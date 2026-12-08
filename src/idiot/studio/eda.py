@@ -784,8 +784,6 @@ class EDAStudioWorkspace:
 
         request_options = dict(options)
         request_options["ueif_input_format"] = input_formats[0]
-        request_options["ueif_input_formats"] = list(input_formats)
-        request_options["ueif_artifact_ids"] = [item.artifact_id for item in input_artifacts]
         request_options["ueif_output_format"] = output_format
         request_options["ueif_payload_ref"] = payload_ref
         request = EDARequest(

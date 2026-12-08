@@ -387,6 +387,25 @@ def build_reference_evidence_bundle(
     )
 
 
+def _physical_handoff_digest(document):
+    return _digest({
+        "schema_version": document["schema_version"],
+        "design_id": document["design_id"],
+        "design_revision": document["design_revision"],
+        "baseline_digest": document["baseline_digest"],
+        "workflow_digest": document["workflow_digest"],
+        "netlist_digest": document["netlist_digest"],
+        "layout_digest": document["layout_digest"],
+        "placement_report": document["placement_report"],
+        "layout_json_digest": document["artifacts"]["layout_json"]["sha256"],
+        "layout_svg_digest": document["artifacts"]["layout_svg"]["sha256"],
+        "tool_requirements": document["tool_requirements"],
+        "stages": document["stages"],
+        "evidence_classification": document["evidence_classification"],
+        "scope": document["scope"],
+    })
+
+
 def verify_reference_evidence_bundle(bundle):
     """Verify bundle digest, artifact bytes, unique IDs and stage artifact links."""
     if not isinstance(bundle, ReferenceEvidenceBundle):
@@ -412,6 +431,58 @@ def verify_reference_evidence_bundle(bundle):
         for artifact_id in stage.artifact_ids:
             if artifact_id not in artifact_digests:
                 errors.append("stage_artifact_missing: {}".format(artifact_id))
+        if stage.artifact_ids and stage.artifact_ids[0] in artifact_digests:
+            if stage.output_digest != artifact_digests[stage.artifact_ids[0]]:
+                errors.append("stage_output_digest_mismatch: {}".format(stage.name))
+
+    by_id = {item.artifact_id: item.content for item in bundle.artifacts}
+    required_ids = (
+        "q12.1-baseline", "q12.2-design-workflow", "q12.3-layout-handoff",
+        "q12.4-characterization-dataset", "q12.4-characterization-analysis",
+        "q12.4-calibration-revision", "q12.4-calibration-approvals",
+    )
+    for artifact_id in required_ids:
+        if artifact_id not in by_id:
+            errors.append("required_artifact_missing: {}".format(artifact_id))
+    if all(item in by_id for item in required_ids):
+        if _digest(by_id["q12.1-baseline"]) != bundle.baseline_digest:
+            errors.append("baseline_artifact_binding_mismatch")
+        workflow_doc = dict(by_id["q12.2-design-workflow"])
+        workflow_digest = workflow_doc.pop("workflow_digest", None)
+        if workflow_digest != bundle.reference_workflow_digest or _digest(workflow_doc) != bundle.reference_workflow_digest:
+            errors.append("reference_workflow_artifact_binding_mismatch")
+        handoff_doc = by_id["q12.3-layout-handoff"]
+        if handoff_doc.get("handoff_digest") != bundle.physical_handoff_digest:
+            errors.append("physical_handoff_artifact_binding_mismatch")
+        else:
+            try:
+                if _physical_handoff_digest(handoff_doc) != bundle.physical_handoff_digest:
+                    errors.append("physical_handoff_artifact_integrity_mismatch")
+            except (KeyError, TypeError, ValueError):
+                errors.append("physical_handoff_artifact_structure_invalid")
+        if _digest(by_id["q12.4-characterization-dataset"]) != bundle.characterization_dataset_digest:
+            errors.append("characterization_dataset_artifact_binding_mismatch")
+        characterization_doc = dict(by_id["q12.4-characterization-analysis"])
+        characterization_digest = characterization_doc.pop("workflow_digest", None)
+        if (characterization_digest != bundle.characterization_workflow_digest
+                or _digest(characterization_doc) != bundle.characterization_workflow_digest):
+            errors.append("characterization_workflow_artifact_binding_mismatch")
+        calibration_doc = by_id["q12.4-calibration-revision"]
+        if (calibration_doc.get("revision_id") != bundle.calibration_revision_id
+                or _digest(calibration_doc) != bundle.calibration_revision_digest):
+            errors.append("calibration_revision_artifact_binding_mismatch")
+        approval_records = by_id["q12.4-calibration-approvals"]
+        if not approval_records or any(item.get("revision_id") != bundle.calibration_revision_id
+                                       for item in approval_records):
+            errors.append("calibration_approval_artifact_binding_mismatch")
+        elif approval_records[-1].get("decision") != "approved":
+            errors.append("calibration_approval_artifact_not_approved")
+    svg = by_id.get("q12.3-layout-svg")
+    if svg is not None and "q12.3-layout-handoff" in by_id:
+        declared_svg = by_id["q12.3-layout-handoff"].get("artifacts", {}).get("layout_svg", {}).get("sha256")
+        if hashlib.sha256(svg.encode("utf-8")).hexdigest() != declared_svg:
+            errors.append("layout_svg_artifact_binding_mismatch")
+
     document = bundle.as_dict()
     declared = document.pop("bundle_digest", None)
     actual_bundle_digest = _digest(document)

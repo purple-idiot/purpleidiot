@@ -120,7 +120,7 @@ A successful package-manager operation is reported only as `installed_unverified
 
 ## 8. Evidence and audit
 
-Q2.7.5 implements a host-configured append-only JSONL audit store. It records a pre-install request event before any installer execution and a separate outcome event afterward. Records include provider/manifest identity, source policy, backend, package/version, platform, plan digest, host actor (when supplied), outcome state, return code and bounded output excerpts. Each record carries a SHA-256 digest; the file is created with owner-only permissions and no-follow protection for its final path component where supported.
+Q2.7.5 implements a host-configured append-only JSONL audit store. It records a pre-install request event before any installer execution and a separate outcome event afterward. Records include provider/manifest identity, source policy, backend, package/version, platform, plan digest, host actor (when supplied), outcome state, return code and bounded output excerpts. Each record carries a unique event ID and SHA-256 digest, and the store exposes digest verification when reading records; the file is created with owner-only permissions and no-follow protection for its final path component where supported.
 
 Sensitive field names and common inline bearer/token/password patterns are redacted before persistence. Audit storage is host-owned and request payloads cannot select its path. Installation is blocked if a durable audit sink is not configured or the pre-install event cannot be written. If the outcome event cannot be written after the package manager has run, the result explicitly reports \`audit_status=outcome_write_failed\`; the pre-install event remains available.
 

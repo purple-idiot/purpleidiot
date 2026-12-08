@@ -127,12 +127,23 @@ class EngineeringLoopTests(unittest.TestCase):
         assessment = EngineeringAssessment(
             "assessment-1", request.digest(), result.digest(), "pass",
             "All configured checks passed.",
+            (EngineeringFinding(
+                "finding-pass", "review.coverage", "info", "Evidence attached.",
+                (request.input_artifacts[0].artifact_id,),
+            ),),
         )
         completed = coordinator.assess("run-1", result, assessment)
         self.assertEqual(completed.state, "completed")
         self.assertEqual(completed.current_step.assessment_outcome, "pass")
         self.assertEqual(completed.current_step.result_digest, result.digest())
         self.assertEqual(len(adapter.submissions), 1)
+        package = coordinator.build_review_package("run-1", {1: result})
+        self.assertEqual(package["package"]["steps"][0]["assessment"]["assessment_id"], "assessment-1")
+        self.assertEqual(
+            package["package"]["steps"][0]["artifacts"][0]["sha256"],
+            request.input_artifacts[0].sha256,
+        )
+        self.assertEqual(len(package["package_digest"]), 64)
 
     def test_needs_correction_requires_new_immutable_revision_and_approval(self):
         adapter, _, service, coordinator = make_coordinator()
@@ -161,11 +172,17 @@ class EngineeringLoopTests(unittest.TestCase):
         run = coordinator.get("run-3")
         # Move the run into the correction gate with a valid assessed step.
         from dataclasses import replace
+        assessment = EngineeringAssessment(
+            "manual-assessment", run.current_step.request_digest, "e" * 64,
+            "needs_correction", "Correction required.",
+            (EngineeringFinding("manual-finding", "drc.width", "error", "Width violation."),),
+        )
         step = replace(
             run.current_step, state="assessed",
             assessment_outcome="needs_correction",
-            assessment_digest="d" * 64,
+            assessment_digest=assessment.digest(),
             result_digest="e" * 64,
+            assessment=assessment,
         )
         coordinator.store.update(replace(run, steps=(step,), state="awaiting_correction"))
         with self.assertRaisesRegex(ValueError, "new revision"):

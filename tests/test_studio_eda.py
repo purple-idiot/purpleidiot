@@ -141,6 +141,11 @@ class EDAStudioOnboardingTests(unittest.TestCase):
                 "kicad.adapter", "klayout.adapter", "ngspice.adapter", "openroad.adapter",
             })
             self.assertEqual(len(response.json()["tools"]), 4)
+            diagnostics = client.get("/api/eda/diagnostics")
+            self.assertEqual(diagnostics.status_code, 200, diagnostics.text)
+            self.assertEqual(diagnostics.json()["adapter_count"], 4)
+            self.assertEqual(diagnostics.json()["status"], "incomplete")
+            self.assertIn("configuration-only", diagnostics.json()["mode"])
         finally:
             client.close()
 

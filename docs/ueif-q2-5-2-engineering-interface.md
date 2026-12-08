@@ -12,13 +12,13 @@ The gateway lives in `idiot.ai.engineering` because it is an AI orchestration bo
 
 - `EngineeringOperationPolicy`: trusted-host declaration binding one registered adapter and operation to an options JSON Schema, allowed design domains, accepted input media types, permitted artifact URI schemes, input-count limit and approval requirement.
 - `EngineeringActionProposal`: immutable lifecycle envelope binding a proposal to the exact request and policy SHA-256 digests.
-- `EngineeringActionRegistry`: explicit policy registration, fail-closed proposal validation, approval/rejection and dispatch through the existing `EDAService`.
+- `EngineeringActionRegistry`: explicit policy registration, fail-closed proposal validation, approval/rejection and dispatch through the existing `EDAService`. Its `as_ai_tool` helper exposes only proposal creation through Purple Idiot’s existing `ToolRegistry`; the model cannot approve or execute.
 
 ## Execution lifecycle
 
 1. A trusted host registers an adapter in `AdapterRegistry`.
 2. The same host registers an `EngineeringOperationPolicy` for an operation the adapter actually declares.
-3. AI/user supplies an `EDARequest` and proposal ID.
+3. The host exposes `as_ai_tool` with a host-owned request schema and decoder; the model can submit a proposal envelope and proposal ID.
 4. The gateway checks the adapter-operation allowlist, design domain, input count, input media types, artifact URI schemes and options schema.
 5. Consequential operations enter `pending_approval`; only a reviewer accepted by the trusted host authorization callback can approve or reject them. A host may explicitly register a low-risk policy that does not require approval.
 6. Before dispatch, the gateway rechecks request and policy digests and verifies that the supplied `EDAService` uses the exact trusted adapter registry.
@@ -30,7 +30,7 @@ The gateway lives in `idiot.ai.engineering` because it is an AI orchestration bo
 - Model options are validated against a host-owned JSON Schema that is required to set `additionalProperties: false`.
 - Artifact locations must use host-approved URI schemes (default: `workspace` and `artifact`). Raw `file://` and arbitrary `http(s)://` locations are rejected by default.
 - Executable paths, endpoints, scripts, shell fragments, environment variables, credentials and raw process arguments are not represented by these contracts.
-- Request and policy digests are rechecked at dispatch to detect mutation after proposal/approval. Reviewer identity is checked by a host-supplied authorization callback; without one, approval and rejection are denied.
+- Request and policy digests are rechecked at dispatch to detect mutation after proposal/approval. Reviewer identity is checked by a host-supplied authorization callback; without one, approval and rejection are denied. Reviewer identity is checked by a host-supplied authorization callback; without one, approval and rejection are denied.
 - Dispatch exceptions are not copied verbatim into proposal records; potentially sensitive host/provider diagnostics remain in the trusted host.
 - No provider adapter is auto-discovered or auto-installed.
 

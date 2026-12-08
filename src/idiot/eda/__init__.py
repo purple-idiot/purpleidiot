@@ -21,6 +21,7 @@ from .jobs import (
 )
 from .kicad import KiCadAdapterError, KiCadIPCAdapter
 from .klayout import KLayoutAdapterError, KLayoutBatchAdapter
+from .ngspice import NgspiceAdapterError, NgspiceBatchAdapter
 from .provenance import (
     VERIFICATION_STATUSES, ArtifactVerification, verify_artifact_bytes,
     mark_artifact_unavailable, ProvenanceRecord, build_provenance_record,
@@ -51,6 +52,8 @@ __all__ = [
     "KiCadIPCAdapter",
     "KLayoutAdapterError",
     "KLayoutBatchAdapter",
+    "NgspiceAdapterError",
+    "NgspiceBatchAdapter",
     "VERIFICATION_STATUSES",
     "ArtifactVerification",
     "verify_artifact_bytes",

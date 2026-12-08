@@ -441,10 +441,24 @@ class EngineeringLoopCoordinator:
                 raise ValueError("loop request changed after proposal creation")
         return run
 
+    def _ensure_action_proposal(self, step):
+        try:
+            proposal = self.action_registry.get(step.proposal_id)
+        except KeyError:
+            proposal = self.action_registry.propose(
+                step.request, step.adapter_id, step.proposal_id,
+            )
+        if proposal.request_digest != step.request_digest:
+            raise ValueError("restored action proposal does not match the durable loop request")
+        if step.approved_by and proposal.state == "pending_approval":
+            proposal = self.action_registry.approve(step.proposal_id, step.approved_by)
+        return proposal
+
     def approve(self, run_id, approved_by):
         run = self.get(run_id)
         if run.state != "pending_approval" or run.current_step.state != "pending_approval":
             raise ValueError("loop is not awaiting approval")
+        self._ensure_action_proposal(run.current_step)
         approved = self.action_registry.approve(run.current_step.proposal_id, approved_by)
         step = replace(run.current_step, state="approved", approved_by=approved.approved_by)
         return self._save(run, steps=run.steps[:-1] + (step,), state="approved")
@@ -453,6 +467,7 @@ class EngineeringLoopCoordinator:
         run = self.get(run_id)
         if run.state != "pending_approval" or run.current_step.state != "pending_approval":
             raise ValueError("loop is not awaiting approval")
+        self._ensure_action_proposal(run.current_step)
         self.action_registry.reject(run.current_step.proposal_id, rejected_by)
         step = replace(run.current_step, state="rejected")
         return self._save(
@@ -468,6 +483,7 @@ class EngineeringLoopCoordinator:
             return self._stop(run, "Execution job budget exhausted.")
         step = run.current_step
         job_id = "{}-j{}".format(run.run_id, step.iteration)
+        self._ensure_action_proposal(step)
         try:
             job = self.action_registry.execute(
                 step.proposal_id, job_id, self.eda_service,

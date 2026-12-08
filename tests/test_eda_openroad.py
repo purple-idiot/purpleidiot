@@ -85,6 +85,7 @@ class OpenROADFlowAdapterTests(unittest.TestCase):
         self.assertIn("check_placement", script)
         self.assertIn("timing.rpt", script)
         self.assertIn("detailed_route", script)
+        self.assertIn("estimate_parasitics -global_routing", script)
         self.assertNotIn("exec ", script)
         result = adapter.result(job)
         self.assertEqual(result.status, "succeeded")

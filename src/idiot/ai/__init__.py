@@ -85,6 +85,11 @@ from .engineering import (
     EngineeringActionProposal,
     EngineeringActionRegistry,
 )
+from .engineering_loop import (
+    EngineeringLoopPolicy, EngineeringFinding, EngineeringAssessment,
+    EngineeringLoopStep, EngineeringLoopRun, EngineeringLoopStore,
+    MemoryEngineeringLoopStore, EngineeringLoopCoordinator,
+)
 from .vector_store import InMemoryVectorStore, VectorRecord, VectorSearchResult, VectorStore
 from .sqlite_vector_store import SQLiteVectorStore
 from .namespaced_vector_store import NamespacedVectorStore
@@ -121,4 +126,7 @@ __all__ = [
     "ProviderUnavailableError", "ProviderMalformedResponseError", "classify_provider_failure",
     "ToolDefinition", "ToolCall", "ToolCallingMessage", "ToolCallingRequest",
     "ToolCallingResponse", "ToolCallingProvider",
+    "EngineeringLoopPolicy", "EngineeringFinding", "EngineeringAssessment",
+    "EngineeringLoopStep", "EngineeringLoopRun", "EngineeringLoopStore",
+    "MemoryEngineeringLoopStore", "EngineeringLoopCoordinator",
 ]

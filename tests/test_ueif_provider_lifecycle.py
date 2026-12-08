@@ -1,0 +1,89 @@
+import io
+import subprocess
+import unittest
+
+from idiot.eda.lifecycle import ProviderLifecycleService
+from idiot.eda.cli import main
+
+
+class ProviderLifecycleServiceTests(unittest.TestCase):
+    def setUp(self):
+        self.commands = []
+
+    def which(self, name):
+        return {
+            "kicad-cli": "/opt/eda/kicad-cli",
+            "apt-cache": "/usr/bin/apt-cache",
+            "apt-get": "/usr/bin/apt-get",
+        }.get(name)
+
+    def run(self, command, **kwargs):
+        self.commands.append(command)
+        if command[0] == "/usr/bin/apt-cache":
+            return subprocess.CompletedProcess(
+                command, 0, stdout="Candidate: 8.0.5+dfsg-1\n", stderr=""
+            )
+        return subprocess.CompletedProcess(command, 0, stdout="KiCad 9.0", stderr="")
+
+    def test_list_and_inspect_are_read_only(self):
+        service = ProviderLifecycleService(which=self.which, run=self.run)
+        result = service.inspect_provider("kicad")
+        self.assertEqual(result["status"], "available")
+        self.assertEqual(result["version"], "KiCad 9.0")
+        self.assertEqual(self.commands, [["/opt/eda/kicad-cli", "version"]])
+        listed = service.list_providers()
+        self.assertEqual(len(listed["providers"]), 4)
+        self.assertEqual(len(self.commands), 5)
+
+    def test_plan_does_not_install_and_request_requires_host_authority(self):
+        service = ProviderLifecycleService(which=self.which, run=self.run)
+        plan = service.plan_install("kicad")
+        self.assertEqual(plan["status"], "ready")
+        self.assertEqual(self.commands[-1][:2], ["/usr/bin/apt-cache", "policy"])
+        self.assertEqual(len(self.commands), 1)
+        result = service.request_install(plan["plan_id"])
+        self.assertEqual(result["reason"], "trusted_host_authorizer_required")
+        self.assertEqual(len(self.commands), 1)
+
+    def test_request_install_consumes_plan_and_uses_host_callbacks(self):
+        installs = []
+        def installer(plan, **kwargs):
+            installs.append((plan, kwargs))
+            return {"status": "installed_unverified"}
+        service = ProviderLifecycleService(
+            authorize_install=lambda plan: True,
+            is_admin=lambda: True,
+            which=self.which,
+            run=self.run,
+            installer=installer,
+        )
+        plan = service.plan_install("kicad")
+        result = service.request_install(plan["plan_id"])
+        self.assertEqual(result["status"], "installed_unverified")
+        self.assertEqual(len(installs), 1)
+        self.assertIs(installs[0][1]["authorize"], service._authorize_install)
+        self.assertEqual(
+            service.request_install(plan["plan_id"])["reason"],
+            "installation_plan_not_found",
+        )
+
+    def test_unknown_provider_is_rejected(self):
+        service = ProviderLifecycleService(which=self.which, run=self.run)
+        with self.assertRaises(ValueError):
+            service.inspect_provider("unknown")
+        with self.assertRaises(ValueError):
+            service.plan_install("unknown")
+
+    def test_cli_list_and_plan_never_install(self):
+        service = ProviderLifecycleService(which=self.which, run=self.run)
+        output = io.StringIO()
+        self.assertEqual(main(["providers", "list"], service=service, output=output), 0)
+        self.assertIn('"providers"', output.getvalue())
+        output = io.StringIO()
+        self.assertEqual(main(["plan-install", "kicad"], service=service, output=output), 0)
+        self.assertIn('"command_preview"', output.getvalue())
+        self.assertTrue(all(command[0] != "/usr/bin/apt-get" for command in self.commands))
+
+
+if __name__ == "__main__":
+    unittest.main()

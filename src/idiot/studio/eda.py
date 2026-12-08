@@ -630,7 +630,7 @@ class EDAStudioWorkspace:
     def _safe_provider_summary(value):
         rendered = " ".join(str(value or "").split())
         rendered = re.sub(
-            r"(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization)\b(\s*[:=]\s*|\s+)[^\s,;]+",
+            r"(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization)\b(\s*[:=]\s*|\s+)(?:Bearer\s+)?[^\s,;]+",
             r"\1=[REDACTED]", rendered,
         )
         rendered = re.sub(r"(?i)\bbearer\s+[A-Za-z0-9._~+/-]+=*", "Bearer [REDACTED]", rendered)

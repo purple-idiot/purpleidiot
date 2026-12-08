@@ -109,20 +109,47 @@ class SQLiteEngineeringLoopStoreTests(unittest.TestCase):
 
     def test_assessment_and_result_lineage_survive_restart(self):
         run = make_run()
+        self.store.create(run)
+
+        approved_step = replace(
+            run.current_step, state="approved", approved_by="reviewer",
+        )
+        approved = replace(
+            run, state="approved", updated_at="2026-12-08T10:00:01+00:00",
+            steps=(approved_step,),
+        )
+        self.store.update(approved)
+
+        submitted_step = replace(
+            approved.current_step, state="submitted", job_id="job-1",
+        )
+        submitted = replace(
+            approved, state="running", updated_at="2026-12-08T10:00:02+00:00",
+            steps=(submitted_step,),
+        )
+        self.store.update(submitted)
+
+        awaiting_step = replace(submitted.current_step, state="awaiting_assessment")
+        awaiting = replace(
+            submitted, state="awaiting_assessment",
+            updated_at="2026-12-08T10:00:03+00:00",
+            steps=(awaiting_step,),
+        )
+        self.store.update(awaiting)
+
         assessment = EngineeringAssessment(
             "assessment-1", run.current_step.request_digest, "d" * 64,
             "pass", "Configured checks passed.",
         )
         assessed_step = replace(
-            run.current_step, state="assessed", result_digest="d" * 64,
+            awaiting.current_step, state="assessed", result_digest="d" * 64,
             assessment_digest=assessment.digest(), assessment_outcome="pass",
             assessment=assessment,
         )
         completed = replace(
-            run, state="completed", updated_at="2026-12-08T10:00:01+00:00",
+            awaiting, state="completed", updated_at="2026-12-08T10:00:04+00:00",
             steps=(assessed_step,),
         )
-        self.store.create(run)
         self.store.update(completed)
         self.store.close()
         self.store = SQLiteEngineeringLoopStore(self.database, owner_id="workspace-a")

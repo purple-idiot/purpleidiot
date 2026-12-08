@@ -6,7 +6,8 @@ from dataclasses import replace
 from pathlib import Path
 
 from idiot.ai.engineering_loop import (
-    EngineeringLoopRun, EngineeringLoopStep, EngineeringLoopPolicy,
+    EngineeringAssessment, EngineeringLoopRun, EngineeringLoopStep,
+    EngineeringLoopPolicy,
 )
 from idiot.ai.sqlite_engineering_loop_store import SQLiteEngineeringLoopStore
 from idiot.eda import ArtifactRef, DesignRef, EDARequest
@@ -104,6 +105,45 @@ class SQLiteEngineeringLoopStoreTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "immutable"):
             self.store.update(changed)
         self.assertEqual(self.store.get("run-1"), run)
+
+    def test_assessment_and_result_lineage_survive_restart(self):
+        run = make_run()
+        assessment = EngineeringAssessment(
+            "assessment-1", run.current_step.request_digest, "d" * 64,
+            "pass", "Configured checks passed.",
+        )
+        assessed_step = replace(
+            run.current_step, state="assessed", result_digest="d" * 64,
+            assessment_digest=assessment.digest(), assessment_outcome="pass",
+            assessment=assessment,
+        )
+        completed = replace(
+            run, state="completed", updated_at="2026-12-08T10:00:01+00:00",
+            steps=(assessed_step,),
+        )
+        self.store.create(run)
+        self.store.update(completed)
+        self.store.close()
+        self.store = SQLiteEngineeringLoopStore(self.database, owner_id="workspace-a")
+        restored = self.store.get("run-1")
+        self.assertEqual(restored.current_step.assessment, assessment)
+        self.assertEqual(restored.current_step.result_digest, "d" * 64)
+        self.assertEqual(restored.current_step.assessment_digest, assessment.digest())
+
+    def test_approval_actor_cannot_be_rewritten(self):
+        run = make_run()
+        self.store.create(run)
+        approved = replace(
+            run, state="approved", updated_at="2026-12-08T10:00:01+00:00",
+            steps=(replace(run.current_step, state="approved", approved_by="reviewer"),),
+        )
+        self.store.update(approved)
+        altered = replace(
+            approved, updated_at="2026-12-08T10:00:02+00:00",
+            steps=(replace(approved.current_step, approved_by="attacker"),),
+        )
+        with self.assertRaisesRegex(ValueError, "approval identity"):
+            self.store.update(altered)
 
     def test_audit_events_are_append_only(self):
         self.store.create(make_run())

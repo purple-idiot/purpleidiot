@@ -148,7 +148,7 @@ def create_install_plan(
     )
 
 
-def execute_install_plan(plan, authorize, run=None, is_admin=None):
+def execute_install_plan(plan, authorize, run=None, is_admin=None, which=None):
     """Execute one plan only after explicit host authorization.
 
     The authorization callback must be supplied by the trusted host, not by an
@@ -159,6 +159,31 @@ def execute_install_plan(plan, authorize, run=None, is_admin=None):
         raise TypeError("plan must be an InstallationPlan")
     if plan.status != "ready" or not plan.plan_id or not plan.command_preview:
         return {"status": "blocked", "reason": "installation_plan_not_ready"}
+    if plan.provider_id not in _PACKAGE_IDS or plan.package_id != _PACKAGE_IDS[plan.provider_id]:
+        return {"status": "blocked", "reason": "installation_plan_invalid"}
+    if plan.backend != "apt" or plan.platform_id not in ("linux-x86_64", "linux-aarch64"):
+        return {"status": "blocked", "reason": "installation_plan_invalid"}
+    if not _VERSION_RE.match(plan.package_version or ""):
+        return {"status": "blocked", "reason": "installation_plan_invalid"}
+    which = shutil.which if which is None else which
+    apt_get = which("apt-get")
+    expected_command = (
+        apt_get, "install", "-y", "--no-install-recommends", "--",
+        "{}={}".format(plan.package_id, plan.package_version),
+    )
+    payload = {
+        "provider_id": plan.provider_id,
+        "platform_id": plan.platform_id,
+        "backend": "apt",
+        "package_id": plan.package_id,
+        "package_version": plan.package_version,
+        "command": list(expected_command),
+    }
+    expected_id = hashlib.sha256(
+        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    if not apt_get or tuple(plan.command_preview) != expected_command or plan.plan_id != expected_id:
+        return {"status": "blocked", "reason": "installation_plan_invalid"}
     if not callable(authorize):
         return {"status": "blocked", "reason": "trusted_host_authorizer_required"}
     if not callable(is_admin) or not is_admin():

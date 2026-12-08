@@ -43,10 +43,10 @@ def valid_netlist(name="Two-node logical netlist"):
 
 
 class FakeEDAAdapter:
-    def __init__(self, adapter_id="test.adapter"):
+    def __init__(self, adapter_id="test.adapter", input_formats=("application/json",)):
         self._capabilities = ToolCapabilities(
             adapter_id, "1.0", "Test EDA Tool", "2026.1",
-            ("drc", "export"), ("application/json",), ("application/gds", "text/plain"),
+            ("drc", "export"), tuple(input_formats), ("application/gds", "text/plain"),
             metadata={"internal_note": "must not be exposed"},
         )
         self.validated = []
@@ -794,6 +794,62 @@ class EDAStudioOnboardingTests(unittest.TestCase):
             )
         finally:
             restarted.close()
+
+
+    def test_tacto_project_accepts_host_native_artifact_without_mutating_product(self):
+        fixture_media_type = "application/vnd.test.native-fixture"
+        adapter = FakeEDAAdapter(input_formats=(fixture_media_type,))
+        client = TestClient(create_app(self.workspace_root, eda_adapters=(adapter,)))
+        try:
+            created = client.post("/api/tacto/products", json={
+                "name": "TACTO EDA Fixture Product",
+                "product_type": "embedded",
+                "family": "acceptance",
+                "description": "Synthetic host handoff test; not a real CAD artifact.",
+            })
+            self.assertEqual(created.status_code, 200, created.text)
+            product_id = created.json()["product_id"]
+            requirement = client.post(
+                "/api/tacto/products/{}/requirements".format(product_id),
+                json={
+                    "title": "Board input",
+                    "statement": "The controller shall accept the declared supply input.",
+                    "category": "electrical",
+                    "priority": "high",
+                },
+            )
+            self.assertEqual(requirement.status_code, 200, requirement.text)
+            before = client.get("/api/tacto/products/{}".format(product_id)).json()
+
+            project = client.post("/api/eda/projects/tacto", json={
+                "product_id": product_id,
+            })
+            self.assertEqual(project.status_code, 200, project.text)
+            self.assertEqual(project.json()["domain"], "tacto.product")
+            project_id = project.json()["project_id"]
+            fixture_bytes = b"synthetic-test-fixture-not-a-valid-kicad-or-fabrication-file"
+            workspace = client.app.state.eda_workspace
+            artifact = workspace.attach_native_artifact(
+                project_id, "tacto-fixture-input", fixture_media_type,
+                fixture_bytes, "fixture",
+            )
+            validation = client.post(
+                "/api/eda/projects/{}/validate".format(project_id),
+                json={
+                    "adapter_id": "test.adapter",
+                    "operation": "drc",
+                    "artifact_ids": ["tacto-fixture-input"],
+                },
+            )
+            self.assertEqual(validation.status_code, 200, validation.text)
+            self.assertEqual(validation.json()["artifact_ids"], ["tacto-fixture-input"])
+            self.assertEqual(validation.json()["input_format"], fixture_media_type)
+            self.assertEqual(adapter.validated[-1].input_artifacts[0].sha256, artifact["sha256"])
+
+            after = client.get("/api/tacto/products/{}".format(product_id)).json()
+            self.assertEqual(after, before)
+        finally:
+            client.close()
 
 if __name__ == "__main__":
     unittest.main()

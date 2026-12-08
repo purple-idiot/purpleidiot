@@ -37,7 +37,7 @@ class ProviderLifecycleServiceTests(unittest.TestCase):
 
     def test_plan_does_not_install_and_request_requires_host_authority(self):
         service = ProviderLifecycleService(which=self.which, run=self.run)
-        plan = service.plan_install("kicad")
+        plan = service.plan_install("klayout")
         self.assertEqual(plan["status"], "ready")
         self.assertEqual(self.commands[-1][:2], ["/usr/bin/apt-cache", "policy"])
         self.assertEqual(len(self.commands), 1)
@@ -57,7 +57,7 @@ class ProviderLifecycleServiceTests(unittest.TestCase):
             run=self.run,
             installer=installer,
         )
-        plan = service.plan_install("kicad")
+        plan = service.plan_install("klayout")
         result = service.request_install(plan["plan_id"])
         self.assertEqual(result["status"], "installed_unverified")
         self.assertEqual(len(installs), 1)

@@ -40,10 +40,10 @@ class ProviderLifecycleServiceTests(unittest.TestCase):
         self.assertEqual(self.commands, [["/opt/eda/kicad-cli", "version"]])
         listed = service.list_providers()
         self.assertEqual(len(listed["providers"]), 4)
-        self.assertEqual(len(self.commands), 5)
+        self.assertEqual(len(self.commands), 2)
 
     def test_plan_does_not_install_and_request_requires_host_authority(self):
-        service = ProviderLifecycleService(which=self.which, run=self.run)
+        service = ProviderLifecycleService(which=self.which, run=self.run, planner=self.planner)
         plan = service.plan_install("klayout")
         self.assertEqual(plan["status"], "ready")
         self.assertEqual(self.commands[-1][:2], ["/usr/bin/apt-cache", "policy"])

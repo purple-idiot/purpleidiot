@@ -25,6 +25,7 @@ Connect the shared EDA workbench to the existing UEIF job lifecycle. Users expli
 - An adapter may optionally expose `read_artifact(artifact_ref)` to make output bytes available for digest and size verification. Unreadable external artifacts are marked `unavailable`, never claimed verified.
 - A provenance record links project manifest digest, design identity, request digest, result digest, job, adapter/tool versions and per-artifact verification outcomes.
 - Job, request, result and provenance records are persisted locally. External provider artifact bytes are not copied into Studio by this milestone.
+- Provider metadata and raw external artifact locations (including signed URLs) are not persisted or exposed. Adapter error text and provider summaries are bounded and credential patterns are redacted.
 
 ## API surface
 

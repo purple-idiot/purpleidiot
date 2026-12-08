@@ -71,7 +71,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Q2.5.7 | AI design/verify/correct orchestration | Bounded iterative loop, revision-bound inputs/results, findings analysis, correction proposals, approval and stop conditions | Complete — PR #321; 10/10 CI jobs passed |
 | Q2.5.8 | Multi-provider Studio closeout | Durable approval-gated engineering loops, Studio APIs/UI, multi-provider diagnostics, audit/evidence, security and Python 3.9–3.13 CI | Complete — PR #322, merge `28558c5`; post-merge CI 10/10 passed. Cross-domain/live-tool acceptance continues in Q2.6 |
 | Q2.6 | Cross-domain end-to-end acceptance | Representative TACTO and Quenting native-artifact scenarios; live-tool smoke reports and limitations | In progress — Q2.6.4 regression suite complete; acceptance report now consolidates remaining native-tool blockers |
-| Q2.7 | Lazy provider lifecycle and on-demand installation | Lightweight core; declarative provider catalog; explicit host-authorized discovery/install through shared CLI/API/SDK service | In progress — Q2.7.1 architecture and contracts being established |
+| Q2.7 | Lazy provider lifecycle and on-demand installation | Lightweight core; declarative provider catalog; explicit host-authorized discovery/install through shared CLI/API/SDK service | In progress — Q2.7.3 merged (PR #332); Q2.7.4 CLI/API/SDK underway (PR #333) |
 
 ### Q2.5.7 detailed acceptance contract
 

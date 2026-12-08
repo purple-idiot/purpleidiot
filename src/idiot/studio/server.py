@@ -18,6 +18,7 @@ except ImportError as exc:  # pragma: no cover
         "Install them with: pip install purple-idiot[studio]"
     ) from exc
 
+from ..eda.lifecycle import ProviderLifecycleService
 from .workspace import StudioWorkspace
 from .tacto import TactoStudioWorkspace
 from .eda import (
@@ -50,6 +51,9 @@ def create_app(
     visual_candidate_retention_seconds=7 * 24 * 60 * 60,
     eda_adapters=(), eda_engineering_policies=(),
     engineering_approval_authorizer=None,
+    eda_provider_lifecycle=None,
+    eda_provider_authorizer=None,
+    eda_provider_is_admin=None,
 ) -> FastAPI:
     """Create the local Studio API and UI without starting a server."""
     root = Path(data_dir).expanduser() if data_dir is not None else (
@@ -67,6 +71,11 @@ def create_app(
 
     app = FastAPI(title="Purple Idiot Studio", version="0.2.0", docs_url=None, redoc_url=None)
     app.state.studio_workspace = workspace
+    provider_lifecycle = eda_provider_lifecycle or ProviderLifecycleService(
+        authorize_install=eda_provider_authorizer,
+        is_admin=eda_provider_is_admin,
+    )
+    app.state.eda_provider_lifecycle = provider_lifecycle
     quenting_projects = QuentingProjectStore(root / "quenting-projects")
     app.state.quenting_projects = quenting_projects
     quenting_results = QuentingResultStore(root / "quenting-results", quenting_projects)
@@ -155,6 +164,32 @@ def create_app(
     async def quenting_job_not_found_handler(request, exc):
         logger.warning("%s: %s", type(exc).__name__, exc)
         return JSONResponse(status_code=404, content=_error_payload(exc))
+
+    @app.get("/api/eda/providers")
+    async def list_eda_providers():
+        return provider_lifecycle.list_providers()
+
+    @app.get("/api/eda/providers/{provider_id}")
+    async def inspect_eda_provider(provider_id: str):
+        return provider_lifecycle.inspect_provider(provider_id)
+
+    @app.post("/api/eda/providers/{provider_id}/install-plan")
+    async def plan_eda_provider_install(provider_id: str, payload: dict):
+        if not isinstance(payload, dict) or set(payload) - {"version"}:
+            raise ValueError("provider install planning accepts only an optional version")
+        return provider_lifecycle.plan_install(provider_id, version=payload.get("version"))
+
+    @app.post("/api/eda/providers/install/{plan_id}")
+    async def request_eda_provider_install(plan_id: str):
+        if not provider_lifecycle.installation_authorized_by_host:
+            return JSONResponse(
+                status_code=403,
+                content={"status": "blocked", "reason": "trusted_host_authorizer_required"},
+            )
+        result = provider_lifecycle.request_install(plan_id)
+        if result.get("status") == "blocked":
+            return JSONResponse(status_code=403, content=result)
+        return result
 
     @app.get("/api/eda/diagnostics")
     async def get_eda_configuration_diagnostics():

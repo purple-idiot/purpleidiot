@@ -78,17 +78,45 @@ An installed provider can be:
 
 The existing Q2.6.3 preflight report should evolve compatibly or be wrapped by the lifecycle service; preserve its honest distinction between version preflight and live smoke.
 
-## 7. API/SDK contract shape (conceptual)
+## 7. Implemented CLI, host API and SDK contract
 
-The public contract should expose typed operations equivalent to:
+All three entry points delegate to `ProviderLifecycleService`; none implements a second installer.
+
+### Python SDK
+
+`idiot.eda.ProviderLifecycleService` exposes:
 
 - `list_providers()`
 - `inspect_provider(provider_id)`
 - `plan_install(provider_id, version=None)`
-- `request_install(plan_id, authorization_context)`
+- `request_install(plan_id)`
 - `verify_provider(provider_id)`
 
-The API must not accept raw command strings, arbitrary URLs, shell fragments, environment dictionaries or caller-selected executable paths. Authorization context is minted/validated by the host, never trusted from an AI-generated request body. SDK calls should return structured states and evidence references, not imply installation success before the host process confirms it.
+A host may inject trusted `authorize_install` and `is_admin` callbacks when constructing the service. These callbacks are constructor-owned and cannot be supplied by an SDK request. Plans are in-memory, bounded to 64 pending entries and consumed once when installation is requested.
+
+### CLI
+
+The optional console entry point is `idiot-eda`:
+
+- `idiot-eda providers list`
+- `idiot-eda doctor [provider]`
+- `idiot-eda plan-install PROVIDER [--version VERSION]`
+- `idiot-eda install PROVIDER [--version VERSION]`
+
+The install command displays the pinned package/version and requires the operator to type the exact `provider@version` confirmation in an interactive terminal. It does not invoke sudo or elevate privileges. The caller must already have administrator rights.
+
+### Studio host API
+
+The local Studio host exposes:
+
+- `GET /api/eda/providers`
+- `GET /api/eda/providers/{provider_id}`
+- `POST /api/eda/providers/{provider_id}/install-plan` (body may contain only optional `version`)
+- `POST /api/eda/providers/install/{plan_id}` (no client-supplied authorization payload)
+
+The API defaults to read-only lifecycle access. Installation requests are denied unless the trusted host injects both authorization and administrator callbacks (or a preconfigured lifecycle service). A host deploying outside the default loopback-only Studio process must enforce client authentication and request authorization at its own middleware boundary. A client cannot supply a callback, actor identity or authorization context in the request body.
+
+A successful package-manager operation is reported only as `installed_unverified`; the fixed provider version probe must separately pass before status becomes `available`. Version discovery is not live-tool smoke or engineering qualification.
 
 ## 8. Evidence and audit
 
@@ -102,8 +130,8 @@ Installation evidence is distinct from EDA job evidence. A provider becoming ava
 |---|---|
 | Q2.7.1 Architecture and contracts | State model, manifest schema, authorization boundary, entry-point semantics and non-goals reviewed |
 | Q2.7.2 Catalog and compatibility | Built-in declarative manifests validated; malformed/untrusted manifests rejected |
-| Q2.7.3 Install backends | Explicit pinned install plan, integrity checks, existing-install reuse, bounded failure and no-shell tests |
-| Q2.7.4 CLI/API/SDK | All entry points share one service; unauthorized requests cannot install; ordinary jobs never auto-install |
+| Q2.7.3 Install backends | Explicit pinned install plan, integrity checks, existing-install reuse, bounded failure and no-shell tests | Complete — PR #332, merge `0c7a876` |
+| Q2.7.4 CLI/API/SDK | All entry points share one service; unauthorized requests cannot install; ordinary jobs never auto-install | In progress — PR #333; shared service, CLI, Studio API and SDK tests implemented |
 | Q2.7.5 Evidence and recovery | Auditable install records, secret redaction, cancellation/partial failure tests, Python 3.9–3.13 CI and clean core dependency report |
 
 ## 10. Out of scope

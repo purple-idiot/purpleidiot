@@ -44,8 +44,8 @@ const phases=[
 ["Q2.7","Lazy provider lifecycle and on-demand installation","In progress","Keep the UEIF core light. Provider discovery and installation happen only through explicit, host-authorized lifecycle requests."],
 ["Q2.7.1","Provider lifecycle architecture and contracts","In progress","Define declarative manifests, lifecycle states, shared CLI/API/SDK service, host authorization and installation evidence."],
 ["Q2.7.2","Provider catalog and compatibility metadata","Planned","Allowlisted provider manifests, platform/version constraints, source integrity and license metadata."],
-["Q2.7.3","On-demand installation backends","Planned","Explicit pinned installers, reuse existing installations, bounded operations and no silent downloads or model-directed commands."],
-["Q2.7.4","CLI, host API and SDK entry points","Planned","One shared host lifecycle service; authenticated API and SDK requests with trusted authorization."],
+["Q2.7.3","On-demand installation backends","Complete","Merged PR #332 · 0c7a876. Explicit pinned Linux apt planning and installation with host authorization, administrator checks, no shell and no automatic install."],
+["Q2.7.4","CLI, host API and SDK entry points","In progress","PR #333. Shared ProviderLifecycleService, idiot-eda CLI, Studio host API and public Python SDK; install requests require trusted host callbacks."],
 ["Q2.7.5","Lifecycle evidence, recovery and acceptance","Planned","Installation provenance, secret redaction, failure/cancellation tests and dependency-light CI."]
 ]},
 {code:"Q3",name:"Engineering Intent, Traceability and Revision Control",status:"Planned",summary:"Connect requirements, assumptions, design revisions, artifacts and human decisions.",items:[

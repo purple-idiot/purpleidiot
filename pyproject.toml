@@ -43,6 +43,7 @@ kicad = ["kicad-python>=0.9.3,<0.10"]
 
 [project.scripts]
 purple-idiot-studio = "idiot.studio:main"
+idiot-eda = "idiot.eda.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

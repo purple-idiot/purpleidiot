@@ -34,6 +34,10 @@ class EDAStudioAdapterNotFoundError(LookupError):
     """Raised when a host-configured EDA adapter is unavailable."""
 
 
+class EDAStudioJobNotFoundError(LookupError):
+    """Raised when an EDA workbench job is not present."""
+
+
 class EDAStudioAdapterValidationError(ValueError):
     """Raised when a selected adapter rejects a request."""
 
@@ -584,13 +588,21 @@ class EDAStudioWorkspace:
             job = self._finalize_job(job)
         return self._job_summary(job)
 
+    def _require_job(self, job_id):
+        try:
+            return self.job_store.get(job_id)
+        except KeyError as exc:
+            raise EDAStudioJobNotFoundError("EDA workbench job was not found") from exc
+
     def refresh_job(self, job_id):
+        self._require_job(job_id)
         job = self.eda_service.refresh(job_id)
         if job.terminal:
             job = self._finalize_job(job)
         return self._job_detail(job)
 
     def cancel_job(self, job_id):
+        self._require_job(job_id)
         job = self.eda_service.cancel(job_id)
         if job.terminal:
             job = self._finalize_job(job)
@@ -600,7 +612,7 @@ class EDAStudioWorkspace:
         return {"jobs": [self._job_summary(job) for job in self.job_store.list()]}
 
     def get_job(self, job_id):
-        return self._job_detail(self.job_store.get(job_id))
+        return self._job_detail(self._require_job(job_id))
 
     def _finalize_job(self, job):
         from ..eda import EDAResult, ProjectManifest, build_provenance_record, verify_artifact_bytes
@@ -684,7 +696,7 @@ class EDAStudioWorkspace:
         return summary
 
     def get_job_evidence(self, job_id):
-        job = self.job_store.get(job_id)
+        job = self._require_job(job_id)
         result = self.job_store.get_result(job.request_digest)
         return {
             "job_id": job.job_id,
@@ -720,7 +732,9 @@ __all__ = [
     "SCHEMA_VERSION",
     "EDAStudioProjectNotFoundError",
     "EDAStudioAdapterNotFoundError",
+    "EDAStudioJobNotFoundError",
     "EDAStudioAdapterValidationError",
     "EDAStudioProjectStore",
+    "EDAStudioJobStore",
     "EDAStudioWorkspace",
 ]

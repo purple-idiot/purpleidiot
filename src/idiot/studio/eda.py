@@ -617,13 +617,12 @@ class EDAStudioWorkspace:
     def _finalize_job(self, job):
         from ..eda import EDAResult, ProjectManifest, build_provenance_record, verify_artifact_bytes
 
-        existing = self.job_store.get_result(job.request_digest)
-        if existing is not None:
+        result = self.job_store.get_result(job.request_digest)
+        if result is not None and self.job_store.get_provenance(job.job_id) is not None:
             return job
         request = self.job_store.get_request(job.request_id)
         adapter = self.adapter_registry.get(job.adapter_id)
         capabilities = adapter.capabilities
-        result = None
         result_reader = getattr(adapter, "result", None)
         if job.state == "succeeded" and callable(result_reader):
             try:
@@ -634,7 +633,14 @@ class EDAStudioWorkspace:
                     and candidate.adapter_id == job.adapter_id
                     and candidate.status == job.state
                 ):
-                    result = candidate
+                    # Provider metadata is deliberately not persisted or exposed:
+                    # adapters may include private endpoint details or credentials.
+                    result = EDAResult(
+                        candidate.request_digest, candidate.adapter_id,
+                        candidate.adapter_version, candidate.tool_name,
+                        candidate.tool_version, candidate.status, candidate.summary,
+                        candidate.output_artifacts, candidate.error_code, {},
+                    )
             except Exception:
                 result = None
         if result is None:
@@ -688,10 +694,8 @@ class EDAStudioWorkspace:
 
     def _job_detail(self, job):
         summary = self._job_summary(job)
-        summary["result"] = (
-            self.job_store.get_result(job.request_digest).as_dict()
-            if self.job_store.get_result(job.request_digest) else None
-        )
+        stored_result = self.job_store.get_result(job.request_digest)
+        summary["result"] = self._public_result(stored_result) if stored_result else None
         summary["provenance"] = self.job_store.get_provenance(job.job_id)
         return summary
 
@@ -700,9 +704,17 @@ class EDAStudioWorkspace:
         result = self.job_store.get_result(job.request_digest)
         return {
             "job_id": job.job_id,
-            "result": result.as_dict() if result else None,
+            "result": self._public_result(result) if result else None,
             "provenance": self.job_store.get_provenance(job.job_id),
         }
+
+    @staticmethod
+    def _public_result(result):
+        if result is None:
+            return None
+        value = result.as_dict()
+        value.pop("provider_metadata", None)
+        return value
 
     @staticmethod
     def _required_text(value, field):

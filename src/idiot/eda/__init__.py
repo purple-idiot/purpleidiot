@@ -14,7 +14,7 @@ from .contracts import (
     EDARequest,
     EDAResult,
 )
-from .registry import EDAAdapter, AdapterRegistry
+from .registry import EDAAdapter, AdapterRegistry\nfrom .providers import (\n    PROVIDER_MANIFEST_SCHEMA_VERSION, ProviderManifest,\n    list_provider_manifests, get_provider_manifest, validate_provider_manifest,\n)
 from .jobs import (
     JOB_STATES, TERMINAL_JOB_STATES, EDAJob, transition_job,
     normalize_adapter_error, JobStore, MemoryJobStore, EDAService,
@@ -40,7 +40,7 @@ __all__ = [
     "EDARequest",
     "EDAResult",
     "EDAAdapter",
-    "AdapterRegistry",
+    "AdapterRegistry",\n    "PROVIDER_MANIFEST_SCHEMA_VERSION",\n    "ProviderManifest",\n    "list_provider_manifests",\n    "get_provider_manifest",\n    "validate_provider_manifest",
     "JOB_STATES",
     "TERMINAL_JOB_STATES",
     "EDAJob",

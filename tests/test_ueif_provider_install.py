@@ -15,7 +15,7 @@ class ProviderInstallPlanTests(unittest.TestCase):
             "apt-get": "/usr/bin/apt-get",
         }.get(name)
 
-    def run(self, command, **kwargs):
+    def fake_run(self, command, **kwargs):
         self.calls.append((command, kwargs))
         return subprocess.CompletedProcess(
             command, 0, stdout="kicad:\n  Candidate: 8.0.5+dfsg-1\n", stderr=""
@@ -23,7 +23,7 @@ class ProviderInstallPlanTests(unittest.TestCase):
 
     def test_plan_is_pinned_and_read_only(self):
         plan = create_install_plan(
-            "kicad", which=self.which, run=self.run,
+            "kicad", which=self.which, run=self.fake_run,
             system_name="Linux", machine="x86_64", distro_id="ubuntu",
         )
         self.assertEqual(plan.status, "ready")
@@ -36,18 +36,18 @@ class ProviderInstallPlanTests(unittest.TestCase):
     def test_existing_provider_is_reused_without_package_lookup(self):
         plan = create_install_plan(
             "kicad", which=lambda name: "/usr/bin/kicad-cli" if name == "kicad-cli" else self.which(name),
-            run=self.run, system_name="Linux", machine="x86_64", distro_id="debian",
+            run=self.fake_run, system_name="Linux", machine="x86_64", distro_id="debian",
         )
         self.assertEqual(plan.status, "already_present")
         self.assertEqual(self.calls, [])
 
     def test_unsupported_platform_and_distribution_fail_closed(self):
         windows = create_install_plan(
-            "kicad", which=self.which, run=self.run,
+            "kicad", which=self.which, run=self.fake_run,
             system_name="Windows", machine="AMD64", distro_id="ubuntu",
         )
         other_linux = create_install_plan(
-            "kicad", which=self.which, run=self.run,
+            "kicad", which=self.which, run=self.fake_run,
             system_name="Linux", machine="x86_64", distro_id="arch",
         )
         self.assertEqual(windows.reason, "unsupported_host_platform")
@@ -65,7 +65,7 @@ class ProviderInstallPlanTests(unittest.TestCase):
 
     def test_explicit_version_must_match_candidate(self):
         plan = create_install_plan(
-            "kicad", version="7.0", which=self.which, run=self.run,
+            "kicad", version="7.0", which=self.which, run=self.fake_run,
             system_name="Linux", machine="x86_64", distro_id="ubuntu",
         )
         self.assertEqual(plan.status, "blocked")
@@ -73,26 +73,26 @@ class ProviderInstallPlanTests(unittest.TestCase):
 
     def test_install_requires_trusted_authorization_and_admin(self):
         plan = create_install_plan(
-            "kicad", which=self.which, run=self.run,
+            "kicad", which=self.which, run=self.fake_run,
             system_name="Linux", machine="x86_64", distro_id="ubuntu",
         )
-        result = execute_install_plan(plan, authorize=None, run=self.run, is_admin=lambda: True)
+        result = execute_install_plan(plan, authorize=None, run=self.fake_run, is_admin=lambda: True)
         self.assertEqual(result["reason"], "trusted_host_authorizer_required")
         self.assertEqual(len(self.calls), 1)
 
     def test_denied_authorization_never_runs_installer(self):
         plan = create_install_plan(
-            "kicad", which=self.which, run=self.run,
+            "kicad", which=self.which, run=self.fake_run,
             system_name="Linux", machine="x86_64", distro_id="ubuntu",
         )
         before = len(self.calls)
-        result = execute_install_plan(plan, authorize=lambda value: False, run=self.run, is_admin=lambda: True)
+        result = execute_install_plan(plan, authorize=lambda value: False, run=self.fake_run, is_admin=lambda: True)
         self.assertEqual(result["reason"], "installation_not_authorized")
         self.assertEqual(len(self.calls), before)
 
     def test_unknown_distribution_is_not_assumed_to_be_apt_compatible(self):
         plan = create_install_plan(
-            "kicad", which=self.which, run=self.run,
+            "kicad", which=self.which, run=self.fake_run,
             system_name="Linux", machine="x86_64", distro_id="",
         )
         self.assertEqual(plan.status, "blocked")
@@ -100,7 +100,7 @@ class ProviderInstallPlanTests(unittest.TestCase):
 
     def test_forged_plan_cannot_replace_the_fixed_installer_command(self):
         plan = create_install_plan(
-            "kicad", which=self.which, run=self.run,
+            "kicad", which=self.which, run=self.fake_run,
             system_name="Linux", machine="x86_64", distro_id="ubuntu",
         )
         forged = replace(
@@ -108,7 +108,7 @@ class ProviderInstallPlanTests(unittest.TestCase):
             command_preview=("/bin/sh", "-c", "touch /tmp/ueif-pwned"),
         )
         result = execute_install_plan(
-            forged, authorize=lambda value: True, run=self.run,
+            forged, authorize=lambda value: True, run=self.fake_run,
             is_admin=lambda: True, which=self.which,
         )
         self.assertEqual(result["reason"], "installation_plan_invalid")
@@ -116,7 +116,7 @@ class ProviderInstallPlanTests(unittest.TestCase):
 
     def test_successful_install_is_not_reported_as_qualified(self):
         plan = create_install_plan(
-            "kicad", which=self.which, run=self.run,
+            "kicad", which=self.which, run=self.fake_run,
             system_name="Linux", machine="x86_64", distro_id="ubuntu",
         )
         calls = []

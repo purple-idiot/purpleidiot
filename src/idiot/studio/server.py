@@ -20,6 +20,7 @@ except ImportError as exc:  # pragma: no cover
 
 from .workspace import StudioWorkspace
 from .tacto import TactoStudioWorkspace
+from .eda import EDAStudioProjectNotFoundError, EDAStudioWorkspace
 from ..quenting.studio_projects import QuentingProjectNotFoundError, QuentingProjectStore
 from ..quenting.studio_results import QuentingResultNotFoundError, QuentingResultStore
 from ..quenting.studio_jobs import QuentingJobNotFoundError, QuentingJobStore
@@ -66,6 +67,8 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     quenting_adapters = QuentingAdapterStore(root / "quenting-adapters")
     app.state.quenting_adapters = quenting_adapters
     tacto_workspace = TactoStudioWorkspace(root / "tacto")
+    eda_workspace = EDAStudioWorkspace(root / "eda", tacto_workspace)
+    app.state.eda_workspace = eda_workspace
     app.state.tacto_workspace = tacto_workspace
 
     # HTTP status is transport metadata. The response always preserves the
@@ -92,6 +95,11 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
         logger.exception("Unhandled Studio exception", exc_info=(type(exc), exc, exc.__traceback__))
         return JSONResponse(status_code=500, content=_error_payload(exc))
 
+    @app.exception_handler(EDAStudioProjectNotFoundError)
+    async def eda_project_not_found_handler(request, exc):
+        logger.warning("%s: %s", type(exc).__name__, exc)
+        return JSONResponse(status_code=404, content=_error_payload(exc))
+
     @app.exception_handler(QuentingProjectNotFoundError)
     async def quenting_project_not_found_handler(request, exc):
         logger.warning("%s: %s", type(exc).__name__, exc)
@@ -111,6 +119,32 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     async def quenting_job_not_found_handler(request, exc):
         logger.warning("%s: %s", type(exc).__name__, exc)
         return JSONResponse(status_code=404, content=_error_payload(exc))
+
+    @app.get("/api/eda/products/tacto")
+    async def list_eda_tacto_products():
+        return eda_workspace.list_tacto_products()
+
+    @app.get("/api/eda/projects")
+    async def list_eda_projects():
+        return eda_workspace.list_projects()
+
+    @app.post("/api/eda/projects/tacto")
+    async def onboard_eda_tacto_product(payload: dict):
+        if set(payload) - {"product_id", "metadata"}:
+            raise ValueError("TACTO onboarding accepts only product_id and metadata")
+        if "product_id" not in payload:
+            raise ValueError("product_id is required")
+        return eda_workspace.onboard_tacto_product(
+            payload["product_id"], payload.get("metadata")
+        )
+
+    @app.post("/api/eda/projects/quenting")
+    async def onboard_eda_quenting_netlist(payload: dict):
+        return eda_workspace.onboard_quenting_netlist(payload)
+
+    @app.get("/api/eda/projects/{project_id}")
+    async def get_eda_project(project_id: str):
+        return eda_workspace.get_project(project_id)
 
     @app.get("/health")
     async def health():
@@ -613,6 +647,10 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     @app.post("/api/tacto/products/{product_id}/production-readiness-reviews")
     async def tacto_add_production_readiness_review(product_id: str, payload: dict):
         return tacto_workspace.add_production_readiness_review(product_id, payload)
+
+    @app.get("/eda", include_in_schema=False)
+    async def eda_index():
+        return FileResponse(_STATIC_DIR / "eda.html")
 
     @app.get("/tacto", include_in_schema=False)
     async def tacto_index():

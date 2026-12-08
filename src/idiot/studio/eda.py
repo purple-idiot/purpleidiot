@@ -594,15 +594,27 @@ class EDAStudioWorkspace:
         except KeyError as exc:
             raise EDAStudioJobNotFoundError("EDA workbench job was not found") from exc
 
+    def _require_adapter(self, adapter_id):
+        try:
+            return self.adapter_registry.get(adapter_id)
+        except KeyError as exc:
+            raise EDAStudioAdapterNotFoundError(
+                "the job's adapter must be explicitly configured by the Studio host"
+            ) from exc
+
     def refresh_job(self, job_id):
-        self._require_job(job_id)
+        existing = self._require_job(job_id)
+        if not existing.terminal:
+            self._require_adapter(existing.adapter_id)
         job = self.eda_service.refresh(job_id)
         if job.terminal:
             job = self._finalize_job(job)
         return self._job_detail(job)
 
     def cancel_job(self, job_id):
-        self._require_job(job_id)
+        existing = self._require_job(job_id)
+        if not existing.terminal:
+            self._require_adapter(existing.adapter_id)
         job = self.eda_service.cancel(job_id)
         if job.terminal:
             job = self._finalize_job(job)
@@ -638,7 +650,7 @@ class EDAStudioWorkspace:
         if result is not None and self.job_store.get_provenance(job.job_id) is not None:
             return job
         request = self.job_store.get_request(job.request_id)
-        adapter = self.adapter_registry.get(job.adapter_id)
+        adapter = self._require_adapter(job.adapter_id)
         capabilities = adapter.capabilities
         provider_artifacts = ()
         result_reader = getattr(adapter, "result", None)
@@ -674,7 +686,7 @@ class EDAStudioWorkspace:
                 result = None
         if result is None:
             summary = {
-                "succeeded": "Provider reported success; no structured result was supplied.",
+                "succeeded": "Provider reported success; structured result was unavailable.",
                 "failed": self._safe_provider_summary(job.error_message or "Provider reported a failed job."),
                 "cancelled": "Provider confirmed job cancellation.",
                 "unknown": "Provider job state is unknown.",

@@ -28,7 +28,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Phase | Name | Current status |
 |---|---|---|
 | Q1 | UEIF Core Foundation | Complete |
-| Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.5.8 Studio closeout |
+| Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.6 cross-domain acceptance |
 | Q3 | Engineering Intent, Traceability and Revision Control | Planned |
 | Q4 | Verification and Multi-Tool Workflows | Planned |
 | Q5 | Execution Operations, Security and Reliability | Planned |
@@ -69,8 +69,8 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Q2.5.5 | ngspice adapter | Bounded SPICE simulation and digest-bound raw/log evidence | Merged — PR #317; live ngspice smoke pending |
 | Q2.5.6 | OpenROAD adapter | Host-approved platform manifest, fixed Tcl flow, bounded physical-design run and digest-bound DEF/Verilog/timing evidence | Merged — PR #318, commit `f02051c1328608676c51f77ffbe01befb5bb9a99`; CI 10/10; live OpenROAD/platform smoke pending |
 | Q2.5.7 | AI design/verify/correct orchestration | Bounded iterative loop, revision-bound inputs/results, findings analysis, correction proposals, approval and stop conditions | Complete — PR #321; 10/10 CI jobs passed |
-| Q2.5.8 | Multi-provider Studio closeout | Durable approval-gated engineering loops, Studio APIs/UI, multi-provider diagnostics, audit/evidence, security and Python 3.9–3.13 CI | In progress — branch `ueif/q2-5-8-studio-closeout` |
-| Q2.6 | Cross-domain end-to-end acceptance | Representative TACTO and Quenting native-artifact scenarios; live-tool smoke reports and limitations | Planned |
+| Q2.5.8 | Multi-provider Studio closeout | Durable approval-gated engineering loops, Studio APIs/UI, multi-provider diagnostics, audit/evidence, security and Python 3.9–3.13 CI | Complete — PR #322, merge `28558c5`; post-merge CI 10/10 passed. Cross-domain/live-tool acceptance continues in Q2.6 |
+| Q2.6 | Cross-domain end-to-end acceptance | Representative TACTO and Quenting native-artifact scenarios; live-tool smoke reports and limitations | In progress — acceptance plan established |
 
 ### Q2.5.7 detailed acceptance contract
 
@@ -105,6 +105,21 @@ The AI loop must implement the following deterministic sequence:
 10. Validate restart recovery, concurrent updates, unauthorized approval, cross-workspace isolation, tamper detection, multi-provider selection and Python 3.9–3.13 CI.
 
 **Q2.5.8 non-goals:** automatic provider discovery/install; browser-supplied credentials or approval authority; model-directed executable configuration; replacing provider-native reports; autonomous fabrication/release approval.
+
+### Q2.6 detailed acceptance contract
+
+Q2.6 validates the already-merged UEIF workbench through independent product entry points and records real-tool evidence separately from deterministic software tests. It does not introduce a shared TACTO/Quenting domain model or assume that every provider is applicable to every design.
+
+| Sub-milestone | Scope | Acceptance evidence | Status |
+|---|---|---|---|
+| Q2.6.1 | TACTO end-to-end scenario | Product-owned requirements/revision -> TACTO bridge -> UEIF project/request -> compatible configured adapter -> digest-bound result and review evidence; no mutation of the source product | In progress |
+| Q2.6.2 | Quenting end-to-end scenario | Quenting-owned validated logical/physical design artifact -> Quenting bridge -> UEIF project/request -> compatible configured adapter -> digest-bound result and review evidence; logical connectivity is not represented as physical sign-off | Planned |
+| Q2.6.3 | Four-provider live-tool smoke matrix | Record actual KiCad 11, KLayout plus compatible PDK/deck, ngspice and OpenROAD plus compatible platform versions, inputs, commands/configuration, outputs, logs, digests and limitations; unavailable dependencies are Blocked, never simulated as live passes | Planned |
+| Q2.6.4 | Cross-domain isolation and lifecycle regression | TACTO and Quenting can run independently; reject wrong-domain manifests/artifacts; verify approvals, restart, correction lineage, evidence freshness, tamper detection and failure handling | Planned |
+| Q2.6.5 | Acceptance report and exit review | Per-scenario and per-provider pass/fail/blocked matrix, reproducible evidence references, unresolved risks and explicit non-claims; human review of exit gate | Planned |
+
+**Q2.6 guardrails:** use real native artifacts and declared inputs; do not invent constraints, PDKs, models, technology files or tool results. Provider availability is not assumed. A fake runner may test contracts but cannot satisfy live-tool smoke acceptance. Provider-reported success, DRC cleanliness or timing reports are not fabrication approval, foundry sign-off or product certification. Preserve each product's independent requirements and design identity; do not create cross-imports between TACTO and Quenting.
+
 
 **Q2 exit gate:** all four adapters are explicitly configurable; AI actions are typed and approval-gated; job and evidence lineage is revision-bound; Studio workflows work independently from both TACTO and Quenting; provider-specific live-tool acceptance is reported separately from CI.
 

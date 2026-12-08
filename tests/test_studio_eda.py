@@ -851,5 +851,148 @@ class EDAStudioOnboardingTests(unittest.TestCase):
         finally:
             client.close()
 
+
+    def test_tacto_and_quenting_artifacts_are_project_scoped_across_restart(self):
+        product_id = self.create_tacto_product()
+        tacto_response = self.client.post(
+            "/api/eda/projects/tacto", json={"product_id": product_id},
+        )
+        self.assertEqual(tacto_response.status_code, 200, tacto_response.text)
+        tacto_project_id = tacto_response.json()["project_id"]
+
+        quenting_response = self.client.post("/api/eda/projects/quenting", json={
+            "design_id": "chip-isolation-01",
+            "revision": "layout-r1",
+            "netlist": valid_netlist(),
+        })
+        self.assertEqual(quenting_response.status_code, 200, quenting_response.text)
+        quenting_project_id = quenting_response.json()["project_id"]
+        self.assertNotEqual(tacto_project_id, quenting_project_id)
+        self.assertEqual(tacto_response.json()["domain"], "tacto.product")
+        self.assertEqual(quenting_response.json()["domain"], "quenting.quantum")
+
+        workspace = self.client.app.state.eda_workspace
+        tacto_bytes = b"tacto-native-board-fixture"
+        quenting_bytes = b"quenting-native-layout-fixture"
+        tacto_artifact = workspace.attach_native_artifact(
+            tacto_project_id, "domain-local-input", "application/json",
+            tacto_bytes, "json",
+        )
+        # An artifact ID is scoped to a project manifest, not a global lookup key.
+        cross_domain = self.client.post(
+            "/api/eda/projects/{}/validate".format(quenting_project_id),
+            json={
+                "adapter_id": "test.adapter", "operation": "drc",
+                "artifact_ids": ["domain-local-input"],
+            },
+        )
+        self.assertEqual(cross_domain.status_code, 400)
+        self.assertIn("not registered to this project", cross_domain.json()["detail"]["message"])
+
+        quenting_artifact = workspace.attach_native_artifact(
+            quenting_project_id, "domain-local-input", "application/json",
+            quenting_bytes, "json",
+        )
+        self.assertNotEqual(tacto_artifact["sha256"], quenting_artifact["sha256"])
+        self.assertEqual(
+            workspace.projects.read_native_artifact(tacto_project_id, "domain-local-input"),
+            tacto_bytes,
+        )
+        self.assertEqual(
+            workspace.projects.read_native_artifact(quenting_project_id, "domain-local-input"),
+            quenting_bytes,
+        )
+
+        tacto_validation = self.client.post(
+            "/api/eda/projects/{}/validate".format(tacto_project_id),
+            json={
+                "adapter_id": "test.adapter", "operation": "drc",
+                "artifact_ids": ["domain-local-input"],
+            },
+        )
+        quenting_validation = self.client.post(
+            "/api/eda/projects/{}/validate".format(quenting_project_id),
+            json={
+                "adapter_id": "test.adapter", "operation": "drc",
+                "artifact_ids": ["domain-local-input"],
+            },
+        )
+        self.assertEqual(tacto_validation.status_code, 200, tacto_validation.text)
+        self.assertEqual(quenting_validation.status_code, 200, quenting_validation.text)
+        self.assertEqual(
+            self.client.app.state.eda_workspace.adapter_registry.get("test.adapter").validated[-2].input_artifacts[0].sha256,
+            tacto_artifact["sha256"],
+        )
+        self.assertEqual(
+            self.client.app.state.eda_workspace.adapter_registry.get("test.adapter").validated[-1].input_artifacts[0].sha256,
+            quenting_artifact["sha256"],
+        )
+
+        restarted = TestClient(create_app(self.workspace_root))
+        try:
+            for project_id, expected in (
+                (tacto_project_id, tacto_bytes),
+                (quenting_project_id, quenting_bytes),
+            ):
+                fetched = restarted.get("/api/eda/projects/{}".format(project_id))
+                self.assertEqual(fetched.status_code, 200, fetched.text)
+                self.assertEqual(
+                    restarted.app.state.eda_workspace.projects.read_native_artifact(
+                        project_id, "domain-local-input",
+                    ),
+                    expected,
+                )
+        finally:
+            restarted.close()
+
+    def test_native_artifact_tampering_is_detected_before_adapter_validation(self):
+        product_id = self.create_tacto_product()
+        project = self.client.post(
+            "/api/eda/projects/tacto", json={"product_id": product_id},
+        ).json()
+        workspace = self.client.app.state.eda_workspace
+        artifact = workspace.attach_native_artifact(
+            project["project_id"], "tamper-check", "application/json",
+            b"original-native-input", "json",
+        )
+        stored_path = workspace.projects.artifact_root / (
+            artifact["sha256"] + ".json"
+        )
+        stored_path.write_bytes(b"tampered-native-input")
+        with self.assertRaisesRegex(ValueError, "integrity verification"):
+            workspace.projects.read_native_artifact(
+                project["project_id"], "tamper-check",
+            )
+        rejected = self.client.post(
+            "/api/eda/projects/{}/validate".format(project["project_id"]),
+            json={
+                "adapter_id": "test.adapter", "operation": "drc",
+                "artifact_ids": ["tamper-check"],
+            },
+        )
+        self.assertEqual(rejected.status_code, 400)
+        self.assertIn("integrity verification", rejected.json()["detail"]["message"])
+        adapter = self.client.app.state.eda_workspace.adapter_registry.get("test.adapter")
+        self.assertEqual(adapter.validated, [])
+
+    def test_mismatched_domain_manifest_is_rejected_before_provider_validation(self):
+        product_id = self.create_tacto_product()
+        project = self.client.post(
+            "/api/eda/projects/tacto", json={"product_id": product_id},
+        ).json()
+        project_store = self.client.app.state.eda_workspace.projects
+        data = project_store._read()
+        data["projects"][project["project_id"]]["manifest"]["domain"] = "quenting.quantum"
+        project_store._write(data)
+
+        rejected = self.client.post(
+            "/api/eda/projects/{}/validate".format(project["project_id"]),
+            json={"adapter_id": "test.adapter", "operation": "drc"},
+        )
+        self.assertEqual(rejected.status_code, 400)
+        self.assertIn("domain must match design_ref.domain", rejected.json()["detail"]["message"])
+        adapter = self.client.app.state.eda_workspace.adapter_registry.get("test.adapter")
+        self.assertEqual(adapter.validated, [])
+
 if __name__ == "__main__":
     unittest.main()

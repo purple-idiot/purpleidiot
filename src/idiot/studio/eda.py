@@ -366,9 +366,7 @@ class EDAStudioWorkspace:
         request = EDARequest(
             request_id=uuid.uuid4().hex,
             project_id=project["project_id"],
-            design_ref=__import__("idiot.eda", fromlist=["DesignRef"]).DesignRef(
-                **project["manifest"]["design_ref"]
-            ),
+            design_ref=DesignRef(**project["manifest"]["design_ref"]),
             operation=operation,
             options=options,
         )
@@ -416,6 +414,8 @@ class EDAStudioWorkspace:
 __all__ = [
     "SCHEMA_VERSION",
     "EDAStudioProjectNotFoundError",
+    "EDAStudioAdapterNotFoundError",
+    "EDAStudioAdapterValidationError",
     "EDAStudioProjectStore",
     "EDAStudioWorkspace",
 ]

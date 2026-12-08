@@ -647,6 +647,17 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - No automatic process adjustment, root-cause inference, evidence authentication, lot disposition, production release, MES connection or certification is implied.
 
 
+## Q11.4 background job lifecycle acceptance
+
+- Job records are project-scoped and durable across Studio restarts, preserving an immutable input snapshot, type, idempotency key, status, progress, worker ownership and timestamps.
+- Jobs are queued on creation and never dispatched automatically. A worker must explicitly claim a job; only its owning worker may update progress, acknowledge cancellation or finish it.
+- Cancellation before claim is terminal immediately. Cancellation during execution is cooperative and remains pending until the owning worker acknowledges it.
+- On process restart, running or cancellation-pending jobs become interrupted and require explicit operator review. No in-flight operation is automatically replayed.
+- Jobs marked as requiring external operations cannot be requeued after interruption; external side effects must be reconciled manually.
+- Validate project isolation, archived-project rejection, finite JSON input, size limits, idempotency behavior, invalid transitions, worker ownership, restart recovery and API/UI routes.
+- Acceptance requires focused Q11.4 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, latest-head PR CI, merge, post-merge main CI and tracker deployment.
+- No worker scheduler, automatic dispatch, external adapter execution, distributed queue, lease expiry/reassignment or exactly-once execution guarantee is implied.
+
 ## Q10.5 reliability, qualification and integration acceptance
 
 - Reliability test plans preserve product/revision identity, sample roster, exact exposure unit, explicit stress conditions, acceptance criteria, source, actor, timestamp and evidence classification. Plan revisions are append-only and sequential.

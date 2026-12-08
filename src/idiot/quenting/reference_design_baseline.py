@@ -189,7 +189,7 @@ def validate_reference_design_baseline(baseline):
         if kind in dependencies:
             errors.append("duplicate_external_dependency: {}".format(kind))
         dependencies[kind] = state
-        if state not in _ALLOWED_DEPENDENCY_STATES:
+        if not isinstance(state, str) or state not in _ALLOWED_DEPENDENCY_STATES:
             errors.append("invalid_external_dependency_status: {}".format(kind))
     for kind in _REQUIRED_EXTERNAL_DEPENDENCIES:
         if kind not in dependencies:
@@ -212,6 +212,8 @@ def validate_reference_design_baseline(baseline):
             layout_edges.add((min(a, b), max(a, b)))
         except (ValueError, TypeError):
             errors.append("layout_coupler_endpoint_not_a_qubit_identifier")
+    if len(layout_edges) != len(baseline.layout.couplers):
+        errors.append("duplicate_layout_coupler_edge")
     if layout_edges != set(baseline.connectivity):
         errors.append("layout_connectivity_mismatch")
 

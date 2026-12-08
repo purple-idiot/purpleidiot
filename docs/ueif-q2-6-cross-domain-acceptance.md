@@ -14,16 +14,16 @@ Q2.6 is an acceptance phase, not a new universal product model. TACTO remains au
 
 ### Q2.6.1 — TACTO end-to-end scenario
 
-1. Select a representative TACTO-owned product and immutable revision with explicit requirements and known native artifacts.
+1. Select a representative TACTO-owned product and immutable revision with explicit requirements. The current TACTO UEIF bridge snapshots Product JSON only; first establish a trusted host-owned native EDA artifact handoff and resolver, or mark the provider scenario Blocked.
 2. Build the TACTO project manifest/request through the existing TACTO bridge; verify the source product is unchanged.
-3. Select only an adapter operation compatible with the supplied artifact and trusted host configuration.
+3. Establish a host-owned native EDA artifact handoff and resolver; the current TACTO product-definition JSON is not a substitute for a KiCad board/schematic, SPICE netlist, layout or physical-design input. Select only an adapter operation compatible with the supplied native artifact and trusted host configuration.
 4. Execute through UEIF job orchestration and Studio approval policy where required.
 5. Verify result/artifact digests, provider identity/version, source revision lineage, audit events and review package.
 6. Record missing inputs and unsupported operations as blocked/unavailable; do not fabricate design constraints or provider outputs.
 
 ### Q2.6.2 — Quenting end-to-end scenario
 
-1. Select a representative Quenting-owned validated design artifact and immutable design revision.
+1. Select a representative Quenting-owned immutable design revision. The current Quenting bridge exports a validated logical netlist only; identify or establish a trusted physical/native artifact handoff for any provider requiring SPICE, GDS/OASIS, Verilog or SDC, or mark that provider scenario Blocked.
 2. Build the Quenting project manifest/request through the existing Quenting bridge.
 3. Exercise only compatible configured operations. Logical netlist validation must remain explicitly scoped to logical connectivity; it is not physical verification.
 4. Verify result/artifact digests, provider identity/version, revision lineage, audit events and review package.
@@ -72,7 +72,7 @@ Publish a matrix with one row per product scenario and provider smoke case. Each
 - Post-merge validation workflow `48049025823`: 10/10 jobs passed (Python 3.9–3.13 build/test and MPS optional-extra jobs).
 - Tracker deployment workflow `48049025930`: completed successfully.
 - Existing provider adapter tests use fake runners for deterministic contract coverage. These do not satisfy the live-tool smoke matrix above.
-- Existing TACTO and Quenting UEIF bridge tests verify their own domain manifest/request construction. Full end-to-end acceptance remains to be executed and evidenced.
+- Existing TACTO and Quenting UEIF bridge tests verify their own domain manifest/request construction. TACTO currently snapshots Product JSON only; Quenting currently exports a validated logical netlist only. Neither fact alone supplies every native input required by the four specialist providers. Full end-to-end acceptance remains to be executed and evidenced.
 
 ## Exit criteria
 

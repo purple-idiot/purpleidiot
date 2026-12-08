@@ -732,8 +732,12 @@ class EDAStudioWorkspace:
     def _job_summary(self, job):
         result = self.job_store.get_result(job.request_digest)
         provenance = self.job_store.get_provenance(job.job_id)
+        public_job = job.as_dict()
+        # Provider-scoped identifiers are retained only for host-side polling/cancel.
+        public_job.pop("provider_job_id", None)
+        public_job["provider_job_id_present"] = bool(job.provider_job_id)
         return {
-            **job.as_dict(),
+            **public_job,
             "operation": self.job_store.get_request(job.request_id).operation,
             "result_status": result.status if result else None,
             "artifact_count": len(result.output_artifacts) if result else 0,

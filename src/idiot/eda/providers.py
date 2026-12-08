@@ -8,7 +8,7 @@ from typing import Mapping, Optional, Tuple
 
 
 PROVIDER_MANIFEST_SCHEMA_VERSION = "1.0"
-_SUPPORTED_PLATFORMS = ("linux-x86_64", "linux-aarch64", "windows-x86_64", "macos-arm64", "macos-x86_64")
+_SUPPORTED_PLATFORMS = ("linux-x86_64", "linux-aarch64")
 
 
 @dataclass(frozen=True)

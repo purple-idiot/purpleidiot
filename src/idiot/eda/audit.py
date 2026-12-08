@@ -84,7 +84,8 @@ class JsonlInstallAuditStore:
         flags |= getattr(os, "O_NOFOLLOW", 0)
         descriptor = os.open(self.path, flags, 0o600)
         try:
-            os.fchmod(descriptor, 0o600)
+            if hasattr(os, "fchmod"):
+                os.fchmod(descriptor, 0o600)
             written = os.write(descriptor, line)
             if written != len(line):
                 raise OSError("audit record was not written completely")

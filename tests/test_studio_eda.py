@@ -98,6 +98,22 @@ class EDAStudioOnboardingTests(unittest.TestCase):
         import hashlib
         self.assertEqual(hashlib.sha256(payload).hexdigest(), project["payload_sha256"])
 
+    def test_tacto_new_revision_creates_a_distinct_immutable_eda_project(self):
+        product_id = self.create_tacto_product()
+        first = self.client.post("/api/eda/projects/tacto", json={"product_id": product_id})
+        self.assertEqual(first.status_code, 200, first.text)
+        added = self.client.post("/api/tacto/products/{}/requirements".format(product_id), json={
+            "title": "Supply input",
+            "statement": "The board shall accept 24 V DC.",
+        })
+        self.assertEqual(added.status_code, 200, added.text)
+        second = self.client.post("/api/eda/projects/tacto", json={"product_id": product_id})
+        self.assertEqual(second.status_code, 200, second.text)
+        self.assertNotEqual(first.json()["project_id"], second.json()["project_id"])
+        self.assertNotEqual(first.json()["source_revision"], second.json()["source_revision"])
+        projects = self.client.get("/api/eda/projects").json()["projects"]
+        self.assertEqual(len([item for item in projects if item["source_id"] == product_id]), 2)
+
     def test_quenting_netlist_import_is_validated_and_deduplicated(self):
         payload = {
             "design_id": "quantum-chip-01",

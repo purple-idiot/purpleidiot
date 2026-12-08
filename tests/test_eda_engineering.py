@@ -4,6 +4,7 @@ from idiot.eda import (
     AdapterRegistry, ArtifactRef, DesignRef, EDARequest, EDAService,
     MemoryJobStore, ToolCapabilities,
 )
+from idiot.ai.agents import ToolRegistry
 from idiot.ai.engineering import (
     EngineeringActionRegistry, EngineeringOperationPolicy,
 )
@@ -89,6 +90,33 @@ class EngineeringActionRegistryTests(unittest.TestCase):
         self.assertEqual(adapter.submissions, [])
         self.assertEqual(proposal.request_digest, proposal.request.digest())
 
+    def test_ai_tool_can_only_create_a_validated_proposal(self):
+        adapter, _, gateway, _ = make_gateway()
+        request_schema = {
+            "type": "object",
+            "properties": {"design": {"type": "string", "minLength": 1}},
+            "required": ["design"],
+            "additionalProperties": False,
+        }
+        tool = gateway.as_ai_tool(
+            request_schema, request_decoder=lambda payload: make_request()
+        )
+        tools = ToolRegistry()
+        tools.register(tool)
+        result = tools.get("ueif.propose_engineering_action").invoke({
+            "adapter_id": "adapter.test",
+            "proposal_id": "ai-proposal-1",
+            "request": {"design": "board-1"},
+        })
+        self.assertEqual(result["state"], "pending_approval")
+        self.assertEqual(adapter.submissions, [])
+
+    def test_ai_tool_requires_a_closed_request_schema(self):
+        _, _, gateway, _ = make_gateway()
+        with self.assertRaisesRegex(ValueError, "closed JSON object"):
+            gateway.as_ai_tool(
+                {"type": "object"}, request_decoder=lambda payload: make_request()
+            )
     def test_execution_requires_explicit_approval(self):
         adapter, _, gateway, service = make_gateway()
         gateway.propose(make_request(), "adapter.test", "proposal-1")

@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 import uuid
 
 from .contracts import ArtifactRef, EDARequest, EDAResult, ToolCapabilities
@@ -181,10 +182,12 @@ class KiCadIPCAdapter:
         else:
             argv = [self.cli_path, "pcb", "drc", "--exit-code-violations", "-o", str(report), str(source_path)]
         try:
-            completed = self.runner(
-                argv, shell=False, check=False, capture_output=True, text=True,
-                timeout=self.timeout_seconds, cwd=str(output_dir),
-            )
+            with tempfile.TemporaryFile() as stdout_stream, tempfile.TemporaryFile() as stderr_stream:
+                completed = self.runner(
+                    argv, shell=False, check=False, stdout=stdout_stream,
+                    stderr=stderr_stream, timeout=self.timeout_seconds,
+                    cwd=str(output_dir),
+                )
         except subprocess.TimeoutExpired as exc:
             raise KiCadAdapterError("kicad_timeout", "KiCad CLI exceeded its time limit.") from exc
         except OSError as exc:
@@ -197,8 +200,6 @@ class KiCadIPCAdapter:
         return {
             "tool_version": "cli-configured",
             "exit_code": int(completed.returncode),
-            "stdout_excerpt": (completed.stdout or "")[:4096],
-            "stderr_excerpt": (completed.stderr or "")[:4096],
         }
 
     def submit(self, request):

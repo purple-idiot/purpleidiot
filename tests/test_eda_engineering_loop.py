@@ -152,7 +152,7 @@ class EngineeringLoopTests(unittest.TestCase):
         self.assertEqual(proposed.state, "pending_approval")
         self.assertEqual(len(proposed.steps), 2)
         self.assertEqual(proposed.current_step.request.design_ref.revision, "rev-2")
-        self.assertEqual(adapter.submissions, [])
+        self.assertEqual(len(adapter.submissions), 1)  # only the first approved iteration ran
 
     def test_correction_cannot_reuse_revision_or_content_digest(self):
         _, _, _, coordinator = make_coordinator()

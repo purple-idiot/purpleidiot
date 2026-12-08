@@ -44,7 +44,7 @@ The new `idiot.ai.engineering_loop` module provides:
 - `EngineeringAssessment`: structured outcome tied to exact request and result SHA-256 digests.
 - `EngineeringLoopStep` and `EngineeringLoopRun`: immutable-revision iteration history.
 - `EngineeringLoopStore` / `MemoryEngineeringLoopStore`: host persistence boundary and an explicitly ephemeral reference store.
-- `EngineeringLoopCoordinator`: proposal, approval, dispatch, refresh, assessment, correction and stop-condition enforcement.
+- `EngineeringLoopCoordinator`: proposal, approval, dispatch, refresh, assessment, correction, review-package generation and stop-condition enforcement.
 
 The API is re-exported from `idiot.ai`.
 
@@ -73,11 +73,11 @@ The API is re-exported from `idiot.ai`.
 
 - `MemoryEngineeringLoopStore` is intentionally ephemeral. A production Studio host must supply durable storage before enabling persistent user workflows.
 - The coordinator accepts a typed assessment from the AI/host layer; it does not itself call a model or infer findings from raw reports. The host must ground assessments in provider-native reports and preserve their provenance.
-- Studio API/UI wiring, review-package presentation and persisted audit events are not part of this core implementation; integrate these in Q2.5.8 / subsequent Studio acceptance.
+- The core can build a digest-bound review package from host-supplied terminal results, retaining structured findings, revision lineage and artifact digest references. It does not read artifact bytes; byte-level verification must be taken from the host provenance record. Studio API/UI presentation and persisted audit events remain follow-on integration work.
 - Real KiCad, KLayout, ngspice and OpenROAD tool smoke tests remain separately pending as documented in their adapter milestones.
 
 ## Test coverage
 
-The focused test module covers proposal-only start, human approval, dispatch through UEIF, successful convergence, correction to a new revision, digest mismatch, evidence-link validation, provider failure, rejection, mandatory immutable revision digest, approval-policy enforcement, iteration budget and domain boundary enforcement.
+The focused test module covers proposal-only start, human approval, dispatch through UEIF, successful convergence, digest-bound review-package generation, correction to a new revision, digest mismatch, evidence-link validation, provider failure, rejection, mandatory immutable revision digest, approval-policy enforcement, iteration budget and domain boundary enforcement.
 
 Fake adapters validate orchestration behavior only. They do not establish real EDA engine correctness.

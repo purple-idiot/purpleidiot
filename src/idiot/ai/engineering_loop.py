@@ -284,6 +284,8 @@ class EngineeringLoopRun:
             raise ValueError("proposal IDs must be unique within a loop")
         if len({item.request_digest for item in steps}) != len(steps):
             raise ValueError("each iteration must use a distinct request digest")
+        if steps[0].request.project_id != self.project_id:
+            raise ValueError("run project_id must identify the first immutable project snapshot")
         if any(item.request.design_ref.domain != self.domain for item in steps):
             raise ValueError("all steps must remain in the same domain")
         design_ids = {item.request.design_ref.design_id for item in steps}

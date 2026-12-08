@@ -106,6 +106,42 @@
         </div>
         <p class="eda-status" id="eda-job-status" aria-live="polite"></p>
       </section>
+      <section class="eda-panel" style="grid-column:1/-1">
+        <h2>AI engineering loop</h2>
+        <p class="eda-muted">Create a bounded design/verify/correct run against a configured adapter policy. Every iteration requires host-authorized human approval. Provider execution and evidence remain in the UEIF job store.</p>
+        <div class="eda-kicker">CONFIGURED ENGINEERING POLICIES</div>
+        <div id="engineering-policies" class="eda-projects"><p class="eda-muted">Loading host policies…</p></div>
+        <div class="eda-rule"></div>
+        <h3 style="font:500 17px var(--display);margin:0 0 8px">Start an approval-gated run</h3>
+        <p class="eda-source-note">Select a project, adapter and operation above, then create a proposal. This does not execute the provider.</p>
+        <button class="eda-button" id="start-engineering-loop" disabled>CREATE ENGINEERING LOOP</button>
+        <button class="eda-button" id="refresh-engineering-loops">REFRESH LOOP LIST</button>
+        <p class="eda-status" id="engineering-loop-status" aria-live="polite"></p>
+        <div id="engineering-loop-list" class="eda-projects"><p class="eda-muted">Select a project to view its engineering loops.</p></div>
+        <div class="eda-detail" id="engineering-loop-detail" hidden>
+          <h3>Engineering loop details</h3>
+          <dl id="engineering-loop-fields"></dl>
+          <div class="eda-rule"></div>
+          <div id="engineering-loop-actions" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+          <div id="engineering-loop-assessment" hidden>
+            <label for="engineering-assessment-outcome">ASSESSMENT OUTCOME</label>
+            <select id="engineering-assessment-outcome">
+              <option value="pass">Pass</option>
+              <option value="needs_correction">Needs correction</option>
+              <option value="blocked">Blocked</option>
+              <option value="inconclusive">Inconclusive</option>
+            </select>
+            <label for="engineering-assessment-summary">REVIEW SUMMARY</label>
+            <textarea id="engineering-assessment-summary" maxlength="512" placeholder="Summarize the checks and unresolved issues."></textarea>
+            <label for="engineering-assessment-findings">FINDINGS (JSON ARRAY)</label>
+            <textarea id="engineering-assessment-findings" spellcheck="false">[]</textarea>
+            <button class="eda-button" id="submit-engineering-assessment">RECORD ASSESSMENT</button>
+          </div>
+          <div class="eda-rule"></div>
+          <h3>Review package / audit events</h3>
+          <pre id="engineering-loop-evidence" style="white-space:pre-wrap;overflow-wrap:anywhere;color:#bdb8ca;font:11px var(--mono)"></pre>
+        </div>
+      </section>
     </div>
   </main>
   <script src="/static/eda.js" defer></script>

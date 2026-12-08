@@ -151,10 +151,15 @@ class KiCadIPCAdapterTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "requires a .kicad_pcb"):
             adapter.validate(self.request("board.inspect", "schematic"))
+        extra = ArtifactRef(
+            "board-extra", "input", "application/vnd.kicad.pcb",
+            "workspace://board-extra", self.artifacts["board"].sha256,
+            self.artifacts["board"].size_bytes,
+        )
         bad = EDARequest(
             "two-inputs", "project-1",
             DesignRef("tacto.electronics", "design-1", "revision-1"),
-            "board.inspect", (self.artifacts["board"], self.artifacts["board"]),
+            "board.inspect", (self.artifacts["board"], extra),
         )
         with self.assertRaisesRegex(ValueError, "exactly one"):
             adapter.validate(bad)

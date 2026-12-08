@@ -223,6 +223,7 @@ def execute_install_plan(plan, authorize, run=None, is_admin=None, which=None, i
             "status": "partial_install",
             "reason": "installation_timed_out_partial_state_unknown",
             "partial_changes_possible": True,
+            "recovery_action": "inspect_package_manager_state_then_run_provider_verification",
             **({
                 "stdout_excerpt": _bounded_process_output(exc.stdout),
                 "stderr_excerpt": _bounded_process_output(exc.stderr),
@@ -233,6 +234,7 @@ def execute_install_plan(plan, authorize, run=None, is_admin=None, which=None, i
             "status": "cancelled",
             "reason": "installation_interrupted_partial_state_unknown",
             "partial_changes_possible": True,
+            "recovery_action": "inspect_package_manager_state_then_run_provider_verification",
         }
     except OSError:
         return {"status": "install_failed", "reason": "installer_execution_failed"}
@@ -247,6 +249,7 @@ def execute_install_plan(plan, authorize, run=None, is_admin=None, which=None, i
             "reason": "package_manager_returned_nonzero_partial_state_unknown",
             "return_code": result.returncode,
             "partial_changes_possible": True,
+            "recovery_action": "inspect_package_manager_state_then_run_provider_verification",
             **(output if include_output else {}),
         }
     return {

@@ -71,7 +71,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Q2.5.7 | AI design/verify/correct orchestration | Bounded iterative loop, revision-bound inputs/results, findings analysis, correction proposals, approval and stop conditions | Complete — PR #321; 10/10 CI jobs passed |
 | Q2.5.8 | Multi-provider Studio closeout | Durable approval-gated engineering loops, Studio APIs/UI, multi-provider diagnostics, audit/evidence, security and Python 3.9–3.13 CI | Complete — PR #322, merge `28558c5`; post-merge CI 10/10 passed. Cross-domain/live-tool acceptance continues in Q2.6 |
 | Q2.6 | Cross-domain end-to-end acceptance | Representative TACTO and Quenting native-artifact scenarios; live-tool smoke reports and limitations | In progress — Q2.6.4 regression suite complete; acceptance report now consolidates remaining native-tool blockers |
-| Q2.7 | Lazy provider lifecycle and on-demand installation | Lightweight core; declarative provider catalog; explicit host-authorized discovery/install through shared CLI/API/SDK service | In progress — Q2.7.3 merged (PR #332); Q2.7.4 CLI/API/SDK underway (PR #333) |
+| Q2.7 | Lazy provider lifecycle and on-demand installation | Lightweight core; declarative provider catalog; explicit host-authorized discovery/install through shared CLI/API/SDK service | In progress — Q2.7.3 merged (PR #332); Q2.7.4 merged (PR #333); Q2.7.5 evidence and recovery in progress |
 
 ### Q2.5.7 detailed acceptance contract
 
@@ -128,9 +128,9 @@ Q2.6 validates the already-merged UEIF workbench through independent product ent
 |---|---|---|---|
 | Q2.7.1 | Lazy provider lifecycle architecture and contracts | Provider manifest, installation-plan, host authorization, discovery and evidence contracts; dependency-light core | In progress — architecture and acceptance contract being established |
 | Q2.7.2 | Provider catalog and compatibility metadata | Declarative allowlisted provider manifests, version/platform constraints, source integrity and license metadata | Planned |
-| Q2.7.3 | On-demand installation backends | Explicitly invoked, pinned and verified installers; existing installations reused; no silent downloads or model-directed commands | Planned |
-| Q2.7.4 | CLI, host API and SDK entry points | Common lifecycle service; CLI install/doctor; authenticated host API and SDK trigger with approval policy | Planned |
-| Q2.7.5 | Lifecycle evidence, recovery and acceptance | Installation provenance, logs/digests, failure/rollback behavior, policy tests and dependency-light CI | Planned |
+| Q2.7.3 | On-demand installation backends | Explicitly invoked, pinned and verified installers; existing installations reused; no silent downloads or model-directed commands | Complete — PR #332, merge `0c7a876` |
+| Q2.7.4 | CLI, host API and SDK entry points | Common lifecycle service; CLI install/doctor; authenticated host API and SDK trigger with approval policy | Complete — PR #333, merge `728c577`; CI 10/10 |
+| Q2.7.5 | Lifecycle evidence, recovery and acceptance | Installation provenance, logs/digests, failure/rollback behavior, policy tests and dependency-light CI | In progress — `ueif/q2-7-5-evidence-recovery`; audit store, secret redaction and partial/cancelled states implemented; validation pending |
 
 **Q2.7 architecture contract**
 

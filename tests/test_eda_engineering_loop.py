@@ -256,6 +256,27 @@ class EngineeringLoopTests(unittest.TestCase):
         self.assertEqual(executing.current_step.approved_by, "reviewer")
         self.assertEqual(len(adapter.submissions), 1)
 
+    def test_restart_rejects_changed_trusted_action_policy(self):
+        adapter, actions, service, coordinator = make_coordinator()
+        coordinator.start("run-policy-change", make_request(), "adapter.test")
+        coordinator.approve("run-policy-change", "reviewer")
+        from dataclasses import replace
+        changed_policy = replace(
+            actions.list_policies()[0], max_input_artifacts=15,
+        )
+        changed_actions = EngineeringActionRegistry(
+            actions.adapter_registry,
+            approval_authorizer=lambda proposal, actor: actor == "reviewer",
+        )
+        changed_actions.register_policy(changed_policy)
+        restored = EngineeringLoopCoordinator(
+            changed_actions, service, coordinator.store,
+            policy=coordinator.policy,
+        )
+        with self.assertRaisesRegex(ValueError, "policy changed"):
+            restored.execute("run-policy-change")
+        self.assertEqual(adapter.submissions, [])
+
     def test_provider_failure_stops_without_ai_assessment(self):
         adapter, _, _, coordinator = make_coordinator()
         coordinator.start("run-6", make_request(), "adapter.test")

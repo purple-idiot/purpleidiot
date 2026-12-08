@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import uuid
 
 
 _SENSITIVE_KEY = re.compile(
@@ -63,6 +64,7 @@ class JsonlInstallAuditStore:
         if not isinstance(event, dict):
             raise TypeError("audit event must be a dictionary")
         safe_event = redact(event)
+        safe_event.setdefault("event_id", uuid.uuid4().hex)
         safe_event.setdefault(
             "recorded_at",
             datetime.now(timezone.utc).isoformat(timespec="seconds"),

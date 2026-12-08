@@ -79,8 +79,11 @@
       button.append(name, meta);
       button.addEventListener("click", () => {
         activeProjectId = project.project_id;
+        activeProjectDomain = project.domain;
         loadProjectDetail(project.project_id, button);
         updateValidationButton();
+        updateEngineeringStartButton();
+        loadEngineeringLoops();
       });
       list.appendChild(button);
     });

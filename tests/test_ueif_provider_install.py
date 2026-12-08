@@ -17,7 +17,7 @@ class ProviderInstallPlanTests(unittest.TestCase):
     def run(self, command, **kwargs):
         self.calls.append((command, kwargs))
         return subprocess.CompletedProcess(
-            command, 0, stdout="kicad:\\n  Candidate: 8.0.5+dfsg-1\\n", stderr=""
+            command, 0, stdout="kicad:\n  Candidate: 8.0.5+dfsg-1\n", stderr=""
         )
 
     def test_plan_is_pinned_and_read_only(self):
@@ -54,7 +54,7 @@ class ProviderInstallPlanTests(unittest.TestCase):
 
     def test_missing_candidate_blocks(self):
         def no_candidate(command, **kwargs):
-            return subprocess.CompletedProcess(command, 0, stdout="Candidate: (none)\\n", stderr="")
+            return subprocess.CompletedProcess(command, 0, stdout="Candidate: (none)\n", stderr="")
         plan = create_install_plan(
             "openroad", which=self.which, run=no_candidate,
             system_name="Linux", machine="aarch64", distro_id="ubuntu",

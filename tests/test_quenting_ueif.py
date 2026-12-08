@@ -63,7 +63,11 @@ class QuentingUEIFBridgeTests(unittest.TestCase):
         self.assertEqual(request.operation, "drc")
 
     def test_rejects_invalid_logical_netlist(self):
-        invalid = Netlist("Invalid", (), ())
+        invalid = Netlist(
+            "Invalid",
+            (NetlistComponent("q0", "qubit", (NetlistPin("out", "output"),)),),
+            (NetlistNet("dangling", (NetConnection("q0", "out"),)),),
+        )
         with self.assertRaisesRegex(ValueError, "logical connectivity"):
             build_quenting_project_manifest(
                 invalid, "p", "chip", "r1",

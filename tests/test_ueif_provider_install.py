@@ -125,7 +125,7 @@ class ProviderInstallPlanTests(unittest.TestCase):
             )
         result = execute_install_plan(
             plan, authorize=lambda value: True, run=failed_install,
-            is_admin=lambda: True, which=self.which,
+            is_admin=lambda: True, which=self.which, include_output=True,
         )
         self.assertEqual(result["status"], "partial_install")
         self.assertTrue(result["partial_changes_possible"])
@@ -141,7 +141,7 @@ class ProviderInstallPlanTests(unittest.TestCase):
             raise subprocess.TimeoutExpired(command, 1800, output="started")
         result = execute_install_plan(
             plan, authorize=lambda value: True, run=timed_out,
-            is_admin=lambda: True, which=self.which,
+            is_admin=lambda: True, which=self.which, include_output=True,
         )
         self.assertEqual(result["status"], "partial_install")
         self.assertEqual(result["reason"], "installation_timed_out_partial_state_unknown")

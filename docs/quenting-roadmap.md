@@ -1,6 +1,6 @@
 # Quenting Product Roadmap
 
-Last reviewed: 2026-12-07
+Last reviewed: 2026-12-08
 Status convention: **Planned** = not started; **In progress** = active implementation; **Implemented** = code exists but phase acceptance is pending; **Verified** = tests and acceptance evidence recorded; **Blocked** = external dependency prevents completion.
 
 This roadmap is an engineering plan, not a claim that physical quantum hardware, foundry processes or production qualification are already available. Quenting remains independent of TACTO.
@@ -36,7 +36,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
 | Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | Verified — Q10.1–Q10.5 complete; final Q10 checkpoint |
 | Q11 | Unified Quenting Studio and project lifecycle | P1 | Verified and complete — Q11.1–Q11.5 verified; no Q11.6 |
-| Q12 | Integrated reference workflow and external qualification evidence | P0 | Planned |
+| Q12 | Integrated reference workflow and external qualification evidence | P0 | In progress — Q12.1 reference baseline implementation |
 
 ### Q0 — Baseline audit and acceptance framework
 
@@ -222,9 +222,9 @@ Exit criteria: supported project workflows are accessible through UI and API; pr
 
 ### Q12 — Integrated reference workflow and qualification
 
-Q12 is decomposed into exactly six bounded milestones. Q12.6 is the final checkpoint; no Q12.7 is planned. The reference platform and chip design are intentionally not preselected: the operator must choose and document them explicitly before the integrated run begins.
+Q12 is decomposed into exactly six bounded milestones. Q12.6 is the final checkpoint; no Q12.7 is planned. The Q12.1 reference case has been explicitly approved: a provider-neutral two-qubit superconducting (transmon-family) software reference design with synthetic parameters. This is a project reference case, not a framework-wide platform default. Vendor, foundry, PDK and instrument remain unselected.
 
-- **Q12.1 — Reference platform and design baseline:** select one concrete supported platform and one documented reference chip/design; record the exact platform, toolchain, PDK/process assumptions, design revision, inputs, constraints, supported workflow stages and unavailable external dependencies. No vendor, foundry, PDK or instrument is silently assumed.
+- **Q12.1 — Reference platform and design baseline (active):** establish the approved two-qubit superconducting reference case; record design revision, explicit platform parameters and units, logical netlist, technology-neutral layout, toolchain, constraints, synthetic evidence classification and unavailable dependencies. Vendor, foundry, PDK and instrument remain unselected; no PDK/process assumptions are invented.
 - **Q12.2 — Design-to-compile workflow integration:** connect the existing design, device/model, simulation and compilation stages for the selected reference case. Preserve explicit inputs, platform selection, tool versions, outputs and stage-level status. Synthetic or software-only stages must be labeled accurately.
 - **Q12.3 — Layout and physical verification handoff:** carry the selected design into layout and explicit DRC/LVS handoff contracts. Preserve PDK/layer/rule-deck identity and reports. If a real PDK, rule deck, DRC/LVS engine or external sign-off is unavailable, record the stage as blocked; do not fabricate a pass.
 - **Q12.4 — Characterization and analysis workflow:** integrate available characterization records with analysis using explicit calibration, units, conditions, source and evidence classification. Real lab/instrument execution is optional and requires an explicitly selected, authorized external system; otherwise the stage remains blocked or uses clearly labeled synthetic fixtures.

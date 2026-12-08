@@ -13,6 +13,7 @@ from .noise_aware import (NOISE_COST_SCHEMA_VERSION, GateNoiseEstimate, NoiseAwa
 from .logical_resources import (LOGICAL_RESOURCE_SCHEMA_VERSION, LogicalResourceEstimate, estimate_logical_resources)
 from .syndrome import (SYNDROME_SCHEMA_VERSION, DecoderResult, PauliCorrection, StabilizerCheck, SyndromeCircuit, SyndromeDecoder, SyndromeRecord, build_syndrome_circuit, decode_syndrome)
 from .netlist import (NETLIST_SCHEMA_VERSION, NetConnection, Netlist, NetlistComponent, NetlistNet, NetlistPin, NetlistPort, NetlistValidationReport)
+from .reference_design_baseline import (REFERENCE_DESIGN_BASELINE_SCHEMA_VERSION, ReferenceDesignBaseline, ReferenceDesignValidationReport, validate_reference_design_baseline)
 from .netlist_placement import (NetlistLayoutBinding, NetlistPlacementIssue, NetlistPlacementReport, validate_netlist_placement)
 from .pdk import (PDKImportIssue, PDKImportReport, PDKImportResult, PDKManifest, PDK_MANIFEST_SCHEMA_VERSION, TechnologyLayer, import_pdk_manifest, validate_pdk_manifest)
 from .design_rules import (DESIGN_RULE_SCHEMA_VERSION, DesignRule, DesignRuleDeck, DesignRuleIssue, DesignRuleValidationReport, validate_design_rule_deck)
@@ -75,6 +76,7 @@ __all__ = [
     "LOGICAL_RESOURCE_SCHEMA_VERSION", "LogicalResourceEstimate", "estimate_logical_resources",
     "SYNDROME_SCHEMA_VERSION", "DecoderResult", "PauliCorrection", "StabilizerCheck", "SyndromeCircuit", "SyndromeDecoder", "SyndromeRecord", "build_syndrome_circuit", "decode_syndrome",
     "NETLIST_SCHEMA_VERSION", "NetConnection", "Netlist", "NetlistComponent", "NetlistNet", "NetlistPin", "NetlistPort", "NetlistValidationReport",
+    "REFERENCE_DESIGN_BASELINE_SCHEMA_VERSION", "ReferenceDesignBaseline", "ReferenceDesignValidationReport", "validate_reference_design_baseline",
     "NetlistLayoutBinding", "NetlistPlacementIssue", "NetlistPlacementReport", "validate_netlist_placement",
     "PDKImportIssue", "PDKImportReport", "PDKImportResult", "PDKManifest", "PDK_MANIFEST_SCHEMA_VERSION", "TechnologyLayer", "import_pdk_manifest", "validate_pdk_manifest",
     "DESIGN_RULE_SCHEMA_VERSION", "DesignRule", "DesignRuleDeck", "DesignRuleIssue", "DesignRuleValidationReport", "validate_design_rule_deck",

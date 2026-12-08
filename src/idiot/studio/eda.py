@@ -519,6 +519,44 @@ class EDAStudioWorkspace:
             for item in self.adapter_registry.list_capabilities()
         ]}
 
+    def diagnostics(self):
+        """Report host configuration coverage without executing any provider."""
+        tools = self.list_tools()["tools"]
+        policies = self.engineering_action_registry.list_policies()
+        by_adapter = {}
+        for policy in policies:
+            by_adapter.setdefault(policy.adapter_id, set()).add(policy.operation)
+        adapters = []
+        warnings = []
+        for tool in tools:
+            configured = sorted(by_adapter.get(tool["adapter_id"], set()))
+            missing = sorted(set(tool["operations"]) - set(configured))
+            adapters.append({
+                "adapter_id": tool["adapter_id"],
+                "tool_name": tool["tool_name"],
+                "tool_version": tool["tool_version"],
+                "adapter_version": tool["adapter_version"],
+                "declared_operations": tool["operations"],
+                "policy_operations": configured,
+                "operations_without_policy": missing,
+            })
+            if missing:
+                warnings.append(
+                    "{} has no registered engineering policy for: {}".format(
+                        tool["adapter_id"], ", ".join(missing),
+                    )
+                )
+        if not tools:
+            warnings.append("No EDA adapters are configured by the trusted Studio host.")
+        return {
+            "status": "configured" if tools and not warnings else "incomplete",
+            "adapter_count": len(tools),
+            "policy_count": len(policies),
+            "adapters": adapters,
+            "warnings": warnings,
+            "mode": "configuration-only; no provider executable or job was invoked",
+        }
+
     @staticmethod
     def _contains_request_secret(value):
         sensitive_key = re.compile(

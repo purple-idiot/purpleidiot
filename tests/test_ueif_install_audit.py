@@ -37,8 +37,7 @@ class InstallAuditStoreTests(unittest.TestCase):
                 "status": "installed_unverified",
                 "stdout_excerpt": "token=do-not-store",
             })
-            with open(path, "r", encoding="utf-8") as handle:
-                records = [json.loads(line) for line in handle]
+            records = store.read_verified()
             self.assertEqual(len(records), 2)
             self.assertEqual(records[0]["event_digest"], first)
             self.assertEqual(records[1]["event_digest"], second)
@@ -90,6 +89,18 @@ class InstallAuditStoreTests(unittest.TestCase):
             self.assertNotIn("secret-token-value", audit_text)
             self.assertNotIn("private-value", audit_text)
             self.assertIn("[REDACTED]", audit_text)
+
+    def test_detects_modified_audit_records(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "audit.jsonl")
+            store = JsonlInstallAuditStore(path)
+            store.append({"event_type": "install_outcome", "status": "installed_unverified"})
+            with open(path, "r", encoding="utf-8") as handle:
+                content = handle.read()
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(content.replace("installed_unverified", "available"))
+            with self.assertRaisesRegex(ValueError, "digest mismatch"):
+                store.read_verified()
 
     def test_rejects_oversized_records(self):
         with tempfile.TemporaryDirectory() as directory:

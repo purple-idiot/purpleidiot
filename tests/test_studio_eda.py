@@ -43,9 +43,9 @@ def valid_netlist(name="Two-node logical netlist"):
 
 
 class FakeEDAAdapter:
-    def __init__(self):
+    def __init__(self, adapter_id="test.adapter"):
         self._capabilities = ToolCapabilities(
-            "test.adapter", "1.0", "Test EDA Tool", "2026.1",
+            adapter_id, "1.0", "Test EDA Tool", "2026.1",
             ("drc", "export"), ("application/json",), ("application/gds", "text/plain"),
             metadata={"internal_note": "must not be exposed"},
         )
@@ -125,6 +125,22 @@ class EDAStudioOnboardingTests(unittest.TestCase):
             self.assertEqual(tool["adapter_id"], "test.adapter")
             self.assertEqual(tool["operations"], ["drc", "export"])
             self.assertNotIn("metadata", tool)
+        finally:
+            client.close()
+
+    def test_multiple_host_configured_providers_are_listed_together(self):
+        adapters = tuple(FakeEDAAdapter(adapter_id) for adapter_id in (
+            "kicad.adapter", "klayout.adapter", "ngspice.adapter", "openroad.adapter",
+        ))
+        client = TestClient(create_app(self.workspace_root, eda_adapters=adapters))
+        try:
+            response = client.get("/api/eda/tools")
+            self.assertEqual(response.status_code, 200, response.text)
+            ids = {tool["adapter_id"] for tool in response.json()["tools"]}
+            self.assertEqual(ids, {
+                "kicad.adapter", "klayout.adapter", "ngspice.adapter", "openroad.adapter",
+            })
+            self.assertEqual(len(response.json()["tools"]), 4)
         finally:
             client.close()
 
@@ -452,9 +468,13 @@ class EDAStudioOnboardingTests(unittest.TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn("EDA Workbench", page.text)
         self.assertIn("/static/eda.js", page.text)
+        self.assertIn("AI engineering loop", page.text)
+        self.assertIn("start-engineering-loop", page.text)
         script = self.client.get("/static/eda.js")
         self.assertEqual(script.status_code, 200)
         self.assertIn("/api/eda/projects/quenting", script.text)
+        self.assertIn("/api/eda/engineering-loops", script.text)
+        self.assertIn("APPROVE", script.text)
         home = self.client.get("/")
         self.assertIn('href="/eda"', home.text)
 

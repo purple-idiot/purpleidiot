@@ -107,7 +107,7 @@ def validate_provider_manifest(data):
     def safe_token(value, field):
         if not isinstance(value, str) or not value or value.strip() != value:
             raise ValueError("{} must be a non-empty trimmed string".format(field))
-        if any(ord(char) < 32 or char in ";|&$\`\\\\" for char in value):
+        if any(ord(char) < 32 or char in ";|&$`" or ord(char) == 92 for char in value):
             raise ValueError("{} contains a forbidden character".format(field))
         return value
 
@@ -117,7 +117,7 @@ def validate_provider_manifest(data):
     if data["schema_version"] != PROVIDER_MANIFEST_SCHEMA_VERSION:
         raise ValueError("unsupported provider manifest schema_version")
     executable = safe_token(data["executable"], "executable")
-    if "/" in executable or "\\" in executable:
+    if "/" in executable or chr(92) in executable:
         raise ValueError("executable must be a basename, not a path")
 
     def token_tuple(field, allowed_values=None):
@@ -133,7 +133,7 @@ def validate_provider_manifest(data):
 
     platforms = token_tuple("supported_platforms", _SUPPORTED_PLATFORMS)
     arguments = token_tuple("version_arguments")
-    if any("/" in arg or "\\\\" in arg or any(not (c.isalnum() or c in "-_.") for c in arg) for arg in arguments):
+    if any("/" in arg or chr(92) in arg or any(not (c.isalnum() or c in "-_.") for c in arg) for arg in arguments):
         raise ValueError("version_arguments contains an invalid probe token")
     operations = token_tuple("supported_operations")
     adapters = token_tuple("adapter_ids")

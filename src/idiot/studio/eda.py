@@ -784,6 +784,9 @@ class EDAStudioWorkspace:
         self._require_engineering_loop(run_id)
         return {"events": self.engineering_loop_store.events(run_id)}
 
+    def close(self):
+        self.engineering_loop_store.close()
+
     def _require_job(self, job_id):
         try:
             return self.job_store.get(job_id)

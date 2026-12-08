@@ -160,7 +160,7 @@ class OpenROADFlowAdapter:
         if not isinstance(data, dict):
             raise ValueError("platform manifest must be a JSON object")
         required = {"top", "site", "tech_lef", "cell_lefs", "liberty_files",
-                    "die_area", "core_area", "clock_period_ns"}
+                    "die_area", "core_area"}
         if set(data) != required:
             raise ValueError("platform manifest must contain exactly the documented fields")
         if not isinstance(data["top"], str) or not _TOP.fullmatch(data["top"]):
@@ -171,9 +171,6 @@ class OpenROADFlowAdapter:
             raise ValueError("cell_lefs must be a non-empty list")
         if not isinstance(data["liberty_files"], list) or not data["liberty_files"]:
             raise ValueError("liberty_files must be a non-empty list")
-        clock = data["clock_period_ns"]
-        if isinstance(clock, bool) or not isinstance(clock, (int, float)) or clock <= 0:
-            raise ValueError("clock_period_ns must be positive")
         die = self._area(data["die_area"], "die_area")
         core = self._area(data["core_area"], "core_area")
         if not (die[0] <= core[0] < core[2] <= die[2]
@@ -186,7 +183,6 @@ class OpenROADFlowAdapter:
             "top": data["top"], "site": data["site"], "tech_lef": tech,
             "cell_lefs": cells, "liberty_files": libs,
             "die_area": die, "core_area": core,
-            "clock_period_ns": float(clock),
         }
 
     def _resolve_input(self, artifact, suffixes, label):
@@ -252,8 +248,10 @@ class OpenROADFlowAdapter:
             "initialize_floorplan -die_area {{{} {} {} {}}} -core_area {{{} {} {} {}}} -site {}".format(
                 *p["die_area"], *p["core_area"], p["site"]
             ),
+            "make_tracks",
             "global_placement",
             "detailed_placement",
+            "check_placement",
             "global_route",
             "detailed_route",
             "write_def {}".format(_safe_tcl_path(output_dir / "design.def")),

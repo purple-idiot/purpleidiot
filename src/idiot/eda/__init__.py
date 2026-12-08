@@ -53,7 +53,7 @@ __all__ = [
     "validate_provider_manifest",
     "InstallationPlan",
     "create_install_plan",
-    "execute_install_plan",\n    "InstallationPlan",\n    "create_install_plan",\n    "execute_install_plan",
+    "execute_install_plan",
     "JOB_STATES",
     "TERMINAL_JOB_STATES",
     "EDAJob",

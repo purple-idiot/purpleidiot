@@ -177,6 +177,24 @@ class Q124CharacterizationWorkflowTests(unittest.TestCase):
                 self.baseline, self.reference, self.lifecycle, dataset,
             )
 
+    def test_calibration_parameter_and_unit_must_match_revision(self):
+        wrong_parameter = _dataset(
+            self.baseline, self.reference, self.revision,
+            calibration_parameter="t2",
+        )
+        with self.assertRaisesRegex(ValueError, "calibration_parameter"):
+            run_reference_characterization_workflow(
+                self.baseline, self.reference, self.lifecycle, wrong_parameter,
+            )
+        wrong_unit = _dataset(
+            self.baseline, self.reference, self.revision,
+            calibration_unit="ns",
+        )
+        with self.assertRaisesRegex(ValueError, "calibration_unit"):
+            run_reference_characterization_workflow(
+                self.baseline, self.reference, self.lifecycle, wrong_unit,
+            )
+
     def test_calibration_revision_must_be_known_and_approved(self):
         lifecycle = CalibrationLifecycle()
         dataset = _dataset(self.baseline, self.reference, self.revision)

@@ -127,6 +127,12 @@ class EDAStudioOnboardingTests(unittest.TestCase):
             self.assertEqual(response.json()["adapter_id"], "test.adapter")
             self.assertEqual(response.json()["input_format"], "application/json")
             self.assertEqual(len(adapter.validated), 1)
+            self.assertEqual(adapter.validated[0].options["ueif_input_format"], "application/json")
+            self.assertEqual(adapter.validated[0].options["ueif_output_format"], "application/gds")
+            self.assertEqual(
+                adapter.validated[0].options["ueif_payload_ref"]["kind"],
+                "quenting.logical-netlist.v1",
+            )
             self.assertFalse(adapter.submitted)
         finally:
             client.close()
@@ -159,6 +165,33 @@ class EDAStudioOnboardingTests(unittest.TestCase):
                 "options": {"reject": True},
             })
             self.assertEqual(rejected.status_code, 400)
+            self.assertFalse(adapter.submitted)
+        finally:
+            client.close()
+
+    def test_adapter_validation_reserves_ueif_fields_and_bounds_options(self):
+        adapter = FakeEDAAdapter()
+        client = TestClient(create_app(self.workspace_root, eda_adapters=(adapter,)))
+        try:
+            project = client.post("/api/eda/projects/quenting", json={
+                "design_id": "quantum-chip-adapter-options",
+                "revision": "rev-1",
+                "netlist": valid_netlist(),
+            }).json()
+            project_id = project["project_id"]
+            reserved = client.post("/api/eda/projects/{}/validate".format(project_id), json={
+                "adapter_id": "test.adapter",
+                "operation": "drc",
+                "options": {"ueif_input_format": "text/plain"},
+            })
+            self.assertEqual(reserved.status_code, 400)
+            oversized = client.post("/api/eda/projects/{}/validate".format(project_id), json={
+                "adapter_id": "test.adapter",
+                "operation": "drc",
+                "options": {"note": "x" * (65 * 1024)},
+            })
+            self.assertEqual(oversized.status_code, 400)
+            self.assertEqual(adapter.validated, [])
             self.assertFalse(adapter.submitted)
         finally:
             client.close()

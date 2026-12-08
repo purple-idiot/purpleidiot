@@ -27,7 +27,7 @@ const phases=[
 ["Q1.6","Provenance and artifact verification","Complete","Digest verification and host persistence boundary · PR #300."],
 ["Q1.7","Independent TACTO and Quenting bridges","Complete","Canonical payload serialization and isolation regression · PR #301."]
 ]},
-{code:"Q2",name:"Shared EDA Workbench and Provider Integration",status:"In progress",summary:"Studio workbench, four specialist providers and bounded AI engineering workflows.",items:[
+{code:"Q2",name:"Shared EDA Workbench and Provider Integration",status:"In progress",summary:"Studio workbench, four specialist providers and bounded AI engineering workflows; cross-domain acceptance is active.",items:[
 ["Q2.1","Shared Workbench architecture","Complete","Layer boundaries, navigation, flows, persistence and security documented."],
 ["Q2.2","Workspace and independent domain onboarding","Complete","TACTO Product and Quenting logical-netlist onboarding · PR #304."],
 ["Q2.3","Explicit adapter configuration and selection","Complete","Host-configured adapters, capability display and request validation · PR #306."],
@@ -39,8 +39,8 @@ const phases=[
 ["Q2.5.5","ngspice batch adapter","Merged — external validation pending","Merged PR #317. Real ngspice smoke acceptance remains open."],
 ["Q2.5.6","OpenROAD controlled physical-design adapter","Merged — external validation pending","Merged PR #318 · merge f02051c. CI 10/10; real OpenROAD plus compatible platform smoke test pending."],
 ["Q2.5.7","AI design / verify / correct orchestration","Complete","Merged PR #321 · fb6c1b2. Bounded coordinator, immutable revision lineage, approval gates, digest-bound assessments and review packages; CI 10/10."],
-["Q2.5.8","Multi-provider Studio closeout","In progress","Branch ueif/q2-5-8-studio-closeout. SQLite persistence, append-only audit events, restart-safe approval rehydration and Studio engineering-loop APIs are being implemented; operator UI and full provider acceptance remain."],
-["Q2.6","TACTO and Quenting end-to-end acceptance","Planned","Representative native-artifact scenarios and separately reported real-tool smoke evidence."]
+["Q2.5.8","Multi-provider Studio closeout","Complete","Merged PR #322 · 28558c5. Durable SQLite loops, append-only audit events, restart-safe approvals, Studio APIs/UI and diagnostics; post-merge CI 10/10. Live-tool and cross-domain acceptance tracked in Q2.6."],
+["Q2.6","TACTO and Quenting end-to-end acceptance","In progress","Acceptance plan established; independent product scenarios, four-provider live-tool matrix, lifecycle/isolation regression and evidence report."],\n["Q2.6.1","TACTO end-to-end scenario","In progress","First establish trusted host-owned native EDA artifact handoff: current TACTO bridge snapshots Product JSON only; then run compatible adapter and verify digest-bound evidence."],\n["Q2.6.2","Quenting end-to-end scenario","Planned","Quenting bridge currently exports logical netlist only; identify/establish trusted native physical-artifact handoff before compatible provider runs."],\n["Q2.6.3","Four-provider live-tool smoke matrix","Planned","Actual KiCad 11, KLayout/PDK, ngspice and OpenROAD/platform versions and reproducible smoke evidence; blocked dependencies reported honestly."],\n["Q2.6.4","Cross-domain isolation and lifecycle regression","Planned","Independent TACTO/Quenting workflows, wrong-domain rejection, approvals, restart, correction lineage and evidence integrity."],\n["Q2.6.5","Acceptance report and exit review","Planned","Per-scenario/provider pass-fail-blocked matrix, limitations, evidence references and human exit review."]
 ]},
 {code:"Q3",name:"Engineering Intent, Traceability and Revision Control",status:"Planned",summary:"Connect requirements, assumptions, design revisions, artifacts and human decisions.",items:[
 ["Q3.1","Domain-owned requirement intake","Planned","Stable IDs, units, constraints, source and owner without forcing a universal schema."],

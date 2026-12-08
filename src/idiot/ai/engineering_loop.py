@@ -219,7 +219,11 @@ class EngineeringLoopStep:
                 raise ValueError("{} must be a lowercase SHA-256 digest".format(name))
         if self.assessment_outcome and self.assessment_outcome not in _OUTCOMES:
             raise ValueError("unsupported assessment outcome")
+        if self.state == "assessed" and self.assessment is None:
+            raise ValueError("assessed steps must retain their structured assessment")
         if self.assessment is not None:
+            if self.state != "assessed":
+                raise ValueError("only assessed steps may retain an assessment")
             if not isinstance(self.assessment, EngineeringAssessment):
                 raise TypeError("assessment must be an EngineeringAssessment or None")
             if (

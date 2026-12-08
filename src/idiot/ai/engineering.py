@@ -72,6 +72,8 @@ class EngineeringOperationPolicy:
         schema = _json_object(self.options_schema, "options_schema")
         if schema.get("type") != "object":
             raise ValueError("options_schema must declare type 'object'")
+        if schema.get("additionalProperties") is not False:
+            raise ValueError("options_schema must reject additional properties")
         BuiltinJSONSchemaValidator().validate_schema(schema)
         object.__setattr__(self, "options_schema", schema)
         for name in (
@@ -81,6 +83,8 @@ class EngineeringOperationPolicy:
             if len(values) != len(set(values)):
                 raise ValueError("{} must not contain duplicates".format(name))
             object.__setattr__(self, name, values)
+        if not self.allowed_domains:
+            raise ValueError("allowed_domains must explicitly list permitted design domains")
         if not self.allowed_location_schemes:
             raise ValueError("allowed_location_schemes must not be empty")
         if isinstance(self.max_input_artifacts, bool) or not isinstance(
@@ -165,12 +169,15 @@ class EngineeringActionRegistry:
     should provide durable approval/audit persistence before enabling execution.
     """
 
-    def __init__(self, adapter_registry, clock=None, schema_validator=None):
+    def __init__(self, adapter_registry, clock=None, schema_validator=None, approval_authorizer=None):
         if not isinstance(adapter_registry, AdapterRegistry):
             raise TypeError("adapter_registry must be an AdapterRegistry")
         self.adapter_registry = adapter_registry
         self.clock = clock or _now
         self.validator = schema_validator or BuiltinJSONSchemaValidator()
+        if approval_authorizer is not None and not callable(approval_authorizer):
+            raise TypeError("approval_authorizer must be callable when supplied")
+        self.approval_authorizer = approval_authorizer
         if not callable(getattr(self.validator, "validate_schema", None)) or not callable(
             getattr(self.validator, "validate", None)
         ):
@@ -211,11 +218,10 @@ class EngineeringActionRegistry:
             raise ValueError("design domain is not allowed by the operation policy")
         if len(request.input_artifacts) > policy.max_input_artifacts:
             raise ValueError("request exceeds the operation input artifact limit")
+        if request.input_artifacts and not policy.accepted_input_media_types:
+            raise ValueError("operation policy must explicitly allow input media types")
         for artifact in request.input_artifacts:
-            if (
-                policy.accepted_input_media_types
-                and artifact.media_type not in policy.accepted_input_media_types
-            ):
+            if artifact.media_type not in policy.accepted_input_media_types:
                 raise ValueError("input artifact media type is not allowed")
             scheme = urlsplit(artifact.location).scheme.lower()
             if scheme not in policy.allowed_location_schemes:
@@ -237,13 +243,18 @@ class EngineeringActionRegistry:
     def get(self, proposal_id):
         return self._proposals[_text(proposal_id, "proposal_id")]
 
+    def _authorize_reviewer(self, proposal, actor):
+        actor = _text(actor, "reviewer identity")
+        if self.approval_authorizer is None or not self.approval_authorizer(proposal, actor):
+            raise PermissionError("reviewer is not authorized by the trusted host")
+        return actor
+
     def approve(self, proposal_id, approved_by):
         proposal = self.get(proposal_id)
         if proposal.state != "pending_approval":
             raise ValueError("only pending proposals can be approved")
-        updated = replace(
-            proposal, state="approved", approved_by=_text(approved_by, "approved_by")
-        )
+        approved_by = self._authorize_reviewer(proposal, approved_by)
+        updated = replace(proposal, state="approved", approved_by=approved_by)
         self._proposals[proposal_id] = updated
         return updated
 
@@ -251,7 +262,7 @@ class EngineeringActionRegistry:
         proposal = self.get(proposal_id)
         if proposal.state != "pending_approval":
             raise ValueError("only pending proposals can be rejected")
-        _text(rejected_by, "rejected_by")
+        self._authorize_reviewer(proposal, rejected_by)
         updated = replace(proposal, state="rejected")
         self._proposals[proposal_id] = updated
         return updated
@@ -263,10 +274,10 @@ class EngineeringActionRegistry:
             raise TypeError("eda_service must be an EDAService")
         if eda_service.registry is not self.adapter_registry:
             raise ValueError("EDAService must use this registry's exact adapter registry")
-        if proposal.state == "submitted":
-            return eda_service.get_job(proposal.job_id)
         if proposal.request.digest() != proposal.request_digest:
             raise ValueError("proposal request changed after validation")
+        if proposal.state == "submitted":
+            return eda_service.get_job(proposal.job_id)
         if proposal.state != "approved":
             raise ValueError("proposal must be approved before execution")
         policy = self._policies.get((proposal.adapter_id, proposal.request.operation))

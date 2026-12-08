@@ -208,17 +208,17 @@ class EDAStudioProjectStore:
         media_type = self._text(media_type, "media_type")
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.+-]{0,127}/[a-zA-Z0-9][a-zA-Z0-9.+-]{0,127}", media_type):
             raise ValueError("media_type must be a valid type/subtype token")
-        digest, destination = self._store_native_artifact(content, suffix)
-        location = "workspace://eda/artifacts/{}.{}".format(digest, suffix)
-        artifact = ArtifactRef(
-            artifact_id, "input", media_type, location, digest, len(content),
-        )
         with self._lock:
             data = self._read()
             record = data["projects"].get(project_id)
             if record is None:
                 raise EDAStudioProjectNotFoundError("EDA workbench project was not found")
             manifest = ProjectManifest.from_dict(record["manifest"])
+            digest, destination = self._store_native_artifact(content, suffix)
+            location = "workspace://eda/artifacts/{}.{}".format(digest, suffix)
+            artifact = ArtifactRef(
+                artifact_id, "input", media_type, location, digest, len(content),
+            )
             existing = next((item for item in manifest.artifacts if item.artifact_id == artifact_id), None)
             if existing is not None:
                 if existing != artifact:
@@ -1202,7 +1202,7 @@ class EDAStudioWorkspace:
             project_id, artifact_id, media_type, content, suffix,
         )
 
-    def resolve_native_artifact_path(self, project_id, artifact):
+    def resolve_native_artifact_path(self, artifact):
         return self.projects.resolve_native_artifact_path(artifact)
 
 

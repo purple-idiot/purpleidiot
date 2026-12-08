@@ -85,7 +85,7 @@ class FakeEDAAdapter:
         return EDAResult(
             self.last_request.digest(), self.capabilities.adapter_id,
             self.capabilities.adapter_version, self.capabilities.tool_name,
-            self.capabilities.tool_version, "succeeded", "EDA checks completed; access_token=topsecret",
+            self.capabilities.tool_version, "succeeded", "EDA checks completed; access_token=topsecret https://provider.example/report?sig=signed-secret",
             (output,), provider_metadata={"access_token": "do-not-persist"},
         )
 
@@ -267,6 +267,7 @@ class EDAStudioOnboardingTests(unittest.TestCase):
             )
             self.assertNotIn("provider_metadata", evidence.json()["result"])
             self.assertNotIn("topsecret", evidence.json()["result"]["summary"])
+            self.assertNotIn("signed-secret", evidence.json()["result"]["summary"])
             self.assertEqual(
                 record["output_artifacts"][0]["location"],
                 "artifact://" + record["output_artifacts"][0]["artifact_id"],

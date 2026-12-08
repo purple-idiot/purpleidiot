@@ -39,9 +39,7 @@ def build_quenting_project_manifest(
     report = netlist.validate()
     if not report.passed:
         raise ValueError("Quenting netlist must pass logical connectivity validation")
-    payload_bytes = serialize_quenting_netlist(netlist)
-    import hashlib
-    netlist_digest = hashlib.sha256(payload_bytes).hexdigest()
+    netlist_digest = netlist.digest()
     return ProjectManifest(
         project_id=project_id,
         name=netlist.name,

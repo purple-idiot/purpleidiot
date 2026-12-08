@@ -35,7 +35,11 @@ class ProviderLifecycleApiTests(unittest.TestCase):
         )
 
     def test_api_exposes_read_only_provider_inspection_and_denies_install_by_default(self):
-        client = TestClient(create_app(Path(self.temporary_directory.name) / "workspace"))
+        service = ProviderLifecycleService(which=self.which, run=self.run)
+        client = TestClient(create_app(
+            Path(self.temporary_directory.name) / "workspace",
+            eda_provider_lifecycle=service,
+        ))
         try:
             providers = client.get("/api/eda/providers")
             self.assertEqual(providers.status_code, 200)
@@ -46,7 +50,7 @@ class ProviderLifecycleApiTests(unittest.TestCase):
             self.assertEqual(plan.status_code, 200)
             self.assertEqual(plan.json()["status"], "ready")
             denied = client.post(
-                "/api/eda/providers/install/{}/".format(plan.json()["plan_id"])
+                "/api/eda/providers/install/{}".format(plan.json()["plan_id"])
             )
             self.assertEqual(denied.status_code, 403)
             self.assertEqual(denied.json()["reason"], "trusted_host_authorizer_required")

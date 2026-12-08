@@ -5,6 +5,7 @@ from dataclasses import replace
 from idiot.quenting import (
     build_reference_physical_handoff, build_reference_evidence_bundle,
     verify_reference_evidence_bundle, run_reference_characterization_workflow,
+    CalibrationLifecycle, CalibrationSet, CalibrationRecord,
 )
 from test_quenting_q12_1_reference_baseline import _baseline
 from test_quenting_q12_3_physical_handoff import _bindings
@@ -100,15 +101,15 @@ class Q125ReferenceEvidenceTests(unittest.TestCase):
 
     def test_calibration_lifecycle_snapshot_must_match_analysis(self):
         baseline, workflow, handoff, dataset, characterization, lifecycle = _inputs()
-        other_lifecycle, other_revision = _calibration()
+        other_lifecycle = CalibrationLifecycle()
+        changed_set = CalibrationSet().add(CalibrationRecord(
+            parameter="t1", value=101.0, unit="us", uncertainty=2.0,
+            method="synthetic_reference", source="different calibration fixture",
+            timestamp_utc="2026-12-08T00:00:00Z",
+        ))
         other_lifecycle.create_revision(
-            __import__("idiot.quenting", fromlist=["CalibrationSet", "CalibrationRecord"]).CalibrationSet().add(
-                __import__("idiot.quenting", fromlist=["CalibrationRecord"]).CalibrationRecord(
-                    parameter="t1", value=101.0, unit="us", uncertainty=2.0,
-                    method="synthetic_reference", source="different calibration fixture",
-                    timestamp_utc="2026-12-08T00:00:00Z",
-                )
-            ), "fixture-author", "different revision", "2026-12-08T00:00:00Z",
+            changed_set, "fixture-author", "different revision",
+            "2026-12-08T00:00:00Z",
         )
         with self.assertRaises(KeyError):
             build_reference_evidence_bundle(

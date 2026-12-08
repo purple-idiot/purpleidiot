@@ -39,6 +39,7 @@ otio = ["OpenTimelineIO>=0.18.1,<0.19"]
 studio = ["fastapi>=0.110", "uvicorn>=0.27", "opentelemetry-api>=1.44,<1.46; python_version >= '3.10'"]
 images = ["Pillow>=10"]
 mps = ["numpy>=1.23"]
+kicad = ["kicad-python>=0.9.3,<0.10"]
 
 [project.scripts]
 purple-idiot-studio = "idiot.studio:main"

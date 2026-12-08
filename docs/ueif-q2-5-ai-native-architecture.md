@@ -1,6 +1,6 @@
 # UEIF Q2.5.1 — AI-Native EDA Architecture
 
-Status: Architecture baseline proposed for implementation. This milestone supersedes the earlier provider-only sequencing while retaining all four approved EDA engines.
+Status: Complete; merged in PR #314. This architecture baseline supersedes the earlier provider-only sequencing while retaining all four approved EDA engines.
 
 ## 1. Product direction
 

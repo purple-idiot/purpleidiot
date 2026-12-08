@@ -189,9 +189,9 @@ Q2 turns the merged UEIF integration foundation into a shared Studio experience.
 - Q2.2 — local workbench workspace, TACTO Product onboarding, Quenting logical-netlist import, and shared project list/detail experience: complete; merged in [PR #304](https://github.com/purple-idiot/purpleidiot/pull/304). Python 3.9–3.13 build/test and MPS optional-extra matrix passed (10/10 jobs).
 - Q2.3 — explicit host-configured adapter instances, capability presentation, user selection and request validation without provider execution: complete; merged in [PR #306](https://github.com/purple-idiot/purpleidiot/pull/306). Python 3.9–3.13 build/test and MPS optional-extra CI passed (10/10 jobs).
 - Q2.4 — durable job submission/list/detail/cancellation, status refresh, result summaries and artifact provenance viewer: complete (PR #308; CI 10/10). Scope and acceptance criteria: [Q2.4 job operations and evidence](ueif-q2-4-job-operations-evidence.md).
-- Q2.5.1 — AI-native EDA architecture, reuse of existing AIService/structured generation/tool-calling/orchestration, provider API strategy and trust boundaries: architecture defined in [Q2.5 AI-native architecture](ueif-q2-5-provider-integration.md).
-- Q2.5.2 — typed AI-to-UEIF engineering interface, guarded tool registration, schema validation, policy/approval gates and deterministic dispatch: planned.
-- Q2.5.3 — KiCad API-first adapter for TACTO schematic/PCB checks and supported exports: planned.
+- Q2.5.1 — AI-native EDA architecture, reuse of existing AIService/structured generation/tool-calling/orchestration, provider API strategy and trust boundaries: complete; merged in PR #314 (CI 10/10).
+- Q2.5.2 — typed AI-to-UEIF engineering interface, guarded tool registration, schema validation, policy/approval gates and deterministic dispatch: complete; merged in PR #313 (CI 10/10).
+- Q2.5.3 — KiCad IPC-first adapter for board inspection, Gerber/netlist export and fixed CLI ERC/DRC fallback: implementation in progress; see [Q2.5.3 KiCad adapter](ueif-q2-5-3-kicad-ipc-adapter.md).
 - Q2.5.4 — KLayout Python/API adapter for GDSII/OASIS inspection and geometry/DRC workflows: planned.
 - Q2.5.5 — ngspice shared-library/API adapter for SPICE simulation: planned.
 - Q2.5.6 — OpenROAD controlled flow integration for digital ASIC physical design: planned.

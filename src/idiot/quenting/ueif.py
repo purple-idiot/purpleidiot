@@ -24,6 +24,8 @@ def build_quenting_project_manifest(
         raise TypeError("netlist must be a Quenting Netlist")
     if not isinstance(payload_ref, PayloadRef):
         raise TypeError("payload_ref must be a UEIF PayloadRef")
+    if metadata is not None and not isinstance(metadata, dict):
+        raise TypeError("metadata must be a dictionary or None")
     report = netlist.validate()
     if not report.passed:
         raise ValueError("Quenting netlist must pass logical connectivity validation")

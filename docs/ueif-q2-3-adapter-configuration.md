@@ -1,6 +1,6 @@
 # UEIF Q2.3 — Explicit Adapter Configuration and Request Validation
 
-Status: Implementation in progress.
+Status: Complete; merged in [PR #306](https://github.com/purple-idiot/purpleidiot/pull/306).
 Prerequisite: Q2.1 architecture and Q2.2 workbench onboarding merged.
 Branch: `ueif/q2-3-adapter-configuration`.
 

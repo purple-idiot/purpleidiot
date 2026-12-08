@@ -658,6 +658,7 @@ class EDAStudioWorkspace:
             r"\1=[REDACTED]", rendered,
         )
         rendered = re.sub(r"(?i)\bbearer\s+[A-Za-z0-9._~+/-]+=*", "Bearer [REDACTED]", rendered)
+        rendered = re.sub(r"(https?://[^\s?]+)\?[^\s]+", r"\1?[REDACTED]", rendered)
         return rendered[:1024] or "Provider completed without a summary."
 
     @staticmethod

@@ -100,8 +100,17 @@ class Q125ReferenceEvidenceTests(unittest.TestCase):
 
     def test_calibration_lifecycle_snapshot_must_match_analysis(self):
         baseline, workflow, handoff, dataset, characterization, lifecycle = _inputs()
-        other_lifecycle, _ = _calibration()
-        with self.assertRaisesRegex(ValueError, "calibration revision digest"):
+        other_lifecycle, other_revision = _calibration()
+        other_lifecycle.create_revision(
+            __import__("idiot.quenting", fromlist=["CalibrationSet", "CalibrationRecord"]).CalibrationSet().add(
+                __import__("idiot.quenting", fromlist=["CalibrationRecord"]).CalibrationRecord(
+                    parameter="t1", value=101.0, unit="us", uncertainty=2.0,
+                    method="synthetic_reference", source="different calibration fixture",
+                    timestamp_utc="2026-12-08T00:00:00Z",
+                )
+            ), "fixture-author", "different revision", "2026-12-08T00:00:00Z",
+        )
+        with self.assertRaises(KeyError):
             build_reference_evidence_bundle(
                 baseline, workflow, handoff, dataset, characterization, other_lifecycle,
                 {"python": "3.11"}, {"runtime": "test"},

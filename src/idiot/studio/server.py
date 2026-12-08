@@ -20,7 +20,7 @@ except ImportError as exc:  # pragma: no cover
 
 from .workspace import StudioWorkspace
 from .tacto import TactoStudioWorkspace
-from .eda import EDAStudioProjectNotFoundError, EDAStudioWorkspace
+from .eda import (\n    EDAStudioAdapterNotFoundError, EDAStudioProjectNotFoundError,\n    EDAStudioWorkspace,\n)
 from ..quenting.studio_projects import QuentingProjectNotFoundError, QuentingProjectStore
 from ..quenting.studio_results import QuentingResultNotFoundError, QuentingResultStore
 from ..quenting.studio_jobs import QuentingJobNotFoundError, QuentingJobStore
@@ -41,7 +41,7 @@ def _error_payload(exc: Exception) -> dict:
     }
 
 
-def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_seconds=7 * 24 * 60 * 60) -> FastAPI:
+def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_seconds=7 * 24 * 60 * 60, eda_adapters=()) -> FastAPI:
     """Create the local Studio API and UI without starting a server."""
     root = Path(data_dir).expanduser() if data_dir is not None else (
         Path.home() / ".purpleidiot" / "studio" / "default"
@@ -67,7 +67,7 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     quenting_adapters = QuentingAdapterStore(root / "quenting-adapters")
     app.state.quenting_adapters = quenting_adapters
     tacto_workspace = TactoStudioWorkspace(root / "tacto")
-    eda_workspace = EDAStudioWorkspace(root / "eda", tacto_workspace)
+    eda_workspace = EDAStudioWorkspace(root / "eda", tacto_workspace, adapters=eda_adapters)
     app.state.eda_workspace = eda_workspace
     app.state.tacto_workspace = tacto_workspace
 
@@ -95,6 +95,11 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
         logger.exception("Unhandled Studio exception", exc_info=(type(exc), exc, exc.__traceback__))
         return JSONResponse(status_code=500, content=_error_payload(exc))
 
+    @app.exception_handler(EDAStudioAdapterNotFoundError)
+    async def eda_adapter_not_found_handler(request, exc):
+        logger.warning("%s: %s", type(exc).__name__, exc)
+        return JSONResponse(status_code=404, content=_error_payload(exc))
+
     @app.exception_handler(EDAStudioProjectNotFoundError)
     async def eda_project_not_found_handler(request, exc):
         logger.warning("%s: %s", type(exc).__name__, exc)
@@ -119,6 +124,14 @@ def create_app(data_dir=None, *, ai_service=None, visual_candidate_retention_sec
     async def quenting_job_not_found_handler(request, exc):
         logger.warning("%s: %s", type(exc).__name__, exc)
         return JSONResponse(status_code=404, content=_error_payload(exc))
+
+    @app.get("/api/eda/tools")
+    async def list_eda_tools():
+        return eda_workspace.list_tools()
+
+    @app.post("/api/eda/projects/{project_id}/validate")
+    async def validate_eda_adapter_selection(project_id: str, payload: dict):
+        return eda_workspace.validate_selection(project_id, payload)
 
     @app.get("/api/eda/products/tacto")
     async def list_eda_tacto_products():

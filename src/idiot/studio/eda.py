@@ -496,6 +496,26 @@ class EDAStudioWorkspace:
             for item in self.adapter_registry.list_capabilities()
         ]}
 
+    @staticmethod
+    def _contains_request_secret(value):
+        sensitive_key = re.compile(
+            r"(?i)(?:^|[_-])(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization)(?:$|[_-])"
+        )
+        sensitive_value = re.compile(
+            r"(?i)\\b(?:bearer\\s+[A-Za-z0-9._~+/-]+=*|(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization)\\s*[:=]\\s*[^\\s,;]+)"
+        )
+        if isinstance(value, dict):
+            return any(
+                (isinstance(key, str) and sensitive_key.search(key))
+                or EDAStudioWorkspace._contains_request_secret(item)
+                for key, item in value.items()
+            )
+        if isinstance(value, (list, tuple)):
+            return any(EDAStudioWorkspace._contains_request_secret(item) for item in value)
+        if isinstance(value, str):
+            return bool(sensitive_value.search(value))
+        return False
+
     def _build_request(self, project_id, payload):
         from ..eda import ArtifactRef, EDARequest
 
@@ -525,6 +545,10 @@ class EDAStudioWorkspace:
             raise ValueError("options must contain finite JSON-compatible data") from exc
         if len(options_bytes) > 64 * 1024:
             raise ValueError("adapter request options exceed 64 KiB")
+        if self._contains_request_secret(options):
+            raise ValueError(
+                "request options must not contain credentials; configure secrets in trusted host adapter code"
+            )
 
         project = self.projects.get_project(project_id)
         try:

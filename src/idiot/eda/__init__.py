@@ -19,6 +19,11 @@ from .jobs import (
     JOB_STATES, TERMINAL_JOB_STATES, EDAJob, transition_job,
     normalize_adapter_error, JobStore, MemoryJobStore, EDAService,
 )
+from .provenance import (
+    VERIFICATION_STATUSES, ArtifactVerification, verify_artifact_bytes,
+    mark_artifact_unavailable, ProvenanceRecord, build_provenance_record,
+    ProvenanceStore, MemoryProvenanceStore,
+)
 
 __all__ = [
     "EDA_CONTRACT_SCHEMA_VERSION",
@@ -40,4 +45,12 @@ __all__ = [
     "JobStore",
     "MemoryJobStore",
     "EDAService",
+    "VERIFICATION_STATUSES",
+    "ArtifactVerification",
+    "verify_artifact_bytes",
+    "mark_artifact_unavailable",
+    "ProvenanceRecord",
+    "build_provenance_record",
+    "ProvenanceStore",
+    "MemoryProvenanceStore",
 ]

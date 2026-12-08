@@ -696,5 +696,104 @@ class EDAStudioOnboardingTests(unittest.TestCase):
             restarted.close()
 
 
+
+    def test_trusted_native_artifact_handoff_is_content_addressed_and_selectable(self):
+        adapter = FakeEDAAdapter()
+        client = TestClient(create_app(self.workspace_root, eda_adapters=(adapter,)))
+        try:
+            project = client.post("/api/eda/projects/quenting", json={
+                "design_id": "native-artifact-project",
+                "revision": "rev-1",
+                "netlist": valid_netlist(),
+            })
+            self.assertEqual(project.status_code, 200, project.text)
+            project_id = project.json()["project_id"]
+            workspace = client.app.state.eda_workspace
+            first_bytes = b'{"native_fixture":"layout-input"}'
+            second_bytes = b'{"native_fixture":"constraints-input"}'
+            first = workspace.attach_native_artifact(
+                project_id, "layout-fixture", "application/json", first_bytes, "json",
+            )
+            second = workspace.attach_native_artifact(
+                project_id, "constraints-fixture", "application/json", second_bytes, "json",
+            )
+            self.assertEqual(first["sha256"], __import__("hashlib").sha256(first_bytes).hexdigest())
+            self.assertTrue(first["location"].startswith("workspace://eda/artifacts/"))
+            self.assertEqual(
+                workspace.projects.read_native_artifact(project_id, "layout-fixture"),
+                first_bytes,
+            )
+            resolved = Path(workspace.resolve_native_artifact_path(ArtifactRef(**first)))
+            self.assertEqual(resolved.read_bytes(), first_bytes)
+
+            selected = client.post(
+                "/api/eda/projects/{}/validate".format(project_id),
+                json={
+                    "adapter_id": "test.adapter",
+                    "operation": "drc",
+                    "artifact_ids": ["layout-fixture", "constraints-fixture"],
+                },
+            )
+            self.assertEqual(selected.status_code, 200, selected.text)
+            self.assertEqual(selected.json()["artifact_ids"], [
+                "layout-fixture", "constraints-fixture",
+            ])
+            self.assertEqual(selected.json()["input_formats"], [
+                "application/json", "application/json",
+            ])
+            self.assertEqual(
+                [item.artifact_id for item in adapter.validated[-1].input_artifacts],
+                ["layout-fixture", "constraints-fixture"],
+            )
+            self.assertEqual(
+                [item.sha256 for item in adapter.validated[-1].input_artifacts],
+                [first["sha256"], second["sha256"]],
+            )
+
+            unsafe_suffix = None
+            with self.assertRaises(ValueError):
+                workspace.attach_native_artifact(
+                    project_id, "unsafe-fixture", "application/json",
+                    b"unsafe", "../outside",
+                )
+            unsafe_selection = client.post(
+                "/api/eda/projects/{}/validate".format(project_id),
+                json={
+                    "adapter_id": "test.adapter",
+                    "operation": "drc",
+                    "artifact_ids": ["/etc/passwd"],
+                },
+            )
+            self.assertEqual(unsafe_selection.status_code, 400)
+
+            same = workspace.attach_native_artifact(
+                project_id, "layout-fixture", "application/json", first_bytes, "json",
+            )
+            self.assertEqual(same, first)
+            with self.assertRaises(ValueError):
+                workspace.attach_native_artifact(
+                    project_id, "layout-fixture", "application/json",
+                    b"different bytes", "json",
+                )
+        finally:
+            client.close()
+
+        restarted = TestClient(create_app(self.workspace_root))
+        try:
+            restored = restarted.get("/api/eda/projects/{}".format(project_id))
+            self.assertEqual(restored.status_code, 200, restored.text)
+            self.assertEqual(
+                [item["artifact_id"] for item in restored.json()["manifest"]["artifacts"]],
+                ["layout-fixture", "constraints-fixture"],
+            )
+            self.assertEqual(
+                restarted.app.state.eda_workspace.projects.read_native_artifact(
+                    project_id, "constraints-fixture",
+                ),
+                second_bytes,
+            )
+        finally:
+            restarted.close()
+
 if __name__ == "__main__":
     unittest.main()

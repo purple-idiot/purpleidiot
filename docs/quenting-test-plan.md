@@ -668,3 +668,15 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - Canonical JSON export/restore verifies schema version, SHA-256 integrity and referential constraints. All timestamps are timezone-aware; numeric values and metadata must be finite/JSON-compatible.
 - Acceptance requires focused Q10.5 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.
 - No test execution, accelerated-life model, automatic qualification, evidence authentication, MES/foundry connection, production authorization or certification is implied.
+
+
+## Q11.5 adapter management and integrated release-gate acceptance
+
+- Adapter inventory is durable, atomic and strict-schema; IDs, adapter kinds, states, capabilities and permission lists are validated. Unknown fields, duplicate IDs/permissions and unsupported operation grants are rejected.
+- Adapter selection is persisted and explicit. Only an adapter declared `configured` may be selected; offline, blocked and disabled records cannot be selected. No automatic fallback occurs.
+- Credential values are never accepted; only an optional opaque credential reference is stored. Provider packages are not imported, credentials are not resolved and no network/device operation is performed.
+- The local release gate fails closed until an explicitly selected configured adapter has at least one allowlisted operation permission. Its successful state is `ready_for_operator_review`, not physical connectivity, authorization, certification or production readiness.
+- API tests cover registration, listing, selection, release-gate state, invalid permissions, rejected secret fields and UI route availability. Store tests cover persistence, explicit selection, state changes, permission validation, selection clearing and missing records.
+- UI tests verify packaged HTML/JS assets, associated labels, live status regions, keyboard-operable native controls and release-gate interaction hooks.
+- Acceptance requires focused Q11.5 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, latest-head PR CI, merge, post-merge main CI and tracker deployment.
+- No dynamic plugin loading, secret-manager integration, provider connection, adapter execution, remote multi-user authorization or production release approval is implied.

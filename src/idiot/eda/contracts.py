@@ -231,11 +231,16 @@ class ToolCapabilities:
         if self.schema_version != EDA_CONTRACT_SCHEMA_VERSION:
             raise ValueError("unsupported capabilities schema version")
         for name in ("operations", "input_formats", "output_formats"):
-            values = tuple(_text(item, name) for item in getattr(self, name))
-            if not values:
-                if name == "operations":
-                    raise ValueError("operations must not be empty")
-            elif len(values) != len(set(values)):
+            raw_values = getattr(self, name)
+            if isinstance(raw_values, str):
+                raise TypeError("{} must be a sequence of strings, not a string".format(name))
+            try:
+                values = tuple(_text(item, name) for item in raw_values)
+            except TypeError as exc:
+                raise TypeError("{} must be a sequence of strings".format(name)) from exc
+            if not values and name == "operations":
+                raise ValueError("operations must not be empty")
+            if len(values) != len(set(values)):
                 raise ValueError("{} must not contain duplicates".format(name))
             object.__setattr__(self, name, values)
         object.__setattr__(self, "limits", _json_mapping(self.limits, "limits"))

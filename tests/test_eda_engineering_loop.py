@@ -34,13 +34,15 @@ class FakeAdapter:
         self.submissions = []
         self.provider_state = "queued"
         self.submit_failure = False
+        self.validate_failure = False
 
     @property
     def capabilities(self):
         return self._capabilities
 
     def validate(self, request):
-        return None
+        if self.validate_failure:
+            raise RuntimeError("simulated UEIF validation failure")
 
     def submit(self, request):
         if self.submit_failure:
@@ -223,7 +225,7 @@ class EngineeringLoopTests(unittest.TestCase):
         adapter, _, _, coordinator = make_coordinator()
         coordinator.start("run-dispatch", make_request(), "adapter.test")
         coordinator.approve("run-dispatch", "reviewer")
-        adapter.submit_failure = True
+        adapter.validate_failure = True
         stopped = coordinator.execute("run-dispatch")
         self.assertEqual(stopped.state, "stopped")
         self.assertIn("dispatch failed", stopped.stop_reason)

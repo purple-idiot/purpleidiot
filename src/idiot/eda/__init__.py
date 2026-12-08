@@ -14,6 +14,7 @@ from .contracts import (
     EDARequest,
     EDAResult,
 )
+from .registry import EDAAdapter, AdapterRegistry
 
 __all__ = [
     "EDA_CONTRACT_SCHEMA_VERSION",
@@ -25,4 +26,6 @@ __all__ = [
     "ToolCapabilities",
     "EDARequest",
     "EDAResult",
+    "EDAAdapter",
+    "AdapterRegistry",
 ]

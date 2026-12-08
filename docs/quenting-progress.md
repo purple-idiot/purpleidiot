@@ -1281,3 +1281,13 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Q12.4 is now the active implementation milestone. Scope: connect available characterization records to the analysis engine while requiring explicit calibration revision, units, acquisition conditions, source/provenance and evidence classification. Synthetic fixtures must remain labeled synthetic; measured, published and simulated evidence remain distinct.
 - No instrument is selected. Live characterization/instrument execution remains optional, explicitly authorized and blocked unless a concrete supported adapter and operator authorization are supplied. Q12.4 must not infer calibration, units, uncertainty, hardware identity or physical qualification.
 - Q12 remains exactly six milestones; Q12.6 is final and no Q12.7 is planned.
+
+
+## 2026-12-08 — Q12.6 verified; Q12 complete
+
+- **Q12.6 is verified and complete.** PR #293 squash-merged to `main` as `fae50c72f6cdbf7d54621981b905823906e64ad2`.
+- Latest-head PR CI [#47975972345](https://github.com/purple-idiot/purpleidiot/actions/runs/47975972345) passed all ten jobs. Post-merge main CI [#47976181573](https://github.com/purple-idiot/purpleidiot/actions/runs/47976181573) passed all ten jobs across Python 3.9–3.13 and MPS optional extras.
+- Added `ReferenceIndependentReview`, `ReviewFinding`, `build_reference_independent_review` and `verify_reference_independent_review`. The immutable review binds the exact Q12.5 bundle digest, records distinct declared reviewer/submitter identities, reviewer role, timezone-aware timestamp, scope, all eight required checklist responses, findings, rationale and external evidence references.
+- Failed checklist responses and unresolved major/blocking findings result in a blocked decision. Resolved/accepted findings require rationale. Deterministic canonical JSON and SHA-256 detect review-record tampering and replay against a different Q12.5 bundle.
+- External evidence references are retained but not independently validated. Reviewer identities are declared but not authenticated. Software evidence review acceptance does not establish physical qualification, foundry sign-off or production authorization; all remain explicitly not established. No instrument acquisition, physical DRC/LVS, foundry review or production release is performed.
+- Q12 is complete with exactly six milestones (Q12.1–Q12.6). Q12.6 is final; no Q12.7 exists. Completion refers to the software evidence workflow and review gate only, not physical or production qualification.

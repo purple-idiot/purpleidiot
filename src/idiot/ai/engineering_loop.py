@@ -188,7 +188,7 @@ class EngineeringLoopStep:
     adapter_id: str
     request: EDARequest
     request_digest: str
-    action_policy_digest: str = ""
+    action_policy_digest: str
     job_id: str = ""
     state: str = "pending_approval"
     approved_by: str = ""
@@ -214,7 +214,7 @@ class EngineeringLoopStep:
             value = getattr(self, name)
             if value:
                 object.__setattr__(self, name, _text(value, name))
-        if self.action_policy_digest and not re.fullmatch(r"[0-9a-f]{64}", self.action_policy_digest):
+        if not re.fullmatch(r"[0-9a-f]{64}", self.action_policy_digest):
             raise ValueError("action_policy_digest must be a lowercase SHA-256 digest")
         for name in ("result_digest", "assessment_digest"):
             value = getattr(self, name)

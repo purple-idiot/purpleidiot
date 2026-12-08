@@ -28,6 +28,7 @@ The dataset must name an existing Q9.3 calibration revision, calibration paramet
 
 - weighted_linear is an explicitly selected descriptive weighted least-squares fit. If uncertainties are supplied, every observation must carry a positive standard deviation; otherwise the fit is explicitly unweighted.
 - exponential_decay uses the existing Q9.2 zero-offset single-exponential log-linear fit and is currently limited to the coherence.t1 template. It requires positive signal values. Ramsey oscillation/envelope models and multi-exponential/offset models are not silently approximated.
+- readout_assignment summarizes the two explicitly prepared basis states (0 and 1), validates both probabilities are in [0, 1], and reports their mean and asymmetry. It does not infer a full confusion matrix or readout calibration.
 - Sweep and measurement units must match the selected Q9.1 template. No unit conversion or uncertainty inference occurs.
 - The analysis consumes caller-supplied observations only. No instrument, provider, hardware, PDK or external measurement is contacted.
 - The result's evidence classification is exactly the dataset classification. Fit quality is descriptive and does not establish device qualification.

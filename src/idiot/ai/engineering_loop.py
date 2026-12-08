@@ -390,6 +390,10 @@ class EngineeringLoopCoordinator:
         suffix = "i{}".format(iteration)
         proposal_id = "{}-{}".format(run_id, suffix)
         job_id = "{}-j{}".format(run_id, iteration)
+        policy = next((item for item in self.action_registry.list_policies()
+                       if item.adapter_id == adapter_id and item.operation == request.operation), None)
+        if policy is None or not policy.approval_required:
+            raise ValueError("every loop iteration requires a registered human approval policy")
         proposal = self.action_registry.propose(request, adapter_id, proposal_id)
         if proposal.state != "pending_approval":
             raise ValueError("every loop iteration requires a human approval policy")
@@ -489,7 +493,10 @@ class EngineeringLoopCoordinator:
         job = self.eda_service.get_job(step.job_id)
         if (
             job.state != "succeeded"
+            or job.request_id != step.request.request_id
+            or job.adapter_id != step.adapter_id
             or result.status != "succeeded"
+            or result.adapter_id != step.adapter_id
             or result.request_digest != step.request_digest
             or job.request_digest != step.request_digest
         ):

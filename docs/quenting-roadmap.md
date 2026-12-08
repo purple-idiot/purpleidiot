@@ -35,7 +35,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q8 | Laboratory automation and real QPU/instrument adapters | P1 | In progress — Q8.1–Q8.4 verified; Q8.5 active (final numbered Q8 milestone) |
 | Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
 | Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | Verified — Q10.1–Q10.5 complete; final Q10 checkpoint |
-| Q11 | Unified Quenting Studio and project lifecycle | P1 | In progress — Q11.1–Q11.3 verified; Q11.4 next |
+| Q11 | Unified Quenting Studio and project lifecycle | P1 | In progress — Q11.1–Q11.3 verified; Q11.4 in progress |
 | Q12 | Integrated reference workflow and external qualification evidence | P0 | Planned |
 
 ### Q0 — Baseline audit and acceptance framework
@@ -214,8 +214,8 @@ Q11 is bounded to exactly five milestones:
 
 - **Q11.1 — Project registry and lifecycle:** local project creation, listing, explicit activation, metadata revisions, archive/restore and persistent history. See [Q11.1 project lifecycle](quenting-q11-1-project-lifecycle.md).
 - **Q11.2 verified — Unified engineering workspaces:** PR #272 merged as `2dee0ddf84713adb793824b84cc0387b53e59494`; latest-head PR CI #47884102867 and post-merge main CI #47884362027 passed all ten jobs each. The project-aware dashboard exposes eight domains, clearly distinguishes interactive circuit/layout surfaces from Python API-only capabilities, carries project context into the workbench and requires explicit supported-platform selection. See [Q11.2 unified Studio workspaces](quenting-q11-2-unified-studio-workspaces.md).
-- **Q11.3 verified — Results and evidence workspace:** PR #275 merged as `2e2a192803f2aed76794a31451d9ff0dbecbbbad`; latest-head PR CI #47887701159 and post-merge main CI #47887951436 passed all ten jobs each. Project-scoped append-only snapshots, explicit evidence classifications, provenance, SHA-256 integrity checks and project export. See [Q11.3 results and evidence workspace](quenting-q11-3-results-evidence.md).
-- **Q11.4 — Background job lifecycle (next):** durable job records, progress/status, cancellation and safe recovery after restart; no implicit replay of external operations.
+- **Q11.3 — Results and evidence workspace:** visual results, diagnostics, benchmark comparisons, provenance and export management.
+- **Q11.4 — Background job lifecycle (in progress):** durable job records, progress/status, cancellation and safe recovery after restart; no implicit replay of external operations.
 - **Q11.5 — Adapter management and integrated release gate:** explicit plugin/adapter selection, offline/connected state, permission boundaries, accessibility, security and API integration tests.
 
 Exit criteria: a developer can complete the supported reference workflow through the UI and API; project history is durable; jobs are recoverable without unsafe replay; adapters are explicitly selected; accessibility, security and API tests pass. Q11 contains no Q11.6.

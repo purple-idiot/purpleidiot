@@ -175,6 +175,7 @@ class ProviderLifecycleService:
                 run=self._run,
                 is_admin=self._is_admin,
                 which=self._which,
+                include_output=True,
             )
         except Exception:
             result = {

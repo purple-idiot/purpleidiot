@@ -106,7 +106,7 @@ class InstallAuditStoreTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             store = JsonlInstallAuditStore(os.path.join(directory, "audit.jsonl"))
             with self.assertRaises(ValueError):
-                store.append({"output": "x" * 20000})
+                store.append({"field{}".format(index): "x" * 4096 for index in range(5)})
 
 
 if __name__ == "__main__":

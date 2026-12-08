@@ -222,13 +222,16 @@ Exit criteria: supported project workflows are accessible through UI and API; pr
 
 ### Q12 — Integrated reference workflow and qualification
 
-- Select one concrete platform and a documented reference chip design.
-- Run design → model → simulate → compile → layout → DRC/LVS → lab characterization → analysis.
-- Preserve immutable inputs, outputs, tool versions, calibration and provenance.
-- Record every unavailable external step as blocked rather than simulated success.
-- Conduct independent engineering review and define production qualification requirements.
+Q12 is decomposed into exactly six bounded milestones. Q12.6 is the final checkpoint; no Q12.7 is planned. The reference platform and chip design are intentionally not preselected: the operator must choose and document them explicitly before the integrated run begins.
 
-Exit criteria: end-to-end evidence bundle is reproducible; physical/foundry claims are supported by external evidence; open limitations are published.
+- **Q12.1 — Reference platform and design baseline:** select one concrete supported platform and one documented reference chip/design; record the exact platform, toolchain, PDK/process assumptions, design revision, inputs, constraints, supported workflow stages and unavailable external dependencies. No vendor, foundry, PDK or instrument is silently assumed.
+- **Q12.2 — Design-to-compile workflow integration:** connect the existing design, device/model, simulation and compilation stages for the selected reference case. Preserve explicit inputs, platform selection, tool versions, outputs and stage-level status. Synthetic or software-only stages must be labeled accurately.
+- **Q12.3 — Layout and physical verification handoff:** carry the selected design into layout and explicit DRC/LVS handoff contracts. Preserve PDK/layer/rule-deck identity and reports. If a real PDK, rule deck, DRC/LVS engine or external sign-off is unavailable, record the stage as blocked; do not fabricate a pass.
+- **Q12.4 — Characterization and analysis workflow:** integrate available characterization records with analysis using explicit calibration, units, conditions, source and evidence classification. Real lab/instrument execution is optional and requires an explicitly selected, authorized external system; otherwise the stage remains blocked or uses clearly labeled synthetic fixtures.
+- **Q12.5 — Immutable end-to-end evidence and reproducibility:** assemble stage inputs/outputs, hashes, tool and environment versions, calibration, provenance, timestamps, evidence classifications, limitations and blocked dependencies into a deterministic, verifiable evidence bundle. Re-running the same declared inputs must make differences inspectable; evidence must never be silently upgraded.
+- **Q12.6 — Independent review and qualification gate (final checkpoint):** provide a reviewer-facing package and explicit acceptance/qualification checklist; verify provenance, completeness, reproducibility, unresolved risks and external evidence. Separate software workflow acceptance from physical qualification, foundry sign-off and production authorization. No Q12.7 is planned.
+
+Exit criteria: the selected reference workflow is reproducible from explicit inputs; each stage has traceable outputs and honest status; immutable evidence is integrity-checked; unavailable external steps remain blocked; independent review findings and open limitations are published. Physical/foundry/production claims require independent external evidence and are never inferred from simulation or synthetic fixtures.
 
 ## Recommended implementation order
 

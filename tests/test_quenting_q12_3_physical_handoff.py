@@ -49,6 +49,12 @@ class Q123ReferencePhysicalHandoffTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "valid SHA-256"):
             build_reference_physical_handoff(_baseline(), workflow, _bindings())
 
+    def test_tampered_workflow_stage_fails_digest_integrity(self):
+        workflow = _workflow()
+        object.__setattr__(workflow.stages[0], "status", "spoofed")
+        with self.assertRaisesRegex(ValueError, "digest integrity"):
+            build_reference_physical_handoff(_baseline(), workflow, _bindings())
+
     def test_generic_geometry_pass_is_not_physical_drc(self):
         result = build_reference_physical_handoff(_baseline(), _workflow(), _bindings())
         self.assertEqual(result.stages[3].name, "generic_layout_geometry")

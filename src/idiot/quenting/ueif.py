@@ -141,6 +141,9 @@ def attach_quenting_geometry_export(
     artifact = export_report.artifact
     if artifact.media_type != "application/octet-stream":
         raise ValueError("Quenting GDSII/OASIS export media type is unexpected")
+    expected_suffixes = (".gds", ".gdsii") if export_request.output_format == "gdsii" else (".oas", ".oasis")
+    if not artifact.name.lower().endswith(expected_suffixes):
+        raise ValueError("Quenting export artifact name does not match its declared format")
     content = artifact_reader(artifact)
     if not isinstance(content, bytes) or not content:
         raise TypeError("trusted artifact_reader must return non-empty bytes")

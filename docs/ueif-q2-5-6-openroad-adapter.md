@@ -19,8 +19,8 @@ The run operation requires native synthesized Verilog, SDC constraints, and host
 - The adapter generates Tcl only from fixed templates and validated host-resolved paths.
 - Request options are a small allowlisted schema; they cannot contain Tcl, paths, executable names, environment values or arbitrary flags.
 - Invocation uses a fixed argv list with `shell=False`, isolated working directory, timeout and bounded output.
-- Inputs are regular files; symlinks and paths escaping their approved roots are rejected.
-- Outputs are checked for symlinks/workspace escape, bounded by file count and aggregate bytes, and registered as SHA-256-bound UEIF artifacts.
+- Inputs are regular files; symlinks and paths escaping their approved roots are rejected. The adapter stages digest-checked copies in a unique per-run workspace before invoking OpenROAD.
+- Outputs are checked for symlinks/workspace escape, bounded by file count and aggregate bytes, and registered as SHA-256-bound UEIF artifacts. DEF, routed Verilog and timing report output are captured separately.
 - Tool-reported completion and reports are provider evidence for the exact input revision, not sign-off, foundry approval or proof of fabrication readiness.
 - The adapter remains optional; no OpenROAD executable or platform is installed by the core package.
 

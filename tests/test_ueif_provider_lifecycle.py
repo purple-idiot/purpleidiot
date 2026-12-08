@@ -24,7 +24,7 @@ class ProviderLifecycleServiceTests(unittest.TestCase):
             system_name="Linux", machine="x86_64", distro_id="ubuntu",
         )
 
-    def run(self, command, **kwargs):
+    def fake_run(self, command, **kwargs):
         self.commands.append(command)
         if command[0] == "/usr/bin/apt-cache":
             return subprocess.CompletedProcess(
@@ -33,7 +33,7 @@ class ProviderLifecycleServiceTests(unittest.TestCase):
         return subprocess.CompletedProcess(command, 0, stdout="KiCad 9.0", stderr="")
 
     def test_list_and_inspect_are_read_only(self):
-        service = ProviderLifecycleService(which=self.which, run=self.run, planner=self.planner)
+        service = ProviderLifecycleService(which=self.which, run=self.fake_run, planner=self.planner)
         result = service.inspect_provider("kicad")
         self.assertEqual(result["status"], "available")
         self.assertEqual(result["version"], "KiCad 9.0")
@@ -43,7 +43,7 @@ class ProviderLifecycleServiceTests(unittest.TestCase):
         self.assertEqual(len(self.commands), 2)
 
     def test_plan_does_not_install_and_request_requires_host_authority(self):
-        service = ProviderLifecycleService(which=self.which, run=self.run, planner=self.planner)
+        service = ProviderLifecycleService(which=self.which, run=self.fake_run, planner=self.planner)
         plan = service.plan_install("klayout")
         self.assertEqual(plan["status"], "ready")
         self.assertEqual(self.commands[-1][:2], ["/usr/bin/apt-cache", "policy"])
@@ -61,7 +61,7 @@ class ProviderLifecycleServiceTests(unittest.TestCase):
             authorize_install=lambda plan: True,
             is_admin=lambda: True,
             which=self.which,
-            run=self.run,
+            run=self.fake_run,
             installer=installer,
             planner=self.planner,
         )
@@ -76,14 +76,14 @@ class ProviderLifecycleServiceTests(unittest.TestCase):
         )
 
     def test_unknown_provider_is_rejected(self):
-        service = ProviderLifecycleService(which=self.which, run=self.run)
+        service = ProviderLifecycleService(which=self.which, run=self.fake_run)
         with self.assertRaises(ValueError):
             service.inspect_provider("unknown")
         with self.assertRaises(ValueError):
             service.plan_install("unknown")
 
     def test_cli_list_and_plan_never_install(self):
-        service = ProviderLifecycleService(which=self.which, run=self.run)
+        service = ProviderLifecycleService(which=self.which, run=self.fake_run)
         output = io.StringIO()
         self.assertEqual(main(["providers", "list"], service=service, output=output), 0)
         self.assertIn('"providers"', output.getvalue())

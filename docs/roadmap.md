@@ -189,9 +189,12 @@ Q2 turns the merged UEIF integration foundation into a shared Studio experience.
 - Q2.2 — local workbench workspace, TACTO Product onboarding, Quenting logical-netlist import, and shared project list/detail experience: complete; merged in [PR #304](https://github.com/purple-idiot/purpleidiot/pull/304). Python 3.9–3.13 build/test and MPS optional-extra matrix passed (10/10 jobs).
 - Q2.3 — explicit host-configured adapter instances, capability presentation, user selection and request validation without provider execution: complete; merged in [PR #306](https://github.com/purple-idiot/purpleidiot/pull/306). Python 3.9–3.13 build/test and MPS optional-extra CI passed (10/10 jobs).
 - Q2.4 — durable job submission/list/detail/cancellation, status refresh, result summaries and artifact provenance viewer: complete (PR #308; CI 10/10). Scope and acceptance criteria: [Q2.4 job operations and evidence](ueif-q2-4-job-operations-evidence.md).
-- Q2.5.1 — provider integration boundary, host configuration/security contract, compatibility inventory and acceptance plan: complete; see [Q2.5 provider integration plan](ueif-q2-5-provider-integration.md).
-- Q2.5.2 — one deliberately selected external provider adapter, isolated optional dependencies and protocol conformance: planned; provider choice is an explicit product decision.
-- Q2.5.3 — Studio host wiring, operational diagnostics, failure/cancellation/evidence regression and Python 3.9–3.13 CI closeout: planned.
+- Q2.5.1 — multi-provider integration boundary, security contract, four-provider compatibility matrix and acceptance plan: complete; see [Q2.5 provider integration plan](ueif-q2-5-provider-integration.md).
+- Q2.5.2 — KiCad CLI adapter for TACTO electronics workflows: planned.
+- Q2.5.3 — KLayout adapter for GDSII/OASIS layout workflows: planned.
+- Q2.5.4 — ngspice adapter for SPICE circuit simulation: planned.
+- Q2.5.5 — OpenROAD adapter for digital ASIC physical-design workflows: planned.
+- Q2.5.6 — shared Studio configuration, multi-provider selection, operational/security acceptance and Python 3.9–3.13 CI closeout: planned.
 - Q2.6 — end-to-end acceptance, security/operational checks, packaging and regression CI: planned.
 
 Q2 boundaries: extend the existing Studio host rather than creating a second server; no universal PCB/quantum design schema; no automatic tool discovery/installation; no arbitrary shell execution; no credentials in project/job/provenance payloads; no claim of fabrication sign-off from provider success.

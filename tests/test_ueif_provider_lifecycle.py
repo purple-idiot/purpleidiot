@@ -196,13 +196,16 @@ class ProviderLifecycleServiceTests(unittest.TestCase):
         self.assertEqual(len(result["events"]), 2)
 
     def test_cli_list_and_plan_never_install(self):
-        service = ProviderLifecycleService(which=self.which, run=self.fake_run)
+        service = ProviderLifecycleService(which=self.which, run=self.fake_run, audit_store=RecordingAuditStore())
         output = io.StringIO()
         self.assertEqual(main(["providers", "list"], service=service, output=output), 0)
         self.assertIn('"providers"', output.getvalue())
         output = io.StringIO()
         self.assertEqual(main(["plan-install", "kicad"], service=service, output=output), 0)
         self.assertIn('"command_preview"', output.getvalue())
+        output = io.StringIO()
+        self.assertEqual(main(["audit"], service=service, output=output), 0)
+        self.assertIn('"status": "verified"', output.getvalue())
         self.assertTrue(all(command[0] != "/usr/bin/apt-get" for command in self.commands))
 
 

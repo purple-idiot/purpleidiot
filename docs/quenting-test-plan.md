@@ -684,10 +684,12 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 
 ## Q12.1 reference platform and design baseline acceptance
 
-- The reference case records an explicitly selected supported platform and documented chip/design revision; no platform, vendor, foundry, PDK or instrument is inferred or silently defaulted.
-- The baseline records exact toolchain/version identifiers, design inputs and constraints, platform capabilities, required workflow stages, evidence sources and known external dependencies.
-- Unsupported or unavailable capabilities are represented explicitly as blocked/unavailable, not as successful synthetic execution.
-- Selection and baseline records are deterministic, schema-validated and auditable; changing the selected platform/design creates a distinguishable revision rather than overwriting prior evidence.
-- Tests cover missing/ambiguous selection, unsupported platform, incomplete design identity, version/provenance capture, blocked dependencies, deterministic serialization and revision history.
+- The approved reference case is one provider-neutral two-qubit superconducting (transmon-family) software design. This is an explicit reference-case choice, not a Quenting-wide platform default.
+- The versioned baseline binds a supported platform ID, schema-validated parameter values, explicit units for every numeric parameter, stable design ID/revision, qubit count and connectivity.
+- The versioned logical netlist must pass existing structural validation. The technology-neutral layout must pass generic geometry validation; layout qubit IDs/count and coupler connectivity must agree with the declared device.
+- Toolchain identity must include Quenting version and supported Python range. Vendor, foundry, PDK and instrument dependencies must each have an explicit state; no external provider is inferred or contacted.
+- The Q12.1 reference fixture must be classified synthetic. Reject any attempt to label its synthetic parameters as measured evidence.
+- Canonical serialization and SHA-256 digest must be deterministic for equivalent connectivity ordering. Validation reports identify errors and state that the check is software/structural only.
+- Focused tests cover valid baseline, deterministic digest, unsupported platform, parameter/unit mismatch, missing or invalid dependency declarations, netlist/layout contract failures, layout/connectivity mismatch, synthetic evidence classification and invalid input types.
 - Acceptance requires focused Q12.1 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.
-- Q12.1 does not execute hardware, submit fabrication, claim DRC/LVS sign-off, perform lab characterization or authorize production.
+- Q12.1 does not execute hardware, submit fabrication, claim DRC/LVS sign-off, perform lab characterization or authorize qualification/production.

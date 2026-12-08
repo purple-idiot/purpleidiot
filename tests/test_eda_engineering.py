@@ -4,7 +4,7 @@ from idiot.eda import (
     AdapterRegistry, ArtifactRef, DesignRef, EDARequest, EDAService,
     MemoryJobStore, ToolCapabilities,
 )
-from idiot.eda.engineering import (
+from idiot.ai.engineering import (
     EngineeringActionRegistry, EngineeringOperationPolicy,
 )
 

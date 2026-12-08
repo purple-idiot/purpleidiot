@@ -228,6 +228,7 @@ class EngineeringLoopStep:
                 raise TypeError("assessment must be an EngineeringAssessment or None")
             if (
                 self.assessment.request_digest != self.request_digest
+                or self.assessment.result_digest != self.result_digest
                 or self.assessment.digest() != self.assessment_digest
                 or self.assessment.outcome != self.assessment_outcome
             ):

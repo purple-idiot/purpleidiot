@@ -261,6 +261,13 @@ class Q124CharacterizationWorkflowTests(unittest.TestCase):
                 self.baseline, tampered, self.lifecycle, dataset,
             )
 
+    def test_dataset_provenance_snapshot_is_immutable(self):
+        dataset = _dataset(self.baseline, self.reference, self.revision)
+        with self.assertRaisesRegex(TypeError, "immutable"):
+            dataset.acquisition_conditions["shots"] = 1
+        with self.assertRaisesRegex(TypeError, "immutable"):
+            dataset.provenance["source"] = "rewritten"
+
     def test_tampered_dataset_changes_digest(self):
         first = _dataset(self.baseline, self.reference, self.revision)
         second = _dataset(

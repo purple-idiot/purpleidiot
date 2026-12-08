@@ -238,6 +238,8 @@ class EDAStudioOnboardingTests(unittest.TestCase):
             self.assertEqual(submitted.status_code, 200, submitted.text)
             job = submitted.json()
             self.assertEqual(job["state"], "queued")
+            self.assertNotIn("provider_job_id", job)
+            self.assertTrue(job["provider_job_id_present"])
             self.assertTrue(adapter.submitted)
             self.assertEqual(job["operation"], "export")
             adapter.provider_state = "succeeded"

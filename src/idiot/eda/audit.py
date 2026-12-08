@@ -96,5 +96,35 @@ class JsonlInstallAuditStore:
             os.close(descriptor)
         return safe_event["event_digest"]
 
+    def read_verified(self):
+        """Read records and verify each canonical record digest before returning."""
+        records = []
+        try:
+            handle = open(self.path, "r", encoding="utf-8")
+        except FileNotFoundError:
+            return records
+        with handle:
+            for line_number, line in enumerate(handle, 1):
+                if not line.strip():
+                    continue
+                try:
+                    event = json.loads(line)
+                    supplied_digest = event.pop("event_digest")
+                    canonical = json.dumps(
+                        event, sort_keys=True, separators=(",", ":"), ensure_ascii=True
+                    )
+                except (ValueError, KeyError, TypeError) as exc:
+                    raise ValueError(
+                        "invalid installation audit record at line {}".format(line_number)
+                    ) from exc
+                expected_digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+                if supplied_digest != expected_digest:
+                    raise ValueError(
+                        "installation audit digest mismatch at line {}".format(line_number)
+                    )
+                event["event_digest"] = supplied_digest
+                records.append(event)
+        return records
+
 
 __all__ = ["JsonlInstallAuditStore", "redact"]

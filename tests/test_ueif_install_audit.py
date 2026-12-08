@@ -56,7 +56,7 @@ class InstallAuditStoreTests(unittest.TestCase):
                 }.get(name)
             def run(command, **kwargs):
                 return subprocess.CompletedProcess(
-                    command, 0, stdout="Candidate: 8.0.5+dfsg-1\\n", stderr=""
+                    command, 0, stdout="Candidate: 8.0.5+dfsg-1\n", stderr=""
                 )
             def planner(provider_id, version=None, which=None, run=None):
                 return create_install_plan(

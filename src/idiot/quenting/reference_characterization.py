@@ -264,7 +264,12 @@ def run_reference_characterization_workflow(
     expected_unit = dataset.acquisition_conditions.get("unit") if template.unit_context_key else template.unit
     if dataset.measurement_unit != expected_unit:
         raise ValueError("dataset measurement_unit does not match its characterization template")
-    CharacterizationTemplateCatalog._validate_sweep(template, [item.sweep_value for item in dataset.observations])
+    sweep_values = [item.sweep_value for item in dataset.observations]
+    if template.value_kind == "positive_integer":
+        if any(not value.is_integer() for value in sweep_values):
+            raise ValueError("positive_integer template sweep values must be integers")
+        sweep_values = [int(value) for value in sweep_values]
+    CharacterizationTemplateCatalog._validate_sweep(template, sweep_values)
 
     calibration = calibration_lifecycle.get_revision(dataset.calibration_revision_id)
     if _timestamp(calibration.created_at_utc, "calibration creation timestamp") > _timestamp(

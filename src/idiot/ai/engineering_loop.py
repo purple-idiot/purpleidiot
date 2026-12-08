@@ -194,6 +194,7 @@ class EngineeringLoopStep:
     result_digest: str = ""
     assessment_digest: str = ""
     assessment_outcome: str = ""
+    assessment: EngineeringAssessment = None
 
     def __post_init__(self):
         if isinstance(self.iteration, bool) or not isinstance(self.iteration, int) or self.iteration < 1:
@@ -218,6 +219,15 @@ class EngineeringLoopStep:
                 raise ValueError("{} must be a lowercase SHA-256 digest".format(name))
         if self.assessment_outcome and self.assessment_outcome not in _OUTCOMES:
             raise ValueError("unsupported assessment outcome")
+        if self.assessment is not None:
+            if not isinstance(self.assessment, EngineeringAssessment):
+                raise TypeError("assessment must be an EngineeringAssessment or None")
+            if (
+                self.assessment.request_digest != self.request_digest
+                or self.assessment.digest() != self.assessment_digest
+                or self.assessment.outcome != self.assessment_outcome
+            ):
+                raise ValueError("stored assessment does not match step digests and outcome")
 
     def as_dict(self):
         return {
@@ -232,6 +242,7 @@ class EngineeringLoopStep:
             "result_digest": self.result_digest,
             "assessment_digest": self.assessment_digest,
             "assessment_outcome": self.assessment_outcome,
+            "assessment": self.assessment.as_dict() if self.assessment else None,
         }
 
 
@@ -517,6 +528,7 @@ class EngineeringLoopCoordinator:
             step, state="assessed", result_digest=result.digest(),
             assessment_digest=assessment.digest(),
             assessment_outcome=assessment.outcome,
+            assessment=assessment,
         )
         if assessment.outcome == "pass":
             return self._save(
@@ -535,6 +547,81 @@ class EngineeringLoopCoordinator:
         return self._save(
             run, steps=run.steps[:-1] + (updated_step,), state="awaiting_correction",
         )
+
+    def build_review_package(self, run_id, results_by_iteration):
+        """Build a digest-bound review package from supplied terminal EDA results.
+
+        The host supplies results from its trusted result store. Artifact references
+        are included with their expected digests; this method does not read artifact
+        bytes and therefore does not claim byte-level integrity verification.
+        """
+        run = self.get(run_id)
+        if not isinstance(results_by_iteration, dict):
+            raise TypeError("results_by_iteration must be a mapping of iteration to EDAResult")
+        valid_iterations = {step.iteration for step in run.steps}
+        if any(
+            isinstance(key, bool) or not isinstance(key, int) or key not in valid_iterations
+            for key in results_by_iteration
+        ):
+            raise ValueError("review package contains an unknown iteration")
+        packaged_steps = []
+        for step in run.steps:
+            result = results_by_iteration.get(step.iteration)
+            if step.result_digest:
+                if not isinstance(result, EDAResult):
+                    raise ValueError("review package is missing a result for an assessed iteration")
+                if (
+                    result.digest() != step.result_digest
+                    or result.request_digest != step.request_digest
+                    or result.adapter_id != step.adapter_id
+                ):
+                    raise ValueError("review package result does not match the recorded iteration")
+            elif result is not None:
+                raise ValueError("unassessed iteration cannot include an accepted result")
+            artifacts = [item.as_dict() for item in step.request.input_artifacts]
+            if result is not None:
+                artifacts.extend(item.as_dict() for item in result.output_artifacts)
+            packaged_steps.append({
+                "iteration": step.iteration,
+                "proposal_id": step.proposal_id,
+                "job_id": step.job_id,
+                "adapter_id": step.adapter_id,
+                "revision": step.request.design_ref.as_dict(),
+                "request_digest": step.request_digest,
+                "result_digest": step.result_digest,
+                "assessment_digest": step.assessment_digest,
+                "assessment": step.assessment.as_dict() if step.assessment else None,
+                "artifacts": artifacts,
+                "evidence_scope": "exact revision and request digest",
+                "artifact_integrity": "digest references recorded; byte verification is not asserted here",
+            })
+        payload = {
+            "schema_version": "1.0",
+            "run_id": run.run_id,
+            "project_id": run.project_id,
+            "domain": run.domain,
+            "state": run.state,
+            "policy_digest": run.policy_digest,
+            "stop_reason": run.stop_reason,
+            "iteration_budget": {
+                "used": len(run.steps),
+                "maximum": self.policy.max_iterations,
+            },
+            "job_budget": {
+                "used": sum(1 for step in run.steps if step.job_id),
+                "maximum": self.policy.max_jobs,
+            },
+            "steps": packaged_steps,
+            "limitations": [
+                "Provider results and AI assessments are not physical sign-off, certification, foundry approval or release authorization.",
+                "Artifact references include expected digests; byte-level verification must be read from the host provenance record.",
+                "The package contains structured assessments supplied by the AI/host layer; it does not independently validate engineering correctness.",
+            ],
+        }
+        return {
+            "package": payload,
+            "package_digest": _canonical_digest(payload),
+        }
 
     def propose_correction(self, run_id, next_request, adapter_id):
         """Register a new immutable revision as a fresh, approval-gated proposal."""

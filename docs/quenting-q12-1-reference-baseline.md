@@ -45,11 +45,13 @@ These are synthetic test inputs, not published device specifications, measured o
 - Two-qubit connectivity and a versioned technology-neutral logical netlist.
 - Parametric layout with declared micrometre units, outline, qubit placements and coupler.
 - Toolchain identity and supported Python range.
+- Explicit design constraints bound to the layout dimensions and units.
+- Workflow-stage inventory distinguishing available software checks, planned integration, and blocked physical/lab stages.
 - Explicit status for vendor, foundry, PDK and instrument dependencies.
 - Synthetic evidence classification.
 - Canonical JSON and SHA-256 baseline digest.
 
-The new `ReferenceDesignBaseline` API validates these records without discovering or contacting external services. Its report checks platform schema, parameter-unit coverage, dependency declarations, logical netlist, qubit/layout consistency, and connectivity/layout consistency.
+The new `ReferenceDesignBaseline` API validates these records without discovering or contacting external services. Its report checks platform schema, parameter-unit coverage, explicit constraints, workflow-stage declarations, dependency declarations, logical netlist, qubit/layout consistency, and connectivity/layout consistency.
 
 ## Acceptance criteria
 
@@ -88,6 +90,18 @@ baseline = ReferenceDesignBaseline(
     netlist=netlist,  # caller supplies a versioned logical Netlist
     layout=layout,    # caller supplies a QuantumChipLayout
     toolchain={"quenting_version": "0.2.0", "python_requires": ">=3.9"},
+    design_constraints={
+        "qubit_count": 2, "layout_units": "um", "layout_width_um": 200.0,
+        "layout_height_um": 100.0, "min_spacing_um": 10.0,
+    },
+    workflow_stages=(
+        {"name": "platform_contract_validation", "status": "available"},
+        {"name": "logical_netlist_validation", "status": "available"},
+        {"name": "parametric_layout_validation", "status": "available"},
+        {"name": "design_to_compile_integration", "status": "planned"},
+        {"name": "physical_drc_lvs", "status": "blocked"},
+        {"name": "lab_characterization", "status": "blocked"},
+    ),
     external_dependencies=(
         {"kind": "vendor", "status": "unselected"},
         {"kind": "foundry", "status": "unselected"},

@@ -188,6 +188,7 @@ class EngineeringLoopStep:
     adapter_id: str
     request: EDARequest
     request_digest: str
+    action_policy_digest: str = ""
     job_id: str = ""
     state: str = "pending_approval"
     approved_by: str = ""
@@ -213,6 +214,8 @@ class EngineeringLoopStep:
             value = getattr(self, name)
             if value:
                 object.__setattr__(self, name, _text(value, name))
+        if self.action_policy_digest and not re.fullmatch(r"[0-9a-f]{64}", self.action_policy_digest):
+            raise ValueError("action_policy_digest must be a lowercase SHA-256 digest")
         for name in ("result_digest", "assessment_digest"):
             value = getattr(self, name)
             if value and not re.fullmatch(r"[0-9a-f]{64}", value):
@@ -240,6 +243,7 @@ class EngineeringLoopStep:
             "proposal_id": self.proposal_id,
             "adapter_id": self.adapter_id,
             "request_digest": self.request_digest,
+            "action_policy_digest": self.action_policy_digest,
             "request": self.request.as_dict(),
             "design_ref": self.request.design_ref.as_dict(),
             "job_id": self.job_id,
@@ -361,6 +365,7 @@ class MemoryEngineeringLoopStore:
                 or previous.proposal_id != current.proposal_id
                 or previous.adapter_id != current.adapter_id
                 or previous.request_digest != current.request_digest
+                or previous.action_policy_digest != current.action_policy_digest
                 or previous.request.digest() != current.request.digest()
             ):
                 raise ValueError("loop step identity and request cannot be changed")
@@ -419,6 +424,7 @@ class EngineeringLoopCoordinator:
             raise ValueError("every loop iteration requires a human approval policy")
         return EngineeringLoopStep(
             iteration, proposal_id, adapter_id, request, request.digest(),
+            action_policy_digest=policy.digest(),
         ), job_id
 
     def start(self, run_id, request, adapter_id):
@@ -451,8 +457,18 @@ class EngineeringLoopCoordinator:
             proposal = self.action_registry.propose(
                 step.request, step.adapter_id, step.proposal_id,
             )
-        if proposal.request_digest != step.request_digest:
-            raise ValueError("restored action proposal does not match the durable loop request")
+        policy = next((
+            item for item in self.action_registry.list_policies()
+            if item.adapter_id == step.adapter_id
+            and item.operation == step.request.operation
+        ), None)
+        if policy is None or policy.digest() != step.action_policy_digest:
+            raise ValueError("trusted engineering action policy changed since this loop was created")
+        if (
+            proposal.request_digest != step.request_digest
+            or proposal.policy_digest != step.action_policy_digest
+        ):
+            raise ValueError("restored action proposal does not match the durable request and policy")
         if step.approved_by and proposal.state == "pending_approval":
             proposal = self.action_registry.approve(step.proposal_id, step.approved_by)
         return proposal

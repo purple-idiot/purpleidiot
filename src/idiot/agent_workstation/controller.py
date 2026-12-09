@@ -5,7 +5,7 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .contracts import TaskSnapshot, TaskSpec, TaskStatus, WorkerSpec, WorkerStatus
+from .contracts import TaskSnapshot, TaskSpec, TaskStatus, WorkerMessage, WorkerSpec, WorkerStatus
 
 
 def _now():
@@ -57,6 +57,13 @@ class WorkstationStore:
                     branch TEXT NOT NULL UNIQUE, path TEXT NOT NULL UNIQUE,
                     created_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS messages (
+                    message_id TEXT PRIMARY KEY, task_id TEXT NOT NULL,
+                    sender_id TEXT NOT NULL, recipient_id TEXT NOT NULL,
+                    message_type TEXT NOT NULL, payload TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS messages_task_idx ON messages(task_id, created_at);
             """)
 
     def close(self):
@@ -302,3 +309,45 @@ class WorkstationStore:
             return tuple(dict(row) for row in self._db.execute(
                 "SELECT * FROM workspaces ORDER BY created_at,task_id"
             ).fetchall())
+
+    def send_message(self, message):
+        if not isinstance(message, WorkerMessage):
+            raise TypeError("message must be a WorkerMessage")
+        payload = json.dumps(dict(message.payload), ensure_ascii=False,
+                             allow_nan=False, separators=(",", ":"))
+        with self._lock:
+            for worker_id in (message.sender_id, message.recipient_id):
+                if self._db.execute(
+                    "SELECT 1 FROM workers WHERE worker_id=?", (worker_id,)
+                ).fetchone() is None:
+                    raise KeyError("message references an unregistered worker")
+            if self._db.execute(
+                "SELECT 1 FROM tasks WHERE task_id=?", (message.task_id,)
+            ).fetchone() is None:
+                raise KeyError("message references an unknown task")
+            self._db.execute(
+                "INSERT INTO messages VALUES(?,?,?,?,?,?,?)",
+                (message.message_id, message.task_id, message.sender_id,
+                 message.recipient_id, message.message_type, payload, message.created_at),
+            )
+        return message.message_id
+
+    def list_messages(self, *, task_id=None, limit=100):
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 10000:
+            raise ValueError("limit must be between 1 and 10000")
+        with self._lock:
+            if task_id is None:
+                rows = self._db.execute(
+                    "SELECT * FROM messages ORDER BY created_at DESC LIMIT ?", (limit,)
+                ).fetchall()
+            else:
+                rows = self._db.execute(
+                    "SELECT * FROM messages WHERE task_id=? ORDER BY created_at DESC LIMIT ?",
+                    (task_id, limit),
+                ).fetchall()
+            return tuple({
+                "message_id": row["message_id"], "task_id": row["task_id"],
+                "sender_id": row["sender_id"], "recipient_id": row["recipient_id"],
+                "message_type": row["message_type"], "payload": json.loads(row["payload"]),
+                "created_at": row["created_at"],
+            } for row in rows)

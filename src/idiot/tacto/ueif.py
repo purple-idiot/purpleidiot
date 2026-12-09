@@ -6,7 +6,10 @@ UEIF. The normal TACTO package and its existing workflows remain independent.
 import hashlib
 import json
 
-from idiot.eda import DesignRef, EDARequest, PayloadRef, ProjectManifest, RequirementRef
+from idiot.eda import (
+    ArtifactRef, DesignRef, EDARequest, PayloadRef, ProjectManifest,
+    RequirementRef, NativeArtifactRecord, ArtifactRegistry, intake_artifact_bytes,
+)
 from .models import ProductRequirement
 from .models import Product
 
@@ -95,6 +98,76 @@ def build_tacto_eda_request(
     )
 
 
+
+def attach_tacto_native_artifact(
+    workspace, project_id, product, artifact_id, media_type, content, suffix,
+    source_tool, source_tool_version, format_name, format_version, recorded_at,
+    artifact_registry,
+):
+    """Attach authoritative TACTO-owned native bytes to the exact UEIF revision.
+
+    Source-store access remains in trusted host code. This function accepts
+    bytes, never a client path or URL, verifies the immutable TACTO product
+    snapshot identity, stores bytes through the UEIF host workspace, and
+    registers digest-bound source provenance in the host artifact registry.
+    """
+    import re
+
+    if not isinstance(product, Product):
+        raise TypeError("product must be a TACTO Product")
+    if not isinstance(content, bytes):
+        raise TypeError("native artifact content must be bytes")
+    if not content:
+        raise ValueError("native artifact content must not be empty")
+    if not isinstance(suffix, str) or not re.fullmatch(r"[a-z0-9_]{1,16}", suffix):
+        raise ValueError("suffix must be a safe lowercase extension")
+    if not callable(getattr(workspace, "get_project", None)) or not callable(
+        getattr(workspace, "attach_native_artifact", None)
+    ):
+        raise TypeError("workspace must provide trusted UEIF project and artifact methods")
+    if not isinstance(artifact_registry, ArtifactRegistry):
+        raise TypeError("artifact_registry must implement ArtifactRegistry")
+
+    project = workspace.get_project(project_id)
+    manifest = ProjectManifest.from_dict(project.get("manifest"))
+    expected_manifest = build_tacto_project_manifest(product, manifest.payload_ref)
+    if (
+        project.get("domain") != TACTO_DOMAIN
+        or manifest.design_ref.domain != TACTO_DOMAIN
+        or manifest.project_id != project_id
+        or manifest.project_id != product.product_id
+        or manifest.design_ref != expected_manifest.design_ref
+    ):
+        raise ValueError(
+            "TACTO product identity or immutable revision does not match the UEIF project"
+        )
+
+    digest = hashlib.sha256(content).hexdigest()
+    location = "workspace://eda/artifacts/{}.{}".format(digest, suffix)
+    artifact_ref = ArtifactRef(
+        artifact_id, "input", media_type, location, digest, len(content),
+    )
+    record = NativeArtifactRecord(
+        artifact_ref=artifact_ref,
+        project_id=project_id,
+        design_ref=manifest.design_ref,
+        source_tool=source_tool,
+        source_tool_version=source_tool_version,
+        format_name=format_name,
+        format_version=format_version,
+        recorded_at=recorded_at,
+        origin_kind="native",
+    )
+    attached = workspace.attach_native_artifact(
+        project_id, artifact_id, media_type, content, suffix,
+    )
+    if ArtifactRef(**attached) != artifact_ref:
+        raise ValueError(
+            "UEIF workspace returned an artifact reference that differs from the verified source"
+        )
+    intake_artifact_bytes(artifact_registry, record, content)
+    return record
+
 def serialize_tacto_requirement_document(requirement):
     """Return canonical UTF-8 bytes for one TACTO-owned requirement."""
     if not isinstance(requirement, ProductRequirement):
@@ -144,4 +217,5 @@ __all__ = [
     "build_tacto_eda_request",
     "serialize_tacto_requirement_document",
     "build_tacto_requirement_ref",
+    "attach_tacto_native_artifact",
 ]

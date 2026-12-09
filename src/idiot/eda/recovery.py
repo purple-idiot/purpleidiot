@@ -49,6 +49,7 @@ class IdempotencyRecord:
 
     key_digest: str
     request_digest: str
+    adapter_id: str
     job_id: str
     created_at: str
     state: str = "reserved"
@@ -60,6 +61,7 @@ class IdempotencyRecord:
         if not isinstance(self.key_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", self.key_digest):
             raise ValueError("key_digest must be a lowercase SHA-256 digest")
         _digest(self.request_digest, "request_digest")
+        object.__setattr__(self, "adapter_id", _text(self.adapter_id, "adapter_id"))
         object.__setattr__(self, "job_id", _text(self.job_id, "job_id"))
         _parse_timestamp(self.created_at, "created_at")
         if self.state not in _IDEMPOTENCY_STATES:
@@ -70,6 +72,7 @@ class IdempotencyRecord:
             "schema_version": self.schema_version,
             "key_digest": self.key_digest,
             "request_digest": self.request_digest,
+            "adapter_id": self.adapter_id,
             "job_id": self.job_id,
             "created_at": self.created_at,
             "state": self.state,
@@ -102,7 +105,7 @@ class IdempotencyCapacityError(RuntimeError):
 class IdempotencyStore(Protocol):
     """Host store contract; claim must be atomic across concurrent workers."""
 
-    def claim(self, idempotency_key, request_digest, job_id, created_at):
+    def claim(self, idempotency_key, request_digest, adapter_id, job_id, created_at):
         ...
 
     def update_state(self, idempotency_key, job_id, new_state):
@@ -122,17 +125,21 @@ class MemoryIdempotencyStore:
         self._records = {}
         self._lock = threading.RLock()
 
-    def claim(self, idempotency_key, request_digest, job_id, created_at):
+    def claim(self, idempotency_key, request_digest, adapter_id, job_id, created_at):
         key = _key_digest(idempotency_key)
         _digest(request_digest, "request_digest")
+        _text(adapter_id, "adapter_id")
         _text(job_id, "job_id")
         _parse_timestamp(created_at, "created_at")
         with self._lock:
             existing = self._records.get(key)
             if existing is not None:
-                if existing.request_digest != request_digest:
+                if (
+                    existing.request_digest != request_digest
+                    or existing.adapter_id != adapter_id
+                ):
                     raise IdempotencyConflictError(
-                        "idempotency key is already bound to a different request digest"
+                        "idempotency key is already bound to a different request or adapter"
                     )
                 action = (
                     "reuse_existing"
@@ -146,7 +153,7 @@ class MemoryIdempotencyStore:
                 )
             record = IdempotencyRecord(
                 key_digest=key, request_digest=request_digest,
-                job_id=job_id, created_at=created_at,
+                adapter_id=adapter_id, job_id=job_id, created_at=created_at,
             )
             self._records[key] = record
             return IdempotencyDecision(record, "execute")
@@ -179,6 +186,7 @@ class MemoryIdempotencyStore:
             updated = IdempotencyRecord(
                 key_digest=existing.key_digest,
                 request_digest=existing.request_digest,
+                adapter_id=existing.adapter_id,
                 job_id=existing.job_id, created_at=existing.created_at,
                 state=new_state,
             )

@@ -29,7 +29,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 |---|---|---|
 | Q1 | UEIF Core Foundation | Complete |
 | Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.6 cross-domain acceptance |
-| Q3 | Engineering Intent, Traceability and Revision Control | In progress — Q3.1 and Q3.2 merged; Q3.3 native artifact registry in progress; Q2.6.5 live acceptance remains separately tracked |
+| Q3 | Engineering Intent, Traceability and Revision Control | In progress — Q3.1–Q3.3 merged; Q3.4 constraints and assumptions register next; Q2.6.5 live acceptance remains separately tracked |
 | Q4 | Verification and Multi-Tool Workflows | Planned |
 | Q5 | Execution Operations, Security and Reliability | Planned |
 | Q6 | Adapter Ecosystem and Developer Extensibility | Planned |
@@ -152,7 +152,7 @@ Installer backends use fixed, reviewed provider-specific operations and argument
 |---|---|---|---|
 | Q3.1 | Domain-owned requirement intake | Stable IDs, units, constraints, source and owner; typed domain payloads | Complete — PR #337, merge `9105fcd`; 10/10 CI jobs passed; host persistence/batch integration remains a host-runtime responsibility and was not claimed as part of the neutral intake contract |
 | Q3.2 | Requirement-to-design trace links | Links to domain objects and immutable revisions; explicit coverage states | Complete — PR #338, merge `5a2147a7ec1dda2ea7be8ad06300b3b953bd3c5c`; CI 10/10 passed |
-| Q3.3 | Native artifact intake/export registry | Media type, digest, source tool/version and reviewed conversion boundary | In progress — immutable artifact records, verified host-mediated intake/export, conversion lineage and review gate implemented on branch `ueif/q3-3-native-artifact-registry`; CI/review pending |
+| Q3.3 | Native artifact intake/export registry | Media type, digest, source tool/version and reviewed conversion boundary | Complete — PR #339, merge `9f6d1d317a10ec15b3b3054bd9d851738d0e1370`; 10/10 CI jobs passed on the merged head before merge |
 | Q3.4 | Constraints and assumptions register | Explicit operating conditions, tolerances, technology/platform selections and unresolved assumptions | Planned |
 | Q3.5 | Revision and change-impact graph | Immutable revisions; affected requirements, artifacts, jobs and evidence identified | Planned |
 | Q3.6 | Review and approval workflow | Human decision identity, scope, timestamps, expiry/revocation and audit history | Planned |

@@ -70,28 +70,49 @@ class WorkspaceFileAccess:
         return sorted(items, key=lambda item: (item["kind"] != "directory", item["name"]))
 
 
-def build_workspace_tools(workspace, command_runner, *, worker_id, task_id):
+def build_workspace_tools(workspace, command_runner, *, worker_id, task_id, capabilities=()):
     """Build explicit tools bound to a single task worktree and command policy."""
     if not callable(getattr(command_runner, "run", None)):
         raise TypeError("command_runner must implement run()")
     access = WorkspaceFileAccess(workspace)
+    if isinstance(capabilities, (str, bytes)):
+        raise TypeError("capabilities must be an iterable of capability names")
+    capabilities = frozenset(capabilities)
+    allowed_profiles = set()
+    if "run_tests" in capabilities:
+        allowed_profiles.add("python_tests")
+    if "run_frontend_checks" in capabilities:
+        allowed_profiles.update(("frontend_app_check", "frontend_telemetry_check"))
+    if "run_ci_checks" in capabilities:
+        allowed_profiles.update(("python_compile", "git_status"))
 
     def run_check(profile_id):
+        if profile_id not in allowed_profiles:
+            raise PermissionError("worker capability does not permit this check profile")
         return command_runner.run(
             profile_id, worker_id=worker_id, task_id=task_id,
             cwd=access.root, timeout_seconds=900,
         )
 
-    return (
-        Tool("read_file", "Read a UTF-8 file inside the assigned worktree.",
-             access.read_file, ("path",), ("path",)),
-        Tool("write_file", "Create or replace a UTF-8 file inside the assigned worktree.",
-             access.write_file, ("path", "content"), ("path", "content")),
-        Tool("list_files", "List immediate files and directories inside the assigned worktree.",
-             access.list_files, (), ("path",)),
-        Tool("run_check", "Run one fixed allowlisted repository check profile.",
-             run_check, ("profile_id",), ("profile_id",)),
-    )
+    tools = []
+    if "read_repository" in capabilities:
+        tools.extend((
+            Tool("read_file", "Read a UTF-8 file inside the assigned worktree.",
+                 access.read_file, ("path",), ("path",)),
+            Tool("list_files", "List immediate files and directories inside the assigned worktree.",
+                 access.list_files, (), ("path",)),
+        ))
+    if "write_worktree" in capabilities:
+        tools.append(Tool(
+            "write_file", "Create or replace a UTF-8 file inside the assigned worktree.",
+            access.write_file, ("path", "content"), ("path", "content"),
+        ))
+    if allowed_profiles:
+        tools.append(Tool(
+            "run_check", "Run one fixed check profile permitted by this worker's capabilities.",
+            run_check, ("profile_id",), ("profile_id",),
+        ))
+    return tuple(tools)
 
 
 __all__ = ["WorkspaceFileAccess", "build_workspace_tools"]

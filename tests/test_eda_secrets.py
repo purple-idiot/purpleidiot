@@ -19,6 +19,14 @@ class FakeSecretProvider:
 
 
 class SecretProviderBoundaryTests(unittest.TestCase):
+    def test_public_exports_and_immutable_reference(self):
+        from idiot.eda import SECRET_PROVIDER_SCHEMA_VERSION, SecretProviderBoundary as PublicBoundary
+        self.assertEqual(SECRET_PROVIDER_SCHEMA_VERSION, "1.0")
+        self.assertIs(PublicBoundary, SecretProviderBoundary)
+        reference = SecretReference("vault_a", "key")
+        with self.assertRaises(AttributeError):
+            reference.secret_id = "changed"
+
     def test_reference_contains_only_opaque_metadata(self):
         reference = SecretReference(
             "vault_a", "eda/provider/kicad", "v3", ("signing", "license")

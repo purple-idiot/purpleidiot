@@ -1,6 +1,6 @@
 # UEIF Q6.5 — Language-Neutral Adapter Interoperability
 
-**Status:** In progress  
+**Status:** Complete  
 **Protocol:** ueif.adapter.v1  
 **Scope:** optional C/C++, Rust, JavaScript and Dart adapter implementations through a stable language-neutral wire contract.
 

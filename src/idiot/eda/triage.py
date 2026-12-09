@@ -9,6 +9,7 @@ from typing import Tuple
 
 from .contracts import _canonical_digest, _text
 from .results import VerificationResultSet
+from .revisions import RevisionNodeRef
 
 
 FAILURE_TRIAGE_SCHEMA_VERSION = "1.0"
@@ -192,6 +193,8 @@ class FailureTriageCase:
     def with_link(self, link):
         if not isinstance(link, FailureTriageLink):
             raise TypeError("link must be a FailureTriageLink")
+        if self.status == "closed":
+            raise ValueError("closed triage cases cannot accept new links")
         if link.target_revision_digest != self.target_revision.digest():
             raise ValueError("link must reference the case's exact design revision")
         if any(item.link_id == link.link_id for item in self.links):
@@ -251,8 +254,8 @@ class FailureTriageWorkspace:
         return updated
 
     def list_for_revision(self, target_revision):
-        if not hasattr(target_revision, "digest"):
-            raise TypeError("target_revision must expose a revision digest")
+        if not isinstance(target_revision, RevisionNodeRef):
+            raise TypeError("target_revision must be a RevisionNodeRef")
         revision_digest = target_revision.digest()
         return tuple(
             case for case in self._cases.values()

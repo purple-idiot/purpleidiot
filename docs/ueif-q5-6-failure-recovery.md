@@ -20,7 +20,8 @@ Make interrupted execution recoverable without blindly replaying work, exceeding
 ## Safety boundaries
 
 - Idempotency is only as durable and cross-process safe as the host-provided store. The in-memory implementation is explicitly ephemeral.
-- The host must persist the idempotency claim and job record transactionally before external dispatch. If a crash leaves dispatch outcome uncertain, reconcile the existing provider job; do not submit again.
+- The caller must validate the request and selected adapter before claiming, then gate dispatch strictly on the first `execute` decision. The host must persist the idempotency claim and job record transactionally before external dispatch. If a crash leaves dispatch outcome uncertain, reconcile the existing provider job; do not submit again.
+- This milestone defines the neutral ledger and host-store contract; it does not automatically wrap the existing `EDAService.submit` method or claim that existing Studio dispatch paths are wired to use it.
 - A UEIF idempotency key does not magically guarantee provider-side exactly-once execution. Providers must support and honor their own idempotency token for that stronger guarantee.
 - Retry policy evaluation is advisory and deterministic. The host owns scheduling, attempt execution, cancellation, resource accounting and audit.
 - Reconciliation consumes supplied observations only. It does not call adapters, probe executables, poll providers, resubmit jobs or persist records.

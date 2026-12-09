@@ -1,6 +1,6 @@
 # UEIF Q5.5 — Telemetry and Diagnostics
 
-**Status:** In progress  
+**Status:** Implementation committed; CI and review pending  
 **Branch:** `ueif/q5-5-telemetry-diagnostics`  
 **Baseline:** Q5.4 resource-quota contracts  
 **Scope:** dependency-light telemetry contracts and deterministic adapter-health diagnostics.
@@ -39,7 +39,7 @@ Make UEIF operations observable without coupling the core package to a logging, 
 
 ## Implementation sequence
 
-1. Inspect existing job, adapter, secret and quota contracts to reuse stable identities and avoid leaking sensitive values.
-2. Implement event, metric, health and diagnostics records plus bounded in-memory sinks.
-3. Add focused security, determinism, compatibility and integration tests.
-4. Update the master roadmap and interactive tracker together, then run exact-head CI and review before merge.
+1. Existing job, adapter, secret and quota contracts were inspected; secret redaction reuses the established install-audit redactor.
+2. Implemented event, metric, health and diagnostics records plus a bounded in-memory sink.
+3. Added focused redaction, validation, determinism, health freshness and bounded-storage tests.
+4. Roadmap and interactive tracker are marked in progress. Exact-head CI and review remain pending.

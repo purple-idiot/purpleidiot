@@ -156,7 +156,7 @@ def create_app(data_dir, workspace_root, auth_token, *, repository=None):
     async def register_worker(payload: dict):
         allowed = {
             "worker_id", "role_id", "display_name", "workspace_path",
-            "status", "capabilities", "max_concurrent_tasks",
+            "status", "capabilities", "max_concurrent_tasks", "process_id",
         }
         if set(payload) - allowed or not {"worker_id", "role_id", "display_name"}.issubset(payload):
             return JSONResponse(status_code=400, content={"detail": "invalid_worker_fields"})
@@ -306,7 +306,14 @@ def create_app(data_dir, workspace_root, auth_token, *, repository=None):
 
     @app.get("/api/telemetry")
     async def telemetry():
-        return resources.snapshot(active_processes=runner.active_processes())
+        active = list(runner.active_processes())
+        for worker in store.list_workers():
+            if worker.get("process_id"):
+                active.append({
+                    "pid": worker["process_id"], "worker_id": worker["worker_id"],
+                    "task_id": None,
+                })
+        return resources.snapshot(active_processes=active)
 
     @app.get("/api/telemetry/history")
     async def telemetry_history(limit: int = 100):

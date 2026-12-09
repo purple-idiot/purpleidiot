@@ -51,6 +51,30 @@ class WorkspaceFileAccessTests(unittest.TestCase):
         self.assertEqual({tool.name for tool in developer},
                          {"read_file", "list_files", "write_file", "run_check"})
 
+
+    def test_communicate_capability_adds_structured_message_tool(self):
+        class FakeRunner:
+            def run(self, profile_id, **kwargs):
+                return {"profile_id": profile_id}
+        class FakeStore:
+            def __init__(self):
+                self.messages = []
+            def send_message(self, message):
+                self.messages.append(message)
+        store = FakeStore()
+        tools = build_workspace_tools(
+            self.root, FakeRunner(), worker_id="core", task_id="task-a",
+            capabilities=("communicate",), store=store,
+        )
+        message_tool = next(tool for tool in tools if tool.name == "send_message")
+        result = message_tool.handler(
+            recipient_id="qa", message_type="handoff",
+            payload={"finding": "test the parser"},
+        )
+        self.assertEqual(result["recipient_id"], "qa")
+        self.assertEqual(store.messages[0].sender_id, "core")
+        self.assertEqual(store.messages[0].task_id, "task-a")
+
     def test_file_size_is_bounded(self):
         access = WorkspaceFileAccess(self.root, max_file_bytes=4)
         with self.assertRaises(ValueError):

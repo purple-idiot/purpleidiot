@@ -85,6 +85,11 @@ from .providers import (
 from .install import InstallationPlan, create_install_plan, execute_install_plan
 from .audit import JsonlInstallAuditStore, redact as redact_install_audit_value
 from .lifecycle import ProviderLifecycleService
+from .execution_profiles import (
+    EXECUTION_PROFILE_SCHEMA_VERSION, LocalExecutable,
+    LocalExecutionProfile, ExecutionProfileRecord,
+    LocalExecutionProfileRegistry,
+)
 from .jobs import (
     JOB_STATES, TERMINAL_JOB_STATES, EDAJob, transition_job,
     normalize_adapter_error, JobStore, MemoryJobStore, EDAService,
@@ -194,6 +199,11 @@ __all__ = [
     "JsonlInstallAuditStore",
     "redact_install_audit_value",
     "ProviderLifecycleService",
+    "EXECUTION_PROFILE_SCHEMA_VERSION",
+    "LocalExecutable",
+    "LocalExecutionProfile",
+    "ExecutionProfileRecord",
+    "LocalExecutionProfileRegistry",
     "JOB_STATES",
     "TERMINAL_JOB_STATES",
     "EDAJob",

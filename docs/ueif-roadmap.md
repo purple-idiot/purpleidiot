@@ -220,8 +220,8 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 
 | Milestone | Deliverable | Acceptance criteria | Status |
 |---|---|---|---|
-| Q6.1 | Adapter authoring SDK | Reference template and typed developer interfaces | In progress — implementation branch `ueif/q6-1-adapter-authoring-sdk` |
-| Q6.2 | Adapter conformance/security suite | Reusable success, failure, timeout, malformed output and adversarial tests | Planned |
+| Q6.1 | Adapter authoring SDK | Reference template and typed developer interfaces | Complete — PR #366, merge `2bca0b8`; exact-head CI 10/10 |
+| Q6.2 | Adapter conformance/security suite | Reusable success, failure, timeout, malformed output and adversarial tests | In progress — `ueif/q6-2-adapter-conformance-security` |
 | Q6.3 | Compatibility policy | API versioning, capability negotiation and deprecation rules | Planned |
 | Q6.4 | Explicit adapter distribution | Administrator-controlled package installation and update workflow | Planned |
 | Q6.5 | Language interoperability | Optional C/C++, Rust, JavaScript and Dart boundaries justified by concrete integrations | Planned |

@@ -30,6 +30,17 @@ def _digest(value, label):
     return value
 
 
+def _timestamp(value, label):
+    value = _text(value, label)
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("{} must be an ISO-8601 timestamp".format(label)) from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError("{} must include a timezone".format(label))
+    return parsed
+
+
 @dataclass(frozen=True)
 class EvidenceDependencyRef:
     """Exact evidence record and the immutable revision on which it depends."""
@@ -49,6 +60,7 @@ class EvidenceDependencyRef:
         for name in ("evidence_id", "recorded_at"):
             object.__setattr__(self, name, _text(getattr(self, name), name))
         object.__setattr__(self, "evidence_digest", _digest(self.evidence_digest, "evidence_digest"))
+        _timestamp(self.recorded_at, "recorded_at")
         if not isinstance(self.target_revision, RevisionNodeRef):
             raise TypeError("target_revision must be a RevisionNodeRef")
 
@@ -119,6 +131,7 @@ class EvidenceInvalidationReport:
     def __post_init__(self):
         object.__setattr__(self, "change_id", _text(self.change_id, "change_id"))
         object.__setattr__(self, "recorded_at", _text(self.recorded_at, "recorded_at"))
+        _timestamp(self.recorded_at, "recorded_at")
         if self.schema_version != EVIDENCE_INVALIDATION_SCHEMA_VERSION:
             raise ValueError("unsupported evidence invalidation schema version")
         if not isinstance(self.changed_revision, RevisionNodeRef) or not isinstance(self.replacement_revision, RevisionNodeRef):
@@ -172,7 +185,8 @@ def assess_evidence_invalidation(
         raise TypeError("impact_graph must be a RevisionImpactGraph")
     if not isinstance(changed_revision, RevisionNodeRef) or not isinstance(replacement_revision, RevisionNodeRef):
         raise TypeError("change endpoints must be RevisionNodeRef values")
-    impact_graph.get_node(changed_revision)
+    if impact_graph.get_node(changed_revision) != changed_revision:
+        raise ValueError("changed_revision must match the exact registered immutable revision")
     paths = {changed_revision.identity: ()}
     for path in impact_graph.impact_closure(changed_revision):
         paths[path.node.identity] = path.edge_ids
@@ -231,12 +245,7 @@ class EvidenceInvalidationDecision:
         object.__setattr__(self, "evidence_digest", _digest(self.evidence_digest, "evidence_digest"))
         if self.decision not in _DECISIONS:
             raise ValueError("unsupported evidence invalidation decision")
-        try:
-            instant = datetime.fromisoformat(self.recorded_at.replace("Z", "+00:00"))
-        except ValueError as exc:
-            raise ValueError("recorded_at must be an ISO-8601 timestamp") from exc
-        if instant.tzinfo is None or instant.utcoffset() is None:
-            raise ValueError("recorded_at must include a timezone")
+        _timestamp(self.recorded_at, "recorded_at")
         rationale = self.rationale.strip() if isinstance(self.rationale, str) else None
         if rationale is None:
             raise TypeError("rationale must be a string")
@@ -291,7 +300,7 @@ class EvidenceInvalidationLedger:
             latest = prior[-1]
             if latest.decision != "confirmed_stale" or decision.decision != "revalidated":
                 raise ValueError("evidence disposition cannot transition from its current terminal state")
-            if decision.recorded_at < latest.recorded_at:
+            if _timestamp(decision.recorded_at, "recorded_at") < _timestamp(latest.recorded_at, "recorded_at"):
                 raise ValueError("revalidation disposition cannot predate stale confirmation")
         self._decisions[decision.decision_id] = decision
         return decision

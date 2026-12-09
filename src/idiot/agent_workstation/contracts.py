@@ -102,21 +102,21 @@ class WorkerRole:
 
 
 DEFAULT_WORKER_ROLES = (
-    WorkerRole("architect", "Architect / Planner",
-               "Decompose approved goals into bounded tasks, dependencies and acceptance criteria.",
-               ("read_repository", "propose_tasks", "communicate")),
-    WorkerRole("core_developer", "Core Developer",
-               "Implement framework, runtime and backend changes in an isolated worktree.",
-               ("read_repository", "write_worktree", "run_tests", "communicate")),
-    WorkerRole("frontend_developer", "Frontend Developer",
-               "Implement responsive Command Centre and telemetry interfaces.",
-               ("read_repository", "write_worktree", "run_frontend_checks", "communicate")),
-    WorkerRole("qa_engineer", "Test & QA Engineer",
-               "Build tests, run regressions and produce reproducible verification evidence.",
-               ("read_repository", "write_worktree", "run_tests")),
-    WorkerRole("systems_devops", "Systems & DevOps Engineer",
-               "Maintain isolated worktrees, CI, packaging and local execution diagnostics.",
-               ("read_repository", "write_worktree", "run_ci_checks", "communicate")),
+    WorkerRole("device_engineering", "Device Engineering",
+               "Develop semiconductor device physics, compact models, material and process-aware device behaviour.",
+               ("read_repository", "write_worktree", "run_device_models", "communicate")),
+    WorkerRole("physical_cad", "Physical CAD",
+               "Develop technology-aware geometry, layout, placement, routing and physical-design artifacts.",
+               ("read_repository", "write_worktree", "run_physical_design", "communicate")),
+    WorkerRole("simulation_engineering", "Simulation Engineering",
+               "Develop and run device, circuit and system simulation workflows with reproducible evidence.",
+               ("read_repository", "write_worktree", "run_simulations", "communicate")),
+    WorkerRole("technology_verification", "Technology Verification",
+               "Implement and validate DRC/LVS, timing, power, rule checks and verification evidence.",
+               ("read_repository", "write_worktree", "run_verification", "communicate")),
+    WorkerRole("manufacturing_export", "Manufacturing Export",
+               "Develop process/foundry integration metadata and validated manufacturing handoff outputs.",
+               ("read_repository", "write_worktree", "run_export_checks", "communicate")),
 )
 
 

@@ -30,7 +30,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Q1 | UEIF Core Foundation | Complete |
 | Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.6 cross-domain acceptance |
 | Q3 | Engineering Intent, Traceability and Revision Control | Complete — Q3.1–Q3.9 merged; Q2.6.5 live acceptance remains separately tracked |
-| Q4 | Verification and Multi-Tool Workflows | In progress — Q4.1–Q4.5 complete; Q4.6 next |
+| Q4 | Verification and Multi-Tool Workflows | Complete — Q4.1–Q4.8 merged and verified; live-tool/native-artifact acceptance remains separately tracked under Q2.6 |
 | Q5 | Execution Operations, Security and Reliability | Planned |
 | Q6 | Adapter Ecosystem and Developer Extensibility | Planned |
 
@@ -193,9 +193,9 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Q4.5 | Failure triage workspace | Link findings to constraints, changes, jobs and artifacts | Complete — PR #353 merged as 0be0f5f; exact-head CI 10/10 passed (Python 3.9–3.13 and MPS optional extras) |
 | Q4.6 | Evidence bundle format | Manifest, digests, tool versions, logs, reports and provenance | Complete — PR #354 merged as 28a0050; exact-head CI 10/10 passed (Python 3.9–3.13 and MPS optional extras); software contract only, no live-tool qualification |
 | Q4.7 | Verification review gates | Human sign-off, exception rationale and audit history | Complete — PR #355 merged as b511eea; exact-head CI 10/10 passed (Python 3.9–3.13 and MPS optional extras); software review-gate contract only, no live-tool qualification or autonomous engineering sign-off |
-| Q4.8 | Cross-domain acceptance regression | Reproducible TACTO and Quenting representative projects | Planned |
+| Q4.8 | Cross-domain acceptance regression | Reproducible TACTO and Quenting representative projects | Complete — PR #356 merged as c873562; exact-head CI 10/10 passed (Python 3.9–3.13 and MPS optional extras); synthetic software-contract acceptance only; Q2.6 live-tool/native-artifact validation remains open |
 
-**Q4 exit gate:** reviewers can reproduce checks for an exact revision, compare against a baseline and inspect a complete integrity-checked evidence bundle.
+**Q4 exit gate — met:** both independent TACTO and Quenting representative scenarios traverse the shared revision-bound verification, workflow, normalized-result, regression, triage, evidence-bundle and human-review contracts; cross-domain comparisons are rejected. Exact-head CI is green. This is software-contract acceptance only; Q2.6 native-artifact and real-tool qualification remains separate.
 
 ## Q5 — Execution Operations, Security and Reliability
 
@@ -278,3 +278,12 @@ Q4.1 was completed by PR #348, merged as `506ce4c71207a786d6e19c20e72b9b94bf8921
 Q4.7 was completed by PR #355, squash-merged as `b511eeac757b5545bbba4079bd6eddb09a3e02ee`. Exact PR head `c2ea67e10dec3181be8673152f33972daad95b97` passed all 10 CI jobs in run [48234271272](https://github.com/purple-idiot/purpleidiot/actions/runs/48234271272), including build-and-test on Python 3.9–3.13 and MPS optional-extra tests on Python 3.9–3.13.
 
 The implementation composes the existing Q3.6 review ledger with Q4.6 evidence bundles. Review gates bind the exact revision, bundle ID and bundle digest; every configured human reviewer must approve. Exception requests require rationale and separate explicit reviewer approval; they never automatically waive a verification. Gate reports include decision and event digests, reviewer status and exception history. Hosts remain responsible for authentication, authorization and durable append-only storage. This is software workflow acceptance only, not live-tool qualification, foundry approval or autonomous engineering sign-off. See [Q4.7 design and acceptance contract](ueif-q4-7-verification-review-gates.md).
+
+
+### Q4.8 implementation record
+
+Q4.8 was completed by PR #356, squash-merged as `c8735628d839da06ed3e90734561776f44c7fc85`. Exact PR head `67c62ea6e51f37bc5feb9cdf5a21db6b5df214cb` passed all 10 CI jobs in run [48235335972](https://github.com/purple-idiot/purpleidiot/actions/runs/48235335972), including build-and-test on Python 3.9–3.13 and MPS optional-extra tests on Python 3.9–3.13.
+
+The new `tests/test_eda_cross_domain_acceptance.py` exercises TACTO product-definition and Quenting logical-netlist bridges independently. Each scenario preserves its own project/design/revision identity and traverses Q4.1 input/plan validation, Q4.2 workflow scheduling, Q4.3 normalized results, Q4.4 baseline comparison, Q4.5 triage, Q4.6 byte-verified evidence bundling and Q4.7 human review. The regression also confirms that a TACTO baseline cannot be compared with a Quenting candidate.
+
+All artifacts and provider outcomes in this suite are synthetic host fixtures. No provider adapter or executable is dispatched, no native file is parsed by an EDA tool, and no live-tool/PDK/geometry-writer qualification is claimed. Q2.6 remains open for trusted native-artifact handoff and real host/tool smoke evidence. See [Q4.8 design and acceptance contract](ueif-q4-8-cross-domain-acceptance-regression.md).

@@ -129,6 +129,7 @@ class WorkerSpec:
     status: WorkerStatus = WorkerStatus.OFFLINE
     capabilities: Tuple[str, ...] = ()
     max_concurrent_tasks: int = 1
+    process_id: Optional[int] = None
 
     def __post_init__(self):
         _id(self.worker_id, "worker_id")
@@ -140,6 +141,10 @@ class WorkerSpec:
             raise TypeError("status must be a WorkerStatus")
         if isinstance(self.max_concurrent_tasks, bool) or not isinstance(self.max_concurrent_tasks, int) or self.max_concurrent_tasks < 1:
             raise ValueError("max_concurrent_tasks must be a positive integer")
+        if self.process_id is not None and (
+            isinstance(self.process_id, bool) or not isinstance(self.process_id, int) or self.process_id < 1
+        ):
+            raise ValueError("process_id must be a positive integer or None")
         values = tuple(_id(v, "capability") for v in self.capabilities)
         if len(values) != len(set(values)):
             raise ValueError("capabilities must be unique")

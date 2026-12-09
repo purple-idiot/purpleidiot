@@ -59,6 +59,16 @@ class WorkerRuntime:
         if task is None:
             return None
         self.store.register_worker(replace(self.worker_spec, status=WorkerStatus.BUSY))
+        heartbeat_stop = threading.Event()
+
+        def heartbeat_loop():
+            while not heartbeat_stop.wait(5.0):
+                self.store.heartbeat(self.worker_spec.worker_id)
+
+        heartbeat_thread = threading.Thread(
+            target=heartbeat_loop, name="agent-worker-heartbeat", daemon=True
+        )
+        heartbeat_thread.start()
         try:
             try:
                 workspace = self.store.get_workspace(task.spec.task_id)
@@ -90,6 +100,8 @@ class WorkerRuntime:
                 )
             raise
         finally:
+            heartbeat_stop.set()
+            heartbeat_thread.join(timeout=2.0)
             self.store.register_worker(replace(self.worker_spec, status=WorkerStatus.IDLE))
             self.store.heartbeat(self.worker_spec.worker_id)
 

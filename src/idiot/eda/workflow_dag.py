@@ -194,15 +194,14 @@ class WorkflowExecutionState:
             raise ValueError("only running workflow steps can be completed")
         if status not in ("passed", "failed"):
             raise ValueError("completion status must be passed or failed")
+        if not isinstance(rationale, str):
+            raise TypeError("rationale must be a string")
+        if status == "failed" and not rationale.strip():
+            raise ValueError("failed workflow steps require a rationale")
         self._states[step_id] = status
         if status == "failed":
-            if not isinstance(rationale, str) or not rationale.strip():
-                raise ValueError("failed workflow steps require a rationale")
             self._failure_reasons[step_id] = rationale.strip()
             self._propagate_blocked()
-        elif rationale:
-            if not isinstance(rationale, str):
-                raise TypeError("rationale must be a string")
         return self.snapshot()
 
     def _propagate_blocked(self):

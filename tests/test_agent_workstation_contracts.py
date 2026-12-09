@@ -12,8 +12,9 @@ class WorkstationContractsTests(unittest.TestCase):
         self.assertEqual(
             [role.role_id for role in DEFAULT_WORKER_ROLES],
             [
-                "device_engineering", "physical_cad", "simulation_engineering",
-                "technology_verification", "manufacturing_export",
+                "quantum_device_physics", "physical_cad_layout",
+                "simulation_engineering_analysis", "pdk_drc_lvs_foundry",
+                "tapeout_manufacturing",
             ],
         )
 

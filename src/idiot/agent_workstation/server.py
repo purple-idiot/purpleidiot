@@ -95,6 +95,18 @@ def create_app(data_dir, workspace_root, auth_token, *, repository=None):
             )
             return audit.append(event)
 
+    def reconcile_workers():
+        result = store.reconcile_stale_workers()
+        for worker_id in result["offline_workers"]:
+            record_event(
+                "worker_heartbeat_lost", "controller", worker_id,
+                {
+                    "requeued_unstarted_tasks": list(result["requeued_unstarted_tasks"]),
+                    "failed_running_tasks": list(result["failed_running_tasks"]),
+                },
+            )
+        return result
+
     @app.exception_handler(KeyError)
     async def missing_resource(_request, exc):
         return JSONResponse(status_code=404, content={"detail": str(exc)})
@@ -137,6 +149,7 @@ def create_app(data_dir, workspace_root, auth_token, *, repository=None):
 
     @app.get("/api/overview")
     async def overview():
+        reconcile_workers()
         tasks = store.list_tasks()
         workers = store.list_workers()
         counts = {status.value: 0 for status in TaskStatus}
@@ -306,6 +319,7 @@ def create_app(data_dir, workspace_root, auth_token, *, repository=None):
 
     @app.get("/api/telemetry")
     async def telemetry():
+        reconcile_workers()
         active = list(runner.active_processes())
         active_tasks = {
             task.assigned_worker_id: task.spec.task_id

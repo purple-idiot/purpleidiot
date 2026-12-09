@@ -110,7 +110,7 @@ from .telemetry import (
 )
 from .recovery import (
     RECOVERY_SCHEMA_VERSION, IdempotencyRecord, IdempotencyDecision,
-    IdempotencyConflictError, IdempotencyStore, MemoryIdempotencyStore,
+    IdempotencyConflictError, IdempotencyCapacityError, IdempotencyStore, MemoryIdempotencyStore,
     RetryPolicy, RetryDecision, evaluate_retry, ProviderJobObservation,
     RecoveryDecision, reconcile_interrupted_job,
 )
@@ -256,6 +256,7 @@ __all__ = [
     "IdempotencyRecord",
     "IdempotencyDecision",
     "IdempotencyConflictError",
+    "IdempotencyCapacityError",
     "IdempotencyStore",
     "MemoryIdempotencyStore",
     "RetryPolicy",

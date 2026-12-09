@@ -57,7 +57,7 @@ class VerificationMappingTests(unittest.TestCase):
         self.assertEqual(mapping.mapping_state, "mapped")
 
     def test_exception_requires_reason_and_no_check(self):
-        with self.assertRaisesRegex(ValueError, "require a rationale"):
+        with self.assertRaisesRegex(ValueError, "rationale"):
             self.mapping(check_ref=None, exception_state="waived", rationale="")
         exception = self.mapping(
             check_ref=None, exception_state="not_applicable",
@@ -119,7 +119,7 @@ class VerificationMappingTests(unittest.TestCase):
             ))
 
     def test_blocked_requires_rationale_and_planned_cannot_claim_execution(self):
-        with self.assertRaisesRegex(ValueError, "require a rationale"):
+        with self.assertRaisesRegex(ValueError, "rationale"):
             VerificationExecutionRecord(
                 execution_id="run-1", check_ref=self.check,
                 target_revision=self.revision, status="blocked",

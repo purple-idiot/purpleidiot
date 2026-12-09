@@ -111,14 +111,14 @@ def build_engineering_readiness_report(
     report_id: str,
     target_revision: RevisionNodeRef,
     as_of: str,
-    requirements: Iterable[RequirementRef] = (),
-    trace_links: Iterable[RequirementTraceLink] = (),
-    artifacts: Iterable[NativeArtifactRecord] = (),
-    conversions: Iterable[ArtifactConversionRecord] = (),
-    constraints: Iterable[ConstraintRecord] = (),
-    assumptions: Iterable[AssumptionRecord] = (),
-    verification_mappings: Iterable[RequirementVerificationLink] = (),
-    verification_executions: Iterable[VerificationExecutionRecord] = (),
+    requirements: Iterable[RequirementRef] = None,
+    trace_links: Iterable[RequirementTraceLink] = None,
+    artifacts: Iterable[NativeArtifactRecord] = None,
+    conversions: Iterable[ArtifactConversionRecord] = None,
+    constraints: Iterable[ConstraintRecord] = None,
+    assumptions: Iterable[AssumptionRecord] = None,
+    verification_mappings: Iterable[RequirementVerificationLink] = None,
+    verification_executions: Iterable[VerificationExecutionRecord] = None,
     review_ledger: ReviewDecisionLedger = None,
     impact_graph: RevisionImpactGraph = None,
     max_evidence_age_seconds: int = None,
@@ -146,14 +146,29 @@ def build_engineering_readiness_report(
     if max_evidence_age_seconds is not None:
         if isinstance(max_evidence_age_seconds, bool) or not isinstance(max_evidence_age_seconds, int) or max_evidence_age_seconds < 0:
             raise ValueError("max_evidence_age_seconds must be a non-negative integer or None")
-    requirements = tuple(requirements)
-    trace_links = tuple(trace_links)
-    artifacts = tuple(artifacts)
-    conversions = tuple(conversions)
-    constraints = tuple(constraints)
-    assumptions = tuple(assumptions)
-    verification_mappings = tuple(verification_mappings)
-    verification_executions = tuple(verification_executions)
+    missing_sections = []
+    snapshot_values = {}
+    for name, value in (
+        ("requirements", requirements), ("trace_links", trace_links),
+        ("artifacts", artifacts), ("conversions", conversions),
+        ("constraints", constraints), ("assumptions", assumptions),
+        ("verification_mappings", verification_mappings),
+        ("verification_executions", verification_executions),
+    ):
+        if value is None:
+            if name != "conversions":
+                missing_sections.append(name)
+            snapshot_values[name] = ()
+        else:
+            snapshot_values[name] = tuple(value)
+    requirements = snapshot_values["requirements"]
+    trace_links = snapshot_values["trace_links"]
+    artifacts = snapshot_values["artifacts"]
+    conversions = snapshot_values["conversions"]
+    constraints = snapshot_values["constraints"]
+    assumptions = snapshot_values["assumptions"]
+    verification_mappings = snapshot_values["verification_mappings"]
+    verification_executions = snapshot_values["verification_executions"]
     for item in requirements:
         if not isinstance(item, RequirementRef):
             raise TypeError("requirements must contain RequirementRef values")
@@ -193,6 +208,9 @@ def build_engineering_readiness_report(
         findings.append(ReadinessFinding(code, severity, subject, message, tuple(refs)))
 
     target_key = target_revision.digest()
+    for section in missing_sections:
+        add("snapshot_section_unavailable", "blocker", section,
+            "Host did not supply an explicit snapshot for this readiness section.")
     relevant_traces = tuple(
         item for item in trace_links
         if item.requirement_domain == target_revision.domain

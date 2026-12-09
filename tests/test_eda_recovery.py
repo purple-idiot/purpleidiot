@@ -83,7 +83,7 @@ class IdempotencyLedgerTests(unittest.TestCase):
     def test_invalid_keys_and_record_states_are_rejected(self):
         store = MemoryIdempotencyStore()
         with self.assertRaises(ValueError):
-            store.claim("", REQUEST_DIGEST, "job-1", NOW)
+            store.claim("", REQUEST_DIGEST, "adapter.test", "job-1", NOW)
         with self.assertRaises(ValueError):
             store.claim("key with spaces", REQUEST_DIGEST, "adapter.test", "job-1", NOW)
 

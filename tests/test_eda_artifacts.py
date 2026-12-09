@@ -127,6 +127,37 @@ class NativeArtifactRegistryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "reference this conversion"):
             self.registry.record_conversion(wrong)
 
+
+    def test_conversion_rejects_artifacts_from_different_projects(self):
+        source_data = b"source"
+        output_data = b"converted"
+        source = self.record("source-native", source_data)
+        output = NativeArtifactRecord(
+            artifact_ref=ArtifactRef(
+                "output-converted", "input", "application/octet-stream",
+                "workspace://output-converted",
+                hashlib.sha256(output_data).hexdigest(), len(output_data),
+            ),
+            project_id="another-project",
+            design_ref=self.design,
+            source_tool="KLayout",
+            source_tool_version="0.29",
+            format_name="OASIS",
+            format_version="1.0",
+            recorded_at="2026-12-09T00:00:00Z",
+            origin_kind="converted",
+            conversion_id="conv-project",
+        )
+        intake_artifact_bytes(self.registry, source, source_data)
+        intake_artifact_bytes(self.registry, output, output_data)
+        conversion = ArtifactConversionRecord(
+            "conv-project", "source-native", "output-converted",
+            "KLayout", "0.29", "GDS-to-OASIS",
+            "approved", "reviewer/eda-lead", "2026-12-09T01:00:00Z",
+        )
+        with self.assertRaisesRegex(ValueError, "same project"):
+            self.registry.record_conversion(conversion)
+
     def test_approved_conversion_requires_reviewer_and_time(self):
         with self.assertRaisesRegex(ValueError, "reviewer_ref and reviewed_at"):
             ArtifactConversionRecord(

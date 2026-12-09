@@ -15,7 +15,7 @@ Q3.8 builds a reproducible, revision-specific snapshot from the neutral evidence
 - `ReviewDecisionLedger`, resolved at the supplied `as_of` time
 - Optional `RevisionImpactGraph`, reported as declared downstream impact candidates
 
-The report includes counts, structured findings, source-record digests, impact candidates and a canonical report digest. The host is responsible for supplying a coherent, sufficiently fresh snapshot from its durable stores.
+The report includes counts, structured findings, source-record digests, impact candidates and a canonical report digest. Omitted snapshot sections are blockers; an explicitly supplied empty tuple means the host checked that section and found no records. The host is responsible for supplying a coherent, sufficiently fresh snapshot from its durable stores.
 
 ## Status semantics
 

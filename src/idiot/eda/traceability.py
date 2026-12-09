@@ -72,7 +72,7 @@ class RequirementTraceLink:
 
     def __post_init__(self):
         for name in (
-            "trace_link_id", "requirement_ref_id", "recorded_at",
+            "trace_link_id", "requirement_ref_id", "requirement_domain", "recorded_at",
         ):
             object.__setattr__(self, name, _required(getattr(self, name), name))
         if self.schema_version != TRACEABILITY_SCHEMA_VERSION:

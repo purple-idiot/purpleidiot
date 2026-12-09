@@ -177,9 +177,9 @@ The Q3.8 report aggregates an explicit host-supplied snapshot for one exact `Rev
 
 Readiness states are deliberately conservative: `blocked`, `incomplete`, or `evidence_complete_pending_domain_acceptance`. No count-only or software-only result can declare a design ready. Missing, uncovered, failed, blocked, waived, expired, revoked, rejected or unreviewed evidence remains visible. Impact graph results are candidates, not automatic stale-state determinations. TACTO and Quenting retain domain acceptance criteria and engineering interpretation; hosts provide fresh snapshots, durable storage, evidence-byte custody, authentication and authorization. This report does not replace Q2.6.5 live-tool acceptance or human exit review.
 
-### Q3.7 implementation scope (in progress)
+### Q3.7 implementation detail
 
-Branch: `ueif/q3-7-verification-mapping`.
+
 
 The milestone adds neutral check references, exact requirement-digest-to-revision mappings, justified `waived`/`not_applicable` exceptions, and host-reported execution records (`planned`, `configured`, `executed`, `passed`, `failed`, `blocked`). Execution states do not imply that UEIF ran a tool; executed/pass/fail claims require timezone-aware timestamps and digest-bound evidence. Domain semantics and acceptance thresholds remain TACTO/Quenting-owned. Durable storage, actual tool execution, evidence-byte custody and actor authorization remain host responsibilities.
 

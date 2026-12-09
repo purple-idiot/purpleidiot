@@ -113,11 +113,16 @@ class EvidenceBundleTests(unittest.TestCase):
                 (self.log,), (mismatch,), self.versions,
                 created_at="2026-12-09T10:15:00+05:30",
             )
+        wrong_reference = ArtifactVerification(
+            artifact_id=self.log.artifact_id, status="verified",
+            expected_sha256="f" * 64, actual_sha256="f" * 64,
+            expected_size_bytes=self.log.size_bytes, actual_size_bytes=self.log.size_bytes,
+        )
         with self.assertRaisesRegex(ValueError, "does not match"):
             EvidenceBundleManifest(
                 "bad", self.result_set, "c" * 64, "d" * 64,
-                (self.log,), (self.verification(self.report, self.report_bytes),),
-                self.versions, created_at="2026-12-09T10:15:00+05:30",
+                (self.log,), (wrong_reference,), self.versions,
+                created_at="2026-12-09T10:15:00+05:30",
             )
 
     def test_byte_verification_detects_tampering(self):

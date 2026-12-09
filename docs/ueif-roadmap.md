@@ -206,7 +206,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Q5.1 | Host execution profiles | Explicit local runner configuration and lifecycle | Complete — PR #357, merge `96d66cd`; exact-head CI 10/10 |
 | Q5.2 | Optional remote runner contract | Authenticated host allowlists and trusted deployment configuration | Complete — PR #358, merge `b3ede70`; exact-head CI 10/10 |
 | Q5.3 | Secret-provider boundary | Opaque references, host authorization, purpose allowlists and short-lived leases | Complete — PR #359, merge `fcc7472`; exact-head CI 10/10 |
-| Q5.4 | Resource quotas | Time, memory, disk, output, concurrency and cancellation limits | In progress — PR pending; host-enforced runtime limits remain separate |
+| Q5.4 | Resource quotas | Time, memory, disk, output, concurrency and cancellation limits | Complete — PR #360, merge `28f8ccf`; exact-head CI 10/10 |
 | Q5.5 | Telemetry and diagnostics | Structured logs, metrics and adapter health | Planned |
 | Q5.6 | Failure recovery | Idempotency, bounded retries and interrupted-job reconciliation | Planned |
 | Q5.7 | Backup and retention | Workspace restore tests and evidence retention policy | Planned |
@@ -308,4 +308,6 @@ The implementation adds immutable opaque secret references, an explicit host-con
 
 ### Q5.4 implementation record
 
-Q5.4 is in progress on branch `ueif/q5-4-resource-quotas`. The initial contract adds immutable, versioned host-configured quota policies with canonical SHA-256 digests, typed host-measured usage snapshots, and deterministic evaluation for wall time, memory, disk, output, projected concurrency and cancellation grace. Concurrency excess denies admission without directing termination of existing jobs; exceeded execution limits request host-side termination. Focused tests and documentation are included. This is policy/evaluation only: no process measurement, OS/container enforcement, scheduler integration, remote worker enforcement, durable accounting or live termination is claimed. Exact-head CI and review remain pending.
+Q5.4 was completed by PR #360, squash-merged as `28f8ccfa8d11626237db603b69f1395663a63045`. Exact PR head `9febce9dea9f6f2d6d0330bc372ffd0d40f957d4` passed all 10 CI jobs in run [48241443499](https://github.com/purple-idiot/purpleidiot/actions/runs/48241443499), including build-and-test on Python 3.9–3.13 and MPS optional-extra tests on Python 3.9–3.13.
+
+The implementation adds immutable, versioned host-configured quota policies with canonical SHA-256 digests, typed host-measured usage snapshots and deterministic evaluation for wall time, memory, disk, output, projected concurrency and cancellation grace. Concurrency excess denies admission without directing termination of existing jobs; exceeded execution and cancellation limits request host-side termination. Focused tests cover strict validation, exact-limit behavior, each resource dimension, cancellation grace and deterministic decisions. This is policy/evaluation only: no process measurement, OS/container enforcement, scheduler integration, remote worker enforcement, durable accounting or live termination is claimed.

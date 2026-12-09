@@ -47,6 +47,22 @@ class VerificationPlanTests(unittest.TestCase):
             {"severity": "error", "strict": True},
         )
         self.assertNotEqual(self.profile.profile_id, changed.profile_id)
+        changed_inputs = VerificationTestProfile(
+            self.check, "kicad", "kicad-ipc", "2.1.0", "KiCad", "9.0",
+            "design_inspection", (
+                self.requirements[0],
+                VerificationInputRequirement(
+                    "board", ("application/x-kicad-pcb", "application/octet-stream"), 1, 1,
+                ),
+            ), {"severity": "error", "strict": True},
+        )
+        self.assertNotEqual(self.profile.profile_id, changed_inputs.profile_id)
+        changed_config = VerificationTestProfile(
+            self.check, "kicad", "kicad-ipc", "2.1.0", "KiCad", "9.0",
+            "design_inspection", self.requirements,
+            {"severity": "warning", "strict": True},
+        )
+        self.assertNotEqual(self.profile.profile_id, changed_config.profile_id)
 
     def test_provider_adapter_operation_and_tool_pin_are_explicit(self):
         with self.assertRaisesRegex(ValueError, "adapter_id"):
@@ -58,6 +74,11 @@ class VerificationPlanTests(unittest.TestCase):
             VerificationTestProfile(
                 self.check, "kicad", "kicad-ipc", "1", "KiCad", "9.0",
                 "fabricate", self.requirements,
+            )
+        with self.assertRaisesRegex(ValueError, "tool_name"):
+            VerificationTestProfile(
+                self.check, "kicad", "kicad-ipc", "1", "Other Tool", "9.0",
+                "design_inspection", self.requirements,
             )
         with self.assertRaisesRegex(ValueError, "tool_version"):
             VerificationTestProfile(

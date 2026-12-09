@@ -48,7 +48,7 @@ def make_agent(task, workspace_path, worker_id):
     ai_service = create_your_ai_service(worker_id)
     tools = build_workspace_tools(
         workspace_path, runner, worker_id=worker_id, task_id=task.task_id,
-        capabilities=worker_capabilities[worker_id],
+        capabilities=worker_capabilities[worker_id], store=store,
     )
     return Agent(
         name=worker_id,

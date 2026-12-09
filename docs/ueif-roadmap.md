@@ -31,7 +31,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.6 cross-domain acceptance |
 | Q3 | Engineering Intent, Traceability and Revision Control | Complete — Q3.1–Q3.9 merged; Q2.6.5 live acceptance remains separately tracked |
 | Q4 | Verification and Multi-Tool Workflows | Complete — Q4.1–Q4.8 merged and verified; live-tool/native-artifact acceptance remains separately tracked under Q2.6 |
-| Q5 | Execution Operations, Security and Reliability | In progress — Q5.8 |
+| Q5 | Execution Operations, Security and Reliability | Complete — Q5.1–Q5.8 merged and software acceptance verified |
 | Q6 | Adapter Ecosystem and Developer Extensibility | Planned |
 
 ---
@@ -210,7 +210,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Q5.5 | Telemetry and diagnostics | Structured logs, metrics and adapter health | Complete — PR #361, merge `9f084bd`; exact-head CI 10/10 |
 | Q5.6 | Failure recovery | Idempotency, bounded retries and interrupted-job reconciliation | Complete — PR #362, merge `4b7152c`; exact-head CI 10/10 |
 | Q5.7 | Backup and retention | Workspace restore tests and evidence retention policy | Complete — PR #363, merge `1c7fcf4`; exact-head CI 10/10 |
-| Q5.8 | Security and operational acceptance | Threat review, dependency review and operational regression | In progress — threat model, dependency review and cross-milestone security regression committed; exact-head CI run 48272560020 passed 10/10; merge pending |
+| Q5.8 | Security and operational acceptance | Threat review, dependency review and operational regression | Complete — PR #364, merge `d3ff678`; final exact-head CI run 48272837666 passed 10/10 (Python 3.9–3.13 and MPS extras) |
 
 **Q5 exit gate:** execution is bounded, observable and recoverable; remote execution is opt-in and cannot be configured by model-generated content.
 

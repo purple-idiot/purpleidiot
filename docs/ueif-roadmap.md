@@ -31,7 +31,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.6 cross-domain acceptance |
 | Q3 | Engineering Intent, Traceability and Revision Control | Complete — Q3.1–Q3.9 merged; Q2.6.5 live acceptance remains separately tracked |
 | Q4 | Verification and Multi-Tool Workflows | Complete — Q4.1–Q4.8 merged and verified; live-tool/native-artifact acceptance remains separately tracked under Q2.6 |
-| Q5 | Execution Operations, Security and Reliability | In progress — Q5.3 |
+| Q5 | Execution Operations, Security and Reliability | In progress — Q5.8 |
 | Q6 | Adapter Ecosystem and Developer Extensibility | Planned |
 
 ---
@@ -209,8 +209,8 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Q5.4 | Resource quotas | Time, memory, disk, output, concurrency and cancellation limits | Complete — PR #360, merge `28f8ccf`; exact-head CI 10/10 |
 | Q5.5 | Telemetry and diagnostics | Structured logs, metrics and adapter health | Complete — PR #361, merge `9f084bd`; exact-head CI 10/10 |
 | Q5.6 | Failure recovery | Idempotency, bounded retries and interrupted-job reconciliation | Complete — PR #362, merge `4b7152c`; exact-head CI 10/10 |
-| Q5.7 | Backup and retention | Workspace restore tests and evidence retention policy | In progress — immutable manifest, byte verification and host-evaluated retention contracts committed; exact-head CI and review pending |
-| Q5.8 | Security and operational acceptance | Threat review, dependency review and operational regression | Planned |
+| Q5.7 | Backup and retention | Workspace restore tests and evidence retention policy | Complete — PR #363, merge `1c7fcf4`; exact-head CI 10/10 |
+| Q5.8 | Security and operational acceptance | Threat review, dependency review and operational regression | In progress — threat model, dependency review and cross-milestone security regression committed; exact-head CI run 48272560020 passed 10/10; merge pending |
 
 **Q5 exit gate:** execution is bounded, observable and recoverable; remote execution is opt-in and cannot be configured by model-generated content.
 
@@ -329,4 +329,10 @@ The implementation adds an immutable idempotency ledger contract binding key dig
 
 ### Q5.7 implementation record
 
-Q5.7 is in progress on `ueif/q5-7-backup-retention`. The implementation adds immutable workspace backup manifests with per-artifact SHA-256 and byte-size identity, fail-closed verification of host-supplied artifact bytes, and deterministic evidence-retention evaluation with per-workspace keep-last rules, protected roles and explicit legal holds. Retention results mark artifacts as retained or eligible for host review; UEIF never restores files, accesses storage, or deletes data. Focused tests and exact-head CI/review are pending. See [Q5.7 design and acceptance contract](ueif-q5-7-backup-retention.md).
+Q5.7 was completed by PR #363, merged as `1c7fcf41e1bfad1f77c15cbf719e3490e081e3b0`. Exact PR head `bdb1f1d0620482d754cdc95162573e3740b815ef` passed all 10 CI jobs in run [48271660057](https://github.com/purple-idiot/purpleidiot/actions/runs/48271660057), including build-and-test on Python 3.9–3.13 and MPS optional-extra tests on Python 3.9–3.13.
+
+The implementation adds immutable workspace backup manifests with per-artifact SHA-256 and byte-size identity, fail-closed verification of host-supplied artifact bytes, and deterministic evidence-retention evaluation with per-workspace keep-last rules, protected roles and explicit legal holds. Retention results mark artifacts as retained or eligible for host review; UEIF never restores files, accesses storage, or deletes data. See [Q5.7 design and acceptance contract](ueif-q5-7-backup-retention.md).
+
+### Q5.8 implementation record
+
+Q5.8 is in progress on `ueif/q5-8-security-operational-acceptance`. The threat review maps the Q5.1–Q5.7 trust boundaries, assets, abuse cases, controls and residual host responsibilities. The dependency review records the empty base dependency set, named optional extras, host-managed EDA tools, current CI permission posture and remaining supply-chain/SBOM hardening. Cross-milestone regression tests exercise path-traversal rejection, disabled remote-runner denial, secret authorization ordering, quota decisions, telemetry redaction, idempotent recovery and tampered-backup rejection. Exact-head CI and review remain pending. See [Q5.8 security and operational acceptance](ueif-q5-8-security-operational-acceptance.md).

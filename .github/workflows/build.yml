@@ -3,7 +3,7 @@ run-name: Validate core, AI, Creative, FRS and TACTO modules
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/agent-command-centre]
   pull_request:
     branches: [main]
   workflow_dispatch:

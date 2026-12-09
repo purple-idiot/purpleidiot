@@ -20,4 +20,4 @@ TACTO and Quenting continue to own check meaning, limits, units and interpretati
 
 ## Acceptance evidence
 
-Focused tests cover deterministic identity, identity changes on version/input/configuration changes, provider/operation/adapter allowlisting, domain/revision binding, input key/cardinality/media-type/role checks, duplicate artifact rejection and JSON round-trip shape. Python 3.9–3.13 compatibility is exercised by repository CI.
+Focused tests cover deterministic identity, identity changes on version/input/configuration changes, provider/operation/adapter allowlisting, domain/revision binding, input key/cardinality/media-type/role checks, duplicate artifact rejection and stable serialized identity fields. Python 3.9–3.13 compatibility is exercised by repository CI.

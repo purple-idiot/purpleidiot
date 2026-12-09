@@ -14,6 +14,10 @@ from .constraints import (
     CONSTRAINTS_SCHEMA_VERSION, ConstraintRecord, AssumptionRecord,
     ConstraintsAssumptionsRegistry,
 )
+from .revisions import (
+    REVISION_GRAPH_SCHEMA_VERSION, RevisionNodeRef, RevisionImpactEdge,
+    ImpactPath, RevisionImpactGraph,
+)
 from .contracts import (
     EDA_CONTRACT_SCHEMA_VERSION,
     UEIF_PROJECT_FORMAT,
@@ -58,6 +62,11 @@ __all__ = [
     "export_artifact_bytes",
     "REQUIREMENT_INTAKE_SCHEMA_VERSION",
     "RequirementRef",
+    "REVISION_GRAPH_SCHEMA_VERSION",
+    "RevisionNodeRef",
+    "RevisionImpactEdge",
+    "ImpactPath",
+    "RevisionImpactGraph",
     "CONSTRAINTS_SCHEMA_VERSION",
     "ConstraintRecord",
     "AssumptionRecord",

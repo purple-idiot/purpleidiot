@@ -218,7 +218,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 
 **Objective:** allow trusted developers to add integrations without weakening compatibility, safety or domain ownership.
 
-**Phase status:** In progress — Q6.1–Q6.6 complete; Q6.7 active in PR #372.
+**Phase status:** Complete — Q6.1–Q6.7 complete; the Q6 exit gate is satisfied.
 
 | Milestone | Deliverable | Acceptance criteria | Status |
 |---|---|---|---|
@@ -228,9 +228,17 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Q6.4 | Explicit adapter distribution | Administrator-controlled package installation and update workflow | Complete — PR #369, merge `424c020`; exact-head CI run 48276862083 passed 10/10 (Python 3.9–3.13 and MPS extras) |
 | Q6.5 | Language interoperability | Optional C/C++, Rust, JavaScript and Dart boundaries justified by concrete integrations | Complete — PR #370, merge `2a0ffee`; exact-head CI run 48277708240 passed 10/10 (Python 3.9–3.13 and MPS extras) |
 | Q6.6 | Developer documentation | Samples, tutorials and integration cookbook | Complete — PR #371, merge `cfaa238`; exact-head CI run 48278244555 passed 10/10 (Python 3.9–3.13 and MPS extras) |
-| Q6.7 | Ecosystem release gate | Compatibility matrix and release acceptance | In progress — PR #372, exact-head CI pending |
+| Q6.7 | Ecosystem release gate | Compatibility matrix and release acceptance | Complete — PR #372, merge `f8c6844`; exact-head CI run 48278918046 passed 10/10 (Python 3.9–3.13 and MPS extras) |
 
 **Q6 exit gate:** third-party adapters can be authored, tested, versioned and installed through an explicit trusted workflow.
+
+### Q6.7 implementation record
+
+Q6.7 was completed by PR #372, merged as `f8c684465ba636ea66f7031814a25dd83f4688af`. Exact PR head `6fb0ab8ecc40d36bcec09d18575dd39708c70246` passed all 10 jobs in CI run [48278918046](https://github.com/purple-idiot/purpleidiot/actions/runs/48278918046), covering build-and-test and MPS optional extras on Python 3.9–3.13.
+
+The release gate assembles Q6.2 conformance, Q6.3 API compatibility, Q6.4 pinned distribution plan, Q6.5 wire handshake, security/license review references and Python/MPS CI matrix evidence. It rejects mismatched identities, incompatible API ranges, failed conformance, mismatched or implicit distribution plans, malformed plan IDs and missing/failed matrix entries. The evaluator is deterministic and offline; it records trusted CI/review references but does not externally verify them. A passing report is release-evidence acceptance only, not adapter activation, live EDA execution, engineering sign-off or physical qualification. See [Q6.7 ecosystem release gate](ueif-q6-7-ecosystem-release-gate.md).
+
+**Q6 exit gate satisfied:** third-party adapters can be authored, tested, versioned and installed through an explicit trusted workflow, with a documented language-neutral interoperability contract and evidence-based release gate.
 
 ### Q6.6 implementation record
 

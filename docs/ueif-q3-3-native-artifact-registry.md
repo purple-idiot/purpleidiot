@@ -1,6 +1,6 @@
 # UEIF Q3.3 — Native Artifact Intake and Export Registry
 
-**Status:** In progress — immutable artifact metadata, verified host-mediated intake/export and reviewed conversion records implemented on the Q3.3 branch  
+**Status:** Complete — merged in PR #339 (`9f6d1d317a10ec15b3b3054bd9d851738d0e1370`); 10/10 CI jobs passed on the merged head before merge  
 **Parent:** Q3 — Engineering Intent, Traceability and Revision Control  
 **Depends on:** Q1.6 provenance and artifact verification; Q2.6 native-artifact handoff; Q3.1 domain-owned requirement intake; Q3.2 revision-bound traceability
 
@@ -81,3 +81,9 @@ A conversion is a separate immutable `ArtifactConversionRecord` linking one sour
 ## Closure gate
 
 Q3.3 closes only when the neutral contracts, registry protocol/reference implementation, host-mediated verified intake/export, reviewed conversion boundary, focused tests, public exports, documentation, roadmap/tracker and Python 3.9–3.13 CI are merged and reviewed. Durable storage, live TACTO/Quenting native artifact runs and real conversion-tool smoke tests remain host acceptance work and must not be claimed from in-memory tests.
+
+## Implementation status (2026-12-09)
+
+- Merged PR #339, merge commit `9f6d1d317a10ec15b3b3054bd9d851738d0e1370`.
+- All 10 CI jobs passed for head `d943f9e150b35baa39d67311dc646f87f72cd509` before merge.
+- Native artifact metadata, host-mediated byte verification, immutable in-memory reference registry and conversion review gating are merged. Durable registry persistence, host authorization/storage integration, and live TACTO/Quenting native artifact acceptance remain host/runtime work and are not claimed complete by this milestone.

@@ -1,3 +1,4 @@
+import os
 import subprocess
 import tempfile
 import unittest
@@ -54,6 +55,7 @@ class WorkerRuntimeTests(unittest.TestCase):
                 self.assertTrue(Path(workspace["path"]).is_dir())
                 self.assertEqual(workspace["branch"], "agent/core/task-runtime")
                 self.assertEqual(store.list_workers()[0]["status"], "idle")
+                self.assertEqual(store.list_workers()[0]["process_id"], os.getpid())
             finally:
                 store.close()
 

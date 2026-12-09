@@ -84,6 +84,11 @@ from .contracts import (
 )
 from .registry import EDAAdapter, AdapterRegistry
 from .adapter_sdk import AdapterBase
+from .adapter_wire import (
+    ADAPTER_WIRE_PROTOCOL, ADAPTER_WIRE_MAX_MESSAGE_BYTES,
+    encode_request, encode_response, encode_error, decode_message,
+    AdapterWireHandshake, evaluate_handshake_compatibility,
+)
 from .adapter_distribution import (
     AdapterDistributionManifest, AdapterDistributionPlan,
     AdapterDistributionService, pip_install_adapter_wheel,
@@ -238,6 +243,14 @@ __all__ = [
     "EDAAdapter",
     "AdapterRegistry",
     "AdapterBase",
+    "ADAPTER_WIRE_PROTOCOL",
+    "ADAPTER_WIRE_MAX_MESSAGE_BYTES",
+    "encode_request",
+    "encode_response",
+    "encode_error",
+    "decode_message",
+    "AdapterWireHandshake",
+    "evaluate_handshake_compatibility",
     "AdapterDistributionManifest",
     "AdapterDistributionPlan",
     "AdapterDistributionService",

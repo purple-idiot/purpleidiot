@@ -4,6 +4,11 @@ The package is opt-in and has no mandatory external dependencies. Domain-specifi
 models and provider execution are deliberately outside this initial contract layer.
 """
 from .requirements import REQUIREMENT_INTAKE_SCHEMA_VERSION, RequirementRef
+from .compatibility import (
+    UEIF_API_VERSION, ApiVersion, ApiCompatibilityResult,
+    negotiate_api_compatibility, DeprecationNotice, DeprecationState,
+    evaluate_deprecation,
+)
 from .artifacts import (
     ARTIFACT_REGISTRY_SCHEMA_VERSION, ARTIFACT_CONVERSION_SCHEMA_VERSION,
     NativeArtifactRecord, ArtifactConversionRecord, ArtifactRegistry,
@@ -138,6 +143,13 @@ from .provenance import (
 )
 
 __all__ = [
+    "UEIF_API_VERSION",
+    "ApiVersion",
+    "ApiCompatibilityResult",
+    "negotiate_api_compatibility",
+    "DeprecationNotice",
+    "DeprecationState",
+    "evaluate_deprecation",
     "ARTIFACT_REGISTRY_SCHEMA_VERSION",
     "ARTIFACT_CONVERSION_SCHEMA_VERSION",
     "NativeArtifactRecord",

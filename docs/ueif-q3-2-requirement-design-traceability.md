@@ -1,6 +1,6 @@
 # UEIF Q3.2 — Requirement-to-Design Traceability
 
-**Status:** In progress — neutral revision-bound trace contract and focused tests implemented; CI/review pending  
+**Status:** Complete — merged in PR #338 (`5a2147a7ec1dda2ea7be8ad06300b3b953bd3c5c`); 10/10 CI jobs passed  
 **Parent:** Q3 — Engineering Intent, Traceability and Revision Control  
 **Depends on:** Q3.1 — domain-owned requirement intake
 
@@ -61,3 +61,10 @@ The requirement and target design object must have the same domain. Cross-domain
 ## Closure gate
 
 Close Q3.2 only after the neutral contract, tests, documentation and public exports are merged and CI/review pass. Domain-specific object resolvers and persistence remain host/domain responsibilities; no live design database is claimed by this contract-only slice.
+
+
+## Implementation status (2026-12-09)
+
+- Merged PR #338, merge commit `5a2147a7ec1dda2ea7be8ad06300b3b953bd3c5c`.
+- Neutral `DesignObjectRef` and digest-bound `RequirementTraceLink` are public exports. The contract preserves exact design revisions, rejects cross-domain links and requires rationale for non-covered states.
+- All 10 CI jobs passed before merge. Domain object resolution and durable trace-link persistence remain host/domain responsibilities.

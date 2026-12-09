@@ -3,6 +3,7 @@ import argparse
 import hmac
 import json
 import secrets
+import threading
 import uuid
 from pathlib import Path
 
@@ -75,14 +76,17 @@ def create_app(data_dir, workspace_root, auth_token, *, repository=None):
     app.state.worktree_manager = worktrees
     app.add_event_handler("shutdown", store.close)
 
+    audit_write_lock = threading.RLock()
+
     def record_event(event_type, actor, subject_id, details=None):
-        head = audit.verify()["head_hash"]
-        event = AuditEvent(
-            event_id="event-" + uuid.uuid4().hex,
-            event_type=event_type, actor=actor, subject_id=subject_id,
-            details=details or {}, previous_hash=head,
-        )
-        return audit.append(event)
+        with audit_write_lock:
+            head = audit.verify()["head_hash"]
+            event = AuditEvent(
+                event_id="event-" + uuid.uuid4().hex,
+                event_type=event_type, actor=actor, subject_id=subject_id,
+                details=details or {}, previous_hash=head,
+            )
+            return audit.append(event)
 
     @app.middleware("http")
     async def workstation_security(request: Request, call_next):
@@ -301,6 +305,10 @@ def _load_or_create_token(data_dir):
     if token_path.exists():
         token = token_path.read_text(encoding="utf-8").strip()
         if len(token) >= 32:
+            try:
+                token_path.chmod(0o600)
+            except OSError:
+                pass
             return token
     token = secrets.token_urlsafe(48)
     token_path.write_text(token + "\n", encoding="utf-8")
@@ -319,10 +327,15 @@ def main():
     parser.add_argument("--workspace-root", default="~/.purpleidiot/agent-workspaces")
     parser.add_argument("--repository", default=".")
     parser.add_argument("--allow-remote", action="store_true",
-                        help="allow non-loopback binding; bearer-token authentication remains required")
+                        help="allow non-loopback binding; TLS and bearer-token authentication are required")
+    parser.add_argument("--ssl-certfile", default=None)
+    parser.add_argument("--ssl-keyfile", default=None)
     args = parser.parse_args()
-    if args.host not in ("127.0.0.1", "localhost", "::1") and not args.allow_remote:
-        parser.error("non-loopback binding requires explicit --allow-remote")
+    if args.host not in ("127.0.0.1", "localhost", "::1"):
+        if not args.allow_remote:
+            parser.error("non-loopback binding requires explicit --allow-remote")
+        if not args.ssl_certfile or not args.ssl_keyfile:
+            parser.error("remote access requires --ssl-certfile and --ssl-keyfile (HTTPS)")
     token = _load_or_create_token(args.data_dir)
     app = create_app(args.data_dir, args.workspace_root, token, repository=args.repository)
     print("Agent Workstation: http://{}:{}/".format(args.host, args.port))
@@ -330,7 +343,8 @@ def main():
     if args.allow_remote:
         print("WARNING: remote access enabled; use a trusted private network and firewall.")
     import uvicorn
-    uvicorn.run(app, host=args.host, port=args.port)
+    uvicorn.run(app, host=args.host, port=args.port,
+                ssl_certfile=args.ssl_certfile, ssl_keyfile=args.ssl_keyfile)
 
 
 __all__ = ["create_app", "main"]

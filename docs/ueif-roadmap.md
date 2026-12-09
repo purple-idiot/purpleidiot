@@ -204,7 +204,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Milestone | Deliverable | Acceptance criteria | Status |
 |---|---|---|---|
 | Q5.1 | Host execution profiles | Explicit local runner configuration and lifecycle | Complete — PR #357, merge `96d66cd`; exact-head CI 10/10 |
-| Q5.2 | Optional remote runner contract | Authenticated host allowlists and trusted deployment configuration | In progress — branch `ueif/q5-2-remote-runner-contract` |
+| Q5.2 | Optional remote runner contract | Authenticated host allowlists and trusted deployment configuration | Complete — PR #358, merge `b3ede70`; exact-head CI 10/10 |
 | Q5.3 | Secret-provider boundary | Credentials isolated from models, requests, logs and artifacts | Planned |
 | Q5.4 | Resource quotas | Time, memory, disk, output, concurrency and cancellation limits | Planned |
 | Q5.5 | Telemetry and diagnostics | Structured logs, metrics and adapter health | Planned |
@@ -296,4 +296,4 @@ Q5.1 was completed by PR #357, squash-merged as `96d66cd7e682aace294a733d58273f7
 
 ### Q5.2 implementation record
 
-Q5.2 is in progress on branch `ueif/q5-2-remote-runner-contract`. The contract adds disabled-by-default remote deployment records, exact HTTPS origin and runner-ID allowlists, immutable issuer/audience/scope policy, and host-authenticated identity authorization. It performs no token verification, network access or job dispatch. See [Q5.2 design and acceptance contract](ueif-q5-2-remote-runner-contract.md).
+Q5.2 was completed by PR #358, squash-merged as `b3ede70316a402c4f4908bd9e292c1f8ea88c0ca`. Exact PR head `0dca060cc1828dcee7c381192959b01187a08729` passed all 10 CI jobs in run [48237759862](https://github.com/purple-idiot/purpleidiot/actions/runs/48237759862), including build-and-test on Python 3.9–3.13 and MPS optional-extra tests on Python 3.9–3.13. The contract adds disabled-by-default remote deployments, exact HTTPS origins and runner-ID allowlists, issuer/audience/scope policy and host-authenticated identity authorization. It performs no token verification, network access, DNS resolution, dispatch or artifact transfer. See [Q5.2 design and acceptance contract](ueif-q5-2-remote-runner-contract.md).

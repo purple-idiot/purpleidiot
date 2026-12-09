@@ -101,11 +101,13 @@ class ConstraintsAssumptionsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "supplied together"):
             self.constraint(requirement_ref_id="req-1")
         with self.assertRaisesRegex(ValueError, "SHA-256"):
-            self.constraint(requirement_ref_id="req-1", requirement_digest="bad")
+            self.constraint(requirement_ref_id="req-1", requirement_domain="tacto.product", requirement_digest="bad")
         record = self.constraint(
-            requirement_ref_id="req-1", requirement_digest="a" * 64
+            requirement_ref_id="req-1", requirement_domain="tacto.product", requirement_digest="a" * 64
         )
         self.assertEqual(record.as_dict()["requirement_ref_id"], "req-1")
+        with self.assertRaisesRegex(ValueError, "same domain"):
+            self.constraint(requirement_ref_id="req-2", requirement_domain="quenting.quantum", requirement_digest="b" * 64)
 
 
 if __name__ == "__main__":

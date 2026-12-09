@@ -153,6 +153,15 @@ class ReviewDecisionLedger:
         decision_id = _text(decision_id, "decision_id")
         return self._decisions[decision_id]
 
+    def list_for_revision(self, target):
+        """Return immutable decisions scoped to one exact revision."""
+        if not isinstance(target, RevisionNodeRef):
+            raise TypeError("target must be a RevisionNodeRef")
+        return tuple(
+            decision for decision in self._decisions.values()
+            if decision.target == target
+        )
+
     def record_event(self, event):
         if not isinstance(event, ReviewDecisionEvent):
             raise TypeError("event must be a ReviewDecisionEvent")

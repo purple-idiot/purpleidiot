@@ -10,15 +10,14 @@ from idiot.eda import (
 class VerificationMappingTests(unittest.TestCase):
     def setUp(self):
         self.design = DesignRef(
-            project_id="project-1", domain="tacto.product",
-            design_id="board-1", revision="rev-3",
+            domain="tacto.product", design_id="board-1", revision="rev-3",
         )
         self.requirement = RequirementRef.from_payload(
             requirement_ref_id="req-1", domain_requirement_id="TACTO-REQ-1",
             design_ref=self.design, source_ref="product-spec",
             owner_ref="tacto", payload_ref=PayloadRef(
-                payload_id="payload-1", media_type="application/json",
-                size_bytes=2,
+                kind="requirement", uri="memory://payload-1",
+                media_type="application/json",
             ), payload_bytes=b"{}", recorded_at="2026-12-09T10:00:00+05:30",
         )
         self.revision = RevisionNodeRef(

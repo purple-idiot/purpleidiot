@@ -29,7 +29,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 |---|---|---|
 | Q1 | UEIF Core Foundation | Complete |
 | Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.6 cross-domain acceptance |
-| Q3 | Engineering Intent, Traceability and Revision Control | In progress — Q3.1–Q3.4 merged; Q3.5 revision and change-impact graph next; Q2.6.5 live acceptance remains separately tracked |
+| Q3 | Engineering Intent, Traceability and Revision Control | In progress — Q3.1–Q3.5 merged; Q3.6 review and approval workflow next; Q2.6.5 live acceptance remains separately tracked |
 | Q4 | Verification and Multi-Tool Workflows | Planned |
 | Q5 | Execution Operations, Security and Reliability | Planned |
 | Q6 | Adapter Ecosystem and Developer Extensibility | Planned |
@@ -154,7 +154,7 @@ Installer backends use fixed, reviewed provider-specific operations and argument
 | Q3.2 | Requirement-to-design trace links | Links to domain objects and immutable revisions; explicit coverage states | Complete — PR #338, merge `5a2147a7ec1dda2ea7be8ad06300b3b953bd3c5c`; CI 10/10 passed |
 | Q3.3 | Native artifact intake/export registry | Media type, digest, source tool/version and reviewed conversion boundary | Complete — PR #339, merge `9f6d1d317a10ec15b3b3054bd9d851738d0e1370`; 10/10 CI jobs passed on the merged head before merge |
 | Q3.4 | Constraints and assumptions register | Immutable, revision-bound constraints and assumptions with source/owner provenance, optional requirement digest binding and domain isolation | Complete — PR #340, merge `f7c77449b8629f02642d61cca7a260a7ef88f245`; 10/10 CI jobs passed on the exact PR head; host persistence/domain acceptance remain integration work |
-| Q3.5 | Revision and change-impact graph | Immutable revisions; affected requirements, artifacts, jobs and evidence identified | Planned |
+| Q3.5 | Revision and change-impact graph | Immutable revision identities and declared dependency edges; breadth-first transitive impact candidates with exact paths, cycle handling and project/domain isolation | Complete — PR #341, merge `8f3ce9a578710146770abecc6c41d1939c0b3527`; 10/10 CI jobs passed on the exact PR head; durable persistence and domain impact confirmation remain integration work |
 | Q3.6 | Review and approval workflow | Human decision identity, scope, timestamps, expiry/revocation and audit history | Planned |
 | Q3.7 | Verification mapping | Each requirement maps to checks or a justified exception | Planned |
 | Q3.8 | Engineering readiness report | Reproducible traceability gaps, constraints, change impact and evidence freshness | Planned |

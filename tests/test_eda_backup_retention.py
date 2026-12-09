@@ -100,10 +100,11 @@ class EvidenceRetentionTests(unittest.TestCase):
             artifact("workspace-data", b"data"),
             artifact("evidence-record", b"evidence", "evidence"),
         ))
-        decisions = evaluate_evidence_retention((old,), self.policy, NOW)
-        by_id = {item.artifact_id: item for item in decisions}
-        self.assertEqual(by_id["workspace-data"].action, "retain")
-        self.assertEqual(by_id["evidence-record"].reason_code, "keep_last_count")
+        newest = manifest("newest", "2026-12-01T00:00:00+00:00")
+        decisions = evaluate_evidence_retention((old, newest), self.policy, NOW)
+        by_id = {item.artifact_id: item for item in decisions if item.backup_id == "old"}
+        self.assertEqual(by_id["workspace-data"].action, "eligible_for_deletion")
+        self.assertEqual(by_id["evidence-record"].reason_code, "protected_role")
 
     def test_legal_hold_overrides_age_and_keep_last(self):
         old = manifest("old", "2026-10-01T00:00:00+00:00")

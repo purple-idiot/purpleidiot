@@ -155,14 +155,40 @@ class ProviderLifecycleService:
         return value
 
     def read_install_audit(self, limit=100):
-        """Return host-persisted installation events without exposing secrets."""
+        """Return host-persisted installation events with an explicit integrity state."""
+        if self._audit_store is None:
+            return {
+                "status": "not_configured",
+                "events": [],
+                "records": [],
+                "integrity": "unavailable",
+            }
         reader = getattr(self._audit_store, "read", None)
-        if not callable(reader):
-            return {"records": [], "integrity": "unavailable"}
+        verified_reader = getattr(self._audit_store, "read_verified", None)
         try:
-            return reader(limit=limit)
+            if callable(reader):
+                result = reader(limit=limit)
+                records = list(result.get("records", []))
+                integrity = result.get("integrity", "unavailable")
+            elif callable(verified_reader):
+                records = list(verified_reader())
+                integrity = "verified"
+            else:
+                records = []
+                integrity = "unavailable"
+            return {
+                "status": integrity,
+                "events": records,
+                "records": records,
+                "integrity": integrity,
+            }
         except (OSError, ValueError):
-            return {"records": [], "integrity": "unavailable"}
+            return {
+                "status": "failed",
+                "events": [],
+                "records": [],
+                "integrity": "failed",
+            }
 
     def request_install(self, plan_id):
         """Consume a previously created plan; authorization is host-owned."""

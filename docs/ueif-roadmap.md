@@ -218,7 +218,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 
 **Objective:** allow trusted developers to add integrations without weakening compatibility, safety or domain ownership.
 
-**Phase status:** In progress — Q6.1–Q6.5 complete; Q6.6 active in PR #371.
+**Phase status:** In progress — Q6.1–Q6.6 complete; Q6.7 is next.
 
 | Milestone | Deliverable | Acceptance criteria | Status |
 |---|---|---|---|
@@ -227,10 +227,16 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Q6.3 | Compatibility and deprecation policy | Stable API versioning, host/adapter compatibility negotiation and deprecation lifecycle | Complete — PR #368, merge `5ad8551`; exact-head CI run 48275519343 passed 10/10 (Python 3.9–3.13 and MPS extras) |
 | Q6.4 | Explicit adapter distribution | Administrator-controlled package installation and update workflow | Complete — PR #369, merge `424c020`; exact-head CI run 48276862083 passed 10/10 (Python 3.9–3.13 and MPS extras) |
 | Q6.5 | Language interoperability | Optional C/C++, Rust, JavaScript and Dart boundaries justified by concrete integrations | Complete — PR #370, merge `2a0ffee`; exact-head CI run 48277708240 passed 10/10 (Python 3.9–3.13 and MPS extras) |
-| Q6.6 | Developer documentation | Samples, tutorials and integration cookbook | In progress — PR #371, exact-head CI pending |
-| Q6.7 | Ecosystem release gate | Compatibility matrix and release acceptance | Planned |
+| Q6.6 | Developer documentation | Samples, tutorials and integration cookbook | Complete — PR #371, merge `cfaa238`; exact-head CI run 48278244555 passed 10/10 (Python 3.9–3.13 and MPS extras) |
+| Q6.7 | Ecosystem release gate | Compatibility matrix and release acceptance | In progress — next milestone |
 
 **Q6 exit gate:** third-party adapters can be authored, tested, versioned and installed through an explicit trusted workflow.
+
+### Q6.6 implementation record
+
+Q6.6 was completed by PR #371, merged as `cfaa238807dee3a1292d2641c3c9d986b63da0e2`. Exact PR head `916685690e753020649c8718b92dced34ebbcbf0` passed all 10 jobs in CI run [48278244555](https://github.com/purple-idiot/purpleidiot/actions/runs/48278244555), covering build-and-test and MPS optional extras on Python 3.9–3.13.
+
+The milestone adds the end-to-end adapter developer guide, an integration cookbook, a synthetic Node.js implementation of the Q6.5 JSON Lines protocol and tests exercising the Python reference adapter through conformance and explicit registration. The JavaScript sample uses Node built-ins only and does not execute an EDA tool. No foreign runtime, process launcher or auto-registration is added to UEIF core. See [Q6.6 developer guide](ueif-q6-6-developer-guide.md) and [adapter integration cookbook](ueif-adapter-integration-cookbook.md).
 
 ### Q6.5 implementation record
 

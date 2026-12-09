@@ -32,7 +32,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Q3 | Engineering Intent, Traceability and Revision Control | Complete — Q3.1–Q3.9 merged; Q2.6.5 live acceptance remains separately tracked |
 | Q4 | Verification and Multi-Tool Workflows | Complete — Q4.1–Q4.8 merged and verified; live-tool/native-artifact acceptance remains separately tracked under Q2.6 |
 | Q5 | Execution Operations, Security and Reliability | Complete — Q5.1–Q5.8 merged and software acceptance verified |
-| Q6 | Adapter Ecosystem and Developer Extensibility | In progress — Q6.1 Adapter Authoring SDK |
+| Q6 | Adapter Ecosystem and Developer Extensibility | In progress — Q6.3 Compatibility and Deprecation Policy |
 
 ---
 
@@ -221,8 +221,8 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Milestone | Deliverable | Acceptance criteria | Status |
 |---|---|---|---|
 | Q6.1 | Adapter authoring SDK | Reference template and typed developer interfaces | Complete — PR #366, merge `2bca0b8`; exact-head CI 10/10 |
-| Q6.2 | Adapter conformance/security suite | Reusable success, failure, timeout, malformed output and adversarial tests | In progress — `ueif/q6-2-adapter-conformance-security` |
-| Q6.3 | Compatibility policy | API versioning, capability negotiation and deprecation rules | Planned |
+| Q6.2 | Adapter conformance/security suite | Reusable success, failure, timeout, malformed output and adversarial tests | Complete — PR #367, merge `4b9c6c2`; exact-head CI 10/10 |
+| Q6.3 | Compatibility policy | API versioning, capability negotiation and deprecation rules | In progress — `ueif/q6-3-compatibility-deprecation-policy` |
 | Q6.4 | Explicit adapter distribution | Administrator-controlled package installation and update workflow | Planned |
 | Q6.5 | Language interoperability | Optional C/C++, Rust, JavaScript and Dart boundaries justified by concrete integrations | Planned |
 | Q6.6 | Developer documentation | Samples, tutorials and integration cookbook | Planned |

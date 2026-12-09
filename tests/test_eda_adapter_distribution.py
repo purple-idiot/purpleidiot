@@ -100,9 +100,9 @@ class AdapterDistributionTests(unittest.TestCase):
         with zipfile.ZipFile(self.path, "w") as archive:
             archive.writestr(
                 "sample_adapter-1.2.0.dist-info/METADATA",
-                "Metadata-Version: 2.1\\nName: sample-adapter\\nVersion: 1.2.0\\n\\n",
+                "Metadata-Version: 2.1\nName: sample-adapter\nVersion: 1.2.0\n\n",
             )
-            archive.writestr("sample_adapter.pth", "import os\\n")
+            archive.writestr("sample_adapter.pth", "import os\n")
         with open(self.path, "rb") as handle:
             digest = hashlib.sha256(handle.read()).hexdigest()
         manifest = AdapterDistributionManifest(

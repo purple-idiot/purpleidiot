@@ -11,6 +11,7 @@ from .conformance import AdapterConformanceReport
 
 _DEFAULT_PYTHON_MATRIX = ("3.9", "3.10", "3.11", "3.12", "3.13")
 _VERSION_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
+_DIGEST_RE = re.compile(r"^[a-f0-9]{64}$")
 
 
 def _required_matrix(values, label):
@@ -187,7 +188,7 @@ def evaluate_adapter_release_gate(
         and plan.get("wheel_filename") == manifest.wheel_filename
         and plan.get("sha256") == manifest.sha256
         and isinstance(plan.get("plan_id"), str)
-        and bool(plan.get("plan_id"))
+        and bool(_DIGEST_RE.fullmatch(plan.get("plan_id", "")))
         and plan.get("action") == "install_or_update"
         and plan.get("requires_administrator") is True
         and plan.get("network_access") is False

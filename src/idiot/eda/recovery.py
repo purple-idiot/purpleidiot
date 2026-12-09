@@ -21,7 +21,7 @@ _IDEMPOTENCY_STATES = frozenset((
     "reserved", "dispatched", "indeterminate", "completed", "failed",
 ))
 _PROVIDER_STATES = frozenset((
-    "queued", "running", "succeeded", "failed", "cancelled", "unknown",
+    "queued", "running", "cancel_requested", "succeeded", "failed", "cancelled", "unknown",
 ))
 
 
@@ -391,6 +391,12 @@ def reconcile_interrupted_job(
     state = observation.provider_state
     if job.state == "cancel_requested" and state in ("queued", "running"):
         return RecoveryDecision("await_cancellation", "cancellation_not_confirmed", job)
+    if state == "cancel_requested":
+        try:
+            updated = transition_job(job, "cancel_requested", updated_at=now)
+        except ValueError:
+            return RecoveryDecision("manual_review", "provider_state_regression", job)
+        return RecoveryDecision("await_cancellation", "cancellation_not_confirmed", updated)
     try:
         if state == "failed":
             updated = transition_job(

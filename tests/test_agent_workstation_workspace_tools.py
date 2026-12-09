@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from idiot.agent_workstation.workspace_tools import WorkspaceFileAccess
+from idiot.agent_workstation.workspace_tools import WorkspaceFileAccess, build_workspace_tools
 
 
 class WorkspaceFileAccessTests(unittest.TestCase):
@@ -33,6 +33,23 @@ class WorkspaceFileAccessTests(unittest.TestCase):
         (self.root / "escape").symlink_to(outside)
         with self.assertRaises(PermissionError):
             self.access.read_file("escape")
+
+
+    def test_tools_are_filtered_by_worker_capabilities(self):
+        class FakeRunner:
+            def run(self, profile_id, **kwargs):
+                return {"profile_id": profile_id}
+        read_only = build_workspace_tools(
+            self.root, FakeRunner(), worker_id="architect", task_id="task-a",
+            capabilities=("read_repository",),
+        )
+        self.assertEqual({tool.name for tool in read_only}, {"read_file", "list_files"})
+        developer = build_workspace_tools(
+            self.root, FakeRunner(), worker_id="core", task_id="task-b",
+            capabilities=("read_repository", "write_worktree", "run_tests"),
+        )
+        self.assertEqual({tool.name for tool in developer},
+                         {"read_file", "list_files", "write_file", "run_check"})
 
     def test_file_size_is_bounded(self):
         access = WorkspaceFileAccess(self.root, max_file_bytes=4)

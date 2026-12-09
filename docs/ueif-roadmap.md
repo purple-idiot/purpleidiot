@@ -210,7 +210,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Q5.5 | Telemetry and diagnostics | Structured logs, metrics and adapter health | Complete — PR #361, merge `9f084bd`; exact-head CI 10/10 |
 | Q5.6 | Failure recovery | Idempotency, bounded retries and interrupted-job reconciliation | Complete — PR #362, merge `4b7152c`; exact-head CI 10/10 |
 | Q5.7 | Backup and retention | Workspace restore tests and evidence retention policy | Complete — PR #363, merge `1c7fcf4`; exact-head CI 10/10 |
-| Q5.8 | Security and operational acceptance | Threat review, dependency review and operational regression | In progress — threat model, dependency review and cross-milestone security regression committed; exact-head CI and review pending |
+| Q5.8 | Security and operational acceptance | Threat review, dependency review and operational regression | In progress — threat model, dependency review and cross-milestone security regression committed; exact-head CI run 48272560020 passed 10/10; merge pending |
 
 **Q5 exit gate:** execution is bounded, observable and recoverable; remote execution is opt-in and cannot be configured by model-generated content.
 

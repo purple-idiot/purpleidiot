@@ -7,7 +7,7 @@ acceptance, execute tools, authenticate actors or infer physical sign-off.
 from dataclasses import dataclass
 from typing import Iterable, Tuple
 
-from .artifacts import NativeArtifactRecord
+from .artifacts import ArtifactConversionRecord, NativeArtifactRecord
 from .constraints import AssumptionRecord, ConstraintRecord
 from .contracts import _canonical_digest, _text
 from .requirements import RequirementRef
@@ -113,6 +113,7 @@ def build_engineering_readiness_report(
     requirements: Iterable[RequirementRef] = (),
     trace_links: Iterable[RequirementTraceLink] = (),
     artifacts: Iterable[NativeArtifactRecord] = (),
+    conversions: Iterable[ArtifactConversionRecord] = (),
     constraints: Iterable[ConstraintRecord] = (),
     assumptions: Iterable[AssumptionRecord] = (),
     verification_mappings: Iterable[RequirementVerificationLink] = (),
@@ -132,6 +133,7 @@ def build_engineering_readiness_report(
     requirements = tuple(requirements)
     trace_links = tuple(trace_links)
     artifacts = tuple(artifacts)
+    conversions = tuple(conversions)
     constraints = tuple(constraints)
     assumptions = tuple(assumptions)
     verification_mappings = tuple(verification_mappings)
@@ -147,6 +149,9 @@ def build_engineering_readiness_report(
     for item in artifacts:
         if not isinstance(item, NativeArtifactRecord):
             raise TypeError("artifacts must contain NativeArtifactRecord values")
+    for item in conversions:
+        if not isinstance(item, ArtifactConversionRecord):
+            raise TypeError("conversions must contain ArtifactConversionRecord values")
     for item in constraints:
         if not isinstance(item, ConstraintRecord):
             raise TypeError("constraints must contain ConstraintRecord values")
@@ -262,9 +267,27 @@ def build_engineering_readiness_report(
             "No native artifact record was supplied for this exact project/design revision.")
     for artifact in relevant_artifacts:
         if artifact.origin_kind == "converted":
-            add("converted_artifact", "info", artifact.artifact_ref.artifact_id,
-                "A converted artifact is present; conversion review state must be considered by the host.",
-                (artifact.conversion_id,))
+            conversion = next((
+                item for item in conversions
+                if item.conversion_id == artifact.conversion_id
+                and item.output_artifact_id == artifact.artifact_ref.artifact_id
+            ), None)
+            if conversion is None:
+                add("conversion_record_missing", "blocker", artifact.artifact_ref.artifact_id,
+                    "Converted artifact has no matching conversion record in this snapshot.",
+                    (artifact.conversion_id,))
+            elif conversion.review_status == "pending":
+                add("conversion_review_pending", "blocker", artifact.artifact_ref.artifact_id,
+                    "Converted artifact has not passed its required review gate.",
+                    (conversion.conversion_id,))
+            elif conversion.review_status == "rejected":
+                add("conversion_review_rejected", "blocker", artifact.artifact_ref.artifact_id,
+                    "Converted artifact conversion was rejected.",
+                    (conversion.conversion_id,))
+            else:
+                add("converted_artifact_approved", "info", artifact.artifact_ref.artifact_id,
+                    "Converted artifact has an approved conversion record.",
+                    (conversion.conversion_id,))
 
     review_states = []
     if review_ledger is None:
@@ -272,12 +295,11 @@ def build_engineering_readiness_report(
             "No review decision ledger snapshot was supplied.")
     else:
         decisions = []
-        for decision_id in tuple(review_ledger._decisions):
-            decision = review_ledger.get_decision(decision_id)
-            if decision.target == target_revision:
-                state = review_ledger.status_at(decision_id, as_of)
-                review_states.append(state)
-                decisions.append((decision_id, state))
+        for decision in review_ledger.list_for_revision(target_revision):
+            decision_id = decision.decision_id
+            state = review_ledger.status_at(decision_id, as_of)
+            review_states.append(state)
+            decisions.append((decision_id, state))
         if not decisions:
             add("review_missing", "blocker", target_key,
                 "No human review decision is recorded for this exact revision.")
@@ -326,6 +348,7 @@ def build_engineering_readiness_report(
         "requirements": sorted(item.digest() for item in requirements),
         "trace_links": sorted(item.digest() for item in relevant_traces),
         "artifacts": sorted(item.digest() for item in relevant_artifacts),
+        "conversions": sorted(item.digest() for item in conversions if any(a.conversion_id == item.conversion_id for a in relevant_artifacts)),
         "constraints": sorted(item.digest() for item in relevant_constraints),
         "assumptions": sorted(item.digest() for item in relevant_assumptions),
         "verification_mappings": sorted(item.digest() for item in relevant_mappings),

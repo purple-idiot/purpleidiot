@@ -203,7 +203,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 
 | Milestone | Deliverable | Acceptance criteria | Status |
 |---|---|---|---|
-| Q5.1 | Host execution profiles | Explicit local runner configuration and lifecycle | Planned |
+| Q5.1 | Host execution profiles | Explicit local runner configuration and lifecycle | In progress — branch `ueif/q5-1-host-execution-profiles` |
 | Q5.2 | Optional remote runner contract | Authenticated host allowlists and trusted deployment configuration | Planned |
 | Q5.3 | Secret-provider boundary | Credentials isolated from models, requests, logs and artifacts | Planned |
 | Q5.4 | Resource quotas | Time, memory, disk, output, concurrency and cancellation limits | Planned |
@@ -287,3 +287,8 @@ Q4.8 was completed by PR #356, squash-merged as `c8735628d839da06ed3e90734561776
 The new `tests/test_eda_cross_domain_acceptance.py` exercises TACTO product-definition and Quenting logical-netlist bridges independently. Each scenario preserves its own project/design/revision identity and traverses Q4.1 input/plan validation, Q4.2 workflow scheduling, Q4.3 normalized results, Q4.4 baseline comparison, Q4.5 triage, Q4.6 byte-verified evidence bundling and Q4.7 human review. The regression also confirms that a TACTO baseline cannot be compared with a Quenting candidate.
 
 All artifacts and provider outcomes in this suite are synthetic host fixtures. No provider adapter or executable is dispatched, no native file is parsed by an EDA tool, and no live-tool/PDK/geometry-writer qualification is claimed. Q2.6 remains open for trusted native-artifact handoff and real host/tool smoke evidence. See [Q4.8 design and acceptance contract](ueif-q4-8-cross-domain-acceptance-regression.md).
+
+
+### Q5.1 implementation record
+
+Q5.1 is in progress on branch `ueif/q5-1-host-execution-profiles`. The implementation adds immutable host-configured local execution profiles, named executable references and an explicit configured/enabled/disabled lifecycle. It is configuration-only: no process execution, executable probing, persistence, remote runner or resource enforcement is claimed. See [Q5.1 design and acceptance contract](ueif-q5-1-host-execution-profiles.md).

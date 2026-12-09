@@ -39,7 +39,7 @@ class GitWorktreeManagerTests(unittest.TestCase):
                 run.return_value.returncode = 1
                 manager.create("worker", "task")
                 self.assertTrue(run.call_args.kwargs["shell"] is False)
-                self.assertIn("worktree", run.call_args.args[0])
+                self.assertIn("show-ref", run.call_args.args[0])
 
     def test_git_failure_is_not_reported_as_success(self):
         with tempfile.TemporaryDirectory() as root:

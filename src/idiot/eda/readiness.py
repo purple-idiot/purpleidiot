@@ -130,6 +130,10 @@ def build_engineering_readiness_report(
     """
     if not isinstance(target_revision, RevisionNodeRef):
         raise TypeError("target_revision must be a RevisionNodeRef")
+    if review_ledger is not None and not isinstance(review_ledger, ReviewDecisionLedger):
+        raise TypeError("review_ledger must be a ReviewDecisionLedger or None")
+    if impact_graph is not None and not isinstance(impact_graph, RevisionImpactGraph):
+        raise TypeError("impact_graph must be a RevisionImpactGraph or None")
     report_id = _text(report_id, "report_id")
     as_of = _text(as_of, "as_of")
     try:
@@ -276,6 +280,10 @@ def build_engineering_readiness_report(
                             add("evidence_freshness_unassessed", "warning", req.requirement_ref_id,
                                 "No host freshness threshold was supplied; evidence age is not inferred.",
                                 (mapping.mapping_id, latest.execution_id))
+                        elif (as_of_instant - completed).total_seconds() < 0:
+                            add("verification_evidence_future_dated", "blocker", req.requirement_ref_id,
+                                "Latest passing verification completion is later than the report as-of instant.",
+                                (mapping.mapping_id, latest.execution_id))
                         elif (as_of_instant - completed).total_seconds() > max_evidence_age_seconds:
                             add("verification_evidence_stale", "blocker", req.requirement_ref_id,
                                 "Latest passing verification evidence exceeds the host-supplied freshness threshold.",
@@ -319,6 +327,7 @@ def build_engineering_readiness_report(
                     (conversion.conversion_id,))
 
     review_states = []
+    review_digests = []
     if review_ledger is None:
         add("review_evidence_unavailable", "blocker", target_key,
             "No review decision ledger snapshot was supplied.")
@@ -328,6 +337,8 @@ def build_engineering_readiness_report(
             decision_id = decision.decision_id
             state = review_ledger.status_at(decision_id, as_of)
             review_states.append(state)
+            review_digests.append(decision.digest())
+            review_digests.extend(event.digest() for event in review_ledger.get_events(decision_id))
             decisions.append((decision_id, state))
         if not decisions:
             add("review_missing", "blocker", target_key,
@@ -382,6 +393,7 @@ def build_engineering_readiness_report(
         "assumptions": sorted(item.digest() for item in relevant_assumptions),
         "verification_mappings": sorted(item.digest() for item in relevant_mappings),
         "verification_executions": sorted(item.digest() for item in relevant_executions),
+        "review_decisions_and_events": sorted(review_digests),
     }
     return EngineeringReadinessReport(
         report_id=report_id, target_revision=target_revision, as_of=as_of,

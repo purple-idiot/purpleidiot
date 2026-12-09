@@ -213,7 +213,7 @@ class FailureTriageCase:
             raise TypeError("rationale must be a string")
         rationale = rationale.strip()
         if not rationale:
-            raise ValueError("triage status transitions require a rationale")
+            raise ValueError("triage status requires a rationale")
         return replace(
             self, status=status, status_rationale=rationale,
             updated_at=_timestamp(recorded_at, "recorded_at"),

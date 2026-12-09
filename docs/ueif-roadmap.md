@@ -204,7 +204,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Milestone | Deliverable | Acceptance criteria | Status |
 |---|---|---|---|
 | Q5.1 | Host execution profiles | Explicit local runner configuration and lifecycle | Complete — PR #357, merge `96d66cd`; exact-head CI 10/10 |
-| Q5.2 | Optional remote runner contract | Authenticated host allowlists and trusted deployment configuration | Planned |
+| Q5.2 | Optional remote runner contract | Authenticated host allowlists and trusted deployment configuration | In progress — branch `ueif/q5-2-remote-runner-contract` |
 | Q5.3 | Secret-provider boundary | Credentials isolated from models, requests, logs and artifacts | Planned |
 | Q5.4 | Resource quotas | Time, memory, disk, output, concurrency and cancellation limits | Planned |
 | Q5.5 | Telemetry and diagnostics | Structured logs, metrics and adapter health | Planned |
@@ -292,3 +292,8 @@ All artifacts and provider outcomes in this suite are synthetic host fixtures. N
 ### Q5.1 implementation record
 
 Q5.1 was completed by PR #357, squash-merged as `96d66cd7e682aace294a733d58273f7ed31e00d2`. Exact PR head `dd9bf98a0b5241b14bc839c5f77a7cc7ec7fe4be` passed all 10 CI jobs in run [48236564017](https://github.com/purple-idiot/purpleidiot/actions/runs/48236564017), including build-and-test on Python 3.9–3.13 and MPS optional-extra tests on Python 3.9–3.13. The implementation adds immutable host-configured local execution profiles, named executable references and an explicit configured/enabled/disabled lifecycle. This is configuration-only: no process execution, executable probing, durable persistence, remote runner or resource enforcement is claimed. See [Q5.1 design and acceptance contract](ueif-q5-1-host-execution-profiles.md).
+
+
+### Q5.2 implementation record
+
+Q5.2 is in progress on branch `ueif/q5-2-remote-runner-contract`. The contract adds disabled-by-default remote deployment records, exact HTTPS origin and runner-ID allowlists, immutable issuer/audience/scope policy, and host-authenticated identity authorization. It performs no token verification, network access or job dispatch. See [Q5.2 design and acceptance contract](ueif-q5-2-remote-runner-contract.md).

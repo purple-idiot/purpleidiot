@@ -241,7 +241,7 @@ Active branch: `ueif/q2-5-8-studio-closeout`; draft PR #322. Work includes SQLit
 
 ### Q3.1 implementation record
 
-Q3.1 started on branch `ueif/q3-1-requirement-intake`. The intake contract preserves TACTO and Quenting requirement ownership, uses immutable digest-bound native payloads, and keeps UEIF responsible for neutral identity/provenance only. See [Q3.1 design and acceptance contract](ueif-q3-1-requirement-intake.md). No Q3.1 implementation is marked complete until both domain bridges and their tests are merged.
+Q3.1 was completed by PR #337, merge `9105fcd0dc707a97d1698f768170c043fa362cdc`; all 10 CI jobs passed. The intake contract preserves TACTO and Quenting requirement ownership, uses immutable digest-bound native payloads, and keeps UEIF responsible for neutral identity/provenance only. Host persistence and batch orchestration remain host-runtime responsibilities, not claimed as part of the neutral contract. See [Q3.1 design and acceptance contract](ueif-q3-1-requirement-intake.md).
 
 
 ### Q3.2 implementation record

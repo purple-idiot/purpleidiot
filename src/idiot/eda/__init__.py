@@ -22,6 +22,11 @@ from .reviews import (
     REVIEW_WORKFLOW_SCHEMA_VERSION, ReviewDecisionRecord,
     ReviewDecisionEvent, ReviewDecisionLedger,
 )
+from .verification import (
+    VERIFICATION_MAPPING_SCHEMA_VERSION, VerificationCheckRef,
+    RequirementVerificationLink, VerificationExecutionRecord,
+    VerificationMappingRegistry,
+)
 from .contracts import (
     EDA_CONTRACT_SCHEMA_VERSION,
     UEIF_PROJECT_FORMAT,
@@ -70,6 +75,11 @@ __all__ = [
     "ReviewDecisionRecord",
     "ReviewDecisionEvent",
     "ReviewDecisionLedger",
+    "VERIFICATION_MAPPING_SCHEMA_VERSION",
+    "VerificationCheckRef",
+    "RequirementVerificationLink",
+    "VerificationExecutionRecord",
+    "VerificationMappingRegistry",
     "REVISION_GRAPH_SCHEMA_VERSION",
     "RevisionNodeRef",
     "RevisionImpactEdge",

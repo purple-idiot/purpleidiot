@@ -5,6 +5,7 @@ Hosts own byte storage, archive transport, retention, authorization and persiste
 No filesystem paths, URIs or provider tools are opened or executed here.
 """
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Tuple
 
 from .contracts import ArtifactRef, _canonical_digest, _digest, _text
@@ -68,7 +69,7 @@ class EvidenceBundleManifest:
         _digest(self.workflow_digest, "workflow_digest")
         if not isinstance(self.created_at, str) or not self.created_at.strip():
             raise ValueError("created_at must be a non-empty timestamp")
-        object.__setattr__(self, "created_at", self.created_at.strip())
+        created_at = self.created_at.strip()\n        try:\n            parsed = datetime.fromisoformat(created_at.replace("Z", "+00:00"))\n        except ValueError as exc:\n            raise ValueError("created_at must be an ISO-8601 timestamp") from exc\n        if parsed.tzinfo is None or parsed.utcoffset() is None:\n            raise ValueError("created_at must include a timezone")\n        object.__setattr__(self, "created_at", created_at)
 
         artifacts = tuple(self.artifacts)
         if not artifacts or any(not isinstance(item, ArtifactRef) for item in artifacts):

@@ -84,6 +84,10 @@ from .contracts import (
 )
 from .registry import EDAAdapter, AdapterRegistry
 from .adapter_sdk import AdapterBase
+from .adapter_distribution import (
+    AdapterDistributionManifest, AdapterDistributionPlan,
+    AdapterDistributionService, pip_install_adapter_wheel,
+)
 from .providers import (
     PROVIDER_MANIFEST_SCHEMA_VERSION, ProviderManifest,
     list_provider_manifests, get_provider_manifest, validate_provider_manifest,
@@ -234,6 +238,10 @@ __all__ = [
     "EDAAdapter",
     "AdapterRegistry",
     "AdapterBase",
+    "AdapterDistributionManifest",
+    "AdapterDistributionPlan",
+    "AdapterDistributionService",
+    "pip_install_adapter_wheel",
     "PROVIDER_MANIFEST_SCHEMA_VERSION",
     "ProviderManifest",
     "list_provider_manifests",

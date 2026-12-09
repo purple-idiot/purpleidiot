@@ -72,10 +72,17 @@ class LocalCommandRunner:
     def _terminate(self, process):
         try:
             if os.name == "nt":
-                process.kill()
+                taskkill = shutil.which("taskkill")
+                if taskkill:
+                    subprocess.run(
+                        [taskkill, "/PID", str(process.pid), "/T", "/F"],
+                        shell=False, check=False, capture_output=True, timeout=10,
+                    )
+                else:
+                    process.kill()
             else:
                 os.killpg(process.pid, signal.SIGKILL)
-        except (OSError, ProcessLookupError):
+        except (OSError, ProcessLookupError, subprocess.TimeoutExpired):
             pass
 
     def run(self, profile_id, *, worker_id, task_id, cwd, timeout_seconds=900):
@@ -130,6 +137,11 @@ class LocalCommandRunner:
             process.wait()
         finally:
             reader.join(timeout=5)
+            if reader.is_alive():
+                # A child may have inherited the pipe after the parent exited.
+                # Kill the process group/tree before closing the output stream.
+                self._terminate(process)
+                reader.join(timeout=2)
             try:
                 process.stdout.close()
             except OSError:

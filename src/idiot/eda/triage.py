@@ -209,7 +209,11 @@ class FailureTriageCase:
             raise ValueError("unsupported failure triage case status")
         if status not in _TRANSITIONS[self.status]:
             raise ValueError("invalid triage case transition: {} -> {}".format(self.status, status))
-        rationale = _text(rationale, "rationale")
+        if not isinstance(rationale, str):
+            raise TypeError("rationale must be a string")
+        rationale = rationale.strip()
+        if not rationale:
+            raise ValueError("triage status transitions require a rationale")
         return replace(
             self, status=status, status_rationale=rationale,
             updated_at=_timestamp(recorded_at, "recorded_at"),

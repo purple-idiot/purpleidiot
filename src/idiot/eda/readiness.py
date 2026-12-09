@@ -159,6 +159,13 @@ def build_engineering_readiness_report(
             raise TypeError("requirements must contain RequirementRef values")
         if item.domain != target_revision.domain:
             raise ValueError("requirements must belong to the target revision domain")
+    relevant_requirements = tuple(
+        item for item in requirements
+        if item.design_ref.design_id == target_revision.object_id
+        and item.design_ref.revision == target_revision.revision
+        and (not target_revision.content_digest or not item.design_ref.content_digest
+             or item.design_ref.content_digest == target_revision.content_digest)
+    )
     for item in trace_links:
         if not isinstance(item, RequirementTraceLink):
             raise TypeError("trace_links must contain RequirementTraceLink values")
@@ -215,7 +222,7 @@ def build_engineering_readiness_report(
         if item.target_revision == target_revision
     )
 
-    for req in requirements:
+    for req in relevant_requirements:
         links = tuple(
             item for item in relevant_traces
             if item.requirement_ref_id == req.requirement_ref_id
@@ -364,7 +371,7 @@ def build_engineering_readiness_report(
                 tuple(candidate["edge_ids"]))
 
     counts = {
-        "requirements": len(requirements),
+        "requirements": len(relevant_requirements),
         "trace_links": len(relevant_traces),
         "native_artifacts": len(relevant_artifacts),
         "constraints": len(relevant_constraints),
@@ -379,13 +386,13 @@ def build_engineering_readiness_report(
     blockers = counts["blockers"]
     if blockers:
         status = "blocked"
-    elif findings:
+    elif counts["warnings"]:
         status = "incomplete"
     else:
         status = "evidence_complete_pending_domain_acceptance"
 
     source_digests = {
-        "requirements": sorted(item.digest() for item in requirements),
+        "requirements": sorted(item.digest() for item in relevant_requirements),
         "trace_links": sorted(item.digest() for item in relevant_traces),
         "artifacts": sorted(item.digest() for item in relevant_artifacts),
         "conversions": sorted(item.digest() for item in conversions if any(a.conversion_id == item.conversion_id for a in relevant_artifacts)),

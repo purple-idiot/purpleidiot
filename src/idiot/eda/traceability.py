@@ -62,6 +62,7 @@ class RequirementTraceLink:
 
     trace_link_id: str
     requirement_ref_id: str
+    requirement_domain: str
     requirement_digest: str
     design_object_ref: DesignObjectRef
     relationship: str
@@ -79,11 +80,13 @@ class RequirementTraceLink:
             raise ValueError("unsupported traceability schema version")
         if not isinstance(self.design_object_ref, DesignObjectRef):
             raise TypeError("design_object_ref must be a DesignObjectRef")
-        if not _SHA256.fullmatch(self.requirement_digest or ""):
+        if not isinstance(self.requirement_digest, str) or not _SHA256.fullmatch(self.requirement_digest):
             raise ValueError("requirement_digest must be a lowercase SHA-256 digest")
-        if self.relationship not in _RELATIONSHIPS:
+        if self.requirement_domain != self.design_object_ref.domain:
+            raise ValueError("requirement and design object must belong to the same domain")
+        if not isinstance(self.relationship, str) or self.relationship not in _RELATIONSHIPS:
             raise ValueError("unsupported requirement/design relationship")
-        if self.coverage_state not in _COVERAGE_STATES:
+        if not isinstance(self.coverage_state, str) or self.coverage_state not in _COVERAGE_STATES:
             raise ValueError("unsupported coverage state")
         rationale = self.rationale.strip() if isinstance(self.rationale, str) else None
         if rationale is None:
@@ -101,6 +104,7 @@ class RequirementTraceLink:
             "schema_version": self.schema_version,
             "trace_link_id": self.trace_link_id,
             "requirement_ref_id": self.requirement_ref_id,
+            "requirement_domain": self.requirement_domain,
             "requirement_digest": self.requirement_digest,
             "domain": self.domain,
             "design_object_ref": self.design_object_ref.as_dict(),
@@ -132,6 +136,7 @@ class RequirementTraceLink:
         return cls(
             trace_link_id=trace_link_id,
             requirement_ref_id=requirement_ref.requirement_ref_id,
+            requirement_domain=requirement_ref.domain,
             requirement_digest=requirement_ref.digest(),
             design_object_ref=design_object_ref,
             relationship=relationship,

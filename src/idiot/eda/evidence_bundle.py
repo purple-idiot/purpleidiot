@@ -69,7 +69,14 @@ class EvidenceBundleManifest:
         _digest(self.workflow_digest, "workflow_digest")
         if not isinstance(self.created_at, str) or not self.created_at.strip():
             raise ValueError("created_at must be a non-empty timestamp")
-        created_at = self.created_at.strip()\n        try:\n            parsed = datetime.fromisoformat(created_at.replace("Z", "+00:00"))\n        except ValueError as exc:\n            raise ValueError("created_at must be an ISO-8601 timestamp") from exc\n        if parsed.tzinfo is None or parsed.utcoffset() is None:\n            raise ValueError("created_at must include a timezone")\n        object.__setattr__(self, "created_at", created_at)
+        created_at = self.created_at.strip()
+        try:
+            parsed = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("created_at must be an ISO-8601 timestamp") from exc
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            raise ValueError("created_at must include a timezone")
+        object.__setattr__(self, "created_at", created_at)
 
         artifacts = tuple(self.artifacts)
         if not artifacts or any(not isinstance(item, ArtifactRef) for item in artifacts):

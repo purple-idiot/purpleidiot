@@ -63,7 +63,7 @@ def _encode(value):
 def encode_request(message_id, method, params=None):
     """Encode one request line using a fixed method allowlist."""
     message_id = _text(message_id, "message_id")
-    if method not in _REQUEST_METHODS:
+    if not isinstance(method, str) or method not in _REQUEST_METHODS:
         raise ValueError("unsupported adapter wire method")
     params = {} if params is None else _json_object(params, "params")
     return _encode({
@@ -128,7 +128,7 @@ def decode_message(line):
     if kind == "request":
         if set(value) != common | {"method", "params"}:
             raise ValueError("request message has missing or unsupported fields")
-        if value["method"] not in _REQUEST_METHODS:
+        if not isinstance(value["method"], str) or value["method"] not in _REQUEST_METHODS:
             raise ValueError("unsupported adapter wire method")
         _json_object(value["params"], "params")
     elif kind == "response":

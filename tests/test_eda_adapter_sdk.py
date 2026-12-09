@@ -74,7 +74,7 @@ class AdapterAuthoringSdkTests(unittest.TestCase):
         adapter.validate(request)
         job_id = adapter.submit(request)
         self.assertEqual(adapter.status(job_id), "queued")
-        self.assertTrue(adapter.cancel(job_id))
+        self.assertTrue(adapter.cancel("  {}  ".format(job_id)))
         self.assertEqual(adapter.status(job_id), "cancelled")
 
     def test_template_rejects_unsupported_operation(self):

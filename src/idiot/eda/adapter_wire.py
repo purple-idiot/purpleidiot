@@ -107,11 +107,11 @@ def decode_message(line):
             raise ValueError("wire message must be UTF-8") from exc
     if not isinstance(line, str):
         raise TypeError("wire message must be str or bytes")
+    if len(line.encode("utf-8")) > ADAPTER_WIRE_MAX_MESSAGE_BYTES:
+        raise ValueError("wire message exceeds maximum size")
     raw = line.strip()
     if not raw:
         raise ValueError("wire message must not be empty")
-    if len(raw.encode("utf-8")) > ADAPTER_WIRE_MAX_MESSAGE_BYTES:
-        raise ValueError("wire message exceeds maximum size")
     try:
         value = json.loads(
             raw, object_pairs_hook=_strict_object, parse_constant=_reject_constant

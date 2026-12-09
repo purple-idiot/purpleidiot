@@ -1,8 +1,11 @@
 """Least-privilege file and check tools scoped to one Git worktree."""
 import os
+import uuid
 from pathlib import Path
 
 from idiot.ai import Tool
+
+from .contracts import WorkerMessage
 
 
 class WorkspaceFileAccess:
@@ -70,7 +73,7 @@ class WorkspaceFileAccess:
         return sorted(items, key=lambda item: (item["kind"] != "directory", item["name"]))
 
 
-def build_workspace_tools(workspace, command_runner, *, worker_id, task_id, capabilities=()):
+def build_workspace_tools(workspace, command_runner, *, worker_id, task_id, capabilities=(), store=None):
     """Build explicit tools bound to a single task worktree and command policy."""
     if not callable(getattr(command_runner, "run", None)):
         raise TypeError("command_runner must implement run()")
@@ -111,6 +114,21 @@ def build_workspace_tools(workspace, command_runner, *, worker_id, task_id, capa
         tools.append(Tool(
             "run_check", "Run one fixed check profile permitted by this worker's capabilities.",
             run_check, ("profile_id",), ("profile_id",),
+        ))
+    if "communicate" in capabilities and callable(getattr(store, "send_message", None)):
+        def send_message(recipient_id, message_type, payload):
+            message = WorkerMessage(
+                message_id="message-" + uuid.uuid4().hex,
+                sender_id=worker_id, recipient_id=recipient_id,
+                task_id=task_id, message_type=message_type, payload=payload,
+            )
+            store.send_message(message)
+            return {"message_id": message.message_id, "recipient_id": recipient_id}
+
+        tools.append(Tool(
+            "send_message", "Send a structured, task-scoped message to another registered worker.",
+            send_message, ("recipient_id", "message_type", "payload"),
+            ("recipient_id", "message_type", "payload"),
         ))
     return tuple(tools)
 

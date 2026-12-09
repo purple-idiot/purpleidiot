@@ -154,20 +154,6 @@ class ProviderLifecycleService:
             self._plans[plan.plan_id] = plan
         return value
 
-    def read_install_audit(self):
-        """Return digest-verified host installation and verification evidence."""
-        reader = getattr(self._audit_store, "read_verified", None)
-        if not callable(reader):
-            return {"status": "not_configured", "events": []}
-        try:
-            return {"status": "verified", "events": reader()}
-        except Exception:
-            return {
-                "status": "integrity_check_failed",
-                "events": [],
-                "reason": "install_audit_integrity_check_failed",
-            }
-
     def read_install_audit(self, limit=100):
         """Return host-persisted installation events without exposing secrets."""
         reader = getattr(self._audit_store, "read", None)

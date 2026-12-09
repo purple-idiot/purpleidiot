@@ -218,7 +218,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 
 **Objective:** allow trusted developers to add integrations without weakening compatibility, safety or domain ownership.
 
-**Phase status:** In progress — Q6.1–Q6.6 complete; Q6.7 is next.
+**Phase status:** In progress — Q6.1–Q6.6 complete; Q6.7 active in PR #372.
 
 | Milestone | Deliverable | Acceptance criteria | Status |
 |---|---|---|---|
@@ -228,7 +228,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Q6.4 | Explicit adapter distribution | Administrator-controlled package installation and update workflow | Complete — PR #369, merge `424c020`; exact-head CI run 48276862083 passed 10/10 (Python 3.9–3.13 and MPS extras) |
 | Q6.5 | Language interoperability | Optional C/C++, Rust, JavaScript and Dart boundaries justified by concrete integrations | Complete — PR #370, merge `2a0ffee`; exact-head CI run 48277708240 passed 10/10 (Python 3.9–3.13 and MPS extras) |
 | Q6.6 | Developer documentation | Samples, tutorials and integration cookbook | Complete — PR #371, merge `cfaa238`; exact-head CI run 48278244555 passed 10/10 (Python 3.9–3.13 and MPS extras) |
-| Q6.7 | Ecosystem release gate | Compatibility matrix and release acceptance | In progress — next milestone |
+| Q6.7 | Ecosystem release gate | Compatibility matrix and release acceptance | In progress — PR #372, exact-head CI pending |
 
 **Q6 exit gate:** third-party adapters can be authored, tested, versioned and installed through an explicit trusted workflow.
 

@@ -84,8 +84,8 @@ const phases=[
 ["Q5.7","Backup and retention","Complete","Merged PR #363 · 1c7fcf4. Immutable workspace backup manifests with per-artifact SHA-256/size identity; fail-closed supplied-byte restore verification; deterministic evidence-retention evaluation with keep-last, protected roles and legal holds. No storage I/O, restore writes or deletion. Exact-head CI 10/10 across Python 3.9–3.13 and MPS extras."],
 ["Q5.8","Security and operational acceptance","Complete","Merged PR #364 · d3ff678. Threat model, dependency review and cross-milestone regression tests cover path traversal, disabled remote runner, secret authorization ordering, quota decisions, telemetry redaction, idempotency and backup integrity. Final exact-head CI run 48272837666 passed 10/10 (Python 3.9–3.13 and MPS extras). Architecture review only; host/deployment hardening remains explicit."]
 ]},
-{code:"Q6",name:"Adapter Ecosystem and Developer Extensibility",status:"Planned",summary:"Trusted adapter authoring, conformance, compatibility, distribution and developer guidance.",items:[
-["Q6.1","Adapter authoring SDK","Planned","Reference template and typed developer interfaces."],
+{code:"Q6",name:"Adapter Ecosystem and Developer Extensibility",status:"In progress",summary:"Adapter authoring SDK is underway; conformance, compatibility, distribution and developer guidance remain planned.",items:[
+["Q6.1","Adapter authoring SDK","In progress","Branch `ueif/q6-1-adapter-authoring-sdk`. Adds typed AdapterBase over the existing EDAAdapter protocol, common request validation, a synthetic reference template and focused tests. No dynamic loading or provider execution."],
 ["Q6.2","Adapter conformance and adversarial security suite","Planned","Reusable success, failure, timeout, malformed-output and adversarial tests."],
 ["Q6.3","Compatibility and deprecation policy","Planned","API versioning, capability negotiation and deprecation rules."],
 ["Q6.4","Explicit adapter distribution","Planned","Administrator-controlled installation and update workflow."],

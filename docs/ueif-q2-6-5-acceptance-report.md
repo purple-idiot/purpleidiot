@@ -72,3 +72,8 @@ Q2.6.1 host bridge PR #373 was merged as `2462ae7e0e23251aab58b658721005fe152988
 
 
 Q2.6.2 implementation update: PR #374 merged as `8cfc400d262f9cb524f4d0d740dd24adf0b47db2`; exact-head CI run `48281010343` passed all 10 jobs. The built-in writer emits GDSII for the current Quenting parametric geometry subset and uses the exact declared PDK layer map. This does not provide OASIS, a production PDK, numerical DRC/LVS, or real KLayout qualification. Q2.6.2 remains externally pending until actual product design, trusted PDK and target-tool evidence are reviewed.
+
+
+## Whole-project build and test baseline (2026-12-09)
+
+The post-merge main-branch workflow for Quenting GDSII writer merge `8cfc400d262f9cb524f4d0d740dd24adf0b47db2` completed successfully: run `48281267557`, 10/10 jobs passed. The five `build-and-test` jobs for Python 3.9–3.13 each built and audited the wheel and source distribution, installed the wheel, compiled the package, checked Studio JavaScript syntax, ran unit tests, smoke-tested public imports, and validated clean wheel/source-distribution installations and packaged optional extras. The five MPS optional-extra jobs also passed. The workflow retained the audited distribution artifact `purple-idiot-distributions` (artifact `16272680578`). This establishes the current repository's software build/test baseline; it does not satisfy Q2.6 live EDA provider acceptance.

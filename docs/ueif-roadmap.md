@@ -30,7 +30,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Q1 | UEIF Core Foundation | Complete |
 | Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.6 cross-domain acceptance |
 | Q3 | Engineering Intent, Traceability and Revision Control | Complete — Q3.1–Q3.9 merged; Q2.6.5 live acceptance remains separately tracked |
-| Q4 | Verification and Multi-Tool Workflows | In progress — Q4.1–Q4.3 complete; Q4.4 next |
+| Q4 | Verification and Multi-Tool Workflows | In progress — Q4.1–Q4.4 complete; Q4.5 next |
 | Q5 | Execution Operations, Security and Reliability | Planned |
 | Q6 | Adapter Ecosystem and Developer Extensibility | Planned |
 

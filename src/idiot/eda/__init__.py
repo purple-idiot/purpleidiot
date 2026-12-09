@@ -43,6 +43,10 @@ from .regression import (
     REGRESSION_COMPARISON_SCHEMA_VERSION, VerificationBaseline,
     RegressionComparison, compare_verification_results,
 )
+from .evidence_bundle import (
+    EVIDENCE_BUNDLE_SCHEMA_VERSION, EvidenceToolVersion,
+    EvidenceBundleManifest, verify_evidence_artifact, build_evidence_bundle,
+)
 from .triage import (
     FAILURE_TRIAGE_SCHEMA_VERSION, FailureTriageLink,
     FailureTriageCase, FailureTriageWorkspace,
@@ -126,6 +130,11 @@ __all__ = [
     "VerificationBaseline",
     "RegressionComparison",
     "compare_verification_results",
+    "EVIDENCE_BUNDLE_SCHEMA_VERSION",
+    "EvidenceToolVersion",
+    "EvidenceBundleManifest",
+    "verify_evidence_artifact",
+    "build_evidence_bundle",
     "FAILURE_TRIAGE_SCHEMA_VERSION",
     "FailureTriageLink",
     "FailureTriageCase",

@@ -9,8 +9,13 @@ from idiot.agent_workstation import (
 class WorkstationContractsTests(unittest.TestCase):
     def test_five_specialist_roles_are_provider_neutral(self):
         self.assertEqual(len(DEFAULT_WORKER_ROLES), 5)
-        self.assertEqual(DEFAULT_WORKER_ROLES[0].role_id, "architect")
-        self.assertEqual(DEFAULT_WORKER_ROLES[-1].role_id, "systems_devops")
+        self.assertEqual(
+            [role.role_id for role in DEFAULT_WORKER_ROLES],
+            [
+                "device_engineering", "physical_cad", "simulation_engineering",
+                "technology_verification", "manufacturing_export",
+            ],
+        )
 
     def test_worker_capacity_and_status_validation(self):
         worker = WorkerSpec("worker-core", "core_developer", "Core Developer",

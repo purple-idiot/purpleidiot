@@ -153,7 +153,7 @@ Installer backends use fixed, reviewed provider-specific operations and argument
 | Q3.1 | Domain-owned requirement intake | Stable IDs, units, constraints, source and owner; typed domain payloads | Complete — PR #337, merge `9105fcd`; 10/10 CI jobs passed; host persistence/batch integration remains a host-runtime responsibility and was not claimed as part of the neutral intake contract |
 | Q3.2 | Requirement-to-design trace links | Links to domain objects and immutable revisions; explicit coverage states | Complete — PR #338, merge `5a2147a7ec1dda2ea7be8ad06300b3b953bd3c5c`; CI 10/10 passed |
 | Q3.3 | Native artifact intake/export registry | Media type, digest, source tool/version and reviewed conversion boundary | Complete — PR #339, merge `9f6d1d317a10ec15b3b3054bd9d851738d0e1370`; 10/10 CI jobs passed on the merged head before merge |
-| Q3.4 | Constraints and assumptions register | Explicit operating conditions, tolerances, technology/platform selections and unresolved assumptions | Planned |
+| Q3.4 | Constraints and assumptions register | Immutable, revision-bound constraints and assumptions with source/owner provenance, optional requirement digest binding and domain isolation | Complete — PR #340, merge `f7c77449b8629f02642d61cca7a260a7ef88f245`; 10/10 CI jobs passed on the exact PR head; host persistence/domain acceptance remain integration work |
 | Q3.5 | Revision and change-impact graph | Immutable revisions; affected requirements, artifacts, jobs and evidence identified | Planned |
 | Q3.6 | Review and approval workflow | Human decision identity, scope, timestamps, expiry/revocation and audit history | Planned |
 | Q3.7 | Verification mapping | Each requirement maps to checks or a justified exception | Planned |

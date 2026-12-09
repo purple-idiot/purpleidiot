@@ -1,6 +1,6 @@
 # Quenting Q3.12 — Integration and Release Gate
 
-Status: implementation candidate; acceptance requires the full GitHub Actions matrix.
+Status: Verified — PR #199 integration gate plus PR #201 platform-compatibility enforcement; both full CI matrices passed.
 
 ## Purpose
 

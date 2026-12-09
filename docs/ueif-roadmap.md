@@ -29,7 +29,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 |---|---|---|
 | Q1 | UEIF Core Foundation | Complete |
 | Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.6 cross-domain acceptance |
-| Q3 | Engineering Intent, Traceability and Revision Control | In progress — Q3.1 domain-owned requirement intake started; Q2.6.5 live acceptance remains separately blocked |
+| Q3 | Engineering Intent, Traceability and Revision Control | In progress — Q3.1 requirement intake merged; Q3.2 traceability in progress; Q2.6.5 live acceptance remains separately blocked |
 | Q4 | Verification and Multi-Tool Workflows | Planned |
 | Q5 | Execution Operations, Security and Reliability | Planned |
 | Q6 | Adapter Ecosystem and Developer Extensibility | Planned |
@@ -150,8 +150,8 @@ Installer backends use fixed, reviewed provider-specific operations and argument
 
 | Milestone | Deliverable | Acceptance criteria | Status |
 |---|---|---|---|
-| Q3.1 | Domain-owned requirement intake | Stable IDs, units, constraints, source and owner; typed domain payloads | In progress — neutral `RequirementRef`, TACTO `ProductRequirement` bridge, Quenting `QuantumRequirement` model/bridge and focused tests implemented; CI/review pending |
-| Q3.2 | Requirement-to-design trace links | Links to domain objects and immutable revisions; explicit coverage states | Planned |
+| Q3.1 | Domain-owned requirement intake | Stable IDs, units, constraints, source and owner; typed domain payloads | Complete — PR #337, merge `9105fcd`; 10/10 CI jobs passed; host persistence/batch integration remains a host-runtime responsibility and was not claimed as part of the neutral intake contract |
+| Q3.2 | Requirement-to-design trace links | Links to domain objects and immutable revisions; explicit coverage states | In progress — neutral `DesignObjectRef` and digest-bound `RequirementTraceLink` contract, explicit coverage states and focused tests implemented; CI/review pending |
 | Q3.3 | Native artifact intake/export registry | Media type, digest, source tool/version and reviewed conversion boundary | Planned |
 | Q3.4 | Constraints and assumptions register | Explicit operating conditions, tolerances, technology/platform selections and unresolved assumptions | Planned |
 | Q3.5 | Revision and change-impact graph | Immutable revisions; affected requirements, artifacts, jobs and evidence identified | Planned |
@@ -241,3 +241,4 @@ Active branch: `ueif/q2-5-8-studio-closeout`; draft PR #322. Work includes SQLit
 ### Q3.1 implementation record
 
 Q3.1 started on branch `ueif/q3-1-requirement-intake`. The intake contract preserves TACTO and Quenting requirement ownership, uses immutable digest-bound native payloads, and keeps UEIF responsible for neutral identity/provenance only. See [Q3.1 design and acceptance contract](ueif-q3-1-requirement-intake.md). No Q3.1 implementation is marked complete until both domain bridges and their tests are merged.
+\n\n### Q3.2 implementation record\n\nQ3.2 started on branch `ueif/q3-2-requirement-design-traceability`. The neutral contract binds an exact requirement-envelope digest to a domain-owned design-object revision, rejects cross-domain links and requires rationale for non-covered states. See [Q3.2 design and acceptance contract](ueif-q3-2-requirement-design-traceability.md).\n

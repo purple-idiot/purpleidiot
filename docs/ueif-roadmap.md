@@ -29,8 +29,8 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 |---|---|---|
 | Q1 | UEIF Core Foundation | Complete |
 | Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.6 cross-domain acceptance |
-| Q3 | Engineering Intent, Traceability and Revision Control | In progress — Q3.1–Q3.6 merged; Q3.7 verification mapping underway; Q2.6.5 live acceptance remains separately tracked |
-| Q4 | Verification and Multi-Tool Workflows | Planned |
+| Q3 | Engineering Intent, Traceability and Revision Control | Complete — Q3.1–Q3.9 merged; Q2.6.5 live acceptance remains separately tracked |
+| Q4 | Verification and Multi-Tool Workflows | In progress — Q4.1 implementation underway |
 | Q5 | Execution Operations, Security and Reliability | Planned |
 | Q6 | Adapter Ecosystem and Developer Extensibility | Planned |
 
@@ -266,3 +266,8 @@ Q3.1 was completed by PR #337, merge `9105fcd0dc707a97d1698f768170c043fa362cdc`;
 ### Q3.2 implementation record
 
 Q3.2 started on branch `ueif/q3-2-requirement-design-traceability`. The neutral contract binds an exact requirement-envelope digest to a domain-owned design-object revision, rejects cross-domain links and requires rationale for non-covered states. See [Q3.2 design and acceptance contract](ueif-q3-2-requirement-design-traceability.md).
+
+
+### Q4.1 implementation record
+
+Q4.1 is active on branch `ueif/q4-1-verification-plans`. The initial implementation adds immutable named input requirements, provider/adapter/operation allowlist validation, explicit adapter and tool version pins, content-derived deterministic profile IDs, named artifact binding validation, and revision/domain-bound verification plans. It does not execute tools, install providers, inspect artifact bytes or claim live acceptance. Focused tests and Python 3.9–3.13 CI are pending PR validation.

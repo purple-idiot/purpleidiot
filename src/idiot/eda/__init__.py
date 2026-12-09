@@ -90,6 +90,11 @@ from .execution_profiles import (
     LocalExecutionProfile, ExecutionProfileRecord,
     LocalExecutionProfileRegistry,
 )
+from .remote_runner import (
+    REMOTE_RUNNER_SCHEMA_VERSION, RemoteRunnerDeployment,
+    RemoteRunnerTrustPolicy, HostAuthenticatedRemoteRunnerIdentity,
+    RemoteRunnerAuthorization, authorize_remote_runner,
+)
 from .jobs import (
     JOB_STATES, TERMINAL_JOB_STATES, EDAJob, transition_job,
     normalize_adapter_error, JobStore, MemoryJobStore, EDAService,
@@ -204,6 +209,12 @@ __all__ = [
     "LocalExecutionProfile",
     "ExecutionProfileRecord",
     "LocalExecutionProfileRegistry",
+    "REMOTE_RUNNER_SCHEMA_VERSION",
+    "RemoteRunnerDeployment",
+    "RemoteRunnerTrustPolicy",
+    "HostAuthenticatedRemoteRunnerIdentity",
+    "RemoteRunnerAuthorization",
+    "authorize_remote_runner",
     "JOB_STATES",
     "TERMINAL_JOB_STATES",
     "EDAJob",

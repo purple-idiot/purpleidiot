@@ -1,0 +1,14 @@
+const tokenInput=document.getElementById("token");
+const saved=localStorage.getItem("purpleidiot-agent-token")||"";
+tokenInput.value=saved;
+const connection=document.getElementById("connection");
+function auth(){return {"Authorization":"Bearer "+tokenInput.value.trim()};}
+async function api(path){const response=await fetch(path,{headers:auth()});if(!response.ok)throw new Error("HTTP "+response.status);return response.json();}
+function setConnected(value){connection.textContent=value?"● CONNECTED":"● DISCONNECTED";connection.classList.toggle("connected",value);}
+function bytes(value){if(value==null)return "Unavailable";const units=["B","KB","MB","GB","TB"];let n=value,i=0;while(n>=1024&&i<units.length-1){n/=1024;i++;}return n.toFixed(i?1:0)+" "+units[i];}
+function renderMetrics(data){const cpu=data.host_cpu_percent==null?"Unavailable":data.host_cpu_percent.toFixed(1)+"%";const memory=data.host_memory_percent==null?"Unavailable":data.host_memory_percent.toFixed(1)+"%";const active=data.processes.length;document.getElementById("metrics").innerHTML=[["HOST CPU",cpu],["HOST MEMORY",memory],["DISK FREE",bytes(data.disk_free_bytes)],["ACTIVE PROCESSES",active]].map(([label,value])=>'<div class="metric"><span>'+label+'</span><strong>'+value+'</strong></div>').join("");document.getElementById("sample-time").textContent=data.timestamp+" · "+data.provider;}
+function renderProcesses(processes){document.getElementById("processes").innerHTML=processes.length?processes.map(p=>'<article class="task-card"><div class="task-top"><strong>'+(p.worker_id||"Unassigned worker")+' · PID '+(p.pid??"—")+'</strong><span class="task-state">'+(p.status||"running")+'</span></div><div class="task-meta"><span>TASK '+(p.task_id||"—")+'</span><span>CPU '+(p.cpu_percent==null?"—":p.cpu_percent+"%")+'</span><span>RSS '+bytes(p.memory_rss_bytes)+'</span></div></article>').join(""):'<div class="empty">No active worker subprocesses.</div>';}
+async function refresh(){try{const data=await api("/api/telemetry");setConnected(true);renderMetrics(data);renderProcesses(data.processes||[]);const history=await api("/api/telemetry/history?limit=30");document.getElementById("history").innerHTML=history.samples.length?history.samples.slice().reverse().map(s=>'<div class="history-item"><span>'+s.timestamp+'</span><span>CPU '+(s.host_cpu_percent==null?"—":s.host_cpu_percent.toFixed(1)+"%")+'</span><span>DISK FREE '+bytes(s.disk_free_bytes)+'</span></div>').join(""):'<div class="empty">No history available.</div>';}catch(error){setConnected(false);document.getElementById("processes").textContent=error.message;}}
+document.getElementById("save-token").addEventListener("click",()=>{localStorage.setItem("purpleidiot-agent-token",tokenInput.value.trim());refresh();});
+if(saved)refresh();
+setInterval(()=>{if(localStorage.getItem("purpleidiot-agent-token"))refresh();},5000);

@@ -13,6 +13,10 @@ class DomainRequirementIntakeTests(unittest.TestCase):
             title="Thermal limit",
             statement="The enclosure temperature shall remain below 60 C.",
             source="customer-brief/rev-2",
+            target_value=60,
+            unit="degC",
+            constraints={"maximum": 60, "measurement_point": "enclosure"},
+            owner_ref="thermal-team",
         )
         product = Product(
             name="Controller",
@@ -26,7 +30,19 @@ class DomainRequirementIntakeTests(unittest.TestCase):
         self.assertEqual(ref.domain, "tacto.product")
         self.assertEqual(ref.domain_requirement_id, requirement.requirement_id)
         self.assertEqual(ref.source_ref, "customer-brief/rev-2")
-        self.assertEqual(ref.owner_ref, "unassigned")
+        self.assertEqual(ref.owner_ref, "thermal-team")
+        self.assertEqual(ref.payload_digest, __import__(
+            "hashlib"
+        ).sha256(__import__(
+            "idiot.tacto.ueif", fromlist=["serialize_tacto_requirement_document"]
+        ).serialize_tacto_requirement_document(requirement)).hexdigest())
+
+    def test_tacto_rejects_non_finite_constraint_values(self):
+        with self.assertRaisesRegex(ValueError, "finite JSON"):
+            ProductRequirement(
+                title="Invalid", statement="Invalid constraint",
+                constraints={"maximum": float("nan")},
+            )
 
     def test_tacto_rejects_requirement_not_owned_by_product(self):
         product = Product(name="Controller", product_type="iot")

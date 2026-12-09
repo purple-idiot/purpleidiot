@@ -188,6 +188,7 @@ def evaluate_adapter_release_gate(
         and plan.get("sha256") == manifest.sha256
         and isinstance(plan.get("plan_id"), str)
         and bool(plan.get("plan_id"))
+        and plan.get("action") == "install_or_update"
         and plan.get("requires_administrator") is True
         and plan.get("network_access") is False
         and plan.get("dependency_resolution") is False

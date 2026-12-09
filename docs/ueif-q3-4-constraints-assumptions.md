@@ -11,7 +11,7 @@ TACTO and Quenting retain authority over domain-specific meaning, units, interpr
 - `ConstraintRecord` captures a constraint kind, statement, optional unit, structured domain-owned details, tags, source/owner provenance, status, and exact `DesignRef`.
 - `AssumptionRecord` captures an assumption kind, statement, required rationale, optional confidence score, structured details, provenance, status, and exact `DesignRef`.
 - Both are immutable, versioned records with canonical SHA-256 digests.
-- Optional requirement linkage binds both the requirement reference ID and its exact digest. It does not resolve or reinterpret the domain requirement.
+- Optional requirement linkage binds the requirement reference ID, domain and exact digest; cross-domain links are rejected. It does not resolve or reinterpret the domain requirement.
 - `ConstraintsAssumptionsRegistry` is an append-only in-memory reference implementation with exact-revision and project/domain queries. Production persistence and authorization remain host responsibilities.
 
 ## Status vocabularies

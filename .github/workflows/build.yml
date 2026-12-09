@@ -148,6 +148,8 @@ jobs:
               "idiot/agent_workstation/runner.py",
               "idiot/agent_workstation/resources.py",
               "idiot/agent_workstation/server.py",
+              "idiot/agent_workstation/runtime.py",
+              "idiot/agent_workstation/workspace_tools.py",
               "idiot/agent_workstation/static/index.html",
               "idiot/agent_workstation/static/telemetry.html",
               "idiot/agent_workstation/static/workstation.css",

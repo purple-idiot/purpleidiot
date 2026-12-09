@@ -76,7 +76,7 @@ const phases=[
 ]},
 {code:"Q5",name:"Execution Operations, Security and Reliability",status:"Planned",summary:"Bounded local execution, optional remote runners, secrets, telemetry and recovery.",items:[
 ["Q5.1","Host execution profiles","Complete","Merged PR #357 · 96d66cd. Immutable host-supplied local profiles, named executable references and explicit configured/enabled/disabled lifecycle. Exact-head CI 10/10 (Python 3.9–3.13 and MPS extras). Configuration only; no process execution, executable probing, durable persistence or resource enforcement."],
-["Q5.2","Optional remote runner contract","In progress","Branch ueif/q5-2-remote-runner-contract. Disabled-by-default remote deployments, exact HTTPS origins and runner allowlists; host-authenticated identity policy checks only, no network dispatch or token verification."],
+["Q5.2","Optional remote runner contract","Complete","Merged PR #358 · b3ede70. Disabled-by-default deployments, exact HTTPS origins and runner-ID allowlists, issuer/audience/scope policy, host-authenticated identity authorization. Exact-head CI 10/10 (Python 3.9–3.13 and MPS extras). No token verification, DNS/network dispatch or artifact transfer."],
 ["Q5.3","Secret-provider boundary","Planned","Credentials isolated from models, requests, logs and artifacts."],
 ["Q5.4","Resource quotas","Planned","Time, memory, disk, output, concurrency and cancellation limits."],
 ["Q5.5","Telemetry and diagnostics","Planned","Structured logs, metrics and adapter health."],

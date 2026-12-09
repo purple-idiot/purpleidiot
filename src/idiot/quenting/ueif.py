@@ -5,7 +5,8 @@ own its netlist, PDK, placement, geometry, DRC/LVS and physical-design models.
 """
 import hashlib
 
-from idiot.eda import DesignRef, EDARequest, PayloadRef, ProjectManifest
+from idiot.eda import DesignRef, EDARequest, PayloadRef, ProjectManifest, RequirementRef
+from .requirements import QuantumRequirement
 from .netlist import Netlist
 
 
@@ -159,10 +160,48 @@ def attach_quenting_geometry_export(
     )
 
 
+def serialize_quenting_requirement_document(requirement):
+    """Return canonical UTF-8 bytes for one Quenting-owned quantum requirement."""
+    if not isinstance(requirement, QuantumRequirement):
+        raise TypeError("requirement must be a Quenting QuantumRequirement")
+    import json
+    rendered = json.dumps(
+        requirement.to_dict(), sort_keys=True, separators=(",", ":"),
+        ensure_ascii=True, allow_nan=False,
+    )
+    return rendered.encode("utf-8")
+
+
+def build_quenting_requirement_ref(
+    requirement, design_ref, payload_ref, recorded_at, requirement_ref_id=None,
+):
+    """Create a digest-bound UEIF reference to a Quenting-owned requirement."""
+    if not isinstance(requirement, QuantumRequirement):
+        raise TypeError("requirement must be a Quenting QuantumRequirement")
+    if not isinstance(design_ref, DesignRef):
+        raise TypeError("design_ref must be a UEIF DesignRef")
+    if design_ref.domain != QUENTING_DOMAIN:
+        raise ValueError("design_ref must identify a Quenting quantum design")
+    if not isinstance(payload_ref, PayloadRef):
+        raise TypeError("payload_ref must be a UEIF PayloadRef")
+    return RequirementRef.from_payload(
+        requirement_ref_id=requirement_ref_id or "quenting-" + requirement.requirement_id,
+        domain_requirement_id=requirement.requirement_id,
+        design_ref=design_ref,
+        source_ref=requirement.source_ref,
+        owner_ref=requirement.owner_ref,
+        payload_ref=payload_ref,
+        payload_bytes=serialize_quenting_requirement_document(requirement),
+        recorded_at=recorded_at,
+    )
+
+
 __all__ = [
     "QUENTING_UEIF_ADAPTER_VERSION",
     "QUENTING_DOMAIN",
     "serialize_quenting_netlist",
+    "serialize_quenting_requirement_document",
+    "build_quenting_requirement_ref",
     "build_quenting_project_manifest",
     "build_quenting_eda_request",
     "attach_quenting_geometry_export",

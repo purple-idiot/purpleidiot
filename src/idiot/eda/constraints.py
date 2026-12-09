@@ -60,6 +60,7 @@ class _EngineeringRecord:
     details: dict = field(default_factory=dict)
     tags: Tuple[str, ...] = ()
     requirement_ref_id: str = ""
+    requirement_domain: str = ""
     requirement_digest: str = ""
     schema_version: str = CONSTRAINTS_SCHEMA_VERSION
 
@@ -80,11 +81,18 @@ class _EngineeringRecord:
             _optional_text(self.requirement_ref_id, "requirement_ref_id"),
         )
         object.__setattr__(
+            self, "requirement_domain",
+            _optional_text(self.requirement_domain, "requirement_domain"),
+        )
+        object.__setattr__(
             self, "requirement_digest",
             _optional_digest(self.requirement_digest, "requirement_digest"),
         )
-        if bool(self.requirement_ref_id) != bool(self.requirement_digest):
-            raise ValueError("requirement_ref_id and requirement_digest must be supplied together")
+        linked = (self.requirement_ref_id, self.requirement_domain, self.requirement_digest)
+        if any(linked) and not all(linked):
+            raise ValueError("requirement_ref_id, requirement_domain and requirement_digest must be supplied together")
+        if self.requirement_domain and self.requirement_domain != self.domain:
+            raise ValueError("requirement and design must belong to the same domain")
 
     @property
     def domain(self):
@@ -107,6 +115,7 @@ class _EngineeringRecord:
             "details": self.details,
             "tags": list(self.tags),
             "requirement_ref_id": self.requirement_ref_id,
+            "requirement_domain": self.requirement_domain,
             "requirement_digest": self.requirement_digest,
         }
 

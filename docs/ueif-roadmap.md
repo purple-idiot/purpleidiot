@@ -192,7 +192,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Q4.4 | Regression comparison | Compare named baselines and immutable design revisions | Complete — PR #352 merged as c6ae87c; exact-head CI 10/10 passed (Python 3.9–3.13 and MPS optional extras) |
 | Q4.5 | Failure triage workspace | Link findings to constraints, changes, jobs and artifacts | Complete — PR #353 merged as 0be0f5f; exact-head CI 10/10 passed (Python 3.9–3.13 and MPS optional extras) |
 | Q4.6 | Evidence bundle format | Manifest, digests, tool versions, logs, reports and provenance | Complete — PR #354 merged as 28a0050; exact-head CI 10/10 passed (Python 3.9–3.13 and MPS optional extras); software contract only, no live-tool qualification |
-| Q4.7 | Verification review gates | Human sign-off, exception rationale and audit history | Planned |
+| Q4.7 | Verification review gates | Human sign-off, exception rationale and audit history | Complete — PR #355 merged as b511eea; exact-head CI 10/10 passed (Python 3.9–3.13 and MPS optional extras); software review-gate contract only, no live-tool qualification or autonomous engineering sign-off |
 | Q4.8 | Cross-domain acceptance regression | Reproducible TACTO and Quenting representative projects | Planned |
 
 **Q4 exit gate:** reviewers can reproduce checks for an exact revision, compare against a baseline and inspect a complete integrity-checked evidence bundle.
@@ -271,3 +271,10 @@ Q3.2 started on branch `ueif/q3-2-requirement-design-traceability`. The neutral 
 ### Q4.1 implementation record
 
 Q4.1 was completed by PR #348, merged as `506ce4c71207a786d6e19c20e72b9b94bf8921b6`. The implementation adds immutable named input requirements, provider/adapter/operation allowlist validation, explicit adapter and tool version pins, content-derived deterministic profile IDs, named artifact binding validation, and revision/domain-bound verification plans. The focused test module is `tests/test_eda_verification_plans.py`. Exact PR head `ce6f9467241f5ba3d5d5a741c818e3c84288d710` passed all 10 CI jobs in run [48224911570](https://github.com/purple-idiot/purpleidiot/actions/runs/48224911570), including build-and-test on Python 3.9–3.13 and MPS optional-extra tests on Python 3.9–3.13. This is software contract acceptance only: no tools were executed, providers installed, artifact bytes inspected or live-tool qualification claimed.
+
+
+### Q4.7 implementation record
+
+Q4.7 was completed by PR #355, squash-merged as `b511eeac757b5545bbba4079bd6eddb09a3e02ee`. Exact PR head `c2ea67e10dec3181be8673152f33972daad95b97` passed all 10 CI jobs in run [48234271272](https://github.com/purple-idiot/purpleidiot/actions/runs/48234271272), including build-and-test on Python 3.9–3.13 and MPS optional-extra tests on Python 3.9–3.13.
+
+The implementation composes the existing Q3.6 review ledger with Q4.6 evidence bundles. Review gates bind the exact revision, bundle ID and bundle digest; every configured human reviewer must approve. Exception requests require rationale and separate explicit reviewer approval; they never automatically waive a verification. Gate reports include decision and event digests, reviewer status and exception history. Hosts remain responsible for authentication, authorization and durable append-only storage. This is software workflow acceptance only, not live-tool qualification, foundry approval or autonomous engineering sign-off. See [Q4.7 design and acceptance contract](ueif-q4-7-verification-review-gates.md).

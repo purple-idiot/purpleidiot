@@ -218,7 +218,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 
 **Objective:** allow trusted developers to add integrations without weakening compatibility, safety or domain ownership.
 
-**Phase status:** In progress — Q6.1–Q6.4 complete; Q6.5 is next.
+**Phase status:** In progress — Q6.1–Q6.4 complete; Q6.5 active in PR #370.
 
 | Milestone | Deliverable | Acceptance criteria | Status |
 |---|---|---|---|
@@ -226,7 +226,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Q6.2 | Adapter conformance/security suite | Reusable success, failure, timeout, malformed output and adversarial tests | Complete — PR #367, merge `4b9c6c2`; exact-head CI 10/10 |
 | Q6.3 | Compatibility and deprecation policy | Stable API versioning, host/adapter compatibility negotiation and deprecation lifecycle | Complete — PR #368, merge `5ad8551`; exact-head CI run 48275519343 passed 10/10 (Python 3.9–3.13 and MPS extras) |
 | Q6.4 | Explicit adapter distribution | Administrator-controlled package installation and update workflow | Complete — PR #369, merge `424c020`; exact-head CI run 48276862083 passed 10/10 (Python 3.9–3.13 and MPS extras) |
-| Q6.5 | Language interoperability | Optional C/C++, Rust, JavaScript and Dart boundaries justified by concrete integrations | In progress — next milestone |
+| Q6.5 | Language interoperability | Optional C/C++, Rust, JavaScript and Dart boundaries justified by concrete integrations | In progress — PR #370, exact-head CI pending |
 | Q6.6 | Developer documentation | Samples, tutorials and integration cookbook | Planned |
 | Q6.7 | Ecosystem release gate | Compatibility matrix and release acceptance | Planned |
 

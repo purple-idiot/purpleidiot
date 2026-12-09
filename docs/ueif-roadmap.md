@@ -209,7 +209,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Q5.4 | Resource quotas | Time, memory, disk, output, concurrency and cancellation limits | Complete — PR #360, merge `28f8ccf`; exact-head CI 10/10 |
 | Q5.5 | Telemetry and diagnostics | Structured logs, metrics and adapter health | Complete — PR #361, merge `9f084bd`; exact-head CI 10/10 |
 | Q5.6 | Failure recovery | Idempotency, bounded retries and interrupted-job reconciliation | Complete — PR #362, merge `4b7152c`; exact-head CI 10/10 |
-| Q5.7 | Backup and retention | Workspace restore tests and evidence retention policy | Planned |
+| Q5.7 | Backup and retention | Workspace restore tests and evidence retention policy | In progress — immutable manifest, byte verification and host-evaluated retention contracts committed; exact-head CI and review pending |
 | Q5.8 | Security and operational acceptance | Threat review, dependency review and operational regression | Planned |
 
 **Q5 exit gate:** execution is bounded, observable and recoverable; remote execution is opt-in and cannot be configured by model-generated content.
@@ -325,3 +325,8 @@ The implementation adds dependency-light structured event records with host-supp
 Q5.6 was completed by PR #362, squash-merged as `4b7152cf1c7f0bf604b46ae1c65c0bf371f8fe8e`. Exact PR head `19c172bb1381e5bf09143778126952edc011fbca` passed all 10 CI jobs in run [48251162977](https://github.com/purple-idiot/purpleidiot/actions/runs/48251162977), including build-and-test on Python 3.9–3.13 and MPS optional-extra tests on Python 3.9–3.13.
 
 The implementation adds an immutable idempotency ledger contract binding key digests to request digests, adapter identities and original UEIF job IDs; a thread-safe bounded in-memory reference store that refuses new claims at capacity rather than evicting existing claims; deterministic retry decisions with explicit normalized-error allowlists, finite attempt ceilings and capped exponential backoff; and interrupted-job reconciliation from fresh host-supplied provider observations. Reconciliation validates both job identities, rejects stale/future/regressive observations, preserves cancellation and unknown states, sanitizes provider failure text and requires a result digest before accepting success. Focused tests cover concurrency, key/adapter conflicts, capacity, state transitions, retry ceilings/backoff and recovery safety. The existing `EDAService.submit` and Studio dispatch paths are not automatically wired to the idempotency ledger; hosts must validate first, atomically persist claims with job records and dispatch only on the first `execute` decision. The memory store is not durable, and provider-side exactly-once execution still requires provider support. No automatic retries, provider polling, resubmission, timers, background workers, network or filesystem persistence are introduced.
+
+
+### Q5.7 implementation record
+
+Q5.7 is in progress on `ueif/q5-7-backup-retention`. The implementation adds immutable workspace backup manifests with per-artifact SHA-256 and byte-size identity, fail-closed verification of host-supplied artifact bytes, and deterministic evidence-retention evaluation with per-workspace keep-last rules, protected roles and explicit legal holds. Retention results mark artifacts as retained or eligible for host review; UEIF never restores files, accesses storage, or deletes data. Focused tests and exact-head CI/review are pending. See [Q5.7 design and acceptance contract](ueif-q5-7-backup-retention.md).

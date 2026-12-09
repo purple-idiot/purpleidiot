@@ -13,7 +13,14 @@ purple-idiot-agents --repository .
 
 The service binds to `127.0.0.1:8765` by default. Open `http://127.0.0.1:8765` on the PC. Copy the bearer token printed in the terminal into the browser's Access Token field. The token is stored in that browser's local storage. The token file and SQLite/audit data live under `~/.purpleidiot/agent-workstation`; worktrees live under `~/.purpleidiot/agent-workspaces` by default.
 
-The Command Centre seeds the five specialist role records as offline. A worker process registers its role as idle when its configured runtime starts. Creating a task places it in the persistent queue. Tasks requiring approval remain unclaimable until the product director approves them in the Command Centre.
+The Command Centre seeds these five specialist role records as offline:
+1. Quantum Device Physics
+2. Physical CAD & Layout
+3. Simulation & Engineering Analysis
+4. PDK, DRC/LVS & Foundry Integration
+5. Tapeout & Manufacturing
+
+A worker process registers its role as idle when its configured runtime starts. Creating a task places it in the persistent queue. Tasks requiring approval remain unclaimable until the product director approves them in the Command Centre.
 
 ## Mobile access
 
@@ -28,7 +35,7 @@ Restrict the port with the host firewall and use a trusted private network. Do n
 
 ## Connecting specialist coding workers
 
-The workstation deliberately does not select an LLM provider or create five model clients. Each local worker process supplies an existing Purple Idiot `Agent` through an `AgentWorkerBackend` factory. This keeps the worker roles provider-neutral and avoids adding a model dependency to Quenting.
+The current runtime adapter deliberately does not select an LLM provider or create five model clients. It accepts a host-supplied Purple Idiot `Agent` through an `AgentWorkerBackend` factory. This is a placeholder integration path, not yet a managed Codex app-server session. AWC-9 replaces this host-created-Agent boundary with supervised local Codex sessions while keeping the five engineering roles provider-neutral.
 
 A host process can create one `WorkerRuntime` per specialist. Each process opens the same SQLite database, receives its own `WorkerSpec`, and uses the same repository/workspace roots:
 

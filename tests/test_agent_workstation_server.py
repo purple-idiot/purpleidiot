@@ -66,13 +66,13 @@ class WorkstationServerTests(unittest.TestCase):
         self.assertEqual(approval.status_code, 200, approval.text)
         claimed = self.client.post("/api/workers/architect/claim-next", headers=self.headers)
         self.assertEqual(claimed.json()["task"]["task_id"], "task-api")
-        started = self.client.post("/api/tasks/task-api/start", headers=self.headers)
-        self.assertEqual(started.json()["status"], "running")
-
         worktree = self.client.post("/api/tasks/task-api/worktree", headers=self.headers)
         self.assertEqual(worktree.status_code, 200, worktree.text)
         self.assertTrue(Path(worktree.json()["path"]).is_dir())
         self.assertEqual(worktree.json()["branch"], "agent/architect/task-api")
+
+        started = self.client.post("/api/tasks/task-api/start", headers=self.headers)
+        self.assertEqual(started.json()["status"], "running")
 
         execution = self.client.post("/api/tasks/task-api/execute", headers=self.headers,
                                      json={"profile_id": "git_status"})

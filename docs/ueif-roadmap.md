@@ -218,17 +218,25 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 
 **Objective:** allow trusted developers to add integrations without weakening compatibility, safety or domain ownership.
 
+**Phase status:** In progress — Q6.1–Q6.3 complete; Q6.4 is next.
+
 | Milestone | Deliverable | Acceptance criteria | Status |
 |---|---|---|---|
 | Q6.1 | Adapter authoring SDK | Reference template and typed developer interfaces | Complete — PR #366, merge `2bca0b8`; exact-head CI 10/10 |
 | Q6.2 | Adapter conformance/security suite | Reusable success, failure, timeout, malformed output and adversarial tests | Complete — PR #367, merge `4b9c6c2`; exact-head CI 10/10 |
-| Q6.3 | Compatibility policy | API versioning, capability negotiation and deprecation rules | In progress — `ueif/q6-3-compatibility-deprecation-policy` |
+| Q6.3 | Compatibility and deprecation policy | Stable API versioning, host/adapter compatibility negotiation and deprecation lifecycle | Complete — PR #368, merge `5ad8551`; exact-head CI run 48275519343 passed 10/10 (Python 3.9–3.13 and MPS extras) |
 | Q6.4 | Explicit adapter distribution | Administrator-controlled package installation and update workflow | Planned |
 | Q6.5 | Language interoperability | Optional C/C++, Rust, JavaScript and Dart boundaries justified by concrete integrations | Planned |
 | Q6.6 | Developer documentation | Samples, tutorials and integration cookbook | Planned |
 | Q6.7 | Ecosystem release gate | Compatibility matrix and release acceptance | Planned |
 
 **Q6 exit gate:** third-party adapters can be authored, tested, versioned and installed through an explicit trusted workflow.
+
+### Q6.3 implementation record
+
+Q6.3 was completed by PR #368, merged as `5ad85519497032fe4ab42c9b826df72c2fbb3330`. Exact PR head `f24d96cca06b3db351ac8f09dd72b33a3e76e9bc` passed all 10 jobs in CI run [48275519343](https://github.com/purple-idiot/purpleidiot/actions/runs/48275519343), covering build-and-test and MPS optional extras on Python 3.9–3.13.
+
+The implementation establishes UEIF API baseline `1.0.0`, a strict stable MAJOR.MINOR.PATCH value/parser, inclusive same-major host/adapter compatibility negotiation, and immutable deprecation notices with active/deprecated/removal_due lifecycle evaluation. The compatibility evaluator is metadata-only: it does not discover, import, instantiate, execute or install adapters. Deprecation evaluation reports policy state but does not warn, delete symbols or force removal. Existing `ToolCapabilities` serialization/digest shape remains unchanged; trusted hosts supply compatibility ranges pending any separately reviewed schema evolution. No new runtime dependencies or TACTO/Quenting domain coupling are introduced. See [Q6.3 design and acceptance contract](ueif-q6-3-compatibility-deprecation-policy.md).
 
 ## Permanent architecture and safety rules
 

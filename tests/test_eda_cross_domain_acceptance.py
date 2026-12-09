@@ -211,6 +211,9 @@ def _run_q4_contracts(domain, baseline_manifest, baseline_input,
         "plan-" + domain, domain, candidate_revision, (profile,),
     )
     self_plan.profiles[0].validate_input_bindings({
+        "native_design": baseline_input,
+    })
+    self_plan.profiles[0].validate_input_bindings({
         "native_design": candidate_input,
     })
 
@@ -285,16 +288,16 @@ def _run_q4_contracts(domain, baseline_manifest, baseline_input,
 
     triage_case = FailureTriageCase(
         case_id="triage-" + domain,
-        title="Review normalized acceptance finding",
-        result_set=candidate_results,
+        title="Investigate baseline finding against candidate comparison",
+        result_set=baseline_results,
         finding_id="finding-1",
         created_at=NOW,
         created_by="host:acceptance-fixture",
     )
     triage = FailureTriageWorkspace()
     triage.create_case(triage_case)
-    if triage.get_case(triage_case.case_id).target_revision != candidate_revision:
-        raise AssertionError("triage case lost candidate revision binding")
+    if triage.get_case(triage_case.case_id).target_revision != baseline_revision:
+        raise AssertionError("triage case lost baseline revision binding")
 
     report_bytes = (
         "synthetic acceptance report for " + domain + "\n"

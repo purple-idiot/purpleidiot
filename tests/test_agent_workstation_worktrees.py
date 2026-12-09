@@ -35,11 +35,16 @@ class GitWorktreeManagerTests(unittest.TestCase):
             repo.mkdir()
             with patch.object(GitWorktreeManager, "_run", return_value=str(repo)):
                 manager = GitWorktreeManager(repo, Path(root) / "workspaces")
-            with patch("idiot.agent_workstation.worktrees.subprocess.run") as run:
-                run.return_value.returncode = 1
-                manager.create("worker", "task")
-                self.assertTrue(run.call_args.kwargs["shell"] is False)
-                self.assertIn("show-ref", run.call_args.args[0])
+            with patch.object(manager, "_run", return_value="") as git_run:
+                with patch("idiot.agent_workstation.worktrees.subprocess.run") as run:
+                    run.return_value.returncode = 1
+                    manager.create("worker", "task")
+                    self.assertTrue(run.call_args.kwargs["shell"] is False)
+                    self.assertIn("show-ref", run.call_args.args[0])
+                    git_run.assert_any_call("worktree", "add", "-b",
+                                            "agent/worker/task",
+                                            str((Path(root) / "workspaces" / "worker" / "task").resolve()),
+                                            "HEAD")
 
     def test_git_failure_is_not_reported_as_success(self):
         with tempfile.TemporaryDirectory() as root:

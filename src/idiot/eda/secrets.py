@@ -147,16 +147,24 @@ class SecretProviderBoundary:
         provider = self._providers.get(reference.provider_id)
         if provider is None:
             raise PermissionError("secret provider is not configured")
+        authorization_failed = False
         try:
             authorized = self._authorize_access(reference, purpose)
         except Exception:
-            raise PermissionError("secret access authorization failed") from None
+            authorization_failed = True
+            authorized = False
+        if authorization_failed:
+            raise PermissionError("secret access authorization failed")
         if authorized is not True:
             raise PermissionError("secret access is not authorized")
+        provider_failed = False
         try:
             material = provider.get_secret(reference.secret_id, version=reference.version)
         except Exception:
-            raise RuntimeError("secret provider resolution failed") from None
+            provider_failed = True
+            material = None
+        if provider_failed:
+            raise RuntimeError("secret provider resolution failed")
         if isinstance(material, str):
             material = material.encode("utf-8")
         elif isinstance(material, bytearray):

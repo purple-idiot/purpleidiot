@@ -10,6 +10,10 @@ from .artifacts import (
     MemoryArtifactRegistry, intake_artifact_bytes, export_artifact_bytes,
 )
 from .traceability import TRACEABILITY_SCHEMA_VERSION, DesignObjectRef, RequirementTraceLink
+from .constraints import (
+    CONSTRAINTS_SCHEMA_VERSION, ConstraintRecord, AssumptionRecord,
+    ConstraintsAssumptionsRegistry,
+)
 from .contracts import (
     EDA_CONTRACT_SCHEMA_VERSION,
     UEIF_PROJECT_FORMAT,
@@ -54,6 +58,10 @@ __all__ = [
     "export_artifact_bytes",
     "REQUIREMENT_INTAKE_SCHEMA_VERSION",
     "RequirementRef",
+    "CONSTRAINTS_SCHEMA_VERSION",
+    "ConstraintRecord",
+    "AssumptionRecord",
+    "ConstraintsAssumptionsRegistry",
     "TRACEABILITY_SCHEMA_VERSION",
     "DesignObjectRef",
     "RequirementTraceLink",

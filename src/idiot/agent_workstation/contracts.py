@@ -102,21 +102,21 @@ class WorkerRole:
 
 
 DEFAULT_WORKER_ROLES = (
-    WorkerRole("device_engineering", "Device Engineering",
-               "Develop semiconductor device physics, compact models, material and process-aware device behaviour.",
-               ("read_repository", "write_worktree", "run_device_models", "communicate")),
-    WorkerRole("physical_cad", "Physical CAD",
-               "Develop technology-aware geometry, layout, placement, routing and physical-design artifacts.",
+    WorkerRole("quantum_device_physics", "Quantum Device Physics",
+               "Develop quantum-device physics, device models, materials and device-level behaviour.",
+               ("read_repository", "write_worktree", "run_device_models", "run_quantum_models", "communicate")),
+    WorkerRole("physical_cad_layout", "Physical CAD & Layout",
+               "Develop device geometry, physical layout, placement, routing and layout artifacts.",
                ("read_repository", "write_worktree", "run_physical_design", "communicate")),
-    WorkerRole("simulation_engineering", "Simulation Engineering",
-               "Develop and run device, circuit and system simulation workflows with reproducible evidence.",
-               ("read_repository", "write_worktree", "run_simulations", "communicate")),
-    WorkerRole("technology_verification", "Technology Verification",
-               "Implement and validate DRC/LVS, timing, power, rule checks and verification evidence.",
-               ("read_repository", "write_worktree", "run_verification", "communicate")),
-    WorkerRole("manufacturing_export", "Manufacturing Export",
-               "Develop process/foundry integration metadata and validated manufacturing handoff outputs.",
-               ("read_repository", "write_worktree", "run_export_checks", "communicate")),
+    WorkerRole("simulation_engineering_analysis", "Simulation & Engineering Analysis",
+               "Run device and circuit simulations, modelling and engineering analysis with reproducible evidence.",
+               ("read_repository", "write_worktree", "run_simulations", "run_engineering_analysis", "communicate")),
+    WorkerRole("pdk_drc_lvs_foundry", "PDK, DRC/LVS & Foundry Integration",
+               "Manage process design kit integration, DRC/LVS rule decks and checks, and foundry process integration.",
+               ("read_repository", "write_worktree", "run_pdk_checks", "run_drc_lvs", "communicate")),
+    WorkerRole("tapeout_manufacturing", "Tapeout & Manufacturing",
+               "Prepare tapeout packages, manufacturing data, foundry handoff and production integration evidence.",
+               ("read_repository", "write_worktree", "run_tapeout_checks", "run_manufacturing_export", "communicate")),
 )
 
 

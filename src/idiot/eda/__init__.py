@@ -78,6 +78,7 @@ from .contracts import (
     EDAResult,
 )
 from .registry import EDAAdapter, AdapterRegistry
+from .adapter_sdk import AdapterBase
 from .providers import (
     PROVIDER_MANIFEST_SCHEMA_VERSION, ProviderManifest,
     list_provider_manifests, get_provider_manifest, validate_provider_manifest,
@@ -217,6 +218,7 @@ __all__ = [
     "EDAResult",
     "EDAAdapter",
     "AdapterRegistry",
+    "AdapterBase",
     "PROVIDER_MANIFEST_SCHEMA_VERSION",
     "ProviderManifest",
     "list_provider_manifests",

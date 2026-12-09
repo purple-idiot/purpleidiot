@@ -362,11 +362,11 @@ class WorkstationStore:
         now = _now()
         stale_workers, requeued, failed = [], [], []
         with self._lock:
-            rows = self._db.execute(
-                "SELECT worker_id,payload,heartbeat_at FROM workers"
-            ).fetchall()
             self._db.execute("BEGIN IMMEDIATE")
             try:
+                rows = self._db.execute(
+                    "SELECT worker_id,payload,heartbeat_at FROM workers"
+                ).fetchall()
                 for row in rows:
                     heartbeat = datetime.fromisoformat(row["heartbeat_at"].replace("Z", "+00:00"))
                     if heartbeat.timestamp() >= cutoff:

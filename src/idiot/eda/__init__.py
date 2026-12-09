@@ -43,6 +43,10 @@ from .regression import (
     REGRESSION_COMPARISON_SCHEMA_VERSION, VerificationBaseline,
     RegressionComparison, compare_verification_results,
 )
+from .triage import (
+    FAILURE_TRIAGE_SCHEMA_VERSION, FailureTriageLink,
+    FailureTriageCase, FailureTriageWorkspace,
+)
 from .readiness import (
     READINESS_REPORT_SCHEMA_VERSION, ReadinessFinding,
     EngineeringReadinessReport, build_engineering_readiness_report,
@@ -122,6 +126,10 @@ __all__ = [
     "VerificationBaseline",
     "RegressionComparison",
     "compare_verification_results",
+    "FAILURE_TRIAGE_SCHEMA_VERSION",
+    "FailureTriageLink",
+    "FailureTriageCase",
+    "FailureTriageWorkspace",
     "READINESS_REPORT_SCHEMA_VERSION",
     "ReadinessFinding",
     "EngineeringReadinessReport",

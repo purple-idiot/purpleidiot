@@ -23,7 +23,7 @@ The report includes counts, structured findings, source-record digests, impact c
 - `incomplete`: no blocker was found, but warnings or other unresolved evidence conditions remain.
 - `evidence_complete_pending_domain_acceptance`: the supplied evidence snapshot has no generated findings. This is **not** a UEIF declaration that the design is ready, safe, correct, certified or approved for fabrication/release.
 
-A `passed` verification execution is only a host-reported result with required timestamps and evidence digest. UEIF does not execute tools or inspect evidence bytes in this report builder. It does not infer freshness from wall-clock age; the host must choose and document its freshness policy when assembling the snapshot.
+A `passed` verification execution is only a host-reported result with required timestamps and evidence digest. UEIF does not execute tools or inspect evidence bytes in this report builder. The host may supply `max_evidence_age_seconds`; without it, freshness is explicitly unassessed, and evidence older than the supplied threshold (or dated after `as_of`) is surfaced as a blocker.
 
 ## Trust and domain boundaries
 

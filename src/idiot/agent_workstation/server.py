@@ -20,8 +20,8 @@ from .audit import JsonlAuditLog
 from .contracts import DEFAULT_WORKER_ROLES, AuditEvent, TaskSpec, TaskStatus, WorkerMessage, WorkerSpec, WorkerStatus
 from .controller import WorkstationStore
 from .resources import ResourceMonitor
-from .runner import LocalCommandRunner
-from .worktrees import GitWorktreeManager
+from .runner import CommandExecutionError, CommandPolicyError, LocalCommandRunner
+from .worktrees import GitWorktreeManager, WorktreeError
 
 _STATIC = Path(__file__).with_name("static")
 _STATIC_FILES = {
@@ -94,6 +94,30 @@ def create_app(data_dir, workspace_root, auth_token, *, repository=None):
                 details=details or {}, previous_hash=head,
             )
             return audit.append(event)
+
+    @app.exception_handler(KeyError)
+    async def missing_resource(_request, exc):
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+    @app.exception_handler(ValueError)
+    async def invalid_state(_request, exc):
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(PermissionError)
+    async def denied_action(_request, exc):
+        return JSONResponse(status_code=403, content={"detail": str(exc)})
+
+    @app.exception_handler(TypeError)
+    async def invalid_type(_request, exc):
+        return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+    @app.exception_handler(WorktreeError)
+    async def worktree_failure(_request, exc):
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(CommandExecutionError)
+    async def command_failure(_request, exc):
+        return JSONResponse(status_code=500, content={"detail": str(exc)})
 
     @app.middleware("http")
     async def workstation_security(request: Request, call_next):

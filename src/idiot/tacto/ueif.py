@@ -121,11 +121,9 @@ def build_tacto_requirement_ref(
         item.requirement_id for item in product.requirements
     }:
         raise ValueError("requirement does not belong to the supplied TACTO product")
-    manifest = build_tacto_project_manifest(
-        product, PayloadRef("domain-native", "host://not-used")
-    )
     if not isinstance(payload_ref, PayloadRef):
         raise TypeError("payload_ref must be a UEIF PayloadRef")
+    manifest = build_tacto_project_manifest(product, payload_ref)
     return RequirementRef.from_payload(
         requirement_ref_id=requirement_ref_id or "tacto-" + requirement.requirement_id,
         domain_requirement_id=requirement.requirement_id,

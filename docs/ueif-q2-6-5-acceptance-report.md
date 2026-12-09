@@ -14,7 +14,7 @@ That is not yet end-to-end EDA qualification. The current repository evidence do
 
 | Milestone | Software/contract evidence | Live/native evidence | Current disposition |
 |---|---|---|---|
-| Q2.6.1 — trusted artifact handoff and TACTO boundary | Host-only artifact ingestion, SHA-256 content addressing, safe resolver and project artifact selection. TACTO product-to-UEIF boundary exercised with synthetic fixture bytes. PR #324 and #325 merged. | No authoritative TACTO CAD/native file source connected; no real compatible adapter run evidenced. | **Software PASS; live path BLOCKED** |
+| Q2.6.1 — trusted artifact handoff and TACTO boundary | Host-only artifact ingestion, SHA-256 content addressing, safe resolver and project artifact selection. TACTO product-to-UEIF boundary exercised with synthetic fixture bytes. PR #324 and #325 merged. PR #373 adds the revision-bound host-native-byte bridge and provenance registration; exact-head CI passed 10/10. | No authoritative TACTO CAD/native file source connected to the new host bridge; no real compatible adapter run evidenced. | **Software PASS; live path BLOCKED** |
 | Q2.6.2 — Quenting geometry export handoff | Typed request/report, design identity and digest checks; trusted reader boundary tested with fake writer and synthetic bytes. PR #326 merged. | No bundled/qualified GDSII/OASIS writer, real layout output or compatible PDK validation evidenced. | **Bridge contract PASS; live path BLOCKED** |
 | Q2.6.3 — four-provider preflight | Fixed, bounded, read-only version probes for KiCad, KLayout, ngspice and OpenROAD. Utility tests and CI pass; PR #327 merged. | No target-host preflight JSON supplied. Installed versions and dependencies are unknown. No design operation was attempted. | **Utility PASS; host preflight NOT RUN** |
 | Q2.6.4 — isolation and lifecycle regression | Separate TACTO/Quenting projects; project-scoped artifact IDs; wrong-domain manifest rejection; artifact tamper rejection before adapter invocation; existing approval, restart, correction lineage, evidence and append-only audit tests. PR #328 merged; CI 10/10. | Tests use fake adapters and synthetic bytes; no physical/native provider qualification. | **Software regression PASS; live qualification remains BLOCKED** |
@@ -64,3 +64,8 @@ This report does not claim that any provider is installed on the target workstat
 ## Exit decision
 
 **Q2.6 is not closed.** Software infrastructure and regression milestones are complete through Q2.6.4. The remaining critical path is target-host environment evidence, actual product-owned native artifacts, applicable real-provider smoke runs and human acceptance review. Until those are supplied and reviewed, live-tool acceptance remains Blocked/Not Run.
+
+
+## 2026-12-09 implementation update
+
+Q2.6.1 host bridge PR #373 was merged as `2462ae7e0e23251aab58b658721005fe15298888`; exact-head CI run `48280711763` passed all 10 jobs. The helper now verifies the exact TACTO product revision and UEIF project identity, attaches host-supplied bytes, and registers source tool/format provenance. This closes the missing software bridge only. It does not connect TACTO's authoritative CAD store or provide a real native artifact/live-tool run. Q2.6.1 remains externally blocked until those inputs and run evidence are supplied.

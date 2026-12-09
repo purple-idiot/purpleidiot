@@ -15,7 +15,7 @@ except ImportError as exc:  # pragma: no cover
     ) from exc
 
 from .audit import JsonlAuditLog
-from .contracts import DEFAULT_WORKER_ROLES, AuditEvent, TaskSpec, TaskStatus, WorkerSpec, WorkerStatus
+from .contracts import DEFAULT_WORKER_ROLES, AuditEvent, TaskSpec, TaskStatus, WorkerMessage, WorkerSpec, WorkerStatus
 from .controller import WorkstationStore
 from .resources import ResourceMonitor
 from .runner import LocalCommandRunner
@@ -190,6 +190,24 @@ def create_app(data_dir, workspace_root, auth_token, *, repository=None):
     @app.get("/api/approvals")
     async def list_approvals():
         return {"approvals": store.list_approvals()}
+
+    @app.get("/api/messages")
+    async def list_messages(task_id: str = None, limit: int = 100):
+        return {"messages": store.list_messages(task_id=task_id, limit=limit)}
+
+    @app.post("/api/messages")
+    async def send_message(payload: dict):
+        allowed = {"message_id", "sender_id", "recipient_id", "task_id",
+                   "message_type", "payload", "created_at"}
+        required = {"message_id", "sender_id", "recipient_id", "task_id",
+                    "message_type", "payload"}
+        if set(payload) - allowed or not required.issubset(payload):
+            return JSONResponse(status_code=400, content={"detail": "invalid_message_fields"})
+        message = WorkerMessage(**payload)
+        store.send_message(message)
+        record_event("inter_agent_message", message.sender_id, message.task_id,
+                     {"recipient_id": message.recipient_id, "message_type": message.message_type})
+        return {"message_id": message.message_id, "stored": True}
 
     @app.post("/api/tasks/{task_id}/approve")
     async def approve_task(task_id: str, payload: dict):

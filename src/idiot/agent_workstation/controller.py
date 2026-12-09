@@ -52,6 +52,11 @@ class WorkstationStore:
                     created_at TEXT NOT NULL, decision TEXT, decided_by TEXT,
                     decided_at TEXT, rationale TEXT
                 );
+                CREATE TABLE IF NOT EXISTS workspaces (
+                    task_id TEXT PRIMARY KEY, worker_id TEXT NOT NULL,
+                    branch TEXT NOT NULL UNIQUE, path TEXT NOT NULL UNIQUE,
+                    created_at TEXT NOT NULL
+                );
             """)
 
     def close(self):
@@ -268,3 +273,32 @@ class WorkstationStore:
                 (decision, decided_by.strip(), _now(), rationale.strip(), task_id),
             )
             return next(item for item in self.list_approvals() if item["task_id"] == task_id)
+
+    def save_workspace(self, task_id, worker_id, branch, path):
+        task = self.get_task(task_id)
+        if task.assigned_worker_id != worker_id:
+            raise ValueError("workspace worker must match the task assignment")
+        for name, value in (("branch", branch), ("path", path)):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError("{} must be non-empty text".format(name))
+        with self._lock:
+            self._db.execute(
+                "INSERT INTO workspaces(task_id,worker_id,branch,path,created_at) VALUES(?,?,?,?,?)",
+                (task_id, worker_id, branch, path, _now()),
+            )
+            return self.get_workspace(task_id)
+
+    def get_workspace(self, task_id):
+        with self._lock:
+            row = self._db.execute(
+                "SELECT * FROM workspaces WHERE task_id=?", (task_id,)
+            ).fetchone()
+            if row is None:
+                raise KeyError("task has no isolated workspace")
+            return dict(row)
+
+    def list_workspaces(self):
+        with self._lock:
+            return tuple(dict(row) for row in self._db.execute(
+                "SELECT * FROM workspaces ORDER BY created_at,task_id"
+            ).fetchall())

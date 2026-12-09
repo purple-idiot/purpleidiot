@@ -97,10 +97,11 @@ def create_app(data_dir, workspace_root, auth_token, *, repository=None):
 
     def reconcile_workers():
         result = store.reconcile_stale_workers()
-        for worker_id in result["offline_workers"]:
+        if result["offline_workers"]:
             record_event(
-                "worker_heartbeat_lost", "controller", worker_id,
+                "workers_reconciled", "controller", "scheduler",
                 {
+                    "offline_workers": list(result["offline_workers"]),
                     "requeued_unstarted_tasks": list(result["requeued_unstarted_tasks"]),
                     "failed_running_tasks": list(result["failed_running_tasks"]),
                 },

@@ -108,7 +108,7 @@ def serialize_tacto_requirement_document(requirement):
 
 def build_tacto_requirement_ref(
     product, requirement, payload_ref, recorded_at,
-    owner_ref="unassigned", requirement_ref_id=None,
+    owner_ref=None, requirement_ref_id=None,
 ):
     """Create a digest-bound UEIF reference to a requirement owned by TACTO."""
     from .models import Product
@@ -129,7 +129,7 @@ def build_tacto_requirement_ref(
         domain_requirement_id=requirement.requirement_id,
         design_ref=manifest.design_ref,
         source_ref=requirement.source or "unknown",
-        owner_ref=owner_ref or "unassigned",
+        owner_ref=owner_ref or requirement.owner_ref,
         payload_ref=payload_ref,
         payload_bytes=serialize_tacto_requirement_document(requirement),
         recorded_at=recorded_at,

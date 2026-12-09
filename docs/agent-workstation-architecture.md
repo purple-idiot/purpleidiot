@@ -1,6 +1,6 @@
 # Agent Workstation Architecture and Implementation Plan
 
-**Status:** Approved development baseline for `feature/agent-command-centre`  
+**Status:** AWC-9 implementation baseline on `feature/awc-9-codex-session-runtime` (derived from `feature/agent-command-centre`)  
 **Repository baseline inspected:** `main` at `e6ce19d874cd85aaeb06c37e7c18a983d3e1d8df` (2026-12-09)  
 **Scope:** Separate local development workstation; not a Quenting runtime dependency.
 
@@ -25,11 +25,13 @@ These existing systems will be reused only through stable public contracts. The 
 
 ## 3. Five specialist workers
 
-1. **Architect / Planner** — converts approved goals into bounded tasks, acceptance criteria and dependency graphs. It may produce plans but cannot approve or execute privileged actions.
-2. **Core Developer** — owns Python framework/runtime/API implementation in its assigned worktree.
-3. **Frontend Developer** — owns Command Centre UI, responsive behavior and browser/API integration.
-4. **Test & QA Engineer** — owns focused tests, regression suites, reproducibility and verification reports.
-5. **Systems & DevOps Engineer** — owns CI, packaging, Git worktree lifecycle, environment diagnostics and deployment tooling.
+1. **Quantum Device Physics** (`quantum_device_physics`) — quantum-device physics, materials, device models and device-level behaviour.
+2. **Physical CAD & Layout** (`physical_cad_layout`) — geometry, physical layout, placement, routing and layout artifacts.
+3. **Simulation & Engineering Analysis** (`simulation_engineering_analysis`) — device/circuit simulation, modelling and engineering analysis with reproducible evidence.
+4. **PDK, DRC/LVS & Foundry Integration** (`pdk_drc_lvs_foundry`) — process design kits, design-rule checks, layout-versus-schematic verification and foundry process integration.
+5. **Tapeout & Manufacturing** (`tapeout_manufacturing`) — tapeout preparation, manufacturing data, foundry handoff and production integration.
+
+The Command Centre's own software engineering remains platform work, not a sixth semiconductor specialist agent.
 
 Each worker has a stable role ID, independent workspace, explicit capabilities, task history and resource budget. The role definition does not imply a specific model provider or permanent process.
 

@@ -157,7 +157,8 @@ Installer backends use fixed, reviewed provider-specific operations and argument
 | Q3.5 | Revision and change-impact graph | Immutable revision identities and declared dependency edges; breadth-first transitive impact candidates with exact paths, cycle handling and project/domain isolation | Complete — PR #341, merge `8f3ce9a578710146770abecc6c41d1939c0b3527`; 10/10 CI jobs passed on the exact PR head; durable persistence and domain impact confirmation remain integration work |
 | Q3.6 | Review and approval workflow | Human decision identity, scope, timestamps, expiry/revocation and audit history | Complete — PR #342, merge `90ae5a641ee972b440c435982d5e8ece0813fb80`; 10/10 CI checks passed on exact PR head |
 | Q3.7 | Verification mapping | Each requirement maps to checks or a justified exception; execution states remain evidence-bound | Complete — PR #343, merge `8f13010b141ee8e00ae379c59716fa15daef8491`; 10/10 CI checks passed on exact PR head `04a73febe695c0c068e62b057353242412938619` |
-| Q3.8 | Engineering readiness report | Reproducible traceability gaps, constraints, change impact and evidence freshness | In progress — implementation on `ueif/q3-8-engineering-readiness-report`; PR/CI pending |
+| Q3.8 | Engineering readiness report | Reproducible traceability gaps, constraints, change impact and evidence freshness | Complete — PR #344, merge `df726b09542a1954bc76fd1f3b8da2a5754e0f9a`; 10/10 CI checks passed on exact PR head `05b92ea6c9f561d5f7d8a4ba991e4eca2bcf189a` |
+| Q3.9 | Evidence invalidation and revalidation propagation | Exact revision changes identify potentially affected evidence; append-only, digest-bound stale/revalidated dispositions | In progress — branch `ueif/q3-9-evidence-invalidation`; PR/CI pending |
 
 **Q3 exit gate:** every accepted design revision traces to requirements, assumptions, native artifacts, review decisions and a verification plan; changed inputs invalidate stale evidence.
 
@@ -169,13 +170,15 @@ PR #342 was squash-merged as `90ae5a641ee972b440c435982d5e8ece0813fb80`. All 10 
 
 PR #343 was squash-merged as `8f13010b141ee8e00ae379c59716fa15daef8491`. All 10 CI checks passed on exact PR head `04a73febe695c0c068e62b057353242412938619`. Verification mappings bind exact requirement payload digests to exact revisions; host-reported execution states require digest-bound evidence and do not imply that UEIF executed tools.
 
-### Q3.8 implementation scope (in progress)
+### Q3.8 implementation record
 
-Branch: `ueif/q3-8-engineering-readiness-report`.
+PR #344 was squash-merged as `df726b09542a1954bc76fd1f3b8da2a5754e0f9a`; all 10 CI checks passed on exact PR head `05b92ea6c9f561d5f7d8a4ba991e4eca2bcf189a`. The report aggregates explicit host-supplied snapshots for one exact revision, records source digests and findings, and distinguishes evidence completeness from domain acceptance. Freshness requires an explicit host threshold; omitted snapshot sections are blockers. See [Q3.8 design and acceptance contract](ueif-q3-8-engineering-readiness-report.md).
 
-The Q3.8 report aggregates an explicit host-supplied snapshot for one exact `RevisionNodeRef`: requirement intake and exact-digest trace coverage; native artifact and conversion-review lineage; revision-bound constraints and assumptions; declared impact-graph candidates; exact-revision verification mappings and execution evidence; and human review decisions resolved at an explicit timezone-aware `as_of` instant. The report records source digests, counts, findings and a deterministic report digest. Verification evidence freshness is assessed only against an explicit host-supplied `max_evidence_age_seconds` threshold; without one, freshness is marked unassessed rather than inferred.
+### Q3.9 implementation scope (in progress)
 
-Readiness states are deliberately conservative: `blocked`, `incomplete`, or `evidence_complete_pending_domain_acceptance`. No count-only or software-only result can declare a design ready. Missing, uncovered, failed, blocked, waived, expired, revoked, rejected or unreviewed evidence remains visible. Impact graph results are candidates, not automatic stale-state determinations. TACTO and Quenting retain domain acceptance criteria and engineering interpretation; hosts provide fresh snapshots, durable storage, evidence-byte custody, authentication and authorization. This report does not replace Q2.6.5 live-tool acceptance or human exit review.
+Branch: `ueif/q3-9-evidence-invalidation`.
+
+Q3.9 binds evidence records to exact immutable revisions and uses declared change-impact paths to identify directly or transitively affected evidence candidates. Each candidate retains the evidence digest and exact graph-edge IDs/digests. The append-only disposition ledger supports `confirmed_stale`, `not_affected` and digest-bound `revalidated` transitions; confirmed stale evidence may be revalidated only with a new evidence digest. Candidates are not automatic technical conclusions. TACTO/Quenting own impact interpretation and revalidation requirements; hosts own authentication, authorization, evidence custody and durable persistence. See [Q3.9 design and acceptance contract](ueif-q3-9-evidence-invalidation.md).
 
 ## Q4 — Verification and Multi-Tool Workflows
 

@@ -1,0 +1,221 @@
+"""Persistent, deterministic task scheduler for the local Agent Workstation."""
+import json
+import sqlite3
+import threading
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .contracts import TaskSnapshot, TaskSpec, TaskStatus, WorkerSpec, WorkerStatus
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _spec_dict(spec):
+    return {
+        "task_id": spec.task_id, "title": spec.title, "description": spec.description,
+        "required_capabilities": list(spec.required_capabilities),
+        "depends_on": list(spec.depends_on), "priority": spec.priority,
+        "timeout_seconds": spec.timeout_seconds, "requires_approval": spec.requires_approval,
+    }
+
+
+class WorkstationStore:
+    """SQLite-backed task/worker registry with atomic dependency-aware claiming."""
+
+    def __init__(self, path):
+        self.path = Path(path).expanduser()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.RLock()
+        self._db = sqlite3.connect(str(self.path), check_same_thread=False,
+                                   isolation_level=None)
+        self._db.row_factory = sqlite3.Row
+        with self._lock:
+            self._db.execute("PRAGMA journal_mode=WAL")
+            self._db.executescript("""
+                CREATE TABLE IF NOT EXISTS workers (
+                    worker_id TEXT PRIMARY KEY, payload TEXT NOT NULL,
+                    heartbeat_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS tasks (
+                    task_id TEXT PRIMARY KEY, spec TEXT NOT NULL,
+                    status TEXT NOT NULL, worker_id TEXT,
+                    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+                    attempt INTEGER NOT NULL DEFAULT 0,
+                    result_summary TEXT, error_code TEXT
+                );
+                CREATE INDEX IF NOT EXISTS tasks_status_idx ON tasks(status, created_at);
+            """)
+
+    def close(self):
+        with self._lock:
+            self._db.close()
+
+    def register_worker(self, worker):
+        if not isinstance(worker, WorkerSpec):
+            raise TypeError("worker must be a WorkerSpec")
+        payload = {
+            "worker_id": worker.worker_id, "role_id": worker.role_id,
+            "display_name": worker.display_name, "workspace_path": worker.workspace_path,
+            "status": worker.status.value, "capabilities": list(worker.capabilities),
+            "max_concurrent_tasks": worker.max_concurrent_tasks,
+        }
+        with self._lock:
+            self._db.execute(
+                "INSERT INTO workers VALUES(?,?,?) ON CONFLICT(worker_id) DO UPDATE SET "
+                "payload=excluded.payload, heartbeat_at=excluded.heartbeat_at",
+                (worker.worker_id, json.dumps(payload), _now()),
+            )
+
+    def heartbeat(self, worker_id):
+        with self._lock:
+            result = self._db.execute(
+                "UPDATE workers SET heartbeat_at=? WHERE worker_id=?", (_now(), worker_id)
+            )
+            if result.rowcount != 1:
+                raise KeyError("unknown worker: {}".format(worker_id))
+
+    def list_workers(self):
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT payload,heartbeat_at FROM workers ORDER BY worker_id"
+            ).fetchall()
+            return tuple({**json.loads(row["payload"]), "heartbeat_at": row["heartbeat_at"]}
+                         for row in rows)
+
+    def submit_tasks(self, tasks):
+        tasks = tuple(tasks)
+        if not tasks or any(not isinstance(task, TaskSpec) for task in tasks):
+            raise TypeError("submit_tasks requires TaskSpec values")
+        ids = [task.task_id for task in tasks]
+        if len(ids) != len(set(ids)):
+            raise ValueError("task IDs must be unique")
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                graph = {
+                    row["task_id"]: tuple(json.loads(row["spec"])["depends_on"])
+                    for row in self._db.execute("SELECT task_id,spec FROM tasks")
+                }
+                if set(ids).intersection(graph):
+                    raise ValueError("one or more task IDs already exist")
+                all_ids = set(graph).union(ids)
+                for task in tasks:
+                    if not set(task.depends_on).issubset(all_ids):
+                        raise ValueError("task '{}' references an unknown dependency".format(task.task_id))
+                    graph[task.task_id] = task.depends_on
+                visiting, visited = set(), set()
+                def visit(node):
+                    if node in visiting:
+                        raise ValueError("task dependency graph contains a cycle")
+                    if node in visited:
+                        return
+                    visiting.add(node)
+                    for dep in graph.get(node, ()):
+                        visit(dep)
+                    visiting.remove(node)
+                    visited.add(node)
+                for node in graph:
+                    visit(node)
+                now = _now()
+                for task in tasks:
+                    self._db.execute(
+                        "INSERT INTO tasks(task_id,spec,status,created_at,updated_at) VALUES(?,?,?,?,?)",
+                        (task.task_id, json.dumps(_spec_dict(task), separators=(",", ":")),
+                         TaskStatus.QUEUED.value, now, now),
+                    )
+                self._db.execute("COMMIT")
+            except Exception:
+                self._db.execute("ROLLBACK")
+                raise
+
+    def _snapshot(self, row):
+        spec = TaskSpec(**json.loads(row["spec"]))
+        return TaskSnapshot(
+            spec=spec, status=TaskStatus(row["status"]),
+            assigned_worker_id=row["worker_id"], created_at=row["created_at"],
+            updated_at=row["updated_at"], attempt=row["attempt"],
+            result_summary=row["result_summary"], error_code=row["error_code"],
+        )
+
+    def get_task(self, task_id):
+        with self._lock:
+            row = self._db.execute("SELECT * FROM tasks WHERE task_id=?", (task_id,)).fetchone()
+            if row is None:
+                raise KeyError("unknown task: {}".format(task_id))
+            return self._snapshot(row)
+
+    def list_tasks(self):
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM tasks ORDER BY created_at,task_id").fetchall()
+            return tuple(self._snapshot(row) for row in rows)
+
+    def claim_next(self, worker_id):
+        """Atomically assign the highest-priority task whose dependencies succeeded."""
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                row = self._db.execute(
+                    "SELECT payload FROM workers WHERE worker_id=?", (worker_id,)
+                ).fetchone()
+                if row is None:
+                    raise KeyError("unknown worker: {}".format(worker_id))
+                worker = json.loads(row["payload"])
+                if worker["status"] not in (WorkerStatus.IDLE.value, WorkerStatus.BUSY.value):
+                    self._db.execute("COMMIT")
+                    return None
+                active = self._db.execute(
+                    "SELECT COUNT(*) FROM tasks WHERE worker_id=? AND status IN (?,?)",
+                    (worker_id, TaskStatus.ASSIGNED.value, TaskStatus.RUNNING.value),
+                ).fetchone()[0]
+                if active >= worker["max_concurrent_tasks"]:
+                    self._db.execute("COMMIT")
+                    return None
+                rows = self._db.execute(
+                    "SELECT * FROM tasks WHERE status=? ORDER BY "
+                    "json_extract(spec,'$.priority'),created_at,task_id",
+                    (TaskStatus.QUEUED.value,),
+                ).fetchall()
+                selected = None
+                for task_row in rows:
+                    spec = json.loads(task_row["spec"])
+                    if not set(spec["required_capabilities"]).issubset(worker["capabilities"]):
+                        continue
+                    dependencies_ready = all(
+                        (dep_row := self._db.execute(
+                            "SELECT status FROM tasks WHERE task_id=?", (dep,)
+                        ).fetchone()) is not None
+                        and dep_row["status"] == TaskStatus.SUCCEEDED.value
+                        for dep in spec["depends_on"]
+                    )
+                    if dependencies_ready:
+                        selected = task_row
+                        break
+                if selected is None:
+                    self._db.execute("COMMIT")
+                    return None
+                now = _now()
+                self._db.execute(
+                    "UPDATE tasks SET status=?,worker_id=?,updated_at=? WHERE task_id=? AND status=?",
+                    (TaskStatus.ASSIGNED.value, worker_id, now,
+                     selected["task_id"], TaskStatus.QUEUED.value),
+                )
+                self._db.execute("COMMIT")
+                return self.get_task(selected["task_id"])
+            except Exception:
+                self._db.execute("ROLLBACK")
+                raise
+
+    def transition_task(self, task_id, status, *, result_summary=None, error_code=None):
+        with self._lock:
+            current = self.get_task(task_id)
+            updated = current.transition(status, result_summary=result_summary,
+                                         error_code=error_code)
+            self._db.execute(
+                "UPDATE tasks SET status=?,updated_at=?,attempt=?,result_summary=?,error_code=? "
+                "WHERE task_id=?",
+                (updated.status.value, _now(), updated.attempt,
+                 updated.result_summary, updated.error_code, task_id),
+            )
+            return self.get_task(task_id)

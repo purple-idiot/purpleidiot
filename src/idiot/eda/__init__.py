@@ -95,6 +95,10 @@ from .remote_runner import (
     RemoteRunnerTrustPolicy, HostAuthenticatedRemoteRunnerIdentity,
     RemoteRunnerAuthorization, authorize_remote_runner,
 )
+from .secrets import (
+    SECRET_PROVIDER_SCHEMA_VERSION, SecretReference, SecretLease,
+    SecretProviderBoundary,
+)
 from .jobs import (
     JOB_STATES, TERMINAL_JOB_STATES, EDAJob, transition_job,
     normalize_adapter_error, JobStore, MemoryJobStore, EDAService,
@@ -215,6 +219,10 @@ __all__ = [
     "HostAuthenticatedRemoteRunnerIdentity",
     "RemoteRunnerAuthorization",
     "authorize_remote_runner",
+    "SECRET_PROVIDER_SCHEMA_VERSION",
+    "SecretReference",
+    "SecretLease",
+    "SecretProviderBoundary",
     "JOB_STATES",
     "TERMINAL_JOB_STATES",
     "EDAJob",

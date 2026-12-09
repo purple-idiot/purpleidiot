@@ -94,6 +94,10 @@ class IdempotencyConflictError(ValueError):
     """Raised when a key is reused for a different request payload."""
 
 
+class IdempotencyCapacityError(RuntimeError):
+    """Raised when a bounded ledger is full; existing claims are never evicted."""
+
+
 @runtime_checkable
 class IdempotencyStore(Protocol):
     """Host store contract; claim must be atomic across concurrent workers."""
@@ -111,7 +115,10 @@ class IdempotencyStore(Protocol):
 class MemoryIdempotencyStore:
     """Thread-safe but ephemeral reference store; not durable across restarts."""
 
-    def __init__(self):
+    def __init__(self, max_records=10000):
+        if isinstance(max_records, bool) or not isinstance(max_records, int) or not 1 <= max_records <= 100000:
+            raise ValueError("max_records must be an integer from 1 to 100000")
+        self.max_records = max_records
         self._records = {}
         self._lock = threading.RLock()
 
@@ -133,6 +140,10 @@ class MemoryIdempotencyStore:
                     else "reconcile_existing"
                 )
                 return IdempotencyDecision(existing, action)
+            if len(self._records) >= self.max_records:
+                raise IdempotencyCapacityError(
+                    "idempotency ledger is full; existing claims are retained"
+                )
             record = IdempotencyRecord(
                 key_digest=key, request_digest=request_digest,
                 job_id=job_id, created_at=created_at,
@@ -400,7 +411,8 @@ def reconcile_interrupted_job(
 
 __all__ = [
     "RECOVERY_SCHEMA_VERSION", "IdempotencyRecord", "IdempotencyDecision",
-    "IdempotencyConflictError", "IdempotencyStore", "MemoryIdempotencyStore",
+    "IdempotencyConflictError", "IdempotencyCapacityError",
+    "IdempotencyStore", "MemoryIdempotencyStore",
     "RetryPolicy", "RetryDecision", "evaluate_retry", "ProviderJobObservation",
     "RecoveryDecision", "reconcile_interrupted_job",
 ]

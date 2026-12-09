@@ -44,9 +44,12 @@ def _json_mapping(value, name):
     if not isinstance(value, Mapping):
         raise TypeError("{} must be a mapping".format(name))
     try:
-        clone = json.loads(json.dumps(dict(value), ensure_ascii=False, allow_nan=False))
+        encoded = json.dumps(dict(value), ensure_ascii=False, allow_nan=False)
+        if len(encoded.encode("utf-8")) > 65536:
+            raise ValueError("{} exceeds the 64 KiB payload limit".format(name))
+        clone = json.loads(encoded)
     except (TypeError, ValueError) as exc:
-        raise ValueError("{} must contain finite JSON data".format(name)) from exc
+        raise ValueError("{} must contain finite JSON data within 64 KiB".format(name)) from exc
     return MappingProxyType(clone)
 
 

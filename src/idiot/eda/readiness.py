@@ -5,6 +5,7 @@ snapshot. It reports gaps and declared states; it does not decide domain
 acceptance, execute tools, authenticate actors or infer physical sign-off.
 """
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Iterable, Tuple
 
 from .artifacts import ArtifactConversionRecord, NativeArtifactRecord
@@ -120,6 +121,7 @@ def build_engineering_readiness_report(
     verification_executions: Iterable[VerificationExecutionRecord] = (),
     review_ledger: ReviewDecisionLedger = None,
     impact_graph: RevisionImpactGraph = None,
+    max_evidence_age_seconds: int = None,
 ) -> EngineeringReadinessReport:
     """Build a deterministic, evidence-aware report for one exact revision.
 
@@ -130,6 +132,16 @@ def build_engineering_readiness_report(
         raise TypeError("target_revision must be a RevisionNodeRef")
     report_id = _text(report_id, "report_id")
     as_of = _text(as_of, "as_of")
+    try:
+        as_of_instant = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("as_of must be an ISO-8601 timestamp") from exc
+    if as_of_instant.tzinfo is None or as_of_instant.utcoffset() is None:
+        raise ValueError("as_of must include a timezone")
+    as_of_instant = as_of_instant.astimezone(timezone.utc)
+    if max_evidence_age_seconds is not None:
+        if isinstance(max_evidence_age_seconds, bool) or not isinstance(max_evidence_age_seconds, int) or max_evidence_age_seconds < 0:
+            raise ValueError("max_evidence_age_seconds must be a non-negative integer or None")
     requirements = tuple(requirements)
     trace_links = tuple(trace_links)
     artifacts = tuple(artifacts)
@@ -170,7 +182,6 @@ def build_engineering_readiness_report(
         findings.append(ReadinessFinding(code, severity, subject, message, tuple(refs)))
 
     target_key = target_revision.digest()
-    reqs = {item.requirement_ref_id: item for item in requirements}
     relevant_traces = tuple(
         item for item in trace_links
         if item.requirement_domain == target_revision.domain
@@ -241,7 +252,15 @@ def build_engineering_readiness_report(
                     add("verification_not_executed", "blocker", req.requirement_ref_id,
                         "Mapped verification has no execution record for this exact revision.", (mapping.mapping_id,))
                 else:
-                    latest = sorted(runs, key=lambda run: run.recorded_at)[-1]
+                    def execution_time(run):
+                        try:
+                            parsed = datetime.fromisoformat(run.recorded_at.replace("Z", "+00:00"))
+                        except ValueError as exc:
+                            raise ValueError("verification execution recorded_at must be ISO-8601") from exc
+                        if parsed.tzinfo is None or parsed.utcoffset() is None:
+                            raise ValueError("verification execution recorded_at must include a timezone")
+                        return parsed.astimezone(timezone.utc)
+                    latest = max(runs, key=execution_time)
                     if latest.status in ("planned", "configured", "executed"):
                         add("verification_incomplete", "blocker", req.requirement_ref_id,
                             "Latest verification state is " + latest.status + ", not passed.", (mapping.mapping_id, latest.execution_id))
@@ -251,6 +270,16 @@ def build_engineering_readiness_report(
                     elif latest.status == "blocked":
                         add("verification_blocked", "blocker", req.requirement_ref_id,
                             "Latest verification execution is blocked.", (mapping.mapping_id, latest.execution_id))
+                    elif latest.status == "passed":
+                        completed = datetime.fromisoformat(latest.completed_at.replace("Z", "+00:00")).astimezone(timezone.utc)
+                        if max_evidence_age_seconds is None:
+                            add("evidence_freshness_unassessed", "warning", req.requirement_ref_id,
+                                "No host freshness threshold was supplied; evidence age is not inferred.",
+                                (mapping.mapping_id, latest.execution_id))
+                        elif (as_of_instant - completed).total_seconds() > max_evidence_age_seconds:
+                            add("verification_evidence_stale", "blocker", req.requirement_ref_id,
+                                "Latest passing verification evidence exceeds the host-supplied freshness threshold.",
+                                (mapping.mapping_id, latest.execution_id))
 
     for record in relevant_constraints:
         if record.status in ("proposed", "active"):

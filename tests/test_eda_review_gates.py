@@ -139,13 +139,22 @@ class VerificationReviewGateTests(unittest.TestCase):
         self.assertEqual(len(report.event_digests), 1)
 
     def test_exception_cannot_cross_gate_or_bundle(self):
+        wrong_gate = VerificationReviewException(
+            exception_id="bad", gate_id="other", target_revision=self.revision,
+            evidence_bundle_digest=self.gate.evidence_bundle_digest,
+            subject_ref="check:x", rationale="Reason", requested_by="user:a",
+            requested_at="2026-12-09T10:17:00+05:30",
+        )
         with self.assertRaisesRegex(ValueError, "exact review gate"):
-            VerificationReviewException(
-                exception_id="bad", gate_id="other", target_revision=self.revision,
-                evidence_bundle_digest=self.gate.evidence_bundle_digest,
-                subject_ref="check:x", rationale="Reason", requested_by="user:a",
-                requested_at="2026-12-09T10:17:00+05:30",
-            )
+            self.evaluate((wrong_gate,))
+        wrong_bundle = VerificationReviewException(
+            exception_id="bad-bundle", gate_id=self.gate.gate_id,
+            target_revision=self.revision, evidence_bundle_digest="f" * 64,
+            subject_ref="check:x", rationale="Reason", requested_by="user:a",
+            requested_at="2026-12-09T10:17:00+05:30",
+        )
+        with self.assertRaisesRegex(ValueError, "digest does not match"):
+            self.evaluate((wrong_bundle,))
 
     def test_naive_as_of_and_duplicate_decisions_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "include a timezone"):

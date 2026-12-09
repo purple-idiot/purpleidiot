@@ -57,7 +57,7 @@ class RegressionComparisonTests(unittest.TestCase):
         self.assertEqual(result.findings[0]["status"], "changed")
         self.assertEqual(result.findings[0]["baseline_severity"], "high")
         self.assertEqual(result.findings[0]["candidate_severity"], "low")
-        self.assertEqual(result.measurements[0]["delta"], 0.08)
+        self.assertAlmostEqual(result.measurements[0]["delta"], 0.08)
         self.assertEqual(len(result.digest()), 64)
 
     def test_marks_missing_findings_resolved_and_new_findings_added(self):

@@ -8,13 +8,15 @@ from .verification_plans import VerificationPlan
 
 
 WORKFLOW_DAG_SCHEMA_VERSION = "1.0"
-_STEP_STATES = frozenset(("pending", "running", "passed", "failed", "blocked"))
-
-
 class WorkflowStep:
     """One named verification profile and its prerequisite step identities."""
 
     __slots__ = ("step_id", "profile_id", "depends_on")
+
+    def __setattr__(self, name, value):
+        if hasattr(self, name):
+            raise AttributeError("WorkflowStep instances are immutable")
+        object.__setattr__(self, name, value)
 
     def __init__(self, step_id, profile_id, depends_on=()):
         self.step_id = _text(step_id, "step_id")

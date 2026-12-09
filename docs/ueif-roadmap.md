@@ -150,7 +150,7 @@ Installer backends use fixed, reviewed provider-specific operations and argument
 
 | Milestone | Deliverable | Acceptance criteria | Status |
 |---|---|---|---|
-| Q3.1 | Domain-owned requirement intake | Stable IDs, units, constraints, source and owner; typed domain payloads | In progress — intake boundary and acceptance contract documented in `docs/ueif-q3-1-requirement-intake.md`; implementation/tests pending |
+| Q3.1 | Domain-owned requirement intake | Stable IDs, units, constraints, source and owner; typed domain payloads | In progress — neutral `RequirementRef`, TACTO `ProductRequirement` bridge, Quenting `QuantumRequirement` model/bridge and focused tests implemented; CI/review pending |
 | Q3.2 | Requirement-to-design trace links | Links to domain objects and immutable revisions; explicit coverage states | Planned |
 | Q3.3 | Native artifact intake/export registry | Media type, digest, source tool/version and reviewed conversion boundary | Planned |
 | Q3.4 | Constraints and assumptions register | Explicit operating conditions, tolerances, technology/platform selections and unresolved assumptions | Planned |

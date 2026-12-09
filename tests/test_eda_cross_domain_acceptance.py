@@ -280,7 +280,7 @@ def _run_q4_contracts(domain, baseline_manifest, baseline_input,
     )
     if comparison.findings[0]["status"] != "changed":
         raise AssertionError("regression comparison did not detect the changed finding")
-    if comparison.measurements[0]["delta"] != 0.08:
+    if abs(comparison.measurements[0]["delta"] - 0.08) > 1e-12:
         raise AssertionError("regression comparison did not preserve the metric delta")
 
     triage_case = FailureTriageCase(

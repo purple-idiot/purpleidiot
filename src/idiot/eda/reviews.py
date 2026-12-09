@@ -171,6 +171,9 @@ class ReviewDecisionLedger:
                 raise ValueError("decision has no expiry to record")
             if occurred < _timestamp(decision.expires_at, "expires_at"):
                 raise ValueError("expiry event cannot predate expires_at")
+        if event.event_type == "revoked" and decision.expires_at:
+            if occurred >= _timestamp(decision.expires_at, "expires_at"):
+                raise ValueError("an expired decision cannot be revoked")
         self._events[event.event_id] = event
         self._events_by_decision[event.decision_id].append(event.event_id)
         return event

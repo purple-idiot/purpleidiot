@@ -75,7 +75,16 @@ class EvidenceBundleTests(unittest.TestCase):
         self.assertEqual(len(bundle.digest()), 64)
 
     def test_manifest_digest_is_independent_of_input_order(self):
-        forward = self.bundle()\n        reverse = build_evidence_bundle(\n            "bundle-1", self.result_set, "c" * 64, "d" * 64,\n            (self.log, self.report),\n            (self.verification(self.log, self.log_bytes),\n             self.verification(self.report, self.report_bytes)),\n            self.versions, "2026-12-09T10:15:00+05:30",\n            provenance_digests=("e" * 64,),\n        )\n        self.assertEqual(forward.digest(), reverse.digest())
+        forward = self.bundle()
+        reverse = build_evidence_bundle(
+            "bundle-1", self.result_set, "c" * 64, "d" * 64,
+            (self.log, self.report),
+            (self.verification(self.log, self.log_bytes),
+             self.verification(self.report, self.report_bytes)),
+            self.versions, "2026-12-09T10:15:00+05:30",
+            provenance_digests=("e" * 64,),
+        )
+        self.assertEqual(forward.digest(), reverse.digest())
 
     def test_rejects_missing_or_duplicate_artifact_verification(self):
         good = self.verification(self.log, self.log_bytes)

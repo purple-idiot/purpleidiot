@@ -5,6 +5,7 @@ declared downstream impact candidates. It never silently marks evidence stale:
 a domain owner or authorized host must record the disposition.
 """
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Iterable, Tuple
 
 from .contracts import _canonical_digest, _text
@@ -186,6 +187,8 @@ def assess_evidence_invalidation(
         edge_ids = paths.get(node.identity)
         if edge_ids is None:
             continue
+        if impact_graph.get_node(node) != node:
+            raise ValueError("evidence dependency must match the exact registered immutable revision")
         key = (dependency.evidence_kind, dependency.evidence_id, dependency.evidence_digest)
         if key in seen:
             raise ValueError("duplicate evidence dependency")
@@ -228,6 +231,12 @@ class EvidenceInvalidationDecision:
         object.__setattr__(self, "evidence_digest", _digest(self.evidence_digest, "evidence_digest"))
         if self.decision not in _DECISIONS:
             raise ValueError("unsupported evidence invalidation decision")
+        try:
+            instant = datetime.fromisoformat(self.recorded_at.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("recorded_at must be an ISO-8601 timestamp") from exc
+        if instant.tzinfo is None or instant.utcoffset() is None:
+            raise ValueError("recorded_at must include a timezone")
         rationale = self.rationale.strip() if isinstance(self.rationale, str) else None
         if rationale is None:
             raise TypeError("rationale must be a string")
@@ -274,11 +283,16 @@ class EvidenceInvalidationLedger:
         if decision.decision_id in self._decisions:
             raise ValueError("decision_id is already recorded")
         key = (decision.evidence_kind, decision.evidence_id, decision.evidence_digest, decision.change_id)
-        if any(
-            (item.evidence_kind, item.evidence_id, item.evidence_digest, item.change_id) == key
-            for item in self._decisions.values()
-        ):
-            raise ValueError("a disposition already exists for this evidence and change")
+        prior = [
+            item for item in self._decisions.values()
+            if (item.evidence_kind, item.evidence_id, item.evidence_digest, item.change_id) == key
+        ]
+        if prior:
+            latest = prior[-1]
+            if latest.decision != "confirmed_stale" or decision.decision != "revalidated":
+                raise ValueError("evidence disposition cannot transition from its current terminal state")
+            if decision.recorded_at < latest.recorded_at:
+                raise ValueError("revalidation disposition cannot predate stale confirmation")
         self._decisions[decision.decision_id] = decision
         return decision
 

@@ -27,6 +27,10 @@ from .verification import (
     RequirementVerificationLink, VerificationExecutionRecord,
     VerificationMappingRegistry,
 )
+from .verification_plans import (
+    VERIFICATION_PLAN_SCHEMA_VERSION, VerificationInputRequirement,
+    VerificationTestProfile, VerificationPlan,
+)
 from .readiness import (
     READINESS_REPORT_SCHEMA_VERSION, ReadinessFinding,
     EngineeringReadinessReport, build_engineering_readiness_report,
@@ -90,6 +94,10 @@ __all__ = [
     "RequirementVerificationLink",
     "VerificationExecutionRecord",
     "VerificationMappingRegistry",
+    "VERIFICATION_PLAN_SCHEMA_VERSION",
+    "VerificationInputRequirement",
+    "VerificationTestProfile",
+    "VerificationPlan",
     "READINESS_REPORT_SCHEMA_VERSION",
     "ReadinessFinding",
     "EngineeringReadinessReport",

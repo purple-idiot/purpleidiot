@@ -11,7 +11,7 @@ Make interrupted execution recoverable without blindly replaying work, exceeding
 
 ## Deliverables
 
-1. **Idempotency ledger:** immutable records bind a caller-provided idempotency key to the exact request digest and UEIF job ID. Reuse with a different request digest is a conflict. Reuse with the same digest returns a decision to reuse an existing result or reconcile the existing attempt; it never authorizes a second execution.
+1. **Idempotency ledger:** immutable records bind a caller-provided idempotency key to the exact request digest, selected adapter identity and UEIF job ID. Reuse with a different request digest is a conflict. Reuse with the same digest returns a decision to reuse an existing result or reconcile the existing attempt; it never authorizes a second execution.
 2. **Atomic host-store contract:** define the operations a durable host implementation must make atomic. Include a bounded, thread-safe in-memory implementation for tests and single-process demonstrations only. It is not durable across process restarts.
 3. **Bounded retry policy:** deterministic, explicit allowlist of retryable normalized error codes, maximum total attempts, capped exponential backoff, and host-supplied current time. No implicit retries, sleeps, timers, jitter, or provider calls.
 4. **Interrupted-job reconciliation:** accept an explicit host-collected provider observation bound to both UEIF and provider job IDs. Reject stale/future observations for automated reconciliation. Never poll or resubmit. Preserve unknown state; do not regress lifecycle state. A succeeded observation requires a valid result digest; a failed observation requires a stable error code and sanitized message.

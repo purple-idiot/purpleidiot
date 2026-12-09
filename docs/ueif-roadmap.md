@@ -206,7 +206,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Q5.1 | Host execution profiles | Explicit local runner configuration and lifecycle | Complete — PR #357, merge `96d66cd`; exact-head CI 10/10 |
 | Q5.2 | Optional remote runner contract | Authenticated host allowlists and trusted deployment configuration | Complete — PR #358, merge `b3ede70`; exact-head CI 10/10 |
 | Q5.3 | Secret-provider boundary | Opaque references, host authorization, purpose allowlists and short-lived leases | Complete — PR #359, merge `fcc7472`; exact-head CI 10/10 |
-| Q5.4 | Resource quotas | Time, memory, disk, output, concurrency and cancellation limits | Planned |
+| Q5.4 | Resource quotas | Time, memory, disk, output, concurrency and cancellation limits | In progress — PR pending; host-enforced runtime limits remain separate |
 | Q5.5 | Telemetry and diagnostics | Structured logs, metrics and adapter health | Planned |
 | Q5.6 | Failure recovery | Idempotency, bounded retries and interrupted-job reconciliation | Planned |
 | Q5.7 | Backup and retention | Workspace restore tests and evidence retention policy | Planned |
@@ -304,3 +304,8 @@ Q5.2 was completed by PR #358, squash-merged as `b3ede70316a402c4f4908bd9e292c1f
 Q5.3 was completed by PR #359, squash-merged as `fcc747247684900008afc7841d8cc653992e31ba`. Exact PR head `262b7cd6f9257c2da00fd04c505e9055c59263db` passed all 10 CI jobs in run [48239612940](https://github.com/purple-idiot/purpleidiot/actions/runs/48239612940), including build-and-test on Python 3.9–3.13 and MPS optional-extra tests on Python 3.9–3.13.
 
 The implementation adds immutable opaque secret references, an explicit host-configured provider boundary, mandatory host authorization and purpose allowlists before resolution, sanitized provider/authorization errors, and short-lived closeable secret leases. Focused tests cover public exports, immutability, authorization, invalid values, error sanitization, lease closure and serialization rejection. No vault SDK or live provider is integrated; existing Studio, request, adapter, logging and artifact pipelines are not wired end-to-end to this boundary. Python cannot guarantee secure erasure or prevent copies made by caller/runtime code. This is a software boundary contract, not certification of host memory protection or vault behavior.
+
+
+### Q5.4 implementation record
+
+Q5.4 is in progress on branch `ueif/q5-4-resource-quotas`. The initial contract adds immutable, versioned host-configured quota policies with canonical SHA-256 digests, typed host-measured usage snapshots, and deterministic evaluation for wall time, memory, disk, output, projected concurrency and cancellation grace. Concurrency excess denies admission without directing termination of existing jobs; exceeded execution limits request host-side termination. Focused tests and documentation are included. This is policy/evaluation only: no process measurement, OS/container enforcement, scheduler integration, remote worker enforcement, durable accounting or live termination is claimed. Exact-head CI and review remain pending.

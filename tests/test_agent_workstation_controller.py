@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from idiot.agent_workstation import TaskSpec, TaskStatus, WorkerSpec, WorkerStatus, WorkstationStore
+from idiot.agent_workstation import TaskSpec, TaskStatus, WorkerMessage, WorkerSpec, WorkerStatus, WorkstationStore
 
 
 class WorkstationSchedulerTests(unittest.TestCase):
@@ -71,6 +71,19 @@ class WorkstationSchedulerTests(unittest.TestCase):
         self.store.decide_approval("task-reject", "rejected",
                                    decided_by="director", rationale="Out of scope")
         self.assertIsNone(self.store.claim_next("worker-core"))
+
+
+    def test_inter_agent_messages_are_persisted_and_scoped_to_tasks(self):
+        self.store.submit_tasks((TaskSpec("task-msg", "Message", "Message exchange"),))
+        message = WorkerMessage(
+            "message-1", "architect", "core", "task-msg", "handoff",
+            {"acceptance": ["tests pass"]},
+        )
+        self.store.send_message(message)
+        messages = self.store.list_messages(task_id="task-msg")
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(messages[0]["recipient_id"], "core")
+        self.assertEqual(messages[0]["payload"]["acceptance"], ["tests pass"])
 
     def test_persistence_survives_reopen(self):
         self.store.submit_tasks((TaskSpec("task-a", "A", "Persist me"),))

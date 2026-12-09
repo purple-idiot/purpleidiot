@@ -24,7 +24,7 @@ class WorkflowStep:
         if isinstance(depends_on, str):
             raise TypeError("depends_on must be a sequence of step IDs")
         try:
-            dependencies = tuple(_text(item, "dependency step_id") for item in depends_on)
+            dependencies = tuple(sorted(_text(item, "dependency step_id") for item in depends_on))
         except TypeError as exc:
             raise TypeError("depends_on must be a sequence of step IDs") from exc
         if len(dependencies) != len(set(dependencies)):
@@ -51,6 +51,11 @@ class WorkflowStep:
 
 class VerificationWorkflowDAG:
     """Validated DAG bound to one immutable verification plan and revision."""
+
+    def __setattr__(self, name, value):
+        if hasattr(self, name):
+            raise AttributeError("VerificationWorkflowDAG instances are immutable")
+        object.__setattr__(self, name, value)
 
     def __init__(self, workflow_id, plan, steps, max_concurrency=1,
                  schema_version=WORKFLOW_DAG_SCHEMA_VERSION):

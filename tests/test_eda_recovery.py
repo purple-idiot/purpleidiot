@@ -2,7 +2,8 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 
 from idiot.eda import (
-    EDAJob, IdempotencyConflictError, MemoryIdempotencyStore,
+    EDAJob, IdempotencyConflictError, IdempotencyCapacityError,
+    MemoryIdempotencyStore,
     RetryPolicy, evaluate_retry, ProviderJobObservation,
     reconcile_interrupted_job,
 )
@@ -79,6 +80,15 @@ class IdempotencyLedgerTests(unittest.TestCase):
             store.claim("", REQUEST_DIGEST, "job-1", NOW)
         with self.assertRaises(ValueError):
             store.claim("key with spaces", REQUEST_DIGEST, "job-1", NOW)
+
+    def test_bounded_store_refuses_new_claims_without_evicting_existing(self):
+        store = MemoryIdempotencyStore(max_records=1)
+        first = store.claim("key-one", REQUEST_DIGEST, "job-1", NOW)
+        with self.assertRaises(IdempotencyCapacityError):
+            store.claim("key-two", REQUEST_DIGEST, "job-2", NOW)
+        replay = store.claim("key-one", REQUEST_DIGEST, "job-3", NOW)
+        self.assertEqual(replay.record, first.record)
+        self.assertEqual(replay.action, "reconcile_existing")
 
 
 class RetryPolicyTests(unittest.TestCase):

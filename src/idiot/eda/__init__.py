@@ -4,6 +4,11 @@ The package is opt-in and has no mandatory external dependencies. Domain-specifi
 models and provider execution are deliberately outside this initial contract layer.
 """
 from .requirements import REQUIREMENT_INTAKE_SCHEMA_VERSION, RequirementRef
+from .artifacts import (
+    ARTIFACT_REGISTRY_SCHEMA_VERSION, ARTIFACT_CONVERSION_SCHEMA_VERSION,
+    NativeArtifactRecord, ArtifactConversionRecord, ArtifactRegistry,
+    MemoryArtifactRegistry, intake_artifact_bytes, export_artifact_bytes,
+)
 from .traceability import TRACEABILITY_SCHEMA_VERSION, DesignObjectRef, RequirementTraceLink
 from .contracts import (
     EDA_CONTRACT_SCHEMA_VERSION,
@@ -39,6 +44,14 @@ from .provenance import (
 )
 
 __all__ = [
+    "ARTIFACT_REGISTRY_SCHEMA_VERSION",
+    "ARTIFACT_CONVERSION_SCHEMA_VERSION",
+    "NativeArtifactRecord",
+    "ArtifactConversionRecord",
+    "ArtifactRegistry",
+    "MemoryArtifactRegistry",
+    "intake_artifact_bytes",
+    "export_artifact_bytes",
     "REQUIREMENT_INTAKE_SCHEMA_VERSION",
     "RequirementRef",
     "TRACEABILITY_SCHEMA_VERSION",

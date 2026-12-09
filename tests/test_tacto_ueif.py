@@ -8,7 +8,9 @@ from idiot.tacto.ueif import (
     build_tacto_eda_request,
     build_tacto_project_manifest,
     serialize_tacto_product_document,
+    attach_tacto_native_artifact,
 )
+from idiot.eda import MemoryArtifactRegistry
 
 
 class TactoUEIFBridgeTests(unittest.TestCase):
@@ -77,6 +79,66 @@ class TactoUEIFBridgeTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "not a TACTO"):
             build_tacto_eda_request(other, "r", "drc")
+
+
+    def test_attaches_native_artifact_to_exact_tacto_revision_and_registers_provenance(self):
+        product = self.make_product(with_revision=True)
+        payload = serialize_tacto_product_document(product)
+        payload_ref = PayloadRef(
+            "tacto.product-definition.v1",
+            "workspace://eda/payloads/{}.json".format(hashlib.sha256(payload).hexdigest()),
+        )
+        manifest = build_tacto_project_manifest(product, payload_ref)
+        class Workspace:
+            def get_project(self, project_id):
+                return {
+                    "project_id": project_id, "domain": TACTO_DOMAIN,
+                    "manifest": manifest.as_dict(),
+                }
+            def attach_native_artifact(self, project_id, artifact_id, media_type, content, suffix):
+                digest = hashlib.sha256(content).hexdigest()
+                return {
+                    "artifact_id": artifact_id, "role": "input",
+                    "media_type": media_type,
+                    "location": "workspace://eda/artifacts/{}.{}".format(digest, suffix),
+                    "sha256": digest, "size_bytes": len(content),
+                }
+
+        registry = MemoryArtifactRegistry()
+        native_bytes = b"TACTO-host-owned-native-cad-fixture"
+        record = attach_tacto_native_artifact(
+            Workspace(), product.product_id, product, "board-r1",
+            "application/vnd.kicad.pcb", native_bytes, "kicad_pcb",
+            "TACTO CAD", "host-2026.1", "kicad_pcb", "20250114",
+            "2026-12-09T12:00:00Z", registry,
+        )
+        self.assertEqual(record.design_ref, manifest.design_ref)
+        self.assertEqual(record.artifact_ref.sha256, hashlib.sha256(native_bytes).hexdigest())
+        self.assertEqual(registry.get("board-r1"), record)
+
+    def test_native_artifact_handoff_rejects_wrong_domain_before_attaching(self):
+        product = self.make_product(with_revision=True)
+        payload = serialize_tacto_product_document(product)
+        payload_ref = PayloadRef(
+            "tacto.product-definition.v1",
+            "workspace://eda/payloads/{}.json".format(hashlib.sha256(payload).hexdigest()),
+        )
+        manifest = build_tacto_project_manifest(product, payload_ref)
+        class Workspace:
+            def get_project(self, project_id):
+                return {
+                    "project_id": project_id, "domain": "quenting.quantum",
+                    "manifest": manifest.as_dict(),
+                }
+            def attach_native_artifact(self, *args):
+                raise AssertionError("must reject before attaching bytes")
+        with self.assertRaisesRegex(ValueError, "identity or immutable revision"):
+            attach_tacto_native_artifact(
+                Workspace(), product.product_id, product, "board-r1",
+                "application/octet-stream", b"native", "gds",
+                "TACTO CAD", "1.0", "gdsii", "1", "2026-12-09T12:00:00Z",
+                MemoryArtifactRegistry(),
+            )
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # UEIF Q3.1 — Domain-Owned Requirement Intake
 
-**Status:** In progress — neutral intake contract and both domain bridges implemented; CI and final hardening pending  
+**Status:** Complete — merged in PR #337 (`9105fcd`); 10/10 CI jobs passed  
 **Parent:** Q3 — Engineering Intent, Traceability and Revision Control  
 **Baseline:** 2026-12-09
 
@@ -98,4 +98,4 @@ Q3.1 is complete only when both domain bridges can intake their own validated na
 - Added TACTO mapping from its existing `ProductRequirement`; the bridge rejects a requirement not present on the supplied product.
 - Added Quenting-owned `QuantumRequirement` with explicit quantum-domain categories, target value/unit, constraints, source and owner references, plus its UEIF bridge.
 - Added focused tests for both domain mappings, payload digest behavior, invalid payloads, cross-domain rejection and finite JSON constraints.
-- Remaining before closure: CI, review, and any host-side persistence/batch-intake integration needed by the final runtime boundary. No requirement is marked approved or verified by intake.
+- Merged and verified in PR #337; all 10 CI jobs passed. Host-side persistence and batch orchestration remain runtime integration responsibilities outside this neutral contract. No requirement is marked approved or verified by intake.

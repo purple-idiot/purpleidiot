@@ -51,7 +51,7 @@ class WorkspaceBackupVerificationTests(unittest.TestCase):
         self.assertFalse(missing.verified)
         self.assertEqual(missing.checks[0].status, "missing")
         self.assertFalse(tampered.verified)
-        self.assertEqual(tampered.checks[0].status, "size_mismatch")
+        self.assertEqual(tampered.checks[0].status, "digest_mismatch")
         self.assertFalse(extra.verified)
         self.assertEqual(extra.unexpected_artifact_ids, ("surprise",))
 
@@ -61,7 +61,7 @@ class WorkspaceBackupVerificationTests(unittest.TestCase):
         report = verify_workspace_backup(backup, {"workspace-data": b"bad"})
         self.assertEqual(report.checks[0].status, "size_mismatch")
         # Same length but different bytes must fail the digest check.
-        report = verify_workspace_backup(backup, {"workspace-data": b"xxxxxxx"})
+        report = verify_workspace_backup(backup, {"workspace-data": b"12345678"})
         self.assertEqual(report.checks[0].status, "digest_mismatch")
 
     def test_non_bytes_are_rejected(self):

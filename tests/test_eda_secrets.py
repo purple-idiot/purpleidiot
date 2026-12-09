@@ -2,7 +2,6 @@ import pickle
 import unittest
 
 from idiot.eda.secrets import (
-    SECRET_PROVIDER_SCHEMA_VERSION,
     SecretLease,
     SecretProviderBoundary,
     SecretReference,

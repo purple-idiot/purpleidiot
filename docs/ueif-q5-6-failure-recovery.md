@@ -1,6 +1,6 @@
 # UEIF Q5.6 — Failure Recovery
 
-**Status:** In progress  
+**Status:** Implementation committed; exact-head CI and review pending  
 **Branch:** `ueif/q5-6-failure-recovery`  
 **Baseline:** Q5.5 telemetry and diagnostics  
 **Scope:** idempotency records, bounded retry decisions, and safe reconciliation of interrupted jobs.
@@ -40,7 +40,7 @@ Make interrupted execution recoverable without blindly replaying work, exceeding
 
 ## Implementation sequence
 
-1. Inspect the existing job lifecycle, job-store protocol, remote runner and quota contracts.
-2. Implement idempotency, retry and interrupted-job recovery contracts without changing the existing adapter submit protocol.
-3. Add focused tests for determinism, concurrency, lifecycle safety and evidence handling.
-4. Update the master roadmap and interactive tracker together, then run exact-head CI and review before merge.
+1. Inspected the existing job lifecycle, job-store protocol, remote runner and quota contracts.
+2. Implemented idempotency, retry and interrupted-job recovery contracts without changing the existing adapter submit protocol.
+3. Added focused tests for determinism, concurrency, lifecycle safety and evidence handling.
+4. Master roadmap and interactive tracker are marked in progress. Exact-head CI and review remain pending.

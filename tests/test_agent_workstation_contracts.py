@@ -73,6 +73,12 @@ class WorkstationContractsTests(unittest.TestCase):
             AuditEvent("event-2", "task_created", "director", "task-1",
                        {}, previous_hash="not-a-hash")
 
+
+    def test_worker_message_payload_is_size_bounded(self):
+        with self.assertRaises(ValueError):
+            WorkerMessage("message-large", "architect", "qa_engineer", "task-1",
+                          "handoff", {"content": "x" * 70000})
+
     def test_timestamp_requires_timezone(self):
         with self.assertRaises(ValueError):
             WorkerMessage("message-1", "architect", "qa_engineer", "task-1",

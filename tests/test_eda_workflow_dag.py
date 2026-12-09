@@ -46,6 +46,11 @@ class WorkflowDagTests(unittest.TestCase):
         self.assertEqual(first.digest(), second.digest())
         self.assertEqual(first.topological_order, ("prepare", "parallel-a", "parallel-b", "final"))
 
+    def test_workflow_step_definition_is_immutable(self):
+        step = WorkflowStep("prepare", self.profiles[0].profile_id)
+        with self.assertRaisesRegex(AttributeError, "immutable"):
+            step.step_id = "changed"
+
     def test_rejects_missing_dependencies_cycles_duplicate_ids_and_unknown_profiles(self):
         with self.assertRaisesRegex(ValueError, "unknown dependency"):
             self.workflow((WorkflowStep("a", self.profiles[0].profile_id, ("missing",)),))

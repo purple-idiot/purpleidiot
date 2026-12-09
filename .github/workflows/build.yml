@@ -140,6 +140,19 @@ jobs:
               "idiot/studio/static/index.html",
               "idiot/studio/static/studio.css",
               "idiot/studio/static/studio.js",
+              "idiot/agent_workstation/__init__.py",
+              "idiot/agent_workstation/contracts.py",
+              "idiot/agent_workstation/audit.py",
+              "idiot/agent_workstation/controller.py",
+              "idiot/agent_workstation/worktrees.py",
+              "idiot/agent_workstation/runner.py",
+              "idiot/agent_workstation/resources.py",
+              "idiot/agent_workstation/server.py",
+              "idiot/agent_workstation/static/index.html",
+              "idiot/agent_workstation/static/telemetry.html",
+              "idiot/agent_workstation/static/workstation.css",
+              "idiot/agent_workstation/static/app.js",
+              "idiot/agent_workstation/static/telemetry.js",
           }
 
           with zipfile.ZipFile(wheels[0]) as archive:
@@ -155,6 +168,7 @@ jobs:
               assert "otio" in metadata.get_all("Provides-Extra", []), "Wheel does not declare the otio extra"
               assert "images" in metadata.get_all("Provides-Extra", []), "Wheel does not declare the images extra"
               assert "mps" in metadata.get_all("Provides-Extra", []), "Wheel does not declare the mps extra"
+              assert "agent-workstation" in metadata.get_all("Provides-Extra", []), "Wheel does not declare the agent-workstation extra"
               requirements = metadata.get_all("Requires-Dist", [])
               assert any("OpenTimelineIO" in item and "extra == \"otio\"" in item for item in requirements), requirements
               assert any("numpy" in item.lower() and "extra == \"mps\"" in item for item in requirements), requirements
@@ -207,6 +221,8 @@ jobs:
           node --check src/idiot/studio/static/studio.js
           node --check src/idiot/studio/static/canvas.js
           node --check src/idiot/studio/static/quenting.js
+          node --check src/idiot/agent_workstation/static/app.js
+          node --check src/idiot/agent_workstation/static/telemetry.js
 
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
@@ -279,6 +295,29 @@ jobs:
               for entry in commands
           ), "Studio console entry point is missing"
           print(f"Validated FastAPI {fastapi.__version__}, Uvicorn {uvicorn.__version__}, and {len(expected)} Studio assets.")
+          PY
+
+
+      - name: Validate Agent Workstation extra and packaged dashboards
+        shell: bash
+        run: |
+          wheel="$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
+          python -m venv .venv-agent-workstation
+          .venv-agent-workstation/bin/python -m pip install "$wheel[agent-workstation]" "httpx>=0.27"
+          .venv-agent-workstation/bin/python - <<'PY'
+          from importlib.metadata import distribution
+          from importlib.resources import files
+          import idiot.agent_workstation
+          import idiot.agent_workstation.server
+
+          static = files("idiot.agent_workstation").joinpath("static")
+          required = ("index.html", "telemetry.html", "workstation.css", "app.js", "telemetry.js")
+          missing = [name for name in required if not static.joinpath(name).is_file()]
+          assert not missing, f"Agent Workstation assets missing: {missing}"
+          commands = distribution("purple-idiot").entry_points
+          assert any(entry.group == "console_scripts" and entry.name == "purple-idiot-agents"
+                     for entry in commands), "Agent Workstation launcher missing"
+          print("Validated Agent Workstation API, launcher and responsive dashboard assets.")
           PY
 
       - name: Upload audited distributions

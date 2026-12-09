@@ -212,6 +212,13 @@ class InterruptedJobRecoveryTests(unittest.TestCase):
         )
         self.assertEqual(cancelled.job.state, "cancelled")
 
+    def test_provider_cancel_requested_is_not_treated_as_terminal(self):
+        decision = reconcile_interrupted_job(
+            make_job("running"), self.observation("cancel_requested"), NOW
+        )
+        self.assertEqual(decision.action, "await_cancellation")
+        self.assertEqual(decision.job.state, "cancel_requested")
+
     def test_terminal_jobs_are_immutable_under_reconciliation(self):
         terminal = make_job("succeeded")
         decision = reconcile_interrupted_job(

@@ -46,6 +46,12 @@ class WorkstationStore:
                     result_summary TEXT, error_code TEXT
                 );
                 CREATE INDEX IF NOT EXISTS tasks_status_idx ON tasks(status, created_at);
+                CREATE TABLE IF NOT EXISTS approvals (
+                    approval_id TEXT PRIMARY KEY, task_id TEXT UNIQUE NOT NULL,
+                    action TEXT NOT NULL, summary TEXT NOT NULL, requested_by TEXT NOT NULL,
+                    created_at TEXT NOT NULL, decision TEXT, decided_by TEXT,
+                    decided_at TEXT, rationale TEXT
+                );
             """)
 
     def close(self):
@@ -125,6 +131,13 @@ class WorkstationStore:
                         (task.task_id, json.dumps(_spec_dict(task), separators=(",", ":")),
                          TaskStatus.QUEUED.value, now, now),
                     )
+                    if task.requires_approval:
+                        self._db.execute(
+                            "INSERT INTO approvals(approval_id,task_id,action,summary,requested_by,created_at) "
+                            "VALUES(?,?,?,?,?,?)",
+                            ("approval-" + task.task_id, task.task_id, "execute_task",
+                             "Approve execution: " + task.title, "controller", now),
+                        )
                 self._db.execute("COMMIT")
             except Exception:
                 self._db.execute("ROLLBACK")
@@ -190,6 +203,13 @@ class WorkstationStore:
                         for dep in spec["depends_on"]
                     )
                     if dependencies_ready:
+                        if spec["requires_approval"]:
+                            approval = self._db.execute(
+                                "SELECT decision FROM approvals WHERE task_id=?",
+                                (task_row["task_id"],),
+                            ).fetchone()
+                            if approval is None or approval["decision"] != "approved":
+                                continue
                         selected = task_row
                         break
                 if selected is None:
@@ -219,3 +239,32 @@ class WorkstationStore:
                  updated.result_summary, updated.error_code, task_id),
             )
             return self.get_task(task_id)
+
+    def list_approvals(self, *, pending_only=False):
+        with self._lock:
+            query = "SELECT * FROM approvals"
+            if pending_only:
+                query += " WHERE decision IS NULL"
+            query += " ORDER BY created_at, approval_id"
+            return tuple(dict(row) for row in self._db.execute(query).fetchall())
+
+    def decide_approval(self, task_id, decision, *, decided_by, rationale):
+        if decision not in ("approved", "rejected"):
+            raise ValueError("decision must be approved or rejected")
+        if not isinstance(decided_by, str) or not decided_by.strip():
+            raise ValueError("decided_by is required")
+        if not isinstance(rationale, str) or not rationale.strip():
+            raise ValueError("rationale is required")
+        with self._lock:
+            row = self._db.execute(
+                "SELECT decision FROM approvals WHERE task_id=?", (task_id,)
+            ).fetchone()
+            if row is None:
+                raise KeyError("task has no approval request")
+            if row["decision"] is not None:
+                raise ValueError("approval has already been decided")
+            self._db.execute(
+                "UPDATE approvals SET decision=?,decided_by=?,decided_at=?,rationale=? WHERE task_id=?",
+                (decision, decided_by.strip(), _now(), rationale.strip(), task_id),
+            )
+            return next(item for item in self.list_approvals() if item["task_id"] == task_id)

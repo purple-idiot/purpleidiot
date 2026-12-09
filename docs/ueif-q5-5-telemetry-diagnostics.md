@@ -1,6 +1,6 @@
 # UEIF Q5.5 — Telemetry and Diagnostics
 
-**Status:** Implementation committed; CI and review pending  
+**Status:** Complete — PR #361 merged  
 **Branch:** `ueif/q5-5-telemetry-diagnostics`  
 **Baseline:** Q5.4 resource-quota contracts  
 **Scope:** dependency-light telemetry contracts and deterministic adapter-health diagnostics.
@@ -42,4 +42,4 @@ Make UEIF operations observable without coupling the core package to a logging, 
 1. Existing job, adapter, secret and quota contracts were inspected; secret redaction reuses the established install-audit redactor.
 2. Implemented event, metric, health and diagnostics records plus a bounded in-memory sink.
 3. Added focused redaction, validation, determinism, health freshness and bounded-storage tests.
-4. Roadmap and interactive tracker are marked in progress. Exact-head CI and review remain pending.
+4. Exact-head CI passed all 10 jobs; PR #361 was manually reviewed and squash-merged. Roadmap and interactive tracker record the merge and CI evidence.

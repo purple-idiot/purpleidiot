@@ -103,6 +103,11 @@ from .resource_quotas import (
     RESOURCE_QUOTA_SCHEMA_VERSION, ResourceQuota, ResourceUsage,
     ResourceQuotaDecision, evaluate_resource_quota,
 )
+from .telemetry import (
+    TELEMETRY_SCHEMA_VERSION, TelemetryEvent, MetricDescriptor,
+    MetricObservation, AdapterHealthSnapshot, HealthDiagnostic,
+    DiagnosticsReport, MemoryTelemetrySink, build_diagnostics_report,
+)
 from .jobs import (
     JOB_STATES, TERMINAL_JOB_STATES, EDAJob, transition_job,
     normalize_adapter_error, JobStore, MemoryJobStore, EDAService,
@@ -232,6 +237,15 @@ __all__ = [
     "ResourceUsage",
     "ResourceQuotaDecision",
     "evaluate_resource_quota",
+    "TELEMETRY_SCHEMA_VERSION",
+    "TelemetryEvent",
+    "MetricDescriptor",
+    "MetricObservation",
+    "AdapterHealthSnapshot",
+    "HealthDiagnostic",
+    "DiagnosticsReport",
+    "MemoryTelemetrySink",
+    "build_diagnostics_report",
     "JOB_STATES",
     "TERMINAL_JOB_STATES",
     "EDAJob",

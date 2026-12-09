@@ -98,6 +98,12 @@ class AdapterReleaseGateTests(unittest.TestCase):
         report = evaluate_adapter_release_gate(self.candidate(distribution_plan=plan))
         self.assertIn("pinned_distribution_plan", report.failed_checks)
 
+    def test_distribution_plan_id_must_be_a_digest(self):
+        plan = dict(self.plan)
+        plan["plan_id"] = "not-a-digest"
+        report = evaluate_adapter_release_gate(self.candidate(distribution_plan=plan))
+        self.assertIn("pinned_distribution_plan", report.failed_checks)
+
     def test_conformance_failure_blocks_release(self):
         failed = AdapterConformanceReport(
             "release.adapter",

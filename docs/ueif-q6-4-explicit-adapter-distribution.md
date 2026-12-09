@@ -1,6 +1,6 @@
 # UEIF Q6.4 — Explicit Adapter Distribution
 
-**Status:** In progress  
+**Status:** Complete  
 **Scope:** administrator-controlled installation and update of third-party adapter distributions.
 
 ## Design

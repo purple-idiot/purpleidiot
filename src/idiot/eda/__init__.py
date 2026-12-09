@@ -89,6 +89,10 @@ from .adapter_wire import (
     encode_request, encode_response, encode_error, decode_message,
     AdapterWireHandshake, evaluate_handshake_compatibility,
 )
+from .release_gate import (
+    AdapterReleaseCandidate, ReleaseGateCheck, AdapterReleaseGateReport,
+    evaluate_adapter_release_gate,
+)
 from .adapter_distribution import (
     AdapterDistributionManifest, AdapterDistributionPlan,
     AdapterDistributionService, pip_install_adapter_wheel,
@@ -251,6 +255,10 @@ __all__ = [
     "decode_message",
     "AdapterWireHandshake",
     "evaluate_handshake_compatibility",
+    "AdapterReleaseCandidate",
+    "ReleaseGateCheck",
+    "AdapterReleaseGateReport",
+    "evaluate_adapter_release_gate",
     "AdapterDistributionManifest",
     "AdapterDistributionPlan",
     "AdapterDistributionService",

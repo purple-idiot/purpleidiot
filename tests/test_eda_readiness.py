@@ -93,6 +93,7 @@ class EngineeringReadinessTests(unittest.TestCase):
             artifacts=(self.artifact,), constraints=(self.constraint,),
             assumptions=(self.assumption,), verification_mappings=(self.mapping,),
             verification_executions=(self.execution,), review_ledger=self.reviews,
+            max_evidence_age_seconds=3600,
         )
         values.update(overrides)
         return build_engineering_readiness_report(**values)
@@ -159,6 +160,14 @@ class EngineeringReadinessTests(unittest.TestCase):
         report = self.report(impact_graph=graph)
         self.assertEqual(len(report.impact_candidates), 1)
         self.assertIn("declared_impact_candidate", {item.code for item in report.findings})
+
+    def test_stale_evidence_uses_explicit_host_threshold(self):
+        report = self.report(max_evidence_age_seconds=10)
+        self.assertIn("verification_evidence_stale", {item.code for item in report.findings})
+
+    def test_naive_as_of_timestamp_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "include a timezone"):
+            self.report(as_of="2026-12-09T10:08:00")
 
     def test_cross_domain_requirement_is_rejected(self):
         foreign = RequirementRef.from_payload(

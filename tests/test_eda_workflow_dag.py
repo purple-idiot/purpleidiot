@@ -51,6 +51,18 @@ class WorkflowDagTests(unittest.TestCase):
         with self.assertRaisesRegex(AttributeError, "immutable"):
             step.step_id = "changed"
 
+    def test_dag_contract_is_immutable_and_dependency_order_is_canonical(self):
+        base = self.workflow()
+        alternate = self.workflow((
+            WorkflowStep("prepare", self.profiles[0].profile_id),
+            WorkflowStep("parallel-a", self.profiles[1].profile_id, ("prepare",)),
+            WorkflowStep("parallel-b", self.profiles[2].profile_id, ("prepare",)),
+            WorkflowStep("final", self.profiles[3].profile_id, ("parallel-b", "parallel-a")),
+        ))
+        self.assertEqual(base.digest(), alternate.digest())
+        with self.assertRaisesRegex(AttributeError, "immutable"):
+            base.max_concurrency = 99
+
     def test_rejects_missing_dependencies_cycles_duplicate_ids_and_unknown_profiles(self):
         with self.assertRaisesRegex(ValueError, "unknown dependency"):
             self.workflow((WorkflowStep("a", self.profiles[0].profile_id, ("missing",)),))

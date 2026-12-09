@@ -388,6 +388,9 @@ def build_engineering_readiness_report(
                 "Revision graph declares a downstream impact candidate; domain review must confirm effect.",
                 tuple(candidate["edge_ids"]))
 
+    findings.sort(key=lambda item: (
+        item.code, item.severity, item.subject_ref, item.source_refs,
+    ))
     counts = {
         "requirements": len(relevant_requirements),
         "trace_links": len(relevant_traces),

@@ -27,6 +27,10 @@ from .verification import (
     RequirementVerificationLink, VerificationExecutionRecord,
     VerificationMappingRegistry,
 )
+from .readiness import (
+    READINESS_REPORT_SCHEMA_VERSION, ReadinessFinding,
+    EngineeringReadinessReport, build_engineering_readiness_report,
+)
 from .contracts import (
     EDA_CONTRACT_SCHEMA_VERSION,
     UEIF_PROJECT_FORMAT,
@@ -80,6 +84,10 @@ __all__ = [
     "RequirementVerificationLink",
     "VerificationExecutionRecord",
     "VerificationMappingRegistry",
+    "READINESS_REPORT_SCHEMA_VERSION",
+    "ReadinessFinding",
+    "EngineeringReadinessReport",
+    "build_engineering_readiness_report",
     "REVISION_GRAPH_SCHEMA_VERSION",
     "RevisionNodeRef",
     "RevisionImpactEdge",

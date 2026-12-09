@@ -93,8 +93,16 @@ class AdapterDistributionPlan:
 def _wheel_metadata(path):
     try:
         with zipfile.ZipFile(path, "r") as archive:
+            members = archive.infolist()
+            for item in members:
+                name = item.filename
+                parts = name.split("/")
+                if name.startswith("/") or chr(92) in name or ".." in parts:
+                    raise ValueError("wheel contains an unsafe archive path")
+                if name.endswith(".pth") or name in ("sitecustomize.py", "usercustomize.py"):
+                    raise ValueError("wheel contains an interpreter startup hook")
             entries = [
-                item for item in archive.infolist()
+                item for item in members
                 if item.filename.endswith(".dist-info/METADATA")
                 and item.filename.count("/") == 1
             ]

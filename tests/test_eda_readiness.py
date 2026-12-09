@@ -165,6 +165,19 @@ class EngineeringReadinessTests(unittest.TestCase):
         report = self.report(max_evidence_age_seconds=10)
         self.assertIn("verification_evidence_stale", {item.code for item in report.findings})
 
+    def test_omitted_snapshot_sections_are_not_treated_as_empty_success(self):
+        report = build_engineering_readiness_report(
+            report_id="missing-snapshot", target_revision=self.target,
+            as_of="2026-12-09T10:08:00+05:30",
+        )
+        self.assertEqual(report.status, "blocked")
+        missing = {
+            item.subject_ref for item in report.findings
+            if item.code == "snapshot_section_unavailable"
+        }
+        self.assertIn("requirements", missing)
+        self.assertIn("verification_executions", missing)
+
     def test_naive_as_of_timestamp_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "include a timezone"):
             self.report(as_of="2026-12-09T10:08:00")

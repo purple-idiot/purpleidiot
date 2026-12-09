@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from idiot.agent_workstation import TaskSpec, TaskStatus, WorkerMessage, WorkerSpec, WorkerStatus, WorkstationStore
@@ -88,6 +89,40 @@ class WorkstationSchedulerTests(unittest.TestCase):
         self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0]["recipient_id"], "worker-qa")
         self.assertEqual(messages[0]["payload"]["acceptance"], ["tests pass"])
+
+
+    def test_stale_worker_requeues_only_tasks_that_never_started(self):
+        self.store.submit_tasks((TaskSpec("task-stale", "Assigned", "Not yet started"),))
+        self.store.decide_approval("task-stale", "approved",
+                                   decided_by="director", rationale="Approved")
+        self.store.claim_next("worker-core")
+        old = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
+        self.store._db.execute(
+            "UPDATE workers SET heartbeat_at=? WHERE worker_id=?", (old, "worker-core")
+        )
+        result = self.store.reconcile_stale_workers(stale_after_seconds=5)
+        self.assertEqual(result["requeued_unstarted_tasks"], ("task-stale",))
+        task = self.store.get_task("task-stale")
+        self.assertEqual(task.status, TaskStatus.QUEUED)
+        self.assertIsNone(task.assigned_worker_id)
+        worker = next(w for w in self.store.list_workers() if w["worker_id"] == "worker-core")
+        self.assertEqual(worker["status"], "offline")
+
+    def test_stale_running_task_is_failed_not_replayed(self):
+        self.store.submit_tasks((TaskSpec("task-running", "Running", "May have side effects"),))
+        self.store.decide_approval("task-running", "approved",
+                                   decided_by="director", rationale="Approved")
+        self.store.claim_next("worker-core")
+        self.store.transition_task("task-running", TaskStatus.RUNNING)
+        old = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
+        self.store._db.execute(
+            "UPDATE workers SET heartbeat_at=? WHERE worker_id=?", (old, "worker-core")
+        )
+        result = self.store.reconcile_stale_workers(stale_after_seconds=5)
+        self.assertEqual(result["failed_running_tasks"], ("task-running",))
+        task = self.store.get_task("task-running")
+        self.assertEqual(task.status, TaskStatus.FAILED)
+        self.assertEqual(task.error_code, "worker_lost")
 
     def test_persistence_survives_reopen(self):
         self.store.submit_tasks((TaskSpec("task-a", "A", "Persist me"),))

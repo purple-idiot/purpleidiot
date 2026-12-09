@@ -71,7 +71,9 @@ class ResourceMonitor:
                 del self._history[:-self.history_limit]
         return record
 
-    def history(self, *, limit=100):
+    def history(self, *, limit=None):
+        if limit is None:
+            limit = min(100, self.history_limit)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= self.history_limit:
             raise ValueError("limit must be within the configured history range")
         with self._lock:

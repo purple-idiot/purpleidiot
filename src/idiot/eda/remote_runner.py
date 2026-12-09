@@ -65,6 +65,11 @@ def _endpoint_origin(value):
     except ValueError as exc:
         raise ValueError("endpoint_origin must be a valid HTTPS origin") from exc
     host = parsed.hostname
+    labels = host.split(".") if host else []
+    valid_labels = bool(labels) and all(
+        re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+        for label in labels
+    )
     if (
         parsed.scheme != "https"
         or not host
@@ -74,6 +79,9 @@ def _endpoint_origin(value):
         or parsed.query
         or parsed.fragment
         or not _HOSTNAME.fullmatch(host)
+        or not valid_labels
+        or "?" in value
+        or "#" in value
         or host != host.lower()
         or host.endswith(".")
         or (port is not None and (port < 1 or port > 65535 or port == 443))
@@ -141,7 +149,7 @@ class RemoteRunnerTrustPolicy:
         if len(ids) != len(set(ids)):
             raise ValueError("deployment IDs must be unique")
         object.__setattr__(self, "deployments", deployments)
-        scopes = () if self.required_scopes == () else _unique_text(
+        scopes = () if self.required_scopes in ((), []) else _unique_text(
             self.required_scopes, "required_scopes", identifiers=True
         )
         object.__setattr__(self, "required_scopes", scopes)
@@ -255,7 +263,10 @@ def authorize_remote_runner(policy, identity, now=None):
         raise PermissionError("remote runner issuer is not allowlisted")
     if identity.audience != policy.audience:
         raise PermissionError("remote runner audience does not match policy")
-    deployment = policy.deployment(identity.deployment_id)
+    try:
+        deployment = policy.deployment(identity.deployment_id)
+    except KeyError as exc:
+        raise PermissionError("remote runner deployment is not allowlisted") from exc
     if not deployment.enabled:
         raise PermissionError("remote runner deployment is disabled")
     if identity.runner_id not in deployment.allowed_runner_ids:

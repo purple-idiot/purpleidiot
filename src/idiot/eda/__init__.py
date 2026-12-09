@@ -22,6 +22,11 @@ from .reviews import (
     REVIEW_WORKFLOW_SCHEMA_VERSION, ReviewDecisionRecord,
     ReviewDecisionEvent, ReviewDecisionLedger,
 )
+from .review_gates import (
+    VERIFICATION_REVIEW_GATE_SCHEMA_VERSION, VerificationReviewGate,
+    VerificationReviewException, VerificationReviewGateReport,
+    evaluate_verification_review_gate,
+)
 from .verification import (
     VERIFICATION_MAPPING_SCHEMA_VERSION, VerificationCheckRef,
     RequirementVerificationLink, VerificationExecutionRecord,
@@ -109,6 +114,11 @@ __all__ = [
     "ReviewDecisionRecord",
     "ReviewDecisionEvent",
     "ReviewDecisionLedger",
+    "VERIFICATION_REVIEW_GATE_SCHEMA_VERSION",
+    "VerificationReviewGate",
+    "VerificationReviewException",
+    "VerificationReviewGateReport",
+    "evaluate_verification_review_gate",
     "VERIFICATION_MAPPING_SCHEMA_VERSION",
     "VerificationCheckRef",
     "RequirementVerificationLink",

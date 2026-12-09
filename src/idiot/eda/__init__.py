@@ -124,6 +124,9 @@ from .jobs import (
     JOB_STATES, TERMINAL_JOB_STATES, EDAJob, transition_job,
     normalize_adapter_error, JobStore, MemoryJobStore, EDAService,
 )
+from .conformance import (
+    AdapterConformanceCheck, AdapterConformanceReport, check_adapter_conformance,
+)
 from .kicad import KiCadAdapterError, KiCadIPCAdapter
 from .klayout import KLayoutAdapterError, KLayoutBatchAdapter
 from .ngspice import NgspiceAdapterError, NgspiceBatchAdapter
@@ -289,6 +292,9 @@ __all__ = [
     "JobStore",
     "MemoryJobStore",
     "EDAService",
+    "AdapterConformanceCheck",
+    "AdapterConformanceReport",
+    "check_adapter_conformance",
     "KiCadAdapterError",
     "KiCadIPCAdapter",
     "KLayoutAdapterError",

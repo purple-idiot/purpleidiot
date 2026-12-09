@@ -41,8 +41,11 @@ class ExampleAdapter(AdapterBase):
         return self._jobs[job_id.strip()]
 
     def cancel(self, job_id: str) -> bool:
-        state = self.status(job_id)
+        if not isinstance(job_id, str) or not job_id.strip():
+            raise ValueError("job_id must be a non-empty string")
+        normalized_id = job_id.strip()
+        state = self.status(normalized_id)
         if state != "queued":
             return False
-        self._jobs[job_id] = "cancelled"
+        self._jobs[normalized_id] = "cancelled"
         return True

@@ -60,6 +60,37 @@ class JsonlInstallAuditStore:
             os.path.expanduser("~"), ".purpleidiot", "ueif-install-audit.jsonl"
         )
 
+
+    def read(self, limit=100):
+        """Read recent records and verify each record's canonical digest."""
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 1000:
+            raise ValueError("limit must be an integer between 1 and 1000")
+        try:
+            with open(self.path, "r", encoding="utf-8") as handle:
+                lines = handle.readlines()[-limit:]
+        except FileNotFoundError:
+            return {"records": [], "integrity": "empty"}
+        records = []
+        for line in lines:
+            try:
+                record = json.loads(line)
+                supplied_digest = record.pop("event_digest")
+                canonical = json.dumps(
+                    record, sort_keys=True, separators=(",", ":"), ensure_ascii=True
+                )
+                expected_digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+                record["event_digest"] = supplied_digest
+                record["integrity"] = (
+                    "verified" if supplied_digest == expected_digest else "failed"
+                )
+                records.append(record)
+            except (ValueError, TypeError, KeyError):
+                records.append({"integrity": "invalid_record"})
+        overall = "verified" if all(
+            item.get("integrity") == "verified" for item in records
+        ) else "failed"
+        return {"records": records, "integrity": overall}
+
     def append(self, event):
         if not isinstance(event, dict):
             raise TypeError("audit event must be a dictionary")

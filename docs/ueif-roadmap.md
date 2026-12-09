@@ -191,7 +191,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Q4.3 | Normalized findings and measurements | Preserve provider-native details, units, severity and source references | Complete — PR #351 merged as d8cba3c; exact-head CI 10/10 passed |
 | Q4.4 | Regression comparison | Compare named baselines and immutable design revisions | Complete — PR #352 merged as c6ae87c; exact-head CI 10/10 passed (Python 3.9–3.13 and MPS optional extras) |
 | Q4.5 | Failure triage workspace | Link findings to constraints, changes, jobs and artifacts | Complete — PR #353 merged as 0be0f5f; exact-head CI 10/10 passed (Python 3.9–3.13 and MPS optional extras) |
-| Q4.6 | Evidence bundle format | Manifest, digests, tool versions, logs, reports and provenance | Planned |
+| Q4.6 | Evidence bundle format | Manifest, digests, tool versions, logs, reports and provenance | Complete — PR #354 merged as 28a0050; exact-head CI 10/10 passed (Python 3.9–3.13 and MPS optional extras); software contract only, no live-tool qualification |
 | Q4.7 | Verification review gates | Human sign-off, exception rationale and audit history | Planned |
 | Q4.8 | Cross-domain acceptance regression | Reproducible TACTO and Quenting representative projects | Planned |
 

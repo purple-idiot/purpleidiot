@@ -101,19 +101,19 @@ class WorkerRole:
 DEFAULT_WORKER_ROLES = (
     WorkerRole("architect", "Architect / Planner",
                "Decompose approved goals into bounded tasks, dependencies and acceptance criteria.",
-               ("read_repository", "propose_tasks")),
+               ("read_repository", "propose_tasks", "communicate")),
     WorkerRole("core_developer", "Core Developer",
                "Implement framework, runtime and backend changes in an isolated worktree.",
-               ("read_repository", "write_worktree", "run_tests")),
+               ("read_repository", "write_worktree", "run_tests", "communicate")),
     WorkerRole("frontend_developer", "Frontend Developer",
                "Implement responsive Command Centre and telemetry interfaces.",
-               ("read_repository", "write_worktree", "run_frontend_checks")),
+               ("read_repository", "write_worktree", "run_frontend_checks", "communicate")),
     WorkerRole("qa_engineer", "Test & QA Engineer",
                "Build tests, run regressions and produce reproducible verification evidence.",
                ("read_repository", "write_worktree", "run_tests")),
     WorkerRole("systems_devops", "Systems & DevOps Engineer",
                "Maintain isolated worktrees, CI, packaging and local execution diagnostics.",
-               ("read_repository", "write_worktree", "run_ci_checks")),
+               ("read_repository", "write_worktree", "run_ci_checks", "communicate")),
 )
 
 

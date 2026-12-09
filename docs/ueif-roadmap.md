@@ -186,8 +186,8 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 
 | Milestone | Deliverable | Acceptance criteria | Status |
 |---|---|---|---|
-| Q4.1 | Verification plan and test profiles | Explicit provider/version/input requirements and deterministic profile identity | Planned |
-| Q4.2 | Multi-tool workflow DAGs | Dependency validation, bounded concurrency, deterministic ordering and failure propagation | Planned |
+| Q4.1 | Verification plan and test profiles | Explicit provider/version/input requirements and deterministic profile identity | Complete — PR #348 merged; software contract only, no live-tool qualification claimed |
+| Q4.2 | Multi-tool workflow DAGs | Dependency validation, bounded concurrency, deterministic ordering and failure propagation | In progress — implementation branch opened; focused tests and CI/review pending |
 | Q4.3 | Normalized findings and measurements | Preserve provider-native details, units, severity and source references | Planned |
 | Q4.4 | Regression comparison | Compare named baselines and immutable design revisions | Planned |
 | Q4.5 | Failure triage workspace | Link findings to constraints, changes, jobs and artifacts | Planned |

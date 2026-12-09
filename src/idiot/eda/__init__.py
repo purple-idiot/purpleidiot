@@ -31,6 +31,10 @@ from .verification_plans import (
     VERIFICATION_PLAN_SCHEMA_VERSION, VerificationInputRequirement,
     VerificationTestProfile, VerificationPlan,
 )
+from .workflow_dag import (
+    WORKFLOW_DAG_SCHEMA_VERSION, WorkflowStep,
+    VerificationWorkflowDAG, WorkflowExecutionState,
+)
 from .readiness import (
     READINESS_REPORT_SCHEMA_VERSION, ReadinessFinding,
     EngineeringReadinessReport, build_engineering_readiness_report,
@@ -98,6 +102,10 @@ __all__ = [
     "VerificationInputRequirement",
     "VerificationTestProfile",
     "VerificationPlan",
+    "WORKFLOW_DAG_SCHEMA_VERSION",
+    "WorkflowStep",
+    "VerificationWorkflowDAG",
+    "WorkflowExecutionState",
     "READINESS_REPORT_SCHEMA_VERSION",
     "ReadinessFinding",
     "EngineeringReadinessReport",

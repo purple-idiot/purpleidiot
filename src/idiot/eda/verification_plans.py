@@ -82,6 +82,8 @@ class VerificationTestProfile:
             raise ValueError("check_ref.tool_version must match the pinned tool_version")
 
         manifest = get_provider_manifest(self.provider_id)
+        if self.tool_name != manifest.display_name:
+            raise ValueError("tool_name must match the selected provider manifest")
         if self.adapter_id not in manifest.adapter_ids:
             raise ValueError("adapter_id is not declared by the selected provider")
         if self.operation not in manifest.supported_operations:

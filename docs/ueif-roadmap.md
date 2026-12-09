@@ -31,7 +31,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.6 cross-domain acceptance |
 | Q3 | Engineering Intent, Traceability and Revision Control | Complete — Q3.1–Q3.9 merged; Q2.6.5 live acceptance remains separately tracked |
 | Q4 | Verification and Multi-Tool Workflows | Complete — Q4.1–Q4.8 merged and verified; live-tool/native-artifact acceptance remains separately tracked under Q2.6 |
-| Q5 | Execution Operations, Security and Reliability | Planned |
+| Q5 | Execution Operations, Security and Reliability | In progress — Q5.3 |
 | Q6 | Adapter Ecosystem and Developer Extensibility | Planned |
 
 ---
@@ -205,7 +205,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 |---|---|---|---|
 | Q5.1 | Host execution profiles | Explicit local runner configuration and lifecycle | Complete — PR #357, merge `96d66cd`; exact-head CI 10/10 |
 | Q5.2 | Optional remote runner contract | Authenticated host allowlists and trusted deployment configuration | Complete — PR #358, merge `b3ede70`; exact-head CI 10/10 |
-| Q5.3 | Secret-provider boundary | Credentials isolated from models, requests, logs and artifacts | Planned |
+| Q5.3 | Secret-provider boundary | Credentials isolated from models, requests, logs and artifacts | In progress — PR #359; exact-head CI pending |
 | Q5.4 | Resource quotas | Time, memory, disk, output, concurrency and cancellation limits | Planned |
 | Q5.5 | Telemetry and diagnostics | Structured logs, metrics and adapter health | Planned |
 | Q5.6 | Failure recovery | Idempotency, bounded retries and interrupted-job reconciliation | Planned |
@@ -297,3 +297,8 @@ Q5.1 was completed by PR #357, squash-merged as `96d66cd7e682aace294a733d58273f7
 ### Q5.2 implementation record
 
 Q5.2 was completed by PR #358, squash-merged as `b3ede70316a402c4f4908bd9e292c1f8ea88c0ca`. Exact PR head `0dca060cc1828dcee7c381192959b01187a08729` passed all 10 CI jobs in run [48237759862](https://github.com/purple-idiot/purpleidiot/actions/runs/48237759862), including build-and-test on Python 3.9–3.13 and MPS optional-extra tests on Python 3.9–3.13. The contract adds disabled-by-default remote deployments, exact HTTPS origins and runner-ID allowlists, issuer/audience/scope policy and host-authenticated identity authorization. It performs no token verification, network access, DNS resolution, dispatch or artifact transfer. See [Q5.2 design and acceptance contract](ueif-q5-2-remote-runner-contract.md).
+
+
+### Q5.3 implementation record
+
+Q5.3 is in progress on branch `ueif/q5-3-secret-provider-boundary` (PR #359). The initial neutral contract adds immutable opaque secret references, a host-configured provider registry and mandatory host authorization before resolution, purpose allowlists, sanitized provider/authorization failures, and a short-lived closeable secret lease. Focused tests and documentation are included. No vault SDK or live provider is integrated; existing Studio, request, adapter, logging and artifact pipelines are not yet wired to this boundary. Python cannot guarantee secure erasure or prevent copies made by caller/runtime code. Exact-head CI and review remain pending.

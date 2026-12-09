@@ -1,6 +1,6 @@
 # UEIF Q5.6 — Failure Recovery
 
-**Status:** Implementation committed; exact-head CI and review pending  
+**Status:** Complete — PR #362 merged  
 **Branch:** `ueif/q5-6-failure-recovery`  
 **Baseline:** Q5.5 telemetry and diagnostics  
 **Scope:** idempotency records, bounded retry decisions, and safe reconciliation of interrupted jobs.
@@ -44,4 +44,13 @@ Make interrupted execution recoverable without blindly replaying work, exceeding
 1. Inspected the existing job lifecycle, job-store protocol, remote runner and quota contracts.
 2. Implemented idempotency, retry and interrupted-job recovery contracts without changing the existing adapter submit protocol.
 3. Added focused tests for determinism, concurrency, lifecycle safety and evidence handling.
-4. Master roadmap and interactive tracker are marked in progress. Exact-head CI and review remain pending.
+4. Exact-head CI passed all 10 jobs; PR #362 was reviewed and squash-merged. Roadmap and interactive tracker record the merge and CI evidence.
+
+
+## Merge and acceptance record
+
+- PR: [#362](https://github.com/purple-idiot/purpleidiot/pull/362)
+- Exact PR head: `19c172bb1381e5bf09143778126952edc011fbca`
+- Exact-head CI: [run #48251162977](https://github.com/purple-idiot/purpleidiot/actions/runs/48251162977), 10/10 jobs passed (Python 3.9–3.13 and MPS optional extras).
+- Squash merge: `4b7152cf1c7f0bf604b46ae1c65c0bf371f8fe8e`.
+- Host dispatch integration and provider-side exactly-once guarantees are explicitly not claimed.

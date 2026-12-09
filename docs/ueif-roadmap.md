@@ -218,19 +218,23 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 
 **Objective:** allow trusted developers to add integrations without weakening compatibility, safety or domain ownership.
 
-**Phase status:** In progress — Q6.1–Q6.3 complete; Q6.4 is next.
+**Phase status:** In progress — Q6.1–Q6.3 complete; Q6.4 active in PR #369.
 
 | Milestone | Deliverable | Acceptance criteria | Status |
 |---|---|---|---|
 | Q6.1 | Adapter authoring SDK | Reference template and typed developer interfaces | Complete — PR #366, merge `2bca0b8`; exact-head CI 10/10 |
 | Q6.2 | Adapter conformance/security suite | Reusable success, failure, timeout, malformed output and adversarial tests | Complete — PR #367, merge `4b9c6c2`; exact-head CI 10/10 |
 | Q6.3 | Compatibility and deprecation policy | Stable API versioning, host/adapter compatibility negotiation and deprecation lifecycle | Complete — PR #368, merge `5ad8551`; exact-head CI run 48275519343 passed 10/10 (Python 3.9–3.13 and MPS extras) |
-| Q6.4 | Explicit adapter distribution | Administrator-controlled package installation and update workflow | Planned |
+| Q6.4 | Explicit adapter distribution | Administrator-controlled package installation and update workflow | In progress — PR #369, exact-head CI pending |
 | Q6.5 | Language interoperability | Optional C/C++, Rust, JavaScript and Dart boundaries justified by concrete integrations | Planned |
 | Q6.6 | Developer documentation | Samples, tutorials and integration cookbook | Planned |
 | Q6.7 | Ecosystem release gate | Compatibility matrix and release acceptance | Planned |
 
 **Q6 exit gate:** third-party adapters can be authored, tested, versioned and installed through an explicit trusted workflow.
+
+### Q6.4 implementation record
+
+Q6.4 is in progress on PR #369, branch `ueif/q6-4-explicit-adapter-distribution`. The initial implementation adds trusted host-supplied adapter distribution manifests, UEIF API compatibility checks, local wheel SHA-256 and embedded metadata verification, bounded one-use installation/update plans, host administrator/authorization callbacks, pre/post audit events and a fixed offline wheel installer. It does not download packages, resolve dependencies, import adapters, scan entry points, instantiate or register adapter code. Successful installation is reported only as `installed_unverified`. Third-party Python packages remain trusted executable code; this is not a sandbox. Exact-head CI is pending. See [Q6.4 design and acceptance contract](ueif-q6-4-explicit-adapter-distribution.md).
 
 ### Q6.3 implementation record
 

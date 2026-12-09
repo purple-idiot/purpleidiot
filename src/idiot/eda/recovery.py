@@ -229,10 +229,12 @@ class RetryPolicy:
         if isinstance(codes, str) or not isinstance(codes, (tuple, list)):
             raise TypeError("retryable_error_codes must be a sequence")
         normalized = tuple(codes)
-        if len(normalized) > 32 or len(normalized) != len(set(normalized)):
+        if len(normalized) > 32:
             raise ValueError("retryable_error_codes must contain at most 32 unique codes")
         if any(not isinstance(code, str) or not _ERROR_CODE.fullmatch(code) for code in normalized):
             raise ValueError("retryable_error_codes contains an invalid code")
+        if len(normalized) != len(set(normalized)):
+            raise ValueError("retryable_error_codes must contain unique codes")
         object.__setattr__(self, "retryable_error_codes", normalized)
 
     def as_dict(self):

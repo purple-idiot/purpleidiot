@@ -218,7 +218,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 
 **Objective:** allow trusted developers to add integrations without weakening compatibility, safety or domain ownership.
 
-**Phase status:** In progress — Q6.1–Q6.4 complete; Q6.5 active in PR #370.
+**Phase status:** In progress — Q6.1–Q6.5 complete; Q6.6 is next.
 
 | Milestone | Deliverable | Acceptance criteria | Status |
 |---|---|---|---|
@@ -226,11 +226,17 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Q6.2 | Adapter conformance/security suite | Reusable success, failure, timeout, malformed output and adversarial tests | Complete — PR #367, merge `4b9c6c2`; exact-head CI 10/10 |
 | Q6.3 | Compatibility and deprecation policy | Stable API versioning, host/adapter compatibility negotiation and deprecation lifecycle | Complete — PR #368, merge `5ad8551`; exact-head CI run 48275519343 passed 10/10 (Python 3.9–3.13 and MPS extras) |
 | Q6.4 | Explicit adapter distribution | Administrator-controlled package installation and update workflow | Complete — PR #369, merge `424c020`; exact-head CI run 48276862083 passed 10/10 (Python 3.9–3.13 and MPS extras) |
-| Q6.5 | Language interoperability | Optional C/C++, Rust, JavaScript and Dart boundaries justified by concrete integrations | In progress — PR #370, exact-head CI pending |
-| Q6.6 | Developer documentation | Samples, tutorials and integration cookbook | Planned |
+| Q6.5 | Language interoperability | Optional C/C++, Rust, JavaScript and Dart boundaries justified by concrete integrations | Complete — PR #370, merge `2a0ffee`; exact-head CI run 48277708240 passed 10/10 (Python 3.9–3.13 and MPS extras) |
+| Q6.6 | Developer documentation | Samples, tutorials and integration cookbook | In progress — next milestone |
 | Q6.7 | Ecosystem release gate | Compatibility matrix and release acceptance | Planned |
 
 **Q6 exit gate:** third-party adapters can be authored, tested, versioned and installed through an explicit trusted workflow.
+
+### Q6.5 implementation record
+
+Q6.5 was completed by PR #370, merged as `2a0ffee4b793deb98fc2521f177946e071684e9c`. Exact PR head `77ec37c18c7bd13779b665a41a3b93e41964aa74` passed all 10 jobs in CI run [48277708240](https://github.com/purple-idiot/purpleidiot/actions/runs/48277708240), covering build-and-test and MPS optional extras on Python 3.9–3.13.
+
+The implementation defines the versioned `ueif.adapter.v1` UTF-8 JSON Lines envelope for request, response and error messages; a fixed initialize/submit/status/cancel/shutdown method allowlist; strict bounded parsing with duplicate-key, unknown-field, invalid UTF-8 and non-finite-number rejection; and a typed handshake bound to existing `ToolCapabilities` and Q6.3 API compatibility negotiation. The shared contract can be implemented by C/C++, Rust, JavaScript or Dart without adding those runtimes to UEIF core. The module does not launch processes, open sockets, load libraries, import adapters or register adapter code. Transport, process supervision, authentication and resource enforcement remain host responsibilities. See [Q6.5 design and acceptance contract](ueif-q6-5-language-interoperability.md).
 
 ### Q6.4 implementation record
 

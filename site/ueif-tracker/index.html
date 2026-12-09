@@ -85,8 +85,8 @@ const phases=[
 ["Q5.8","Security and operational acceptance","Complete","Merged PR #364 · d3ff678. Threat model, dependency review and cross-milestone regression tests cover path traversal, disabled remote runner, secret authorization ordering, quota decisions, telemetry redaction, idempotency and backup integrity. Final exact-head CI run 48272837666 passed 10/10 (Python 3.9–3.13 and MPS extras). Architecture review only; host/deployment hardening remains explicit."]
 ]},
 {code:"Q6",name:"Adapter Ecosystem and Developer Extensibility",status:"In progress",summary:"Adapter authoring SDK is underway; conformance, compatibility, distribution and developer guidance remain planned.",items:[
-["Q6.1","Adapter authoring SDK","In progress","Branch `ueif/q6-1-adapter-authoring-sdk`. Adds typed AdapterBase over the existing EDAAdapter protocol, common request validation, a synthetic reference template and focused tests. No dynamic loading or provider execution."],
-["Q6.2","Adapter conformance and adversarial security suite","Planned","Reusable success, failure, timeout, malformed-output and adversarial tests."],
+["Q6.1","Adapter authoring SDK","Complete","Merged PR #366 · 2bca0b8. Typed AdapterBase over EDAAdapter, common request validation, synthetic reference template and focused tests. Exact-head CI 10/10 (Python 3.9–3.13 and MPS extras)."],
+["Q6.2","Adapter conformance and adversarial security suite","In progress","Branch `ueif/q6-2-adapter-conformance-security`. Adds an opt-in immutable conformance report covering protocol, capabilities, validation, submit, status and cancel; adversarial malformed-output and redaction tests. Hard timeout enforcement remains host responsibility."],
 ["Q6.3","Compatibility and deprecation policy","Planned","API versioning, capability negotiation and deprecation rules."],
 ["Q6.4","Explicit adapter distribution","Planned","Administrator-controlled installation and update workflow."],
 ["Q6.5","Optional language interoperability","Planned","C/C++, Rust, JavaScript and Dart boundaries only where justified."],

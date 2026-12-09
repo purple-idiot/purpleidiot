@@ -29,7 +29,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 |---|---|---|
 | Q1 | UEIF Core Foundation | Complete |
 | Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.6 cross-domain acceptance |
-| Q3 | Engineering Intent, Traceability and Revision Control | Planned |
+| Q3 | Engineering Intent, Traceability and Revision Control | In progress — Q3.1 domain-owned requirement intake started; Q2.6.5 live acceptance remains separately blocked |
 | Q4 | Verification and Multi-Tool Workflows | Planned |
 | Q5 | Execution Operations, Security and Reliability | Planned |
 | Q6 | Adapter Ecosystem and Developer Extensibility | Planned |
@@ -150,7 +150,7 @@ Installer backends use fixed, reviewed provider-specific operations and argument
 
 | Milestone | Deliverable | Acceptance criteria | Status |
 |---|---|---|---|
-| Q3.1 | Domain-owned requirement intake | Stable IDs, units, constraints, source and owner; typed domain payloads | Planned |
+| Q3.1 | Domain-owned requirement intake | Stable IDs, units, constraints, source and owner; typed domain payloads | In progress — neutral `RequirementRef`, TACTO `ProductRequirement` bridge, Quenting `QuantumRequirement` model/bridge and focused tests implemented; CI/review pending |
 | Q3.2 | Requirement-to-design trace links | Links to domain objects and immutable revisions; explicit coverage states | Planned |
 | Q3.3 | Native artifact intake/export registry | Media type, digest, source tool/version and reviewed conversion boundary | Planned |
 | Q3.4 | Constraints and assumptions register | Explicit operating conditions, tolerances, technology/platform selections and unresolved assumptions | Planned |
@@ -237,3 +237,7 @@ Merged as PR #321, commit `fb6c1b270037b68b81809fdf51b07aee01b05e18`. The bounde
 ### Q2.5.8 implementation record
 
 Active branch: `ueif/q2-5-8-studio-closeout`; draft PR #322. Work includes SQLite-backed durable loop snapshots, append-only audit events, exact action-policy digest binding, restart-safe proposal rehydration and Studio APIs/operator UI for policy diagnostics, approval, execution, assessment, correction and evidence review. CI and full acceptance remain in progress.\n
+
+### Q3.1 implementation record
+
+Q3.1 started on branch `ueif/q3-1-requirement-intake`. The intake contract preserves TACTO and Quenting requirement ownership, uses immutable digest-bound native payloads, and keeps UEIF responsible for neutral identity/provenance only. See [Q3.1 design and acceptance contract](ueif-q3-1-requirement-intake.md). No Q3.1 implementation is marked complete until both domain bridges and their tests are merged.

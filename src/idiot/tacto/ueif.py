@@ -6,7 +6,8 @@ UEIF. The normal TACTO package and its existing workflows remain independent.
 import hashlib
 import json
 
-from idiot.eda import DesignRef, EDARequest, PayloadRef, ProjectManifest
+from idiot.eda import DesignRef, EDARequest, PayloadRef, ProjectManifest, RequirementRef
+from .models import ProductRequirement
 from .models import Product
 
 
@@ -94,10 +95,53 @@ def build_tacto_eda_request(
     )
 
 
+def serialize_tacto_requirement_document(requirement):
+    """Return canonical UTF-8 bytes for one TACTO-owned requirement."""
+    if not isinstance(requirement, ProductRequirement):
+        raise TypeError("requirement must be a TACTO ProductRequirement")
+    rendered = json.dumps(
+        requirement.to_dict(), sort_keys=True, separators=(",", ":"),
+        ensure_ascii=True, allow_nan=False,
+    )
+    return rendered.encode("utf-8")
+
+
+def build_tacto_requirement_ref(
+    product, requirement, payload_ref, recorded_at,
+    owner_ref=None, requirement_ref_id=None,
+):
+    """Create a digest-bound UEIF reference to a requirement owned by TACTO."""
+    from .models import Product
+
+    if not isinstance(product, Product):
+        raise TypeError("product must be a TACTO Product")
+    if not isinstance(requirement, ProductRequirement):
+        raise TypeError("requirement must be a TACTO ProductRequirement")
+    if requirement.requirement_id not in {
+        item.requirement_id for item in product.requirements
+    }:
+        raise ValueError("requirement does not belong to the supplied TACTO product")
+    if not isinstance(payload_ref, PayloadRef):
+        raise TypeError("payload_ref must be a UEIF PayloadRef")
+    manifest = build_tacto_project_manifest(product, payload_ref)
+    return RequirementRef.from_payload(
+        requirement_ref_id=requirement_ref_id or "tacto-" + requirement.requirement_id,
+        domain_requirement_id=requirement.requirement_id,
+        design_ref=manifest.design_ref,
+        source_ref=requirement.source or "unknown",
+        owner_ref=owner_ref or requirement.owner_ref,
+        payload_ref=payload_ref,
+        payload_bytes=serialize_tacto_requirement_document(requirement),
+        recorded_at=recorded_at,
+    )
+
+
 __all__ = [
     "TACTO_UEIF_ADAPTER_VERSION",
     "TACTO_DOMAIN",
     "serialize_tacto_product_document",
     "build_tacto_project_manifest",
     "build_tacto_eda_request",
+    "serialize_tacto_requirement_document",
+    "build_tacto_requirement_ref",
 ]

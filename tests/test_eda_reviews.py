@@ -108,6 +108,14 @@ class ReviewWorkflowTests(unittest.TestCase):
                 occurred_at="2026-12-15T09:00:00+05:30",
             ))
 
+    def test_expired_decision_cannot_be_revoked_after_expiry(self):
+        ledger = ReviewDecisionLedger()
+        ledger.record_decision(self.decision())
+        with self.assertRaisesRegex(ValueError, "cannot be revoked"):
+            ledger.record_event(self.event(
+                occurred_at="2026-12-17T09:00:00+05:30"
+            ))
+
     def test_only_one_terminal_event_is_allowed(self):
         ledger = ReviewDecisionLedger()
         ledger.record_decision(self.decision())

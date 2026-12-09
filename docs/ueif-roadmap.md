@@ -1,7 +1,7 @@
 # UEIF Master Roadmap and Milestone Register
 
 **Revision:** 1.0  
-**Baseline date:** 2026-12-08  
+**Baseline date:** 2026-12-09  
 **Repository:** `purple-idiot/purpleidiot`  
 **Status policy:** historical work is marked complete only where merged repository evidence exists; future work remains planned until implementation, tests, review and acceptance are recorded.
 
@@ -130,7 +130,7 @@ Q2.6 validates the already-merged UEIF workbench through independent product ent
 | Q2.7.2 | Provider catalog and compatibility metadata | Declarative allowlisted provider manifests, version/platform constraints, source integrity and license metadata | Planned |
 | Q2.7.3 | On-demand installation backends | Explicitly invoked, pinned and verified installers; existing installations reused; no silent downloads or model-directed commands | Complete — PR #332, merge `0c7a876` |
 | Q2.7.4 | CLI, host API and SDK entry points | Common lifecycle service; CLI install/doctor; authenticated host API and SDK trigger with approval policy | Complete — PR #333, merge `728c577`; CI 10/10 |
-| Q2.7.5 | Lifecycle evidence, recovery and acceptance | Installation provenance, logs/digests, failure/rollback behavior, policy tests and dependency-light CI | In progress — `ueif/q2-7-5-evidence-recovery`; audit store, secret redaction and partial/cancelled states implemented; validation pending |
+| Q2.7.5 | Lifecycle evidence, recovery and acceptance | Installation provenance, logs/digests, failure/rollback behavior, policy tests and dependency-light CI | Complete — PR #334, merge `21f93e13d09cb6d87d3989cdfe2388db6889d3e9`; append-only audit records, secret redaction, pre-install audit gate and partial/cancelled recovery states; all 10/10 CI jobs passed |
 
 **Q2.7 architecture contract**
 

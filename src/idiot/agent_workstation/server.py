@@ -1,5 +1,6 @@
 """Authenticated local FastAPI control plane for the Agent Workstation."""
 import argparse
+from contextlib import asynccontextmanager
 import hmac
 import json
 import secrets
@@ -67,14 +68,20 @@ def create_app(data_dir, workspace_root, auth_token, *, repository=None):
     resources = ResourceMonitor(workspace_root)
     runner = LocalCommandRunner(workspace_root)
     worktrees = GitWorktreeManager(repository, workspace_root) if repository else None
+    @asynccontextmanager
+    async def lifespan(_app):
+        try:
+            yield
+        finally:
+            store.close()
+
     app = FastAPI(title="Purple Idiot Agent Workstation", version="0.1.0",
-                  docs_url=None, redoc_url=None)
+                  docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.workstation_store = store
     app.state.resource_monitor = resources
     app.state.command_runner = runner
     app.state.audit_log = audit
     app.state.worktree_manager = worktrees
-    app.add_event_handler("shutdown", store.close)
 
     audit_write_lock = threading.RLock()
 

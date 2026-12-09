@@ -4,6 +4,7 @@ The package is opt-in and has no mandatory external dependencies. Domain-specifi
 models and provider execution are deliberately outside this initial contract layer.
 """
 from .requirements import REQUIREMENT_INTAKE_SCHEMA_VERSION, RequirementRef
+from .traceability import TRACEABILITY_SCHEMA_VERSION, DesignObjectRef, RequirementTraceLink
 from .contracts import (
     EDA_CONTRACT_SCHEMA_VERSION,
     UEIF_PROJECT_FORMAT,
@@ -40,6 +41,9 @@ from .provenance import (
 __all__ = [
     "REQUIREMENT_INTAKE_SCHEMA_VERSION",
     "RequirementRef",
+    "TRACEABILITY_SCHEMA_VERSION",
+    "DesignObjectRef",
+    "RequirementTraceLink",
     "EDA_CONTRACT_SCHEMA_VERSION",
     "UEIF_PROJECT_FORMAT",
     "DesignRef",

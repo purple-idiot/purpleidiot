@@ -1,7 +1,7 @@
 """Local development agent workstation; independent of Quenting."""
 
 from .audit import AuditIntegrityError, JsonlAuditLog
-from .contracts import (
+from .controller import WorkstationStore\nfrom .contracts import (
     ApprovalRequest, AuditEvent, DEFAULT_WORKER_ROLES, TaskSnapshot, TaskSpec,
     TaskStatus, WorkerMessage, WorkerRole, WorkerSpec, WorkerStatus,
 )
@@ -9,5 +9,5 @@ from .contracts import (
 __all__ = [
     "ApprovalRequest", "AuditEvent", "AuditIntegrityError", "DEFAULT_WORKER_ROLES",
     "JsonlAuditLog", "TaskSnapshot", "TaskSpec", "TaskStatus", "WorkerMessage",
-    "WorkerRole", "WorkerSpec", "WorkerStatus",
+    "WorkerRole", "WorkerSpec", "WorkerStatus", "WorkstationStore",
 ]

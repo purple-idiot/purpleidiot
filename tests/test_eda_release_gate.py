@@ -92,6 +92,12 @@ class AdapterReleaseGateTests(unittest.TestCase):
         report = evaluate_adapter_release_gate(self.candidate(distribution_plan=plan))
         self.assertIn("pinned_distribution_plan", report.failed_checks)
 
+    def test_distribution_plan_must_be_explicit_install_or_update_action(self):
+        plan = dict(self.plan)
+        plan["action"] = "auto_discover"
+        report = evaluate_adapter_release_gate(self.candidate(distribution_plan=plan))
+        self.assertIn("pinned_distribution_plan", report.failed_checks)
+
     def test_conformance_failure_blocks_release(self):
         failed = AdapterConformanceReport(
             "release.adapter",

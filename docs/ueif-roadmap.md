@@ -32,7 +32,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Q3 | Engineering Intent, Traceability and Revision Control | Complete — Q3.1–Q3.9 merged; Q2.6.5 live acceptance remains separately tracked |
 | Q4 | Verification and Multi-Tool Workflows | Complete — Q4.1–Q4.8 merged and verified; live-tool/native-artifact acceptance remains separately tracked under Q2.6 |
 | Q5 | Execution Operations, Security and Reliability | Complete — Q5.1–Q5.8 merged and software acceptance verified |
-| Q6 | Adapter Ecosystem and Developer Extensibility | Planned |
+| Q6 | Adapter Ecosystem and Developer Extensibility | In progress — Q6.1 Adapter Authoring SDK |
 
 ---
 
@@ -220,7 +220,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 
 | Milestone | Deliverable | Acceptance criteria | Status |
 |---|---|---|---|
-| Q6.1 | Adapter authoring SDK | Reference template and typed developer interfaces | Planned |
+| Q6.1 | Adapter authoring SDK | Reference template and typed developer interfaces | In progress — implementation branch `ueif/q6-1-adapter-authoring-sdk` |
 | Q6.2 | Adapter conformance/security suite | Reusable success, failure, timeout, malformed output and adversarial tests | Planned |
 | Q6.3 | Compatibility policy | API versioning, capability negotiation and deprecation rules | Planned |
 | Q6.4 | Explicit adapter distribution | Administrator-controlled package installation and update workflow | Planned |

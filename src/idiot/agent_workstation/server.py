@@ -307,11 +307,16 @@ def create_app(data_dir, workspace_root, auth_token, *, repository=None):
     @app.get("/api/telemetry")
     async def telemetry():
         active = list(runner.active_processes())
+        active_tasks = {
+            task.assigned_worker_id: task.spec.task_id
+            for task in store.list_tasks()
+            if task.status in (TaskStatus.ASSIGNED, TaskStatus.RUNNING)
+        }
         for worker in store.list_workers():
             if worker.get("process_id"):
                 active.append({
                     "pid": worker["process_id"], "worker_id": worker["worker_id"],
-                    "task_id": None,
+                    "task_id": active_tasks.get(worker["worker_id"]),
                 })
         return resources.snapshot(active_processes=active)
 

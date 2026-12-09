@@ -63,10 +63,19 @@ No filesystem path, URI, executable, script, provider credential or adapter sele
 
 - Native artifact storage, manifest attachment, digest verification, restart persistence, safe suffix validation, host resolver and explicit artifact selection are implemented.
 - Existing KiCad, KLayout, ngspice and OpenROAD adapters already use trusted host-supplied artifact resolvers; this change supplies a verified resolver target.
-- The TACTO bridge still snapshots Product JSON. A trusted TACTO host integration must obtain the actual native bytes from its own authoritative store and attach them to the corresponding immutable UEIF project.
+- The TACTO bridge exposes attach_tacto_native_artifact(...) for trusted host integrations. It requires the exact current Product snapshot and matching UEIF design revision, host-supplied bytes, explicit source tool/format provenance, and a host-backed ArtifactRegistry; it rejects stale or cross-domain projects before attaching. The host remains responsible for reading bytes from TACTO's authoritative native CAD store. The helper never accepts a path or URL.
 - The Quenting bridge still exports a logically validated netlist. A trusted Quenting integration must separately supply actual physical/native artifacts when a provider requires them.
 - This implementation does not synthesize native files, infer a PDK, generate constraints, or claim a real-tool run. Live-tool smoke evidence remains a separate Q2.6 acceptance item.
 
 ## Acceptance tests
 
 The Studio EDA tests cover host-side attachment, SHA-256 identity, resolver path bytes, multi-artifact request selection, unsupported path-like identifiers, unsafe suffix rejection, immutable ID reuse, and restart persistence. CI verifies software behavior; it does not replace real provider execution.
+
+
+## TACTO native-source bridge (Q2.6.1 integration increment)
+
+The opt-in idiot.tacto.ueif.attach_tacto_native_artifact(...) helper closes the missing software handoff between TACTO's immutable product snapshot and UEIF's native artifact store. The trusted host supplies the product object, exact project ID, bytes read from its authoritative TACTO-owned source, media type, safe suffix, source tool/version, format/version, timestamp and an ArtifactRegistry implementation.
+
+Before writing, the helper checks the project and manifest domains, product/project identity, latest TACTO revision and canonical product digest. It then attaches bytes through EDAStudioWorkspace.attach_native_artifact, verifies the returned ArtifactRef, and registers a NativeArtifactRecord with source provenance. A host-backed registry should be used for durable production records; MemoryArtifactRegistry is suitable for tests only.
+
+The helper does not create a CAD file, choose a format, access TACTO storage, authenticate a source tool, or claim live KiCad/provider acceptance. Real source bytes and a target-host smoke run remain external acceptance evidence.

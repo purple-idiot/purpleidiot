@@ -107,6 +107,12 @@ def _validate_pair(baseline, candidate):
         raise ValueError("candidate must identify a distinct immutable design revision")
 
 
+def _result_digest_without_execution(item):
+    payload = item.as_dict()
+    payload.pop("execution", None)
+    return _canonical_digest(payload)
+
+
 def compare_verification_results(comparison_id, baseline, candidate):
     """Compare stable finding/measurement IDs without inferring domain meaning."""
     if not isinstance(baseline, VerificationBaseline):
@@ -125,7 +131,7 @@ def compare_verification_results(comparison_id, baseline, candidate):
             status = "added"
         elif new is None:
             status = "resolved"
-        elif old.digest() == new.digest():
+        elif _result_digest_without_execution(old) == _result_digest_without_execution(new):
             status = "unchanged"
         else:
             status = "changed"
@@ -154,7 +160,7 @@ def compare_verification_results(comparison_id, baseline, candidate):
             status, delta = "incomparable", None
         else:
             delta = new.value - old.value
-            status = "unchanged" if delta == 0 else "changed"
+            status = "unchanged" if _result_digest_without_execution(old) == _result_digest_without_execution(new) else "changed"
         measurement_rows.append({
             "measurement_id": measurement_id,
             "status": status,

@@ -30,7 +30,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Q1 | UEIF Core Foundation | Complete |
 | Q2 | Shared EDA Workbench and Provider Integration | In progress — Q2.6 cross-domain acceptance |
 | Q3 | Engineering Intent, Traceability and Revision Control | Complete — Q3.1–Q3.9 merged; Q2.6.5 live acceptance remains separately tracked |
-| Q4 | Verification and Multi-Tool Workflows | In progress — Q4.1 implementation underway |
+| Q4 | Verification and Multi-Tool Workflows | In progress — Q4.1–Q4.3 complete; Q4.4 next |
 | Q5 | Execution Operations, Security and Reliability | Planned |
 | Q6 | Adapter Ecosystem and Developer Extensibility | Planned |
 
@@ -188,7 +188,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 |---|---|---|---|
 | Q4.1 | Verification plan and test profiles | Explicit provider/version/input requirements and deterministic profile identity | Complete — PR #348 merged; software contract only, no live-tool qualification claimed |
 | Q4.2 | Multi-tool workflow DAGs | Dependency validation, bounded concurrency, deterministic ordering and failure propagation | Complete — PR #350 merged as 46cecec; exact-head CI 10/10 passed |
-| Q4.3 | Normalized findings and measurements | Preserve provider-native details, units, severity and source references | In progress — normalized result contracts and focused tests added; CI/review pending |
+| Q4.3 | Normalized findings and measurements | Preserve provider-native details, units, severity and source references | Complete — PR #351 merged as d8cba3c; exact-head CI 10/10 passed |
 | Q4.4 | Regression comparison | Compare named baselines and immutable design revisions | Planned |
 | Q4.5 | Failure triage workspace | Link findings to constraints, changes, jobs and artifacts | Planned |
 | Q4.6 | Evidence bundle format | Manifest, digests, tool versions, logs, reports and provenance | Planned |

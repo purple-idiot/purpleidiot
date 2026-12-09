@@ -1,6 +1,6 @@
 # UEIF Q5.8 — Security and Operational Acceptance
 
-**Status:** In progress  
+**Status:** In progress — exact-head CI passed 10/10; merge pending  
 **Branch:** `ueif/q5-8-security-operational-acceptance`  
 **Baseline:** Q5.7 backup integrity and evidence retention  
 **Scope:** threat review, dependency review and cross-milestone operational regression.
@@ -90,4 +90,4 @@ No penetration test or independent audit is claimed. No token cryptography, vaul
 2. Record the threat model, dependency findings and residual deployment risks.
 3. Add cross-milestone operational regression tests without changing trusted-host ownership.
 4. Run exact-head Python 3.9–3.13 and optional-extra CI; resolve every failure.
-5. Update roadmap and tracker from merged evidence only.
+5. Update roadmap and tracker with the exact-head CI result; mark complete only after merge.

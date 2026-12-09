@@ -1,5 +1,6 @@
 """TACTO product-definition records."""
 import math
+import json
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -36,12 +37,32 @@ class ProductRequirement:
     requirement_id: str = field(default_factory=lambda: uuid4().hex)
     created_at: str = field(default_factory=_now)
     updated_at: str = field(default_factory=_now)
+    target_value: object = None
+    unit: str = ""
+    constraints: dict = field(default_factory=dict)
+    owner_ref: str = "unassigned"
 
     def __post_init__(self):
         self.requirement_id = _valid_id(self.requirement_id, "requirement_id")
         self.title = _required(self.title, "title")
         self.statement = _required(self.statement, "statement")
         self.source = _required(self.source, "source", True)
+        self.unit = _required(self.unit, "unit", True)
+        self.owner_ref = _required(self.owner_ref, "owner_ref")
+        if self.target_value is not None and not isinstance(
+            self.target_value, (str, int, float, bool)
+        ):
+            raise TypeError("target_value must be a JSON scalar or None")
+        if isinstance(self.target_value, float) and not math.isfinite(self.target_value):
+            raise ValueError("target_value must be finite")
+        if not isinstance(self.constraints, dict):
+            raise TypeError("constraints must be a dictionary")
+        try:
+            self.constraints = json.loads(json.dumps(
+                self.constraints, sort_keys=True, allow_nan=False
+            ))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("constraints must contain finite JSON-compatible values") from exc
         if self.category not in {"functional", "performance", "mechanical", "electrical", "software", "safety", "regulatory", "manufacturing", "reliability", "other"}:
             raise ValueError("unsupported requirement category")
         if self.priority not in {"critical", "high", "medium", "low"}:

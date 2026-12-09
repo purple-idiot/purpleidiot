@@ -57,8 +57,10 @@ class TelemetryContractTests(unittest.TestCase):
             TelemetryEvent.create("event", NOW, "info", "core", {"bad": object()})
         with self.assertRaises(ValueError):
             TelemetryEvent.create("event", NOW, "info", "core", {"n": float("nan")})
-        with self.assertRaises(ValueError):
-            TelemetryEvent.create("event", NOW, "info", "core", {"large": "x" * 9000})
+        bounded = TelemetryEvent.create(
+            "event", NOW, "info", "core", {"large": "x" * 9000}
+        )
+        self.assertLessEqual(len(bounded.attributes["large"]), 4096)
 
     def test_metric_descriptor_validates_kind_and_bounded_labels(self):
         descriptor = MetricDescriptor(

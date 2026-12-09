@@ -236,9 +236,14 @@ Merged as PR #321, commit `fb6c1b270037b68b81809fdf51b07aee01b05e18`. The bounde
 
 ### Q2.5.8 implementation record
 
-Active branch: `ueif/q2-5-8-studio-closeout`; draft PR #322. Work includes SQLite-backed durable loop snapshots, append-only audit events, exact action-policy digest binding, restart-safe proposal rehydration and Studio APIs/operator UI for policy diagnostics, approval, execution, assessment, correction and evidence review. CI and full acceptance remain in progress.\n
+Active branch: `ueif/q2-5-8-studio-closeout`; draft PR #322. Work includes SQLite-backed durable loop snapshots, append-only audit events, exact action-policy digest binding, restart-safe proposal rehydration and Studio APIs/operator UI for policy diagnostics, approval, execution, assessment, correction and evidence review. CI and full acceptance remain in progress.
+
 
 ### Q3.1 implementation record
 
 Q3.1 started on branch `ueif/q3-1-requirement-intake`. The intake contract preserves TACTO and Quenting requirement ownership, uses immutable digest-bound native payloads, and keeps UEIF responsible for neutral identity/provenance only. See [Q3.1 design and acceptance contract](ueif-q3-1-requirement-intake.md). No Q3.1 implementation is marked complete until both domain bridges and their tests are merged.
-\n\n### Q3.2 implementation record\n\nQ3.2 started on branch `ueif/q3-2-requirement-design-traceability`. The neutral contract binds an exact requirement-envelope digest to a domain-owned design-object revision, rejects cross-domain links and requires rationale for non-covered states. See [Q3.2 design and acceptance contract](ueif-q3-2-requirement-design-traceability.md).\n
+
+
+### Q3.2 implementation record
+
+Q3.2 started on branch `ueif/q3-2-requirement-design-traceability`. The neutral contract binds an exact requirement-envelope digest to a domain-owned design-object revision, rejects cross-domain links and requires rationale for non-covered states. See [Q3.2 design and acceptance contract](ueif-q3-2-requirement-design-traceability.md).

@@ -35,6 +35,10 @@ from .workflow_dag import (
     WORKFLOW_DAG_SCHEMA_VERSION, WorkflowStep,
     VerificationWorkflowDAG, WorkflowExecutionState,
 )
+from .results import (
+    NORMALIZED_RESULTS_SCHEMA_VERSION, NormalizedFinding,
+    VerificationMeasurement, VerificationResultSet,
+)
 from .readiness import (
     READINESS_REPORT_SCHEMA_VERSION, ReadinessFinding,
     EngineeringReadinessReport, build_engineering_readiness_report,
@@ -106,6 +110,10 @@ __all__ = [
     "WorkflowStep",
     "VerificationWorkflowDAG",
     "WorkflowExecutionState",
+    "NORMALIZED_RESULTS_SCHEMA_VERSION",
+    "NormalizedFinding",
+    "VerificationMeasurement",
+    "VerificationResultSet",
     "READINESS_REPORT_SCHEMA_VERSION",
     "ReadinessFinding",
     "EngineeringReadinessReport",

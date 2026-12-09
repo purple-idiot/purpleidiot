@@ -3,6 +3,7 @@ import argparse
 import hmac
 import json
 import secrets
+import uuid
 from pathlib import Path
 
 try:
@@ -13,10 +14,12 @@ except ImportError as exc:  # pragma: no cover
         "Agent Workstation requires the optional extra: pip install purple-idiot[agent-workstation]"
     ) from exc
 
-from .contracts import TaskSpec, TaskStatus, WorkerSpec, WorkerStatus
+from .audit import JsonlAuditLog
+from .contracts import DEFAULT_WORKER_ROLES, AuditEvent, TaskSpec, TaskStatus, WorkerSpec, WorkerStatus
 from .controller import WorkstationStore
 from .resources import ResourceMonitor
 from .runner import LocalCommandRunner
+from .worktrees import GitWorktreeManager
 
 _STATIC = Path(__file__).with_name("static")
 _STATIC_FILES = {
@@ -50,13 +53,36 @@ def create_app(data_dir, workspace_root, auth_token, *, repository=None):
     workspace_root.mkdir(parents=True, exist_ok=True)
 
     store = WorkstationStore(data_dir / "workstation.sqlite3")
+    audit = JsonlAuditLog(data_dir / "audit.jsonl")
+    audit.verify()  # fail closed if the local audit chain has been altered
+    existing_workers = {item["worker_id"] for item in store.list_workers()}
+    for role in DEFAULT_WORKER_ROLES:
+        if role.role_id not in existing_workers:
+            store.register_worker(WorkerSpec(
+                worker_id=role.role_id, role_id=role.role_id,
+                display_name=role.display_name, status=WorkerStatus.OFFLINE,
+                capabilities=role.default_capabilities,
+            ))
     resources = ResourceMonitor(workspace_root)
     runner = LocalCommandRunner(workspace_root)
+    worktrees = GitWorktreeManager(repository, workspace_root) if repository else None
     app = FastAPI(title="Purple Idiot Agent Workstation", version="0.1.0",
                   docs_url=None, redoc_url=None)
     app.state.workstation_store = store
     app.state.resource_monitor = resources
     app.state.command_runner = runner
+    app.state.audit_log = audit
+    app.state.worktree_manager = worktrees
+    app.add_event_handler("shutdown", store.close)
+
+    def record_event(event_type, actor, subject_id, details=None):
+        head = audit.verify()["head_hash"]
+        event = AuditEvent(
+            event_id="event-" + uuid.uuid4().hex,
+            event_type=event_type, actor=actor, subject_id=subject_id,
+            details=details or {}, previous_hash=head,
+        )
+        return audit.append(event)
 
     @app.middleware("http")
     async def workstation_security(request: Request, call_next):
@@ -83,7 +109,8 @@ def create_app(data_dir, workspace_root, auth_token, *, repository=None):
             counts[task.status.value] += 1
         return {
             "workers": workers, "tasks": [_task_json(task) for task in tasks],
-            "task_counts": counts, "available_commands": list(runner.available_profiles()),
+            "task_counts": counts, "approvals": store.list_approvals(pending_only=True),
+            "available_commands": list(runner.available_profiles()),
         }
 
     @app.get("/api/workers")
@@ -103,6 +130,8 @@ def create_app(data_dir, workspace_root, auth_token, *, repository=None):
             values["status"] = WorkerStatus(values["status"])
         worker = WorkerSpec(**values)
         store.register_worker(worker)
+        record_event("worker_registered", "director", worker.worker_id,
+                     {"role_id": worker.role_id, "status": worker.status.value})
         return {"registered": worker.worker_id}
 
     @app.get("/api/tasks")
@@ -113,36 +142,114 @@ def create_app(data_dir, workspace_root, auth_token, *, repository=None):
     async def submit_task(payload: dict):
         task = TaskSpec(**payload)
         store.submit_tasks((task,))
+        record_event("task_created", "director", task.task_id,
+                     {"priority": task.priority, "requires_approval": task.requires_approval})
         return _task_json(store.get_task(task.task_id))
 
     @app.post("/api/workers/{worker_id}/claim-next")
     async def claim_next(worker_id: str):
         task = store.claim_next(worker_id)
+        if task is not None:
+            record_event("task_assigned", "scheduler", task.spec.task_id,
+                         {"worker_id": worker_id})
         return {"task": _task_json(task) if task is not None else None}
 
     @app.post("/api/tasks/{task_id}/start")
     async def start_task(task_id: str):
-        return _task_json(store.transition_task(task_id, TaskStatus.RUNNING))
+        task = store.transition_task(task_id, TaskStatus.RUNNING)
+        record_event("task_started", "worker", task_id, {"worker_id": task.assigned_worker_id})
+        return _task_json(task)
 
     @app.post("/api/tasks/{task_id}/complete")
     async def complete_task(task_id: str, payload: dict):
         if set(payload) != {"result_summary"}:
             return JSONResponse(status_code=400, content={"detail": "result_summary_required"})
-        return _task_json(store.transition_task(
+        task = store.transition_task(
             task_id, TaskStatus.SUCCEEDED, result_summary=payload["result_summary"]
-        ))
+        )
+        record_event("task_completed", "worker", task_id, {"worker_id": task.assigned_worker_id})
+        return _task_json(task)
 
     @app.post("/api/tasks/{task_id}/fail")
     async def fail_task(task_id: str, payload: dict):
         if set(payload) != {"error_code"}:
             return JSONResponse(status_code=400, content={"detail": "error_code_required"})
-        return _task_json(store.transition_task(
+        task = store.transition_task(
             task_id, TaskStatus.FAILED, error_code=payload["error_code"]
-        ))
+        )
+        record_event("task_failed", "worker", task_id,
+                     {"worker_id": task.assigned_worker_id, "error_code": payload["error_code"]})
+        return _task_json(task)
 
     @app.post("/api/tasks/{task_id}/cancel")
     async def cancel_task(task_id: str):
-        return _task_json(store.transition_task(task_id, TaskStatus.CANCELLED))
+        task = store.transition_task(task_id, TaskStatus.CANCELLED)
+        record_event("task_cancelled", "director", task_id)
+        return _task_json(task)
+
+    @app.get("/api/approvals")
+    async def list_approvals():
+        return {"approvals": store.list_approvals()}
+
+    @app.post("/api/tasks/{task_id}/approve")
+    async def approve_task(task_id: str, payload: dict):
+        if set(payload) != {"decided_by", "rationale"}:
+            return JSONResponse(status_code=400, content={"detail": "approver_and_rationale_required"})
+        approval = store.decide_approval(
+            task_id, "approved", decided_by=payload["decided_by"],
+            rationale=payload["rationale"],
+        )
+        record_event("task_approved", payload["decided_by"], task_id, {"decision": "approved"})
+        return approval
+
+    @app.post("/api/tasks/{task_id}/reject")
+    async def reject_task(task_id: str, payload: dict):
+        if set(payload) != {"decided_by", "rationale"}:
+            return JSONResponse(status_code=400, content={"detail": "reviewer_and_rationale_required"})
+        approval = store.decide_approval(
+            task_id, "rejected", decided_by=payload["decided_by"],
+            rationale=payload["rationale"],
+        )
+        record_event("task_rejected", payload["decided_by"], task_id, {"decision": "rejected"})
+        return approval
+
+    @app.get("/api/audit")
+    async def list_audit(limit: int = 100):
+        audit.verify()
+        return {"events": audit.list_events(limit=limit)}
+
+    @app.post("/api/tasks/{task_id}/worktree")
+    async def create_task_worktree(task_id: str):
+        if worktrees is None:
+            return JSONResponse(status_code=503, content={"detail": "repository_not_configured"})
+        task = store.get_task(task_id)
+        if task.status != TaskStatus.ASSIGNED or not task.assigned_worker_id:
+            return JSONResponse(status_code=409, content={"detail": "task_must_be_assigned"})
+        result = worktrees.create(task.assigned_worker_id, task_id)
+        workspace = store.save_workspace(
+            task_id, task.assigned_worker_id, result["branch"], result["path"]
+        )
+        record_event("worktree_created", "workstation", task_id,
+                     {"worker_id": task.assigned_worker_id, "branch": result["branch"]})
+        return workspace
+
+    @app.post("/api/tasks/{task_id}/execute")
+    async def execute_task_command(task_id: str, payload: dict):
+        if set(payload) != {"profile_id"}:
+            return JSONResponse(status_code=400, content={"detail": "profile_id_required"})
+        task = store.get_task(task_id)
+        if task.status != TaskStatus.RUNNING or not task.assigned_worker_id:
+            return JSONResponse(status_code=409, content={"detail": "task_must_be_running"})
+        workspace = store.get_workspace(task_id)
+        result = runner.run(
+            payload["profile_id"], worker_id=task.assigned_worker_id,
+            task_id=task_id, cwd=workspace["path"],
+            timeout_seconds=task.spec.timeout_seconds,
+        )
+        record_event("command_executed", task.assigned_worker_id, task_id,
+                     {"profile_id": result["profile_id"], "exit_code": result["exit_code"],
+                      "timed_out": result["timed_out"]})
+        return result
 
     @app.get("/api/telemetry")
     async def telemetry():

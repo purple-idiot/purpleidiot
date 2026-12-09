@@ -84,11 +84,11 @@ const phases=[
 ["Q5.7","Backup and retention","Complete","Merged PR #363 · 1c7fcf4. Immutable workspace backup manifests with per-artifact SHA-256/size identity; fail-closed supplied-byte restore verification; deterministic evidence-retention evaluation with keep-last, protected roles and legal holds. No storage I/O, restore writes or deletion. Exact-head CI 10/10 across Python 3.9–3.13 and MPS extras."],
 ["Q5.8","Security and operational acceptance","Complete","Merged PR #364 · d3ff678. Threat model, dependency review and cross-milestone regression tests cover path traversal, disabled remote runner, secret authorization ordering, quota decisions, telemetry redaction, idempotency and backup integrity. Final exact-head CI run 48272837666 passed 10/10 (Python 3.9–3.13 and MPS extras). Architecture review only; host/deployment hardening remains explicit."]
 ]},
-{code:"Q6",name:"Adapter Ecosystem and Developer Extensibility",status:"In progress",summary:"Q6.1–Q6.2 merged; compatibility policy is now underway, followed by distribution, interoperability and ecosystem release work.",items:[
+{code:"Q6",name:"Adapter Ecosystem and Developer Extensibility",status:"In progress",summary:"Q6.1–Q6.3 complete. Explicit adapter distribution is next; interoperability, developer enablement and release acceptance remain planned.",items:[
 ["Q6.1","Adapter authoring SDK","Complete","Merged PR #366 · 2bca0b8. Typed AdapterBase over EDAAdapter, common request validation, synthetic reference template and focused tests. Exact-head CI 10/10 (Python 3.9–3.13 and MPS extras)."],
 ["Q6.2","Adapter conformance and adversarial security suite","Complete","Merged PR #367 · 4b9c6c2. Immutable opt-in conformance report, lifecycle checks, malformed-output handling and adversarial redaction tests. Exact-head CI 10/10 (Python 3.9–3.13 and MPS extras). Hard timeout enforcement remains host responsibility."],
-["Q6.3","Compatibility and deprecation policy","In progress","API versioning, capability negotiation and deprecation rules."],
-["Q6.4","Explicit adapter distribution","Planned","Administrator-controlled installation and update workflow."],
+["Q6.3","Compatibility and deprecation policy","Complete","Merged PR #368 · 5ad8551. UEIF API baseline 1.0.0, strict semantic versioning, inclusive same-major compatibility negotiation and deprecation lifecycle evaluation. Exact-head CI run 48275519343 passed 10/10 (Python 3.9–3.13 and MPS extras). Metadata-only; no adapter discovery or execution."],
+["Q6.4","Explicit adapter distribution","In progress","Administrator-controlled package installation and update workflow."],
 ["Q6.5","Optional language interoperability","Planned","C/C++, Rust, JavaScript and Dart boundaries only where justified."],
 ["Q6.6","Developer documentation and samples","Planned","Tutorials, sample projects and integration cookbook."],
 ["Q6.7","Ecosystem release gate","Planned","Compatibility matrix and release acceptance."]

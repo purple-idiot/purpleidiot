@@ -1,4 +1,5 @@
 """Provider-neutral worker runtime with an optional existing Purple Idiot Agent."""
+import os
 import threading
 import time
 from dataclasses import replace
@@ -47,7 +48,7 @@ class WorkerRuntime:
             raise TypeError("worktree_manager must be a GitWorktreeManager")
         if not callable(getattr(backend, "execute", None)):
             raise TypeError("backend must implement execute()")
-        self.worker_spec = replace(worker_spec, status=WorkerStatus.IDLE)
+        self.worker_spec = replace(worker_spec, status=WorkerStatus.IDLE, process_id=os.getpid())
         self.store = store
         self.worktree_manager = worktree_manager
         self.backend = backend
@@ -58,7 +59,7 @@ class WorkerRuntime:
         task = self.store.claim_next(self.worker_spec.worker_id)
         if task is None:
             return None
-        self.store.register_worker(replace(self.worker_spec, status=WorkerStatus.BUSY))
+        self.store.register_worker(replace(self.worker_spec, status=WorkerStatus.BUSY, process_id=os.getpid()))
         heartbeat_stop = threading.Event()
 
         def heartbeat_loop():
@@ -102,17 +103,22 @@ class WorkerRuntime:
         finally:
             heartbeat_stop.set()
             heartbeat_thread.join(timeout=2.0)
-            self.store.register_worker(replace(self.worker_spec, status=WorkerStatus.IDLE))
+            self.store.register_worker(replace(self.worker_spec, status=WorkerStatus.IDLE, process_id=os.getpid()))
             self.store.heartbeat(self.worker_spec.worker_id)
 
     def run_forever(self, stop_event=None, *, idle_wait_seconds=1.0):
         if isinstance(idle_wait_seconds, bool) or not isinstance(idle_wait_seconds, (int, float)) or not 0.1 <= idle_wait_seconds <= 60:
             raise ValueError("idle_wait_seconds must be between 0.1 and 60")
         stop_event = stop_event or threading.Event()
-        while not stop_event.is_set():
-            result = self.run_once()
-            if result is None:
-                stop_event.wait(idle_wait_seconds)
+        try:
+            while not stop_event.is_set():
+                result = self.run_once()
+                if result is None:
+                    stop_event.wait(idle_wait_seconds)
+        finally:
+            self.store.register_worker(
+                replace(self.worker_spec, status=WorkerStatus.OFFLINE, process_id=None)
+            )
 
 
 __all__ = ["AgentWorkerBackend", "WorkerRuntime"]

@@ -25,15 +25,15 @@ def make_job(state="running", provider_job_id="provider-42"):
 class IdempotencyLedgerTests(unittest.TestCase):
     def test_first_claim_authorizes_execution_and_hides_raw_key(self):
         store = MemoryIdempotencyStore()
-        decision = store.claim("client-key-1", REQUEST_DIGEST, "job-1", NOW)
+        decision = store.claim("client-key-1", REQUEST_DIGEST, "adapter.test", "job-1", NOW)
         self.assertEqual(decision.action, "execute")
         self.assertNotIn("client-key-1", str(decision.record.as_dict()))
         self.assertEqual(len(decision.record.key_digest), 64)
 
     def test_same_key_and_digest_never_authorizes_second_execution(self):
         store = MemoryIdempotencyStore()
-        first = store.claim("client-key-1", REQUEST_DIGEST, "job-1", NOW)
-        second = store.claim("client-key-1", REQUEST_DIGEST, "job-2", NOW)
+        first = store.claim("client-key-1", REQUEST_DIGEST, "adapter.test", "job-1", NOW)
+        second = store.claim("client-key-1", REQUEST_DIGEST, "adapter.test", "job-2", NOW)
         self.assertEqual(first.action, "execute")
         self.assertEqual(second.action, "reconcile_existing")
         self.assertEqual(second.record.job_id, "job-1")
@@ -41,22 +41,28 @@ class IdempotencyLedgerTests(unittest.TestCase):
     def test_completed_and_failed_records_reuse_existing_result(self):
         for final_state in ("completed", "failed"):
             store = MemoryIdempotencyStore()
-            store.claim("client-key-1", REQUEST_DIGEST, "job-1", NOW)
+            store.claim("client-key-1", REQUEST_DIGEST, "adapter.test", "job-1", NOW)
             store.update_state("client-key-1", "job-1", "dispatched")
             store.update_state("client-key-1", "job-1", final_state)
-            again = store.claim("client-key-1", REQUEST_DIGEST, "job-2", NOW)
+            again = store.claim("client-key-1", REQUEST_DIGEST, "adapter.test", "job-2", NOW)
             self.assertEqual(again.action, "reuse_existing")
             self.assertEqual(again.record.job_id, "job-1")
 
     def test_same_key_with_different_request_digest_is_conflict(self):
         store = MemoryIdempotencyStore()
-        store.claim("client-key-1", REQUEST_DIGEST, "job-1", NOW)
+        store.claim("client-key-1", REQUEST_DIGEST, "adapter.test", "job-1", NOW)
         with self.assertRaises(IdempotencyConflictError):
-            store.claim("client-key-1", "c" * 64, "job-2", NOW)
+            store.claim("client-key-1", "c" * 64, "adapter.test", "job-2", NOW)
+
+    def test_same_key_with_different_adapter_is_conflict(self):
+        store = MemoryIdempotencyStore()
+        store.claim("client-key-1", REQUEST_DIGEST, "adapter.one", "job-1", NOW)
+        with self.assertRaises(IdempotencyConflictError):
+            store.claim("client-key-1", REQUEST_DIGEST, "adapter.two", "job-2", NOW)
 
     def test_idempotency_state_transitions_are_monotonic(self):
         store = MemoryIdempotencyStore()
-        store.claim("client-key-1", REQUEST_DIGEST, "job-1", NOW)
+        store.claim("client-key-1", REQUEST_DIGEST, "adapter.test", "job-1", NOW)
         store.update_state("client-key-1", "job-1", "dispatched")
         store.update_state("client-key-1", "job-1", "indeterminate")
         store.update_state("client-key-1", "job-1", "completed")
@@ -68,7 +74,7 @@ class IdempotencyLedgerTests(unittest.TestCase):
     def test_concurrent_claims_produce_exactly_one_execute_decision(self):
         store = MemoryIdempotencyStore()
         def claim(index):
-            return store.claim("shared-key", REQUEST_DIGEST, "job-{}".format(index), NOW)
+            return store.claim("shared-key", REQUEST_DIGEST, "adapter.test", "job-{}".format(index), NOW)
         with ThreadPoolExecutor(max_workers=12) as pool:
             decisions = list(pool.map(claim, range(40)))
         self.assertEqual(sum(item.action == "execute" for item in decisions), 1)
@@ -79,14 +85,14 @@ class IdempotencyLedgerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             store.claim("", REQUEST_DIGEST, "job-1", NOW)
         with self.assertRaises(ValueError):
-            store.claim("key with spaces", REQUEST_DIGEST, "job-1", NOW)
+            store.claim("key with spaces", REQUEST_DIGEST, "adapter.test", "job-1", NOW)
 
     def test_bounded_store_refuses_new_claims_without_evicting_existing(self):
         store = MemoryIdempotencyStore(max_records=1)
-        first = store.claim("key-one", REQUEST_DIGEST, "job-1", NOW)
+        first = store.claim("key-one", REQUEST_DIGEST, "adapter.test", "job-1", NOW)
         with self.assertRaises(IdempotencyCapacityError):
-            store.claim("key-two", REQUEST_DIGEST, "job-2", NOW)
-        replay = store.claim("key-one", REQUEST_DIGEST, "job-3", NOW)
+            store.claim("key-two", REQUEST_DIGEST, "adapter.test", "job-2", NOW)
+        replay = store.claim("key-one", REQUEST_DIGEST, "adapter.test", "job-3", NOW)
         self.assertEqual(replay.record, first.record)
         self.assertEqual(replay.action, "reconcile_existing")
 

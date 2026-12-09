@@ -178,6 +178,7 @@ class WorkstationStore:
             return tuple(self._snapshot(row) for row in rows)
 
     def claim_next(self, worker_id):
+        self.reconcile_stale_workers()
         """Atomically assign the highest-priority task whose dependencies succeeded."""
         with self._lock:
             self._db.execute("BEGIN IMMEDIATE")
@@ -352,3 +353,58 @@ class WorkstationStore:
                 "message_type": row["message_type"], "payload": json.loads(row["payload"]),
                 "created_at": row["created_at"],
             } for row in rows)
+
+    def reconcile_stale_workers(self, *, stale_after_seconds=120):
+        """Mark stale workers offline; requeue unstarted work but never replay running work."""
+        if isinstance(stale_after_seconds, bool) or not isinstance(stale_after_seconds, (int, float)) or not 5 <= stale_after_seconds <= 86400:
+            raise ValueError("stale_after_seconds must be between 5 and 86400")
+        cutoff = datetime.now(timezone.utc).timestamp() - stale_after_seconds
+        now = _now()
+        stale_workers, requeued, failed = [], [], []
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT worker_id,payload,heartbeat_at FROM workers"
+            ).fetchall()
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                for row in rows:
+                    heartbeat = datetime.fromisoformat(row["heartbeat_at"].replace("Z", "+00:00"))
+                    if heartbeat.timestamp() >= cutoff:
+                        continue
+                    worker = json.loads(row["payload"])
+                    if worker["status"] not in (WorkerStatus.IDLE.value, WorkerStatus.BUSY.value):
+                        continue
+                    worker["status"] = WorkerStatus.OFFLINE.value
+                    worker["process_id"] = None
+                    self._db.execute(
+                        "UPDATE workers SET payload=?,heartbeat_at=? WHERE worker_id=?",
+                        (json.dumps(worker, separators=(",", ":")), now, row["worker_id"]),
+                    )
+                    stale_workers.append(row["worker_id"])
+                    assigned = self._db.execute(
+                        "SELECT task_id,status FROM tasks WHERE worker_id=? AND status IN (?,?)",
+                        (row["worker_id"], TaskStatus.ASSIGNED.value, TaskStatus.RUNNING.value),
+                    ).fetchall()
+                    for task in assigned:
+                        if task["status"] == TaskStatus.ASSIGNED.value:
+                            self._db.execute(
+                                "UPDATE tasks SET status=?,worker_id=NULL,updated_at=? WHERE task_id=?",
+                                (TaskStatus.QUEUED.value, now, task["task_id"]),
+                            )
+                            requeued.append(task["task_id"])
+                        else:
+                            self._db.execute(
+                                "UPDATE tasks SET status=?,updated_at=?,error_code=? WHERE task_id=?",
+                                (TaskStatus.FAILED.value, now, "worker_lost", task["task_id"]),
+                            )
+                            failed.append(task["task_id"])
+                self._db.execute("COMMIT")
+            except Exception:
+                self._db.execute("ROLLBACK")
+                raise
+        return {
+            "offline_workers": tuple(stale_workers),
+            "requeued_unstarted_tasks": tuple(requeued),
+            "failed_running_tasks": tuple(failed),
+        }
+

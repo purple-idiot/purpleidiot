@@ -32,12 +32,20 @@ class LocalCommandRunner:
             raise ValueError("output_limit_bytes must be between 1 KiB and 4 MiB")
         self.output_limit_bytes = output_limit_bytes
         git = shutil.which("git")
+        node = shutil.which("node")
         self._profiles = {
             "python_tests": (sys.executable, "-m", "unittest", "discover", "-s", "tests"),
             "python_compile": (sys.executable, "-m", "compileall", "-q", "src"),
         }
         if git:
             self._profiles["git_status"] = (git, "status", "--short", "--branch")
+        if node:
+            self._profiles["frontend_app_check"] = (
+                node, "--check", "src/idiot/agent_workstation/static/app.js"
+            )
+            self._profiles["frontend_telemetry_check"] = (
+                node, "--check", "src/idiot/agent_workstation/static/telemetry.js"
+            )
         self._active = {}
         self._lock = threading.RLock()
 

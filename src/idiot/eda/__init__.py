@@ -108,6 +108,12 @@ from .telemetry import (
     MetricObservation, AdapterHealthSnapshot, HealthDiagnostic,
     DiagnosticsReport, MemoryTelemetrySink, build_diagnostics_report,
 )
+from .recovery import (
+    RECOVERY_SCHEMA_VERSION, IdempotencyRecord, IdempotencyDecision,
+    IdempotencyConflictError, IdempotencyCapacityError, IdempotencyStore, MemoryIdempotencyStore,
+    RetryPolicy, RetryDecision, evaluate_retry, ProviderJobObservation,
+    RecoveryDecision, reconcile_interrupted_job,
+)
 from .jobs import (
     JOB_STATES, TERMINAL_JOB_STATES, EDAJob, transition_job,
     normalize_adapter_error, JobStore, MemoryJobStore, EDAService,
@@ -246,6 +252,19 @@ __all__ = [
     "DiagnosticsReport",
     "MemoryTelemetrySink",
     "build_diagnostics_report",
+    "RECOVERY_SCHEMA_VERSION",
+    "IdempotencyRecord",
+    "IdempotencyDecision",
+    "IdempotencyConflictError",
+    "IdempotencyCapacityError",
+    "IdempotencyStore",
+    "MemoryIdempotencyStore",
+    "RetryPolicy",
+    "RetryDecision",
+    "evaluate_retry",
+    "ProviderJobObservation",
+    "RecoveryDecision",
+    "reconcile_interrupted_job",
     "JOB_STATES",
     "TERMINAL_JOB_STATES",
     "EDAJob",

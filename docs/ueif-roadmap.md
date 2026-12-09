@@ -208,7 +208,7 @@ Q3.9 binds evidence records to exact immutable revisions and uses declared chang
 | Q5.3 | Secret-provider boundary | Opaque references, host authorization, purpose allowlists and short-lived leases | Complete — PR #359, merge `fcc7472`; exact-head CI 10/10 |
 | Q5.4 | Resource quotas | Time, memory, disk, output, concurrency and cancellation limits | Complete — PR #360, merge `28f8ccf`; exact-head CI 10/10 |
 | Q5.5 | Telemetry and diagnostics | Structured logs, metrics and adapter health | Complete — PR #361, merge `9f084bd`; exact-head CI 10/10 |
-| Q5.6 | Failure recovery | Idempotency, bounded retries and interrupted-job reconciliation | Planned |
+| Q5.6 | Failure recovery | Idempotency, bounded retries and interrupted-job reconciliation | In progress — recovery contracts and focused tests committed; exact-head CI and review pending |
 | Q5.7 | Backup and retention | Workspace restore tests and evidence retention policy | Planned |
 | Q5.8 | Security and operational acceptance | Threat review, dependency review and operational regression | Planned |
 

@@ -189,6 +189,8 @@ class MemoryArtifactRegistry:
             raise ValueError("conversion_id is already recorded")
         source = self.get(record.source_artifact_id)
         output = self.get(record.output_artifact_id)
+        if source.project_id != output.project_id:
+            raise ValueError("conversion artifacts must belong to the same project")
         if source.design_ref != output.design_ref:
             raise ValueError("conversion artifacts must belong to the same design revision")
         if output.origin_kind != "converted" or output.conversion_id != record.conversion_id:

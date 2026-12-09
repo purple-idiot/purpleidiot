@@ -10,7 +10,7 @@ Quenting already defines:
 - a caller-supplied GDSII/OASIS export adapter contract;
 - a `GeometryExportRunner` that checks declared adapter identity and exact request digest.
 
-No GDSII/OASIS writer is bundled. The export runner does not authenticate the tool or independently verify the bytes at the adapter's reported location. It also does not perform foundry DRC/LVS or manufacturing qualification.
+The repository now includes an explicit built-in GDSII writer (`GDSIIGeometryWriterAdapter`) for the current Quenting geometry subset. It emits a GDSII stream with polygonal approximations of circular qubit footprints and PATH records for straight couplers, using the numeric layer/datatype mapping from the exact PDK manifest whose digest passed geometry validation. It does not write OASIS. The writer is deterministic apart from the caller-owned output sink and does not authenticate the PDK source or perform foundry DRC/LVS or manufacturing qualification.
 
 ## New UEIF bridge
 
@@ -44,3 +44,10 @@ The UEIF handoff is content-addressed and verified. Provider selection, PDK file
 Unit tests use synthetic bytes and a fake geometry writer to test request/report matching, design identity, digest verification and the trusted-reader boundary. These tests are not real GDSII/OASIS exports and do not prove the writer can produce a valid mask layout.
 
 Q2.6.3 still requires actual writer/tool versions, real technology files and reproducible live-tool smoke evidence. DRC/LVS, independent review, foundry sign-off and fabrication authorization remain separate gates.
+
+
+## Built-in GDSII writer (software implementation)
+
+`idiot.quenting.GDSIIGeometryWriterAdapter` provides a dependency-free writer for the geometry currently represented by `QuantumChipLayout`. It requires the exact `PDKManifest` matching the validation report and a trusted host `artifact_writer(name, bytes)` callback. The emitted GDSII contains 64-vertex polygon approximations for circular qubit footprints and GDSII PATH elements for straight couplers. Coordinates are encoded at 1 nm database-unit resolution from the model's micrometre units. The adapter supports only `gdsii`; OASIS remains unsupported until a real OASIS writer is added.
+
+The output is a genuine GDSII stream, but geometric fidelity is limited to the source model: no arbitrary polygons, vias, routing synthesis, enclosure rules, density checks, antenna checks, numeric DRC, LVS, mask verification or foundry sign-off are implemented. The PDK manifest supplies declared numeric layer/datatype mappings; its provenance is not independently authenticated. A compatible external KLayout/PDK DRC run remains required.

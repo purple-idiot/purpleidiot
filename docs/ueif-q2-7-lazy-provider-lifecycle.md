@@ -1,6 +1,6 @@
 # UEIF Q2.7 — Lazy Provider Lifecycle Architecture
 
-**Status:** Q2.7.3 and Q2.7.4 merged; Q2.7.5 evidence and recovery in progress  
+**Status:** Q2.7.1–Q2.7.5 complete; PRs #330–#334 merged  
 **Date:** 2026-12-08  
 **Scope:** Provider discovery, explicit installation, configuration and lifecycle entry points for KiCad, KLayout, ngspice, OpenROAD and future integrations.
 
@@ -133,8 +133,8 @@ Installation evidence is distinct from EDA job evidence. A provider becoming ava
 
 | Milestone | Acceptance |
 |---|---|
-| Q2.7.1 Architecture and contracts | State model, manifest schema, authorization boundary, entry-point semantics and non-goals reviewed |
-| Q2.7.2 Catalog and compatibility | Built-in declarative manifests validated; malformed/untrusted manifests rejected |
+| Q2.7.1 Architecture and contracts | State model, manifest schema, authorization boundary, entry-point semantics and non-goals reviewed | Complete — PR #330 |
+| Q2.7.2 Catalog and compatibility | Built-in declarative manifests validated; malformed/untrusted manifests rejected | Complete — PR #331 |
 | Q2.7.3 Install backends | Explicit pinned install plan, integrity checks, existing-install reuse, bounded failure and no-shell tests | Complete — PR #332, merge `0c7a876` |
 | Q2.7.4 CLI/API/SDK | All entry points share one service; unauthorized requests cannot install; ordinary jobs never auto-install | Complete — PR #333, merge `728c577`; CI 10/10 |
 | Q2.7.5 Evidence and recovery | Auditable install records, secret redaction, cancellation/partial failure tests, Python 3.9–3.13 CI and clean core dependency report | In progress — branch `ueif/q2-7-5-evidence-recovery`; append-only audit store, redaction and honest partial/cancelled states implemented; validation pending |

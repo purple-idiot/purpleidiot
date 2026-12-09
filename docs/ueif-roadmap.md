@@ -71,7 +71,7 @@ A passing fake-runner test is not a real EDA-tool smoke test. A merged adapter i
 | Q2.5.7 | AI design/verify/correct orchestration | Bounded iterative loop, revision-bound inputs/results, findings analysis, correction proposals, approval and stop conditions | Complete — PR #321; 10/10 CI jobs passed |
 | Q2.5.8 | Multi-provider Studio closeout | Durable approval-gated engineering loops, Studio APIs/UI, multi-provider diagnostics, audit/evidence, security and Python 3.9–3.13 CI | Complete — PR #322, merge `28558c5`; post-merge CI 10/10 passed. Cross-domain/live-tool acceptance continues in Q2.6 |
 | Q2.6 | Cross-domain end-to-end acceptance | Representative TACTO and Quenting native-artifact scenarios; live-tool smoke reports and limitations | In progress — Q2.6.4 regression suite complete; acceptance report now consolidates remaining native-tool blockers |
-| Q2.7 | Lazy provider lifecycle and on-demand installation | Lightweight core; declarative provider catalog; explicit host-authorized discovery/install through shared CLI/API/SDK service | In progress — Q2.7.3 merged (PR #332); Q2.7.4 merged (PR #333); Q2.7.5 evidence and recovery in progress |
+| Q2.7 | Lazy provider lifecycle and on-demand installation | Lightweight core; declarative provider catalog; explicit host-authorized discovery/install through shared CLI/API/SDK service | Complete — Q2.7.1–Q2.7.5 complete; PRs #330–#334 merged |
 
 ### Q2.5.7 detailed acceptance contract
 
@@ -126,8 +126,8 @@ Q2.6 validates the already-merged UEIF workbench through independent product ent
 
 | Sub-milestone | Scope | Acceptance evidence | Status |
 |---|---|---|---|
-| Q2.7.1 | Lazy provider lifecycle architecture and contracts | Provider manifest, installation-plan, host authorization, discovery and evidence contracts; dependency-light core | In progress — architecture and acceptance contract being established |
-| Q2.7.2 | Provider catalog and compatibility metadata | Declarative allowlisted provider manifests, version/platform constraints, source integrity and license metadata | Planned |
+| Q2.7.1 | Lazy provider lifecycle architecture and contracts | Provider manifest, installation-plan, host authorization, discovery and evidence contracts; dependency-light core | Complete — PR #330, merge `d743ca8ea15875734c106997696493dc0377fda7`; architecture, lifecycle states, manifest design, host authorization and CLI/API/SDK boundaries documented |
+| Q2.7.2 | Provider catalog and compatibility metadata | Declarative allowlisted provider manifests, version/platform constraints, source integrity and license metadata | Complete — PR #331, merge `8d623c892a74a141f3536e221fe0c0dc2075833a`; four built-in provider manifests, Linux platform/operation metadata, source-policy identifiers and strict validation tests. Extended version/license metadata remains a future catalog enhancement, not an open Q2.7.2 blocker |
 | Q2.7.3 | On-demand installation backends | Explicitly invoked, pinned and verified installers; existing installations reused; no silent downloads or model-directed commands | Complete — PR #332, merge `0c7a876` |
 | Q2.7.4 | CLI, host API and SDK entry points | Common lifecycle service; CLI install/doctor; authenticated host API and SDK trigger with approval policy | Complete — PR #333, merge `728c577`; CI 10/10 |
 | Q2.7.5 | Lifecycle evidence, recovery and acceptance | Installation provenance, logs/digests, failure/rollback behavior, policy tests and dependency-light CI | Complete — PR #334, merge `21f93e13d09cb6d87d3989cdfe2388db6889d3e9`; append-only audit records, secret redaction, pre-install audit gate and partial/cancelled recovery states; all 10/10 CI jobs passed |

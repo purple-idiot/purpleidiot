@@ -24,6 +24,8 @@ class WorkstationSchedulerTests(unittest.TestCase):
             TaskSpec("task-low", "Low", "Lower priority", priority=50),
             TaskSpec("task-high", "High", "Higher priority", priority=1),
         ))
+        self.store.decide_approval("task-high", "approved", decided_by="director", rationale="Approved for execution")
+        self.store.decide_approval("task-low", "approved", decided_by="director", rationale="Approved for execution")
         task = self.store.claim_next("worker-core")
         self.assertEqual(task.spec.task_id, "task-high")
         self.assertEqual(task.status, TaskStatus.ASSIGNED)
@@ -34,6 +36,8 @@ class WorkstationSchedulerTests(unittest.TestCase):
             TaskSpec("task-a", "A", "First stage"),
             TaskSpec("task-b", "B", "Second stage", depends_on=("task-a",)),
         ))
+        self.store.decide_approval("task-a", "approved", decided_by="director", rationale="Start first stage")
+        self.store.decide_approval("task-b", "approved", decided_by="director", rationale="Approve dependent stage")
         self.assertEqual(self.store.claim_next("worker-core").spec.task_id, "task-a")
         self.assertIsNone(self.store.claim_next("worker-core"))
         self.store.transition_task("task-a", TaskStatus.RUNNING)
@@ -51,6 +55,22 @@ class WorkstationSchedulerTests(unittest.TestCase):
     def test_unknown_dependency_is_rejected(self):
         with self.assertRaises(ValueError):
             self.store.submit_tasks((TaskSpec("task-a", "A", "A", depends_on=("missing",)),))
+
+
+    def test_tasks_requiring_approval_cannot_be_claimed_until_approved(self):
+        self.store.submit_tasks((TaskSpec("task-approval", "Approved task", "Needs human approval"),))
+        self.assertIsNone(self.store.claim_next("worker-core"))
+        pending = self.store.list_approvals(pending_only=True)
+        self.assertEqual(pending[0]["task_id"], "task-approval")
+        self.store.decide_approval("task-approval", "approved",
+                                   decided_by="director", rationale="Scope reviewed")
+        self.assertEqual(self.store.claim_next("worker-core").spec.task_id, "task-approval")
+
+    def test_rejected_task_remains_unclaimable(self):
+        self.store.submit_tasks((TaskSpec("task-reject", "Rejected", "Do not run"),))
+        self.store.decide_approval("task-reject", "rejected",
+                                   decided_by="director", rationale="Out of scope")
+        self.assertIsNone(self.store.claim_next("worker-core"))
 
     def test_persistence_survives_reopen(self):
         self.store.submit_tasks((TaskSpec("task-a", "A", "Persist me"),))

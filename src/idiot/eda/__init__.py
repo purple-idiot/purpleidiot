@@ -20,6 +20,7 @@ from .providers import (
     list_provider_manifests, get_provider_manifest, validate_provider_manifest,
 )
 from .install import InstallationPlan, create_install_plan, execute_install_plan
+from .audit import JsonlInstallAuditStore, redact as redact_install_audit_value
 from .lifecycle import ProviderLifecycleService
 from .jobs import (
     JOB_STATES, TERMINAL_JOB_STATES, EDAJob, transition_job,
@@ -55,6 +56,8 @@ __all__ = [
     "InstallationPlan",
     "create_install_plan",
     "execute_install_plan",
+    "JsonlInstallAuditStore",
+    "redact_install_audit_value",
     "ProviderLifecycleService",
     "JOB_STATES",
     "TERMINAL_JOB_STATES",

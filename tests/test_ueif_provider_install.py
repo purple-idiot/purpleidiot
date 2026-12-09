@@ -114,6 +114,56 @@ class ProviderInstallPlanTests(unittest.TestCase):
         self.assertEqual(result["reason"], "installation_plan_invalid")
         self.assertEqual(len(self.calls), 1)
 
+    def test_nonzero_package_manager_result_reports_possible_partial_install(self):
+        plan = create_install_plan(
+            "kicad", which=self.which, run=self.fake_run,
+            system_name="Linux", machine="x86_64", distro_id="ubuntu",
+        )
+        def failed_install(command, **kwargs):
+            return subprocess.CompletedProcess(
+                command, 100, stdout="partial output", stderr="token=private-value"
+            )
+        result = execute_install_plan(
+            plan, authorize=lambda value: True, run=failed_install,
+            is_admin=lambda: True, which=self.which, include_output=True,
+        )
+        self.assertEqual(result["status"], "partial_install")
+        self.assertTrue(result["partial_changes_possible"])
+        self.assertEqual(result["return_code"], 100)
+        self.assertEqual(result["recovery_action"], "inspect_package_manager_state_then_run_provider_verification")
+        self.assertEqual(result["stderr_excerpt"], "token=private-value")
+
+    def test_timeout_reports_partial_state_unknown(self):
+        plan = create_install_plan(
+            "kicad", which=self.which, run=self.fake_run,
+            system_name="Linux", machine="x86_64", distro_id="ubuntu",
+        )
+        def timed_out(command, **kwargs):
+            raise subprocess.TimeoutExpired(command, 1800, output="started")
+        result = execute_install_plan(
+            plan, authorize=lambda value: True, run=timed_out,
+            is_admin=lambda: True, which=self.which, include_output=True,
+        )
+        self.assertEqual(result["status"], "partial_install")
+        self.assertEqual(result["reason"], "installation_timed_out_partial_state_unknown")
+        self.assertTrue(result["partial_changes_possible"])
+        self.assertEqual(result["recovery_action"], "inspect_package_manager_state_then_run_provider_verification")
+
+    def test_keyboard_interrupt_is_reported_as_cancelled(self):
+        plan = create_install_plan(
+            "kicad", which=self.which, run=self.fake_run,
+            system_name="Linux", machine="x86_64", distro_id="ubuntu",
+        )
+        def interrupted(command, **kwargs):
+            raise KeyboardInterrupt()
+        result = execute_install_plan(
+            plan, authorize=lambda value: True, run=interrupted,
+            is_admin=lambda: True, which=self.which,
+        )
+        self.assertEqual(result["status"], "cancelled")
+        self.assertTrue(result["partial_changes_possible"])
+        self.assertEqual(result["recovery_action"], "inspect_package_manager_state_then_run_provider_verification")
+
     def test_successful_install_is_not_reported_as_qualified(self):
         plan = create_install_plan(
             "kicad", which=self.which, run=self.fake_run,

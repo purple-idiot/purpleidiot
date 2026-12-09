@@ -14,6 +14,17 @@ from idiot.eda.lifecycle import ProviderLifecycleService
 from idiot.eda.install import create_install_plan
 
 
+class RecordingAuditStore:
+    def __init__(self):
+        self.events = []
+
+    def append(self, event):
+        self.events.append(dict(event))
+
+    def read_verified(self):
+        return list(self.events)
+
+
 @unittest.skipIf(TestClient is None, "Studio test dependencies are not installed")
 class ProviderLifecycleApiTests(unittest.TestCase):
     def setUp(self):
@@ -52,6 +63,9 @@ class ProviderLifecycleApiTests(unittest.TestCase):
             providers = client.get("/api/eda/providers")
             self.assertEqual(providers.status_code, 200)
             self.assertEqual(len(providers.json()["providers"]), 4)
+            audit = client.get("/api/eda/install-audit")
+            self.assertEqual(audit.status_code, 200)
+            self.assertEqual(audit.json()["status"], "not_configured")
             plan = client.post(
                 "/api/eda/providers/kicad/install-plan", json={}
             )
@@ -77,6 +91,8 @@ class ProviderLifecycleApiTests(unittest.TestCase):
             run=self.fake_run,
             installer=installer,
             planner=self.planner,
+            audit_store=RecordingAuditStore(),
+            audit_actor=lambda: "api-test-operator",
         )
         client = TestClient(create_app(
             Path(self.temporary_directory.name) / "workspace",

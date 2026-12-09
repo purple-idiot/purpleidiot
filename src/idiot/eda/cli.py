@@ -3,6 +3,7 @@ import argparse
 import os
 import sys
 
+from .audit import JsonlInstallAuditStore
 from .lifecycle import ProviderLifecycleService
 
 
@@ -42,6 +43,7 @@ def build_parser():
     install = commands.add_parser("install", help="explicitly install a previously planned provider")
     install.add_argument("provider")
     install.add_argument("--version")
+    commands.add_parser("audit", help="show digest-verified provider installation audit records")
     return parser
 
 
@@ -51,6 +53,7 @@ def main(argv=None, service=None, output=None):
     service = service or ProviderLifecycleService(
         authorize_install=_interactive_authorizer,
         is_admin=_is_admin,
+        audit_store=JsonlInstallAuditStore(JsonlInstallAuditStore.default_path()),
     )
     if args.command == "providers":
         _write_json(service.list_providers(), output)
@@ -63,6 +66,9 @@ def main(argv=None, service=None, output=None):
         return 0
     if args.command == "plan-install":
         _write_json(service.plan_install(args.provider, version=args.version), output)
+        return 0
+    if args.command == "audit":
+        _write_json(service.read_install_audit(), output)
         return 0
     if args.command == "install":
         plan = service.plan_install(args.provider, version=args.version)

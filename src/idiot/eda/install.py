@@ -162,7 +162,7 @@ def create_install_plan(
     )
 
 
-def execute_install_plan(plan, authorize, run=None, is_admin=None, which=None):
+def execute_install_plan(plan, authorize, run=None, is_admin=None, which=None, include_output=False):
     """Execute one plan only after explicit host authorization.
 
     The authorization callback must be supplied by the trusted host, not by an
@@ -218,16 +218,39 @@ def execute_install_plan(plan, authorize, run=None, is_admin=None, which=None):
             timeout=1800,
             check=False,
         )
-    except subprocess.TimeoutExpired:
-        return {"status": "install_failed", "reason": "installation_timed_out"}
+    except subprocess.TimeoutExpired as exc:
+        return {
+            "status": "partial_install",
+            "reason": "installation_timed_out_partial_state_unknown",
+            "partial_changes_possible": True,
+            "recovery_action": "inspect_package_manager_state_then_run_provider_verification",
+            **({
+                "stdout_excerpt": _bounded_process_output(exc.stdout),
+                "stderr_excerpt": _bounded_process_output(exc.stderr),
+            } if include_output else {}),
+        }
+    except KeyboardInterrupt:
+        return {
+            "status": "cancelled",
+            "reason": "installation_interrupted_partial_state_unknown",
+            "partial_changes_possible": True,
+            "recovery_action": "inspect_package_manager_state_then_run_provider_verification",
+        }
     except OSError:
         return {"status": "install_failed", "reason": "installer_execution_failed"}
 
+    output = {
+        "stdout_excerpt": _bounded_process_output(result.stdout),
+        "stderr_excerpt": _bounded_process_output(result.stderr),
+    }
     if result.returncode != 0:
         return {
-            "status": "install_failed",
-            "reason": "package_manager_returned_nonzero",
+            "status": "partial_install",
+            "reason": "package_manager_returned_nonzero_partial_state_unknown",
             "return_code": result.returncode,
+            "partial_changes_possible": True,
+            "recovery_action": "inspect_package_manager_state_then_run_provider_verification",
+            **(output if include_output else {}),
         }
     return {
         "status": "installed_unverified",
@@ -236,7 +259,16 @@ def execute_install_plan(plan, authorize, run=None, is_admin=None, which=None):
         "package_id": plan.package_id,
         "package_version": plan.package_version,
         "plan_id": plan.plan_id,
+        **(output if include_output else {}),
     }
+
+
+def _bounded_process_output(value):
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", errors="replace")
+    if not isinstance(value, str):
+        return ""
+    return value[-4096:]
 
 
 __all__ = ["InstallationPlan", "create_install_plan", "execute_install_plan"]

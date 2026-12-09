@@ -18,6 +18,7 @@ except ImportError as exc:  # pragma: no cover
         "Install them with: pip install purple-idiot[studio]"
     ) from exc
 
+from ..eda.audit import JsonlInstallAuditStore
 from ..eda.lifecycle import ProviderLifecycleService
 from .workspace import StudioWorkspace
 from .tacto import TactoStudioWorkspace
@@ -54,6 +55,8 @@ def create_app(
     eda_provider_lifecycle=None,
     eda_provider_authorizer=None,
     eda_provider_is_admin=None,
+    eda_provider_audit_store=None,
+    eda_provider_audit_actor=None,
 ) -> FastAPI:
     """Create the local Studio API and UI without starting a server."""
     root = Path(data_dir).expanduser() if data_dir is not None else (
@@ -74,6 +77,10 @@ def create_app(
     provider_lifecycle = eda_provider_lifecycle or ProviderLifecycleService(
         authorize_install=eda_provider_authorizer,
         is_admin=eda_provider_is_admin,
+        audit_store=eda_provider_audit_store or JsonlInstallAuditStore(
+            str(root / "ueif-install-audit.jsonl")
+        ),
+        audit_actor=eda_provider_audit_actor,
     )
     app.state.eda_provider_lifecycle = provider_lifecycle
     quenting_projects = QuentingProjectStore(root / "quenting-projects")
@@ -190,6 +197,10 @@ def create_app(
         if result.get("status") == "blocked":
             return JSONResponse(status_code=403, content=result)
         return result
+
+    @app.get("/api/eda/install-audit")
+    async def read_eda_install_audit():
+        return provider_lifecycle.read_install_audit()
 
     @app.get("/api/eda/diagnostics")
     async def get_eda_configuration_diagnostics():

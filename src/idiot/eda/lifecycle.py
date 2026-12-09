@@ -168,6 +168,16 @@ class ProviderLifecycleService:
                 "reason": "install_audit_integrity_check_failed",
             }
 
+    def read_install_audit(self, limit=100):
+        """Return host-persisted installation events without exposing secrets."""
+        reader = getattr(self._audit_store, "read", None)
+        if not callable(reader):
+            return {"records": [], "integrity": "unavailable"}
+        try:
+            return reader(limit=limit)
+        except (OSError, ValueError):
+            return {"records": [], "integrity": "unavailable"}
+
     def request_install(self, plan_id):
         """Consume a previously created plan; authorization is host-owned."""
         if not isinstance(plan_id, str) or not re.fullmatch(r"[a-f0-9]{64}", plan_id):

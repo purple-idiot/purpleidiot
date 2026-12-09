@@ -99,6 +99,10 @@ from .secrets import (
     SECRET_PROVIDER_SCHEMA_VERSION, SecretReference, SecretLease,
     SecretProviderBoundary,
 )
+from .resource_quotas import (
+    RESOURCE_QUOTA_SCHEMA_VERSION, ResourceQuota, ResourceUsage,
+    ResourceQuotaDecision, evaluate_resource_quota,
+)
 from .jobs import (
     JOB_STATES, TERMINAL_JOB_STATES, EDAJob, transition_job,
     normalize_adapter_error, JobStore, MemoryJobStore, EDAService,
@@ -223,6 +227,11 @@ __all__ = [
     "SecretReference",
     "SecretLease",
     "SecretProviderBoundary",
+    "RESOURCE_QUOTA_SCHEMA_VERSION",
+    "ResourceQuota",
+    "ResourceUsage",
+    "ResourceQuotaDecision",
+    "evaluate_resource_quota",
     "JOB_STATES",
     "TERMINAL_JOB_STATES",
     "EDAJob",

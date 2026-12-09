@@ -113,11 +113,14 @@ class ResourceQuotaContractTests(unittest.TestCase):
         )
         for field, value, expected in cases:
             with self.subTest(limit=expected):
-                usage = make_usage(
-                    elapsed_seconds=1, memory_bytes=10, disk_bytes=20,
-                    output_bytes=5, active_jobs=1, **{field: value}
+                usage_values = {
+                    "elapsed_seconds": 1, "memory_bytes": 10, "disk_bytes": 20,
+                    "output_bytes": 5, "active_jobs": 1,
+                }
+                usage_values[field] = value
+                decision = evaluate_resource_quota(
+                    quota, make_usage(**usage_values)
                 )
-                decision = evaluate_resource_quota(quota, usage)
                 self.assertEqual(decision.exceeded_limits, (expected,))
                 self.assertFalse(decision.within_limits)
                 self.assertTrue(decision.terminate_execution)

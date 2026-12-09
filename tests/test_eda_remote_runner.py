@@ -64,6 +64,16 @@ class RemoteRunnerContractTests(unittest.TestCase):
         ))
         self.assertEqual(authorization.policy_digest, policy.digest())
 
+    def test_remote_deployment_defaults_to_disabled_and_empty_scope_policy_is_valid(self):
+        deployment = RemoteRunnerDeployment(
+            "vizag-prod", "https://runner.example.com", ("runner-a",)
+        )
+        policy = make_policy(deployments=(deployment,), required_scopes=())
+        self.assertFalse(deployment.enabled)
+        self.assertEqual(policy.required_scopes, ())
+        with self.assertRaisesRegex(PermissionError, "disabled"):
+            authorize_remote_runner(policy, make_identity(), NOW)
+
     def test_remote_deployment_is_disabled_by_default(self):
         deployment = make_deployment(enabled=False)
         policy = make_policy(deployments=(deployment,))

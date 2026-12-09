@@ -119,6 +119,46 @@ class EvidenceInvalidationTests(unittest.TestCase):
             "verification_execution", "erc-run-1", "e" * 64
         )), 1)
 
+    def test_confirmed_stale_can_transition_to_revalidated(self):
+        ledger = EvidenceInvalidationLedger()
+        first = EvidenceInvalidationDecision(
+            decision_id="stale-1", evidence_kind="verification_execution",
+            evidence_id="erc-run-1", evidence_digest="e" * 64,
+            change_id="change-1", decision="confirmed_stale",
+            actor_ref="user:reviewer", recorded_at="2026-12-09T10:05:00+05:30",
+            rationale="Design input changed",
+        )
+        second = EvidenceInvalidationDecision(
+            decision_id="revalidated-1", evidence_kind="verification_execution",
+            evidence_id="erc-run-1", evidence_digest="e" * 64,
+            change_id="change-1", decision="revalidated",
+            actor_ref="user:reviewer", recorded_at="2026-12-09T10:15:00+05:30",
+            rationale="Verification rerun completed on replacement revision",
+            replacement_evidence_digest="6" * 64,
+        )
+        ledger.record(first)
+        ledger.record(second)
+        self.assertEqual(
+            [item.decision for item in ledger.list_for_evidence(
+                "verification_execution", "erc-run-1", "e" * 64
+            )],
+            ["confirmed_stale", "revalidated"],
+        )
+
+    def test_evidence_dependency_must_match_registered_revision_digest(self):
+        mismatched = RevisionNodeRef(
+            project_id="project-1", domain="tacto.product",
+            object_kind="layout", object_id="layout-1", revision="rev-1",
+            content_digest="7" * 64,
+        )
+        dependency = EvidenceDependencyRef(
+            evidence_kind="verification_execution", evidence_id="mismatched-run",
+            evidence_digest="8" * 64, target_revision=mismatched,
+            recorded_at="2026-12-09T10:01:00+05:30",
+        )
+        with self.assertRaisesRegex(ValueError, "exact registered immutable revision"):
+            self.assess((dependency,))
+
     def test_disposition_requires_rationale_and_is_append_only(self):
         ledger = EvidenceInvalidationLedger()
         decision = EvidenceInvalidationDecision(
@@ -129,7 +169,7 @@ class EvidenceInvalidationTests(unittest.TestCase):
             rationale="Underlying design revision changed",
         )
         ledger.record(decision)
-        with self.assertRaisesRegex(ValueError, "already exists"):
+        with self.assertRaisesRegex(ValueError, "cannot transition"):
             ledger.record(EvidenceInvalidationDecision(
                 decision_id="decision-2", evidence_kind="review_decision",
                 evidence_id="review-1", evidence_digest="f" * 64,

@@ -1,6 +1,6 @@
 # UEIF Q3.1 — Domain-Owned Requirement Intake
 
-**Status:** In progress — intake boundary and acceptance contract established; implementation and tests pending  
+**Status:** In progress — neutral intake contract and both domain bridges implemented; CI and final hardening pending  
 **Parent:** Q3 — Engineering Intent, Traceability and Revision Control  
 **Baseline:** 2026-12-09
 
@@ -74,8 +74,8 @@ The native payload remains authoritative for statement, units, constraints, cate
 2. Add TACTO bridge mapping from the existing `ProductRequirement`; do not duplicate its model.
 3. Add a Quenting-owned requirement record and bridge mapping using Quenting-specific payload semantics.
 4. Add trusted host byte-ingestion hooks and immutable digest-bound intake records; do not choose a storage backend inside domain models.
-5. Add tests for canonical serialization, digest mismatch, domain isolation, revision identity, missing source/owner, duplicate intake and Python 3.9 compatibility.
-6. Document API examples and update the tracker only after implementation evidence is merged.
+5. Add/expand tests for canonical serialization, digest mismatch, domain isolation, revision identity, missing source/owner, duplicate intake and Python 3.9 compatibility.
+6. Add trusted batch intake/persistence integration if required by the host, then document API examples and close the milestone only after CI and review.
 
 ## Non-goals
 
@@ -90,3 +90,12 @@ The native payload remains authoritative for statement, units, constraints, cate
 ## Acceptance gate
 
 Q3.1 is complete only when both domain bridges can intake their own validated native requirement records; every accepted record is immutable, digest-bound and tied to the correct domain design revision; malformed, tampered and cross-domain records are rejected; source/owner uncertainty is explicit; focused tests and Python 3.9–3.13 CI pass; and the API/ownership boundaries are documented.
+
+
+## Implementation status (2026-12-09)
+
+- Added frozen neutral `RequirementRef` with canonical digest, schema version, design binding and digest calculation from exact native payload bytes.
+- Added TACTO mapping from its existing `ProductRequirement`; the bridge rejects a requirement not present on the supplied product.
+- Added Quenting-owned `QuantumRequirement` with explicit quantum-domain categories, target value/unit, constraints, source and owner references, plus its UEIF bridge.
+- Added focused tests for both domain mappings, payload digest behavior, invalid payloads, cross-domain rejection and finite JSON constraints.
+- Remaining before closure: CI, review, and any host-side persistence/batch-intake integration needed by the final runtime boundary. No requirement is marked approved or verified by intake.

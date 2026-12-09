@@ -78,6 +78,7 @@ class WorkstationStore:
             "display_name": worker.display_name, "workspace_path": worker.workspace_path,
             "status": worker.status.value, "capabilities": list(worker.capabilities),
             "max_concurrent_tasks": worker.max_concurrent_tasks,
+            "process_id": worker.process_id,
         }
         with self._lock:
             self._db.execute(

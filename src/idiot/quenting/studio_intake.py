@@ -435,6 +435,8 @@ class QuentingIntakeStore:
         if proposal_artifact["project_id"] != project_id or proposal_artifact["artifact_type"] != "design_proposal":
             raise ValueError("chip specification parent must be an approved proposal in this project")
         proposal_data = proposal_artifact["data"]
+        if proposal_data["document"].get("status") != "approved":
+            raise ValueError("pre-foundry package requires an approved engineering proposal")
         case_artifact_id = proposal_data.get("parent_artifact_id")
         case_artifact = self.result_store.get_artifact(case_artifact_id)
         if case_artifact["project_id"] != project_id or case_artifact["artifact_type"] != "engineering_case":

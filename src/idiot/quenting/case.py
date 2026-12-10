@@ -6,6 +6,7 @@ same entry point can be used for different kinds of engineered products.
 """
 
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from uuid import uuid4
 
 
@@ -19,10 +20,15 @@ class Case:
     requirements: list = field(default_factory=list)
     constraints: list = field(default_factory=list)
     acceptance_criteria: list = field(default_factory=list)
+    discovery_answers: list = field(default_factory=list)
+    revision: int = 1
 
     def __post_init__(self):
         if not isinstance(self.objective, str):
             raise TypeError("objective must be a string")
+        self.discovery_answers = list(self.discovery_answers)
+        if not isinstance(self.revision, int) or self.revision < 1:
+            raise ValueError("revision must be a positive integer")
 
     def discovery_questions(self):
         """Return the next human-led discovery prompts without inventing targets.
@@ -67,6 +73,37 @@ class Case:
             },
         ]
 
+    def answer_discovery_question(self, question_id, answer, actor="user"):
+        """Record a human answer without inferring additional requirements.
+
+        Repeated answers are appended as new revisions; earlier answers remain
+        in the case history. Answering the initial objective prompt sets the
+        case objective to the exact supplied text.
+        """
+        if not isinstance(question_id, str) or not question_id.strip():
+            raise ValueError("question_id must be a non-empty string")
+        if not isinstance(answer, str) or not answer.strip():
+            raise ValueError("answer must be a non-empty string")
+        if not isinstance(actor, str) or not actor.strip():
+            raise ValueError("actor must be a non-empty string")
+        question_id = question_id.strip()
+        known_ids = {item["id"] for item in self.discovery_questions()}
+        if question_id not in known_ids:
+            raise KeyError("unknown discovery question: {}".format(question_id))
+        answer = answer.strip()
+        if question_id == "objective":
+            self.objective = answer
+        self.revision += 1
+        record = {
+            "question_id": question_id,
+            "answer": answer,
+            "actor": actor.strip(),
+            "answered_at": datetime.now(timezone.utc).isoformat(),
+            "revision": self.revision,
+        }
+        self.discovery_answers.append(record)
+        return dict(record)
+
     def propose_reference_design(self, profile_id):
         """Create pending feature proposals for an explicitly selected profile.
 
@@ -91,6 +128,8 @@ class Case:
             "requirements": list(self.requirements),
             "constraints": list(self.constraints),
             "acceptance_criteria": list(self.acceptance_criteria),
+            "discovery_answers": [dict(item) for item in self.discovery_answers],
+            "revision": self.revision,
         }
 
 

@@ -249,7 +249,7 @@ Q15 is decomposed into exactly nine milestones:
 - **Q15.1 — Lifecycle contract and gap baseline:** baseline and gap register documented on draft PR #387; Product Director review and overall Q15 acceptance remain open.
 - **Q15.2 — Approved engineering requirements:** implemented in the Studio/API on draft PR #387; workflow #48540913351 passed all ten CI jobs. Includes answer capture, design naming, structured proposals, independent accept/reject decisions and immutable project revisions.
 - **Q15.3 — Requirements-to-architecture and chip specification:** implemented on draft PR #387; approval digest/profile/decision history are validated, and the Q13 reference ChipSpecification is generated only after explicit opt-in to synthetic reference values. Workflow #48542116016 passed all ten jobs.
-- **Q15.4 — Complete reference physical design:** integrated Q13 structural geometry validation and deterministic JSON/SVG preview into Studio; complete process-aware geometry and spacing/overlap checks remain open. Integrated CI acceptance is pending.
+- **Q15.4 — Complete reference physical design:** integrated Q13 structural geometry validation and deterministic JSON/SVG preview into Studio; complete process-aware geometry and spacing/overlap checks remain open. Workflow #48545574703 passed all ten jobs.
 - **Q15.5 — Executable physical verification:** independent GDSII read-back, real PDK binding and process-specific DRC/LVS execution where available.
 - **Q15.6 — Physics/EM and engineering optimization:** real solver adapters, convergence/provenance, sweeps and candidate comparison.
 - **Q15.7 — Integrated pre-foundry release:** reproducible design package and independent review.

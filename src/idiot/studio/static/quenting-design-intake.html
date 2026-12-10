@@ -94,6 +94,13 @@
       <div class="notice success">All required proposals are accepted. The approved requirements record is ready for the next engineering stage.</div>
       <pre id="approved-digest"></pre>
     </div>
+    <div id="specification-generation" hidden>
+      <div class="notice">The existing reference generator uses illustrative values only: die 5,000 × 3,000 µm; qubit targets 5.00 / 5.25 GHz; anharmonicity −250 MHz; coupling target 10 MHz; readout targets 6.5 / 7.0 GHz; feedline impedance 50 Ω. These are synthetic design targets, not calibrated device parameters or foundry rules. Substrate, junction process and PDK remain unselected.</div>
+      <label class="muted"><input type="checkbox" id="approve-synthetic-values" style="width:auto;margin-right:8px">I explicitly approve generating a synthetic reference specification with these illustrative values.</label>
+      <div class="actions"><button id="generate-chip-spec" disabled>Generate illustrative chip specification</button></div>
+      <p id="specification-status" class="status" role="status" aria-live="polite"></p>
+      <pre id="specification-output" hidden></pre>
+    </div>
   </section>
   <div class="notice">Current boundary: this intake produces an approved requirements record only. It does not yet generate a chip specification, physical layout, GDSII, solver result or fabrication package. Those are downstream engineering stages. A real PDK, DRC/LVS, EM solver, QPU and foundry are never assumed.</div>
 </main>

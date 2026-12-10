@@ -792,3 +792,15 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - Report non-convergence honestly if the Jacobian is singular, backtracking cannot improve the fit, or the iteration limit is reached.
 - Persist the fit as an immutable, idempotent project artifact parent-linked to the exact chip specification.
 - Preserve the boundary that only isolated-transmon circuit parameters are optimized; no coupler, readout, layout, PDK, EM or fabrication variables are optimized.
+
+
+## Q15.6 — Host-configured process DRC
+
+- Reject execution when required host configuration is absent.
+- Block execution when the configured approved PDK digest differs from the selected manifest digest.
+- Never accept executable or deck paths from the HTTP request body.
+- Verify the DRC runner receives the exact GDSII bytes, layout identity and matching PDK manifest.
+- Preserve report bytes and verify their digest; bind evidence to source GDSII, layout, PDK and deck digests.
+- Verify failed execution is distinguishable from successful deck execution.
+- Ensure successful execution is labelled as requiring report review, not zero violations or sign-off.
+- Verify UI can download the report and displays blocked/not-configured outcomes.

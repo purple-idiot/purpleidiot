@@ -29,6 +29,22 @@ from .physical_design_release import (
     PhysicalDesignReleaseGate,
     PhysicalDesignReleaseRequest,
 )
+from .lab import ExperimentPlan, ExperimentSpec, MeasurementRecord
+from .characterization_benchmark import CharacterizationBenchmarkManifest
+from .characterization_release import (
+    CharacterizationEvidenceBundle,
+    CharacterizationReleaseGate,
+    DigitalTwinCorrelationReport,
+    DigitalTwinCorrelationValue,
+)
+from .manufacturing_reliability_qualification import (
+    QualificationPlan,
+    QualificationEvidence,
+    ReliabilityQualificationLedger,
+    ReliabilityTestPlan,
+    ReliabilityExposure,
+)
+from .manufacturing_genealogy import ManufacturingTraceabilityGraph
 import base64
 import hashlib
 import json
@@ -44,7 +60,8 @@ class QuentingIntakeStore:
         self.result_store = result_store
 
     def _persist(self, project_id, record_type, record_id, revision, document,
-                 parent_artifact_id=None, approved_specification=None, extra_data=None):
+                 parent_artifact_id=None, approved_specification=None, extra_data=None,
+                 classification="engineering_record"):
         artifact_type = {
             "engineering_case": "engineering_case",
             "design_proposal": "design_proposal",
@@ -55,6 +72,7 @@ class QuentingIntakeStore:
             "klayout_readback": "klayout_readback",
             "drc_run": "drc_run",
             "pre_foundry_package": "pre_foundry_package",
+            "lifecycle_evidence": "lifecycle_evidence",
             "physics_analysis": "physics_analysis",
             "physics_optimization": "physics_optimization",
         }[record_type]
@@ -68,6 +86,7 @@ class QuentingIntakeStore:
             "klayout_readback": "KLayout read-back",
             "drc_run": "KLayout DRC run",
             "pre_foundry_package": "Pre-foundry engineering package",
+            "lifecycle_evidence": "Downstream lifecycle evidence",
             "physics_analysis": "Ideal transmon physics analysis",
             "physics_optimization": "Ideal transmon parameter optimization",
         }
@@ -88,7 +107,7 @@ class QuentingIntakeStore:
         artifact = self.result_store.create_artifact(project_id, {
             "title": title[:160],
             "artifact_type": artifact_type,
-            "classification": "engineering_record",
+            "classification": classification,
             "summary": summary,
             "data": data,
             "provenance": {
@@ -106,6 +125,7 @@ class QuentingIntakeStore:
         data = artifact["data"]
         view = {
             "artifact_id": artifact["artifact_id"],
+            "classification": artifact["classification"],
             "record_id": data["record_id"],
             "record_type": data["record_type"],
             "revision": data["revision"],
@@ -116,7 +136,7 @@ class QuentingIntakeStore:
         }
         if "approved_specification" in data:
             view["approved_specification"] = data["approved_specification"]
-        for key in ("specification_digest", "parameter_source", "layout_digest", "canonical_json", "svg", "validation_report", "source_specification_digest", "pdk_manifest_digest", "pdk_manifest_artifact_id", "layer_bindings", "gdsii_base64", "source_layout_digest", "cell_name", "byte_count", "readback_status", "readback_report", "analysis_digest", "solver_status", "optimization_digest", "optimization_status", "message", "drc_status", "drc_deck_sha256", "report_artifacts", "provider_metadata", "error_code", "package_zip_base64", "package_sha256", "package_bytes", "release_gate_report", "release_decision", "blockers", "release_gate_bundle_digest"):
+        for key in ("specification_digest", "parameter_source", "layout_digest", "canonical_json", "svg", "validation_report", "source_specification_digest", "pdk_manifest_digest", "pdk_manifest_artifact_id", "layer_bindings", "gdsii_base64", "source_layout_digest", "cell_name", "byte_count", "readback_status", "readback_report", "analysis_digest", "solver_status", "optimization_digest", "optimization_status", "message", "drc_status", "drc_deck_sha256", "report_artifacts", "provider_metadata", "error_code", "package_zip_base64", "package_sha256", "package_bytes", "release_gate_report", "release_decision", "blockers", "release_gate_bundle_digest", "evidence_status", "evidence_kind", "source_system", "evidence_classification", "source_artifact_digest", "source_reference", "validation_report", "design_id", "design_revision", "pdk_manifest_artifact_id", "device_id", "qualification_report", "reliability_summary", "genealogy_report"):
             if key in data:
                 view[key] = data[key]
         return view

@@ -342,6 +342,7 @@
   function showPhysicalLayout(item) {
     state.currentLayout = item;
     $("pdk-gdsii-panel").hidden = false;
+    updateGdsiiButton();
     $("physical-layout-preview-panel").hidden = false;
     $("physical-layout-frame").srcdoc = item.svg;
     $("physical-layout-report").textContent = JSON.stringify({

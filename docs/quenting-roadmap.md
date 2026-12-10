@@ -37,6 +37,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | Verified — Q10.1–Q10.5 complete; final Q10 checkpoint |
 | Q11 | Unified Quenting Studio and project lifecycle | P1 | Verified and complete — Q11.1–Q11.5 verified; no Q11.6 |
 | Q12 | Integrated reference workflow and external qualification evidence | P0 | Verified — Q12.1–Q12.6 complete as a software evidence workflow; physical qualification remains not established |
+| Q13 | Autonomous quantum chip design and pre-foundry engineering | P0 | Active — implementation baseline on `quenting/q13-pre-foundry-chip-design`; physical qualification remains externally gated |
 
 ### Q0 — Baseline audit and acceptance framework
 

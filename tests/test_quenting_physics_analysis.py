@@ -60,6 +60,16 @@ class ReferenceTransmonPhysicsAnalysisTests(unittest.TestCase):
             report["results"][0]["optimized_EC_GHz"], 0.22311, places=3
         )
 
+    def test_optimizer_reports_non_convergence_instead_of_claiming_a_fit(self):
+        specification = self.reference_specification()
+        report = optimize_reference_transmon_parameters(
+            specification, max_iterations=1
+        )
+        self.assertEqual(report["optimization_status"], "not_converged")
+        self.assertTrue(all(
+            not item["target_fit_converged"] for item in report["results"]
+        ))
+
     def test_refuses_non_synthetic_specification(self):
         specification = self.reference_specification()
         changed = replace(

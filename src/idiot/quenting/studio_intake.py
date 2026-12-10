@@ -795,10 +795,17 @@ class QuentingIntakeStore:
         )
 
     def list_drc_runs(self, project_id):
-        return {
-            "project_id": project_id,
-            "drc_runs": self._list_latest(project_id, "drc_run"),
-        }
+        records = self._list_latest(project_id, "drc_run")
+        for item in records:
+            item["report_artifacts"] = [
+                {key: report[key] for key in ("artifact_id", "media_type", "sha256", "size_bytes")}
+                for report in item.get("report_artifacts", [])
+            ]
+        return {"project_id": project_id, "drc_runs": records}
+
+    def get_drc_run(self, project_id, artifact_id):
+        self._load(project_id, artifact_id, "drc_run")
+        return self._view(self.result_store.get_artifact(artifact_id))
 
     def run_project_klayout_drc(self, project_id, export_artifact_id):
         """Run only a host-configured DRC deck bound to an exact PDK digest."""

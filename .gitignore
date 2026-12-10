@@ -12,3 +12,6 @@ venv/
 .env
 .env.*
 !.env.example
+
+# Project-local downloaded toolchains (never commit binaries)
+.tools/

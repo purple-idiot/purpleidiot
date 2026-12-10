@@ -27,6 +27,7 @@ from .physics_optimization import optimize_reference_transmon_parameters
 import base64
 import hashlib
 import json
+import os
 
 
 class QuentingIntakeStore:
@@ -45,6 +46,7 @@ class QuentingIntakeStore:
             "pdk_manifest": "pdk_manifest",
             "gdsii_export": "gdsii_export",
             "klayout_readback": "klayout_readback",
+            "drc_run": "drc_run",
             "physics_analysis": "physics_analysis",
             "physics_optimization": "physics_optimization",
         }[record_type]
@@ -56,6 +58,7 @@ class QuentingIntakeStore:
             "pdk_manifest": "PDK manifest",
             "gdsii_export": "GDSII export",
             "klayout_readback": "KLayout read-back",
+            "drc_run": "KLayout DRC run",
             "physics_analysis": "Ideal transmon physics analysis",
             "physics_optimization": "Ideal transmon parameter optimization",
         }
@@ -388,6 +391,122 @@ class QuentingIntakeStore:
                 "byte_count": len(export.content),
             },
         )
+
+    def list_drc_runs(self, project_id):
+        return {
+            "project_id": project_id,
+            "drc_runs": self._list_latest(project_id, "drc_run"),
+        }
+
+    def run_project_klayout_drc(self, project_id, export_artifact_id):
+        """Run only a host-configured DRC deck bound to an exact PDK digest."""
+        executable = os.environ.get("QUENTING_KLAYOUT_EXECUTABLE")
+        deck_path = os.environ.get("QUENTING_DRC_DECK_PATH")
+        output_root = os.environ.get("QUENTING_DRC_OUTPUT_ROOT")
+        approved_pdk_digest = os.environ.get("QUENTING_DRC_PDK_DIGEST")
+        if not all((executable, deck_path, output_root, approved_pdk_digest)):
+            return {
+                "status": "not_configured",
+                "message": (
+                    "Host DRC requires QUENTING_KLAYOUT_EXECUTABLE, "
+                    "QUENTING_DRC_DECK_PATH, QUENTING_DRC_OUTPUT_ROOT and "
+                    "QUENTING_DRC_PDK_DIGEST."
+                ),
+            }
+
+        export_artifact, data = self._load(
+            project_id, export_artifact_id, "gdsii_export"
+        )
+        layout_artifact_id = data["parent_artifact_id"]
+        layout_record = self.result_store.get_artifact(layout_artifact_id)
+        if layout_record["project_id"] != project_id:
+            raise ValueError("GDSII export layout belongs to another project")
+        pdk_artifact_id = data["pdk_manifest_artifact_id"]
+        pdk_record = self.result_store.get_artifact(pdk_artifact_id)
+        if pdk_record["project_id"] != project_id:
+            raise ValueError("GDSII export PDK manifest belongs to another project")
+
+        manifest = PDKManifest.from_dict(pdk_record["data"]["document"])
+        if manifest.digest() != data["pdk_manifest_digest"]:
+            raise ValueError("stored PDK manifest digest does not match GDSII lineage")
+        if manifest.digest() != approved_pdk_digest:
+            return {
+                "status": "blocked",
+                "message": "Configured DRC deck is not approved for this exact PDK manifest digest.",
+                "pdk_manifest_digest": manifest.digest(),
+            }
+
+        layout_data = layout_record["data"]
+        layout_document = layout_data["document"]
+        layout = PhysicalLayoutArtifact(
+            design_id=layout_document["design_id"],
+            revision=layout_document["revision"],
+            specification_digest=layout_document["specification_digest"],
+            geometry_count=layout_document["geometry_count"],
+            canonical_json=layout_data["canonical_json"],
+            svg=layout_data["svg"],
+            digest=layout_data["layout_digest"],
+            warnings=tuple(layout_document.get("warnings", ())),
+        )
+        export_document = data["document"]
+        export = ChipGDSIIExport(
+            content=base64.b64decode(data["gdsii_base64"], validate=True),
+            byte_digest=export_document["byte_digest"],
+            layout_digest=export_document["layout_digest"],
+            specification_digest=export_document["specification_digest"],
+            pdk_id=export_document["pdk_id"],
+            pdk_revision=export_document["pdk_revision"],
+            pdk_digest=export_document["pdk_digest"],
+            layer_bindings=tuple(
+                PhysicalLayerBinding(**item)
+                for item in export_document["layer_bindings"]
+            ),
+            cell_name=export_document["cell_name"],
+        )
+
+        from .klayout_drc import run_klayout_drc
+        result = run_klayout_drc(
+            export, layout, manifest, deck_path, executable, output_root,
+        )
+        provider_metadata = dict(result.provider_metadata)
+        document = {
+            "schema_version": 1,
+            "status": result.status,
+            "summary": result.summary,
+            "error_code": result.error_code,
+            "request_digest": result.request_digest,
+            "adapter_id": result.adapter_id,
+            "adapter_version": result.adapter_version,
+            "tool_name": result.tool_name,
+            "tool_version": result.tool_version,
+            "provider_metadata": provider_metadata,
+            "source_gdsii_artifact_id": export_artifact_id,
+            "source_layout_artifact_id": layout_artifact_id,
+            "source_pdk_manifest_artifact_id": pdk_artifact_id,
+        }
+        digest = hashlib.sha256(json.dumps(
+            document, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        ).encode("utf-8")).hexdigest()
+        record_id = "{}-drc-{}".format(data["record_id"], digest[:12])
+        for existing in self._list_latest(project_id, "drc_run"):
+            if existing["record_id"] == record_id:
+                return existing
+        saved = self._persist(
+            project_id,
+            "drc_run",
+            record_id,
+            data["revision"],
+            document,
+            parent_artifact_id=export_artifact_id,
+            extra_data={
+                "drc_status": result.status,
+                "drc_deck_sha256": provider_metadata.get("drc_deck_sha256"),
+                "report_artifacts": provider_metadata.get("report_artifacts", []),
+                "provider_metadata": provider_metadata,
+                "error_code": result.error_code,
+            },
+        )
+        return saved
 
     def list_klayout_readbacks(self, project_id):
         return {

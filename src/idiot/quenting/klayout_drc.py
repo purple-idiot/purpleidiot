@@ -5,7 +5,6 @@ from pathlib import Path
 import tempfile
 import uuid
 
-from .chip_spec import ChipSpecification
 from .gdsii_writer import ChipGDSIIExport
 from .layout_engine import PhysicalLayoutArtifact
 from .pdk import PDKManifest

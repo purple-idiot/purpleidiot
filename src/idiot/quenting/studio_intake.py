@@ -221,6 +221,11 @@ class QuentingIntakeStore:
             ))
         manifest = imported.manifest
         record_id = "{}@{}".format(manifest.pdk_id, manifest.revision)
+        for existing in self._list_latest(project_id, "pdk_manifest"):
+            if existing["record_id"] == record_id:
+                if existing.get("pdk_manifest_digest") == manifest.digest():
+                    return existing
+                raise ValueError("an immutable PDK manifest revision already exists with different content")
         return self._persist(
             project_id, "pdk_manifest", record_id, 1,
             manifest.as_dict(),
@@ -309,6 +314,11 @@ class QuentingIntakeStore:
         )
         layout_artifact_id = data["parent_artifact_id"]
         layout_artifact = self.result_store.get_artifact(layout_artifact_id)
+        if layout_artifact["project_id"] != project_id:
+            raise ValueError("GDSII export parent layout belongs to another project")
+        pdk_artifact = self.result_store.get_artifact(data["pdk_manifest_artifact_id"])
+        if pdk_artifact["project_id"] != project_id:
+            raise ValueError("GDSII export PDK manifest belongs to another project")
         layout_data = layout_artifact["data"]
         layout_document = layout_data["document"]
         layout = PhysicalLayoutArtifact(

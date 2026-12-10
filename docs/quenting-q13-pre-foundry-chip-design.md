@@ -1,6 +1,6 @@
 # Q13 — Autonomous Quantum Chip Design and Pre-Foundry Engineering
 
-Status: **Active — Q13.1/Q13.2 implementation delivered; Q13.3 native GDSII export implementation added; independent verification pending**  
+Status: **Active — Q13.1/Q13.2 implementation delivered; Q13.3 GDSII generation and in-process structural read-back implemented; CI rerun pending**  
 Branch: `quenting/q13-pre-foundry-chip-design`  
 Reference design: provider-neutral two-qubit superconducting transmon prototype  
 Hardware ownership: not required for design and pre-foundry software validation  
@@ -133,6 +133,12 @@ The built-in writer in `src/idiot/quenting/gdsii_writer.py` now has a Q13 path t
 The export is returned as an in-memory byte bundle with a provenance manifest; persistence is left to trusted host code. Focused tests check GDSII record framing, expected boundary/path records, explicit layer mappings, layer-purpose mismatch, unit mismatch and artifact tampering.
 
 **Still outstanding for Q13.3:** independent parsing of the generated file with a separate tool (for example, KLayout), verification of cell/layer/shape counts after read-back, and execution against an actual selected PDK. The current PDK fixture is synthetic test data and is not a foundry process kit. GDSII generation is not DRC/LVS or fabrication sign-off.
+
+## Q13.3 structural read-back implementation
+
+A separate module, `src/idiot/quenting/gdsii_validation.py`, now parses the supported GDSII record subset independently of the writer code. It checks record lengths and framing, library and structure boundaries, layer/datatype records, PATH widths, XY coordinate payloads, closed BOUNDARY polygons, units and element counts. `verify_chip_gdsii_export()` additionally binds the read-back byte digest, cell name and geometry count to the exact export bundle and source layout artifact.
+
+This is an in-process parser, not a separate EDA implementation. Independent KLayout read-back remains a required next gate. The first CI run found and exposed the writer digest newline mismatch and an incorrectly placed test expectation; both were corrected. The latest full CI rerun is pending.
 
 ## Current verified starting point
 

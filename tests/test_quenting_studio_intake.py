@@ -107,6 +107,22 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
             len(proposal["approved_specification"]["specification_digest"]), 64
         )
 
+        missing_mode = self.client.post(
+            "/api/quenting/projects/{}/engineering-proposals/{}/chip-specification".format(
+                self.project_id, proposal["artifact_id"]
+            ),
+            json={},
+        )
+        self.assertEqual(missing_mode.status_code, 400)
+
+        unsupported_mode = self.client.post(
+            "/api/quenting/projects/{}/engineering-proposals/{}/chip-specification".format(
+                self.project_id, proposal["artifact_id"]
+            ),
+            json={"parameter_source": "user_supplied"},
+        )
+        self.assertEqual(unsupported_mode.status_code, 400)
+
         generated_specification = self.client.post(
             "/api/quenting/projects/{}/engineering-proposals/{}/chip-specification".format(
                 self.project_id, proposal["artifact_id"]
@@ -172,6 +188,15 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
         self.assertEqual(
             reopened.json()["proposals"][0]["approved_specification"]["design_name"],
             "Northstar Q2",
+        )
+
+        reopened_specs = self.client.get(
+            "/api/quenting/projects/{}/chip-specifications".format(self.project_id)
+        )
+        self.assertEqual(reopened_specs.status_code, 200)
+        self.assertEqual(
+            reopened_specs.json()["chip_specifications"][0]["specification_digest"],
+            chip_specification["specification_digest"],
         )
 
     def test_design_intake_page_and_script_are_served(self):

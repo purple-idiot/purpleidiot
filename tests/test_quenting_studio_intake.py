@@ -220,6 +220,20 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
             {"layer_role": "metal", "layer_name": "metal", "purpose": "metal"},
             {"layer_role": "junction", "layer_name": "junction", "purpose": "junction"},
         ]
+        missing_binding = self.client.post(
+            "/api/quenting/projects/{}/physical-layouts/{}/gdsii-exports".format(
+                self.project_id, layout["artifact_id"]
+            ),
+            json={
+                "pdk_manifest_artifact_id": pdk_manifest["artifact_id"],
+                "layer_bindings": [
+                    {"layer_role": "metal", "layer_name": "metal", "purpose": "metal"}
+                ],
+                "cell_name": "NORTHSTAR_Q2",
+            },
+        )
+        self.assertEqual(missing_binding.status_code, 400)
+
         gdsii_response = self.client.post(
             "/api/quenting/projects/{}/physical-layouts/{}/gdsii-exports".format(
                 self.project_id, layout["artifact_id"]
@@ -343,6 +357,7 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
         self.assertIn("Compile structural layout", script.text)
         self.assertIn("Download GDSII", script.text)
         self.assertIn("Create synthetic reference layer map", page.text)
+        self.assertIn("KLayout read-back", script.text)
         self.assertIn("Yes — accept", script.text)
         self.assertIn("No — reject", script.text)
 

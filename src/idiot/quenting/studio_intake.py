@@ -8,6 +8,7 @@ from .proposal import (
     EngineeringProposal,
     available_reference_design_profiles,
 )
+from .architecture import build_chip_specification_from_approved_requirements
 
 
 class QuentingIntakeStore:
@@ -17,17 +18,19 @@ class QuentingIntakeStore:
         self.result_store = result_store
 
     def _persist(self, project_id, record_type, record_id, revision, document,
-                 parent_artifact_id=None, approved_specification=None):
+                 parent_artifact_id=None, approved_specification=None, extra_data=None):
         artifact_type = {
             "engineering_case": "engineering_case",
             "design_proposal": "design_proposal",
+            "chip_specification": "chip_specification",
         }[record_type]
-        title = "{} {} r{}".format(
-            "Engineering case" if record_type == "engineering_case" else "Design proposal",
-            record_id,
-            revision,
-        )
-        objective = document.get("objective", "")
+        labels = {
+            "engineering_case": "Engineering case",
+            "design_proposal": "Design proposal",
+            "chip_specification": "Chip specification",
+        }
+        title = "{} {} r{}".format(labels[record_type], record_id, revision)
+        objective = document.get("objective") or document.get("name", "")
         summary = (objective or "Draft engineering record awaiting user input.")[:4000]
         data = {
             "record_type": record_type,
@@ -38,6 +41,8 @@ class QuentingIntakeStore:
         }
         if approved_specification is not None:
             data["approved_specification"] = approved_specification
+        if extra_data:
+            data.update(extra_data)
         artifact = self.result_store.create_artifact(project_id, {
             "title": title[:160],
             "artifact_type": artifact_type,
@@ -69,6 +74,9 @@ class QuentingIntakeStore:
         }
         if "approved_specification" in data:
             view["approved_specification"] = data["approved_specification"]
+        for key in ("specification_digest", "parameter_source"):
+            if key in data:
+                view[key] = data[key]
         return view
 
     def _load(self, project_id, artifact_id, expected_type):
@@ -175,6 +183,37 @@ class QuentingIntakeStore:
             proposal.revision, proposal.as_dict(),
             parent_artifact_id=artifact_id,
             approved_specification=approved,
+        )
+
+    def list_chip_specifications(self, project_id):
+        return {
+            "project_id": project_id,
+            "chip_specifications": self._list_latest(project_id, "chip_specification"),
+        }
+
+    def generate_chip_specification(self, project_id, proposal_artifact_id,
+                                    parameter_source):
+        parent, data = self._load(
+            project_id, proposal_artifact_id, "design_proposal"
+        )
+        proposal = EngineeringProposal.from_dict(data["document"])
+        if not proposal.ready_for_specification:
+            raise ValueError("proposal must be approved before chip specification generation")
+        approved = proposal.to_approved_specification()
+        specification = build_chip_specification_from_approved_requirements(
+            approved, parameter_source=parameter_source
+        )
+        return self._persist(
+            project_id,
+            "chip_specification",
+            specification.design_id,
+            proposal.revision,
+            specification.as_dict(),
+            parent_artifact_id=proposal_artifact_id,
+            extra_data={
+                "specification_digest": specification.digest(),
+                "parameter_source": parameter_source,
+            },
         )
 
     def decide_requirement(self, project_id, artifact_id, requirement_id,

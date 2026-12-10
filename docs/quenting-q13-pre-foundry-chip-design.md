@@ -1,6 +1,6 @@
 # Q13 — Autonomous Quantum Chip Design and Pre-Foundry Engineering
 
-Status: **Active — Q13.1/Q13.2 delivered; Q13.3 GDSII generation, structural read-back and optional external KLayout adapter implemented; CI rerun pending**  
+Status: **Active — Q13.1–Q13.3 software implementation in place; Q13.5 ideal transmon circuit model added; CI rerun pending**  
 Branch: `quenting/q13-pre-foundry-chip-design`  
 Reference design: provider-neutral two-qubit superconducting transmon prototype  
 Hardware ownership: not required for design and pre-foundry software validation  
@@ -145,6 +145,13 @@ This is an in-process parser, not a separate EDA implementation. Independent KLa
 `src/idiot/quenting/klayout_validation.py` adds an optional host-tool integration that invokes the KLayout executable in batch mode, reads the exact generated GDSII bytes, and checks the top-cell identity, cell count, per-layer shape counts, layer/datatype pairs and database-unit grid against the source layout and the in-process reader. It uses the KLayout CLI and does not import or bundle KLayout's Python package.
 
 The adapter and its orchestration are covered with mocked executable responses in unit tests. **No real KLayout executable has been run in this environment yet.** The next acceptance evidence must come from a host with KLayout installed, followed by a real process kit and rule deck. The synthetic test PDK is not an actual fabrication process.
+
+## Q13.5 circuit-level transmon model implemented
+
+`src/idiot/quenting/transmon_physics.py` adds an ideal single-transmon charge-basis Hamiltonian,
+`H/h = 4 EC (n-ng)^2 - EJ cos(phi)`, with EJ and EC in GHz. It computes low-lying energy levels using a symmetric-tridiagonal Sturm sequence and reports transition frequencies, anharmonicity, charge offset and a charge-basis cutoff convergence comparison. The implementation uses the Python standard library and has focused tests for spectrum sign/behavior, charge-offset sensitivity, deterministic results and input validation.
+
+**Model boundary:** this is a circuit-level ideal transmon model. EJ/EC are explicit model inputs; the software does not extract them from layout geometry, simulate electromagnetic fields, infer junction parameters from a process, or predict fabricated-device performance. Those require a validated process stack, EM solver and measured calibration data.
 
 ## Current verified starting point
 

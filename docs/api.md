@@ -1346,3 +1346,11 @@ The optimizer uses finite-difference Newton updates with backtracking and positi
 - `GET /api/quenting/projects/{project_id}/drc-runs` — list immutable DRC execution records and retained report artifacts.
 
 The host must configure `QUENTING_KLAYOUT_EXECUTABLE`, `QUENTING_DRC_DECK_PATH`, `QUENTING_DRC_OUTPUT_ROOT` and `QUENTING_DRC_PDK_DIGEST`. The last value must exactly match the selected PDK manifest digest; otherwise execution is blocked. Clients cannot submit executable paths or deck scripts. A completed deck execution is not a zero-violation result; the saved `.lyrdb` report must be reviewed. No LVS or fabrication sign-off is inferred.
+
+
+### Quenting Q15.7 — Pre-foundry engineering handoff
+
+- `POST /api/quenting/projects/{project_id}/gdsii-exports/{artifact_id}/pre-foundry-package` — build a deterministic ZIP handoff from the exact GDSII export and its approved case/proposal, chip specification, layout and PDK lineage.
+- `GET /api/quenting/projects/{project_id}/pre-foundry-packages` — list immutable handoff packages, their SHA-256 digests and release-gate assessments.
+
+The archive contains the available design and verification records plus a machine-readable manifest and blocked/missing evidence list. The existing `PhysicalDesignReleaseGate` is applied with its full Q7 core evidence requirements. A generated archive is a reproducible engineering handoff, not a passed release: missing DRC interpretation, LVS, independent review, foundry sign-off and other required evidence remain blocked. The current project result store imposes a 2 MiB JSON-data limit; package generation fails explicitly when the ZIP exceeds its bounded size rather than silently truncating it.

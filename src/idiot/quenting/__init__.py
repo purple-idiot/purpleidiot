@@ -186,6 +186,7 @@ from .proposal import (
     RequirementDecision,
     EngineeringProposal,
     build_reference_design_proposal,
+    available_reference_design_profiles,
 )
 __all__ += [
     "ENGINEERING_PROPOSAL_SCHEMA_VERSION",
@@ -193,4 +194,5 @@ __all__ += [
     "RequirementDecision",
     "EngineeringProposal",
     "build_reference_design_proposal",
+    "available_reference_design_profiles",
 ]

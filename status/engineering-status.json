@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "repository": "purple-idiot/purpleidiot",
+  "updated_at": null,
+  "remote_sync": {
+    "status": "not_started",
+    "last_success_at": null,
+    "message": "Waiting for local Codex publisher setup."
+  },
+  "workstreams": [
+    {
+      "id": "architecture-readiness",
+      "status": "unknown",
+      "worker": null,
+      "task": null,
+      "branch": null,
+      "worktree": null,
+      "heartbeat_at": null,
+      "updated_at": null,
+      "latest_commit": null,
+      "test_status": "unknown",
+      "test_command": null,
+      "blockers": []
+    },
+    {
+      "id": "device-engineering",
+      "status": "unknown",
+      "worker": null,
+      "task": null,
+      "branch": null,
+      "worktree": null,
+      "heartbeat_at": null,
+      "updated_at": null,
+      "latest_commit": null,
+      "test_status": "unknown",
+      "test_command": null,
+      "blockers": []
+    },
+    {
+      "id": "physical-cad",
+      "status": "unknown",
+      "worker": null,
+      "task": null,
+      "branch": null,
+      "worktree": null,
+      "heartbeat_at": null,
+      "updated_at": null,
+      "latest_commit": null,
+      "test_status": "unknown",
+      "test_command": null,
+      "blockers": []
+    },
+    {
+      "id": "simulation-engineering",
+      "status": "unknown",
+      "worker": null,
+      "task": null,
+      "branch": null,
+      "worktree": null,
+      "heartbeat_at": null,
+      "updated_at": null,
+      "latest_commit": null,
+      "test_status": "unknown",
+      "test_command": null,
+      "blockers": []
+    },
+    {
+      "id": "technology-verification",
+      "status": "unknown",
+      "worker": null,
+      "task": null,
+      "branch": null,
+      "worktree": null,
+      "heartbeat_at": null,
+      "updated_at": null,
+      "latest_commit": null,
+      "test_status": "unknown",
+      "test_command": null,
+      "blockers": []
+    },
+    {
+      "id": "manufacturing-export",
+      "status": "unknown",
+      "worker": null,
+      "task": null,
+      "branch": null,
+      "worktree": null,
+      "heartbeat_at": null,
+      "updated_at": null,
+      "latest_commit": null,
+      "test_status": "unknown",
+      "test_command": null,
+      "blockers": []
+    },
+    {
+      "id": "independent-acceptance",
+      "status": "unknown",
+      "worker": null,
+      "task": null,
+      "branch": null,
+      "worktree": null,
+      "heartbeat_at": null,
+      "updated_at": null,
+      "latest_commit": null,
+      "test_status": "unknown",
+      "test_command": null,
+      "blockers": []
+    }
+  ],
+  "events": [],
+  "decisions": []
+}

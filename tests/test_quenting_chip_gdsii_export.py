@@ -21,8 +21,8 @@ def _pdk(units="um"):
 
 def _bindings():
     return (
-        PhysicalLayerBinding("metal", "METAL"),
-        PhysicalLayerBinding("junction", "JUNCTION"),
+        PhysicalLayerBinding("metal", "METAL", "conductor"),
+        PhysicalLayerBinding("junction", "JUNCTION", "junction"),
     )
 
 
@@ -58,8 +58,17 @@ class ChipSpecGDSIIExportTests(unittest.TestCase):
         layout = compile_physical_layout(build_two_qubit_transmon_reference())
         with self.assertRaisesRegex(ValueError, "no explicit PDK layer binding"):
             build_chip_spec_gdsii_export(
-                layout, _pdk(), (PhysicalLayerBinding("metal", "METAL"),)
+                layout, _pdk(), (PhysicalLayerBinding("metal", "METAL", "conductor"),)
             )
+
+    def test_rejects_mismatched_layer_purpose(self):
+        layout = compile_physical_layout(build_two_qubit_transmon_reference())
+        bindings = (
+            PhysicalLayerBinding("metal", "METAL", "junction"),
+            PhysicalLayerBinding("junction", "JUNCTION", "junction"),
+        )
+        with self.assertRaisesRegex(ValueError, "purpose does not match"):
+            build_chip_spec_gdsii_export(layout, _pdk(), bindings)
 
     def test_rejects_non_micrometre_pdk_without_conversion(self):
         layout = compile_physical_layout(build_two_qubit_transmon_reference())

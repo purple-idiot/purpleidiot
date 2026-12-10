@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
+from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 
@@ -305,6 +306,57 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
         )
         self.assertEqual(drc_runs.status_code, 200)
         self.assertEqual(drc_runs.json()["drc_runs"], [])
+
+        fake_drc_result = SimpleNamespace(
+            status="succeeded",
+            summary="KLayout DRC deck completed; inspect report.",
+            error_code=None,
+            request_digest="a" * 64,
+            adapter_id="klayout.batch",
+            adapter_version="0.1.0",
+            tool_name="KLayout batch",
+            tool_version="host-configured",
+            provider_metadata={
+                "exit_code": 0,
+                "drc_deck_sha256": "b" * 64,
+                "pdk_digest": pdk_manifest["pdk_manifest_digest"],
+                "layout_digest": layout["layout_digest"],
+                "gdsii_byte_digest": gdsii_export["document"]["byte_digest"],
+                "report_artifacts": [{
+                    "artifact_id": "klayout-report-test",
+                    "media_type": "application/vnd.klayout.report",
+                    "sha256": "c" * 64,
+                    "size_bytes": 11,
+                    "content_base64": "dGVzdC1yZXBvcnQ=",
+                }],
+            },
+        )
+        with patch.dict("os.environ", {
+            "QUENTING_KLAYOUT_EXECUTABLE": "klayout",
+            "QUENTING_DRC_DECK_PATH": "/host/trusted/process.drc",
+            "QUENTING_DRC_OUTPUT_ROOT": "/tmp/quenting-drc",
+            "QUENTING_DRC_PDK_DIGEST": pdk_manifest["pdk_manifest_digest"],
+        }, clear=True):
+            with patch(
+                "idiot.quenting.klayout_drc.run_klayout_drc",
+                return_value=fake_drc_result,
+            ):
+                saved_drc = self.client.post(drc_url)
+        self.assertEqual(saved_drc.status_code, 200, saved_drc.text)
+        drc_artifact = saved_drc.json()
+        self.assertEqual(drc_artifact["record_type"], "drc_run")
+        self.assertEqual(drc_artifact["drc_status"], "succeeded")
+        self.assertEqual(
+            drc_artifact["parent_artifact_id"], gdsii_export["artifact_id"]
+        )
+        self.assertEqual(
+            drc_artifact["report_artifacts"][0]["content_base64"],
+            "dGVzdC1yZXBvcnQ=",
+        )
+        drc_runs = self.client.get(
+            "/api/quenting/projects/{}/drc-runs".format(self.project_id)
+        )
+        self.assertEqual(len(drc_runs.json()["drc_runs"]), 1)
 
         listed_gdsii = self.client.get(
             "/api/quenting/projects/{}/gdsii-exports".format(self.project_id)

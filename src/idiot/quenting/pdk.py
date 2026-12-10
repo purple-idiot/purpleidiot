@@ -237,3 +237,30 @@ def import_pdk_manifest(document):
             raise ValueError("PDK manifest text must be valid JSON") from exc
     manifest = PDKManifest.from_dict(document)
     return PDKImportResult(manifest, validate_pdk_manifest(manifest))
+
+
+def build_synthetic_reference_pdk_manifest():
+    """Return an explicitly illustrative two-layer map, never a foundry PDK."""
+    return PDKManifest(
+        pdk_id="quenting-synthetic-transmon-reference",
+        revision="1.0",
+        units="um",
+        layers=(
+            TechnologyLayer(
+                "metal", 1, 0, "metal",
+                "Illustrative metal drawing layer; not a foundry layer definition.",
+            ),
+            TechnologyLayer(
+                "junction", 2, 0, "junction",
+                "Illustrative junction intent layer; not a foundry layer definition.",
+            ),
+        ),
+        source_provenance=(
+            "Quenting synthetic reference layer map; not supplied or authenticated by a foundry."
+        ),
+        foundry="",
+        metadata={
+            "classification": "synthetic_reference_layer_map",
+            "not_for_fabrication": True,
+        },
+    )

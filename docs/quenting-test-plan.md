@@ -716,3 +716,103 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - PDK manifest/layer mapping, PDK-bound design-rule deck, GDSII/OASIS writer, physical DRC, LVS and foundry sign-off must remain visibly blocked when not selected and executed. No synthetic pass or fabrication-ready claim is permitted.
 - Focused tests cover matching/mismatched workflow identity, workflow digest tampering, explicit binding completeness/uniqueness, deterministic artifact and handoff digests, stage ordering, and blocked external dependencies.
 - Acceptance requires focused Q12.3 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.
+
+
+## Q15.2 — Engineering intake and approved requirements
+
+- Case creation preserves the exact objective and begins with no inferred requirements.
+- Discovery answers are explicit, timestamped, actor-labelled and revisioned; repeated answers append history.
+- Reference-profile discovery does not select a default. Unsupported or omitted profile IDs fail closed.
+- Every proposal begins pending. Design name and explicit decisions are required before an approved requirements document is emitted.
+- Rejecting a required reference-profile item blocks approval; optional rejected proposals are excluded from the approved set.
+- Decision history is append-only, revision ordered, timezone-aware and preserved by serialization/reconstruction.
+- Approved requirements documents have a SHA-256 content digest and remain distinct from chip specifications, physical layouts and solver results.
+- Studio persistence writes every case/proposal mutation as a new project-scoped result artifact with parent linkage; cross-project artifact use is rejected.
+- Studio API tests cover objective intake, answer capture, profile selection, name save, Yes/No decisions, approval, listing, restart persistence and invalid inputs.
+- Studio page and JavaScript asset are served from the packaged local Studio application.
+- External hardware, PDK, DRC/LVS, EM, QPU, fabrication and qualification stages remain unclaimed until real external execution evidence exists.
+
+
+## Q15.3 — Requirements-to-chip-specification generation
+
+- Reject an unapproved, incomplete or tampered requirements document.
+- Validate the approved profile ID/name, canonical requirement catalogue, digest and final decision-history state.
+- Require an explicit parameter source; no default is permitted.
+- Generate only the supported two-qubit transmon reference profile with `synthetic_reference` values.
+- Bind approved-requirements digest, proposal ID and case ID into chip-specification provenance.
+- Preserve unselected substrate, junction process and PDK assumptions.
+- Confirm structural geometry validation passes while retaining warnings that process design rules, minimum clearance, impedance, EM and thermal checks were not run.
+- Persist the chip specification as an immutable project artifact parent-linked to the exact approved proposal.
+- Repeated generation for the same proposal artifact and parameter source is idempotent.
+- Studio requires an unchecked explicit consent control before using synthetic values and displays the values before generation.
+
+
+## Q15.4 — Structural physical layout integration
+
+- Reconstruct the chip specification from the exact project artifact and reject stale/cross-project source artifacts.
+- Run structural geometry validation before compilation; do not persist a layout if validation fails.
+- Verify deterministic canonical JSON/SVG output and source specification digest.
+- Persist the physical layout as a parent-linked immutable project artifact.
+- Verify repeat compilation for the same specification artifact is idempotent.
+- Verify saved layout metadata and SVG survive Studio restart.
+- Verify the Studio preview is sandboxed and displays the structural validation warnings.
+- Preserve the explicit boundary that structural validation is not PDK DRC/LVS, spacing/overlap, impedance, EM, thermal, mask or fabrication validation.
+
+
+## Q15.5 — PDK manifest and GDSII handoff
+
+- Validate imported PDK manifest schema, units, layer identities and digest; reject invalid manifests.
+- Mark the built-in reference map as synthetic and not-for-fabrication.
+- Require explicit geometry-role bindings for every used physical layer role.
+- Reject missing roles, duplicate bindings, unknown layer names and purpose mismatches.
+- Generate deterministic GDSII bytes and verify the in-process record structure, cell identity, layer counts and byte digest.
+- Persist the export with exact layout and PDK manifest lineage; repeated identical exports are idempotent.
+- Verify GDSII bytes survive project restart and can be downloaded.
+- KLayout host read-back must report passed/not_available/failed distinctly; executed reports persist as parent-linked evidence, while not_available means no execution occurred. It must never be confused with DRC/LVS.
+- Do not report process-specific DRC/LVS, EM, thermal or fabrication acceptance without trusted external decks and evidence.
+
+
+## Q15.6 — Ideal transmon spectrum analysis
+
+- Require a synthetic-reference ChipSpecification and reject unsupported parameter provenance.
+- Derive EJ/EC from each transmon's target frequency and negative anharmonicity using the documented leading-order approximation.
+- Run the exact charge-basis solver with recorded charge offset, cutoff and level count.
+- Verify numerical convergence and preserve predicted transition frequencies, anharmonicity and residuals.
+- Do not mark target matching or fabrication validation as passed merely because the numerical solver converged.
+- Persist per-design physics analysis as an immutable project artifact parent-linked to the exact chip specification.
+- Verify repeat analysis with identical inputs/settings is idempotent and survives restart.
+- Preserve explicit exclusions for coupled-chip behavior, resonators, losses, drive, EM, thermal and fabrication.
+
+
+### Q15.6 parameter-fit extension
+
+- Start from the documented leading-order EJ/EC estimate and fit the exact charge-basis transition frequency and anharmonicity with finite-difference Newton/backtracking.
+- Enforce positive EJ/EC candidates and deterministic stopping criteria.
+- Verify each fitted residual is within the configured tolerance when convergence is reported.
+- Report non-convergence honestly if the Jacobian is singular, backtracking cannot improve the fit, or the iteration limit is reached.
+- Persist the fit as an immutable, idempotent project artifact parent-linked to the exact chip specification.
+- Preserve the boundary that only isolated-transmon circuit parameters are optimized; no coupler, readout, layout, PDK, EM or fabrication variables are optimized.
+
+
+## Q15.6 — Host-configured process DRC
+
+- Reject execution when required host configuration is absent.
+- Block execution when the configured approved PDK digest differs from the selected manifest digest.
+- Never accept executable or deck paths from the HTTP request body.
+- Verify the DRC runner receives the exact GDSII bytes, layout identity and matching PDK manifest.
+- Preserve report bytes and verify their digest; bind evidence to source GDSII, layout, PDK and deck digests.
+- Verify failed execution is distinguishable from successful deck execution.
+- Ensure successful execution is labelled as requiring report review, not zero violations or sign-off.
+- Verify UI can download the report and displays blocked/not-configured outcomes.
+
+
+## Q15.7 — Reproducible pre-foundry handoff package
+
+- Reject cross-project or broken parent lineage between approved proposal, chip specification, layout, PDK and GDSII export.
+- Include the exact approved case/proposal, specification, layout JSON/SVG, PDK manifest, GDSII bytes and all available linked verification/physics reports.
+- Verify the manifest records source artifact IDs/content digests and each packaged file's SHA-256 and byte count.
+- Verify the ZIP is deterministic for identical source artifacts and idempotent across repeated builds.
+- Run the existing physical-design release gate with the full required evidence set; missing DRC interpretation, LVS, independent review and foundry sign-off must remain blocked.
+- Verify the Studio can list packages and download the exact ZIP bytes.
+- Reject packages exceeding the bounded result-store payload size with a clear error; never truncate or omit files silently.
+- Verify the archive is described as a pre-foundry handoff, not foundry release or fabrication authorization.

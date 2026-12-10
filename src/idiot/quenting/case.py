@@ -6,6 +6,7 @@ same entry point can be used for different kinds of engineered products.
 """
 
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from uuid import uuid4
 
 
@@ -19,10 +20,15 @@ class Case:
     requirements: list = field(default_factory=list)
     constraints: list = field(default_factory=list)
     acceptance_criteria: list = field(default_factory=list)
+    discovery_answers: list = field(default_factory=list)
+    revision: int = 1
 
     def __post_init__(self):
         if not isinstance(self.objective, str):
             raise TypeError("objective must be a string")
+        self.discovery_answers = list(self.discovery_answers)
+        if not isinstance(self.revision, int) or self.revision < 1:
+            raise ValueError("revision must be a positive integer")
 
     def discovery_questions(self):
         """Return the next human-led discovery prompts without inventing targets.
@@ -67,6 +73,69 @@ class Case:
             },
         ]
 
+    def answer_discovery_question(self, question_id, answer, actor="user"):
+        """Record a human answer without inferring additional requirements.
+
+        Repeated answers are appended as new revisions; earlier answers remain
+        in the case history. Answering the initial objective prompt sets the
+        case objective to the exact supplied text.
+        """
+        if not isinstance(question_id, str) or not question_id.strip():
+            raise ValueError("question_id must be a non-empty string")
+        if not isinstance(answer, str) or not answer.strip():
+            raise ValueError("answer must be a non-empty string")
+        if not isinstance(actor, str) or not actor.strip():
+            raise ValueError("actor must be a non-empty string")
+        question_id = question_id.strip()
+        known_ids = {item["id"] for item in self.discovery_questions()}
+        if question_id not in known_ids:
+            raise KeyError("unknown discovery question: {}".format(question_id))
+        answer = answer.strip()
+        if question_id == "objective":
+            self.objective = answer
+        self.revision += 1
+        record = {
+            "question_id": question_id,
+            "answer": answer,
+            "actor": actor.strip(),
+            "answered_at": datetime.now(timezone.utc).isoformat(),
+            "revision": self.revision,
+        }
+        self.discovery_answers.append(record)
+        return dict(record)
+
+    def propose_reference_design(self, profile_id):
+        """Create pending feature proposals for an explicitly selected profile.
+
+        The profile is never selected implicitly. Every proposal starts pending;
+        the caller must record an accept/reject decision before approval.
+        """
+        from .proposal import build_reference_design_proposal
+
+        return build_reference_design_proposal(
+            case_id=self.case_id,
+            objective=self.objective,
+            profile_id=profile_id,
+        )
+
+    @classmethod
+    def from_dict(cls, value):
+        """Restore a case snapshot while preserving its identity and answer history."""
+        if not isinstance(value, dict):
+            raise TypeError("case document must be a dictionary")
+        if value.get("schema_version") != 1:
+            raise ValueError("unsupported engineering case schema version")
+        return cls(
+            case_id=value["case_id"],
+            status=value.get("status", "draft"),
+            objective=value.get("objective", ""),
+            requirements=list(value.get("requirements", ())),
+            constraints=list(value.get("constraints", ())),
+            acceptance_criteria=list(value.get("acceptance_criteria", ())),
+            discovery_answers=list(value.get("discovery_answers", ())),
+            revision=value.get("revision", 1),
+        )
+
     def as_dict(self):
         """Return the current case definition without adding inferred values."""
         return {
@@ -77,6 +146,8 @@ class Case:
             "requirements": list(self.requirements),
             "constraints": list(self.constraints),
             "acceptance_criteria": list(self.acceptance_criteria),
+            "discovery_answers": [dict(item) for item in self.discovery_answers],
+            "revision": self.revision,
         }
 
 

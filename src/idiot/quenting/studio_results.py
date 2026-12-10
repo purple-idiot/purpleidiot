@@ -17,11 +17,11 @@ import uuid
 RESULTS_SCHEMA_VERSION = "1.0"
 ARTIFACT_TYPES = frozenset({
     "simulation_result", "diagnostic", "benchmark_comparison",
-    "evidence_bundle", "other",
+    "evidence_bundle", "engineering_case", "design_proposal", "chip_specification", "physical_layout", "pdk_manifest", "gdsii_export", "klayout_readback", "drc_run", "pre_foundry_package", "physics_analysis", "physics_optimization", "other",
 })
 EVIDENCE_CLASSIFICATIONS = frozenset({
     "simulated", "user_measurement", "hardware_observation",
-    "reference_data", "software_validation",
+    "reference_data", "software_validation", "engineering_record",
 })
 _MAX_DATA_BYTES = 2 * 1024 * 1024
 

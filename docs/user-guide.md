@@ -1005,3 +1005,31 @@ Quenting keeps these workflows explicit and evidence-based. A fabrication travel
 ### Quenting Studio workbench
 
 With the optional Studio dependencies installed and the local Studio server running, open `/quenting` for the quantum circuit workbench. Select a platform label, qubit count and simulator, enter gates line-by-line, and inspect the circuit diagram and shot counts. The workbench runs the same local simulator APIs and is not a hardware control console.
+
+
+### Quenting engineering design intake
+
+With the local Studio server running, open `/quenting/design-intake` from Quenting Studio. Select a project, enter an engineering objective, record discovery answers, choose a supported reference profile explicitly, name the design and accept or reject each proposed requirement. Each change is saved as a new immutable project result artifact; prior revisions remain available in the Results workspace.
+
+The first available profile is the two-qubit superconducting transmon reference case. The suggestions are a deterministic catalogue of the components already represented by that reference design; they are not AI-generated from arbitrary objectives. Nothing is pre-accepted. Rejecting a required component blocks approval of that reference profile.
+
+A successful approval produces a digest-bound requirements document. The user can then explicitly opt into the Q13 reference generator's synthetic targets to create a process-neutral `ChipSpecification`. The illustrative values are shown before generation and are never silently accepted. User-supplied physical target parameters are not implemented yet. The saved specification can be compiled into a deterministic JSON/SVG structural layout preview. The preview checks primitive integrity only; it does not check process rules, spacing, overlap, impedance, EM, thermal behavior, LVS, mask readiness or fabrication. It is not GDSII or a process-qualified layout. The local single-user interface records the actor label supplied by the client; it does not authenticate that identity.
+
+
+After opening a saved layout preview, the Design Intake workspace can import a PDK manifest and explicitly map geometry roles to PDK layers before generating a GDSII export. The built-in synthetic two-layer map is only for demonstration and is marked not-for-fabrication. GDSII includes an in-process structural read-back report and can be downloaded from the workspace. Optional KLayout read-back runs only when KLayout is installed on the Studio host. Neither operation is foundry DRC/LVS; a trusted process PDK and rule decks are still required.
+
+
+From a saved chip specification, you can also run the ideal transmon spectrum model. Quenting derives initial EJ/EC values from the illustrative target frequency and anharmonicity, runs the charge-basis solver independently for each transmon, and records the predicted spectrum and target residuals. A converged numerical solution does not mean the synthetic target has been met. The model does not simulate the coupler, readout network, loss, drive, EM fields, thermal behavior or fabrication.
+
+
+If the ideal spectrum report shows a target mismatch, the workspace can run the EJ/EC parameter fit. It uses a finite-difference Newton method with backtracking to match each isolated transmon's target frequency and anharmonicity. The report includes optimized values and residuals. This is a fit inside the ideal single-transmon model; it does not optimize coupling, readout, layout, process or EM behavior.
+
+
+### Process-specific DRC (host configured)
+
+After generating GDSII, the workspace offers **Run configured DRC**. This action works only when the Studio host administrator has configured a KLayout executable, a trusted DRC deck, an output directory and the exact PDK manifest digest approved for that deck. The browser cannot supply or replace those paths. Quenting stores the execution record and report bytes with the source GDSII, layout, PDK and deck digests. Download and inspect the report: a successful process execution does not mean zero violations, and this workflow does not claim LVS or foundry sign-off.
+
+
+### Build a pre-foundry engineering handoff
+
+From a saved GDSII export, choose **Build pre-foundry handoff**. Quenting packages the approved requirements, chip specification, structural layout, PDK manifest, GDSII, and any available KLayout, DRC and ideal-transmon analysis records. The ZIP contains a manifest with file hashes, source artifact identities, release-gate result and outstanding blockers. Download it for engineering review. The current gate intentionally remains blocked when required evidence such as interpreted DRC, LVS, independent review or foundry sign-off is absent. Building the ZIP does not authorize fabrication.

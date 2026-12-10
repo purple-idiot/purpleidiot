@@ -37,7 +37,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | Verified — Q10.1–Q10.5 complete; final Q10 checkpoint |
 | Q11 | Unified Quenting Studio and project lifecycle | P1 | Verified and complete — Q11.1–Q11.5 verified; no Q11.6 |
 | Q12 | Integrated reference workflow and external qualification evidence | P0 | Verified — Q12.1–Q12.6 complete as a software evidence workflow; physical qualification remains not established |
-| Q13 | Autonomous quantum chip design and pre-foundry engineering | P0 | Active — implementation baseline on `quenting/q13-pre-foundry-chip-design`; physical qualification remains externally gated |
+| Q13 | Autonomous quantum chip design and pre-foundry engineering | P0 | Active — Q13.1–Q13.5 software components merged; Q13.6–Q13.7 and real host/PDK/solver validation remain open |\n| Q14 | Natural-language engineering case intake | P0 | Verified — Q14 merged; objective and generic discovery prompts available; requirement approval/generation not yet implemented |\n| Q15 | Integrated end-to-end quantum-chip lifecycle | P0 | Active — lifecycle closure plan established; implementation proceeds from requirements approval through release and downstream evidence |
 
 ### Q0 — Baseline audit and acceptance framework
 
@@ -234,6 +234,29 @@ Q12 is decomposed into exactly six bounded milestones. Q12.6 is the final checkp
 - **Q12.6 — Independent review and qualification gate (verified; final checkpoint):** PR #293 squash-merged as `fae50c72f6cdbf7d54621981b905823906e64ad2`. Latest-head PR CI [#47975972345](https://github.com/purple-idiot/purpleidiot/actions/runs/47975972345) and post-merge main CI [#47976181573](https://github.com/purple-idiot/purpleidiot/actions/runs/47976181573) passed all ten jobs across Python 3.9–3.13 and MPS optional extras. The immutable review record binds the exact Q12.5 bundle digest, requires a distinct declared reviewer, timezone-aware timestamp, scope and all eight checklist responses, and fails closed on failed checks or unresolved major/blocking findings. Findings, resolution rationale and caller-supplied external references are recorded with a deterministic SHA-256 review digest. Reviewer identity is declared, not authenticated; external references are not independently validated. Software evidence acceptance remains separate from physical qualification, foundry sign-off and production authorization, all of which remain not established. Q12 is complete as a software evidence workflow; no Q12.7 is planned.
 
 Exit criteria: the selected reference workflow is reproducible from explicit inputs; each stage has traceable outputs and honest status; immutable evidence is integrity-checked; unavailable external steps remain blocked; independent review findings and open limitations are published. Physical/foundry/production claims require independent external evidence and are never inferred from simulation or synthetic fixtures.
+
+### Q14 — Natural-language engineering case intake
+
+**Verified:** PR #386 merged to `main` as `320b2b38a1088ebd71a20a41849bb26a13420868`. Post-merge workflow #48536726739 passed all ten Python 3.9–3.13 and MPS optional-extra jobs. The public API accepts a natural-language objective through `quenting.case(objective)` and returns device-agnostic discovery prompts. The prompts do not capture answers, infer requirements, provide approval controls or generate a design. Q14 is the intake foundation, not a completed design workflow.
+
+### Q15 — Integrated end-to-end quantum-chip lifecycle
+
+Q15 closes the gap between Quenting's existing APIs and a coherent, traceable quantum-chip engineering workflow. The first reference case remains the explicitly approved provider-neutral two-qubit superconducting transmon software design; it is not a framework-wide platform default.
+
+The lifecycle spans objective intake, approved requirements, architecture, logical/circuit design, physical layout, process mapping, export, DRC/LVS and physics/EM verification, optimization, pre-foundry release, independent review, authorized lab/QPU experiments, characterization/calibration, manufacturing/quality evidence and measured-data feedback.
+
+Q15 is decomposed into exactly nine milestones:
+- **Q15.1 — Lifecycle contract and gap baseline:** baseline and gap register documented on draft PR #387; Product Director review and overall Q15 acceptance remain open.
+- **Q15.2 — Approved engineering requirements:** implemented in the Studio/API on draft PR #387; workflow #48540913351 passed all ten CI jobs. Includes answer capture, design naming, structured proposals, independent accept/reject decisions and immutable project revisions.
+- **Q15.3 — Requirements-to-architecture and chip specification:** implemented on draft PR #387; approval digest/profile/decision history are validated, and the Q13 reference ChipSpecification is generated only after explicit opt-in to synthetic reference values. Workflow #48542116016 passed all ten jobs.
+- **Q15.4 — Complete reference physical design:** integrated Q13 structural geometry validation and deterministic JSON/SVG preview into Studio; complete process-aware geometry and spacing/overlap checks remain open. Workflow #48545574703 passed all ten jobs.
+- **Q15.5 — Executable physical verification:** project PDK manifest import, explicit layer mapping, GDSII export, in-process and optional KLayout read-back are implemented. Host-configured DRC now requires an exact PDK digest allowlist and retains the report; workflow #48551986026 passed all ten jobs. Real foundry PDK provenance and LVS remain unverified/blocked.
+- **Q15.6 — Physics/EM and engineering optimization:** ideal single-transmon spectrum analysis and EJ/EC target fitting are already exposed in the local Studio/API; coupled-chip physics, EM solver adapters, sweeps and measured-data calibration remain open; workflow #48551986026 passed the existing ideal-model integration tests.
+- **Q15.7 — Integrated pre-foundry release:** deterministic ZIP handoff, per-file hashes, source lineage and the existing full-core release-gate assessment are implemented on draft PR #387; missing DRC interpretation, LVS, independent review and foundry sign-off remain visibly blocked. workflow #48551986026 passed all ten jobs.
+- **Q15.8 — Lab, characterization and manufacturing integration:** bind Q8/Q9/Q10 evidence to the exact released design identity.
+- **Q15.9 — Studio end-to-end workflow and acceptance:** expose the lifecycle in Studio and publish remaining external blockers.
+
+Q15.1's detailed gap register and acceptance rules are maintained in [Quenting lifecycle closure plan](quenting-lifecycle-closure-plan.md). Software acceptance remains separate from real physical execution, foundry sign-off and production authorization. Conventional semiconductor/SoC design is a future separate toolchain and is not part of Q15.
 
 ## Recommended implementation order
 

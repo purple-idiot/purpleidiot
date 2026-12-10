@@ -178,3 +178,53 @@ from .transmon_control import TransmonDriveCalibration, calibrate_transmon_drive
 # Public engineering-case entry point.
 from .case import Case, case
 __all__ += ["Case", "case"]
+
+
+from .proposal import (
+    ENGINEERING_PROPOSAL_SCHEMA_VERSION,
+    RequirementProposal,
+    RequirementDecision,
+    EngineeringProposal,
+    build_reference_design_proposal,
+    available_reference_design_profiles,
+    validate_approved_specification,
+)
+__all__ += [
+    "ENGINEERING_PROPOSAL_SCHEMA_VERSION",
+    "RequirementProposal",
+    "RequirementDecision",
+    "EngineeringProposal",
+    "build_reference_design_proposal",
+    "available_reference_design_profiles",
+    "validate_approved_specification",
+]
+
+
+from .architecture import build_chip_specification_from_approved_requirements
+__all__ += ["build_chip_specification_from_approved_requirements"]
+
+
+from .pdk import (
+    PDKManifest,
+    PDKImportReport,
+    TechnologyLayer,
+    import_pdk_manifest,
+    validate_pdk_manifest,
+    build_synthetic_reference_pdk_manifest,
+)
+__all__ += [
+    "PDKManifest",
+    "PDKImportReport",
+    "TechnologyLayer",
+    "import_pdk_manifest",
+    "validate_pdk_manifest",
+    "build_synthetic_reference_pdk_manifest",
+]
+
+
+from .physics_analysis import analyze_reference_transmon_spectrum
+__all__ += ["analyze_reference_transmon_spectrum"]
+
+
+from .physics_optimization import optimize_reference_transmon_parameters
+__all__ += ["optimize_reference_transmon_parameters"]

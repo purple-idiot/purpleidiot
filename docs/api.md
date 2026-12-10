@@ -1267,3 +1267,92 @@ The model binding retains synthetic T1/T2 values but does not run a device-physi
 ## Q12.3 — Layout and physical-verification handoff
 
 The public API build_reference_physical_handoff(baseline, workflow, bindings) requires a validated Q12.1 ReferenceDesignBaseline, its matching digest-verified Q12.2 ReferenceDesignWorkflowResult, and explicit NetlistLayoutBinding records for every logical component. It returns a ReferencePhysicalHandoffResult with the placement report, generic geometry status, JSON/SVG planning artifacts and SHA-256 digests. PDK mapping, rule-deck evaluation, GDSII/OASIS export, DRC, LVS and foundry sign-off remain blocked until real external dependencies are explicitly selected and executed.
+
+
+## Quenting Q15.2 — Approved engineering requirements
+
+The Q14 engineering case can explicitly capture discovery answers with `case.answer_discovery_question(question_id, answer)`. Each answer is recorded with actor, timestamp and case revision; repeated answers append history. Answers do not automatically infer or create requirements. The case can then create a proposal for an explicitly selected reference profile. Discover available profiles with `quenting.available_reference_design_profiles()`, then call `case.propose_reference_design(profile_id)`. The initial `two_qubit_transmon_reference` profile presents the physical elements represented by the existing two-qubit transmon reference design. Every requirement starts as pending; no profile or requirement is silently accepted.
+
+Set a user-owned design name with `proposal.set_design_name(name)`, then record each decision with `proposal.accept(requirement_id)` or `proposal.reject(requirement_id)`. The proposal exposes current decision status, unresolved requirement IDs, a read-only decision-history snapshot, a deterministic content digest and JSON-compatible `as_dict()` serialization. `EngineeringProposal.from_dict()` reconstructs the proposal. A later decision appends to the history rather than overwriting the earlier decision.
+
+`proposal.to_approved_specification()` is available only after a name is supplied, every proposal has a decision, and no required proposal is rejected. It returns an approved requirements document only; it does not yet generate a `ChipSpecification`, physical layout, GDSII or solver result. The actor field is caller-declared and is not authenticated. See [Q15.2 approved engineering requirements](quenting-q15-2-requirements.md).
+
+
+### Quenting Studio engineering intake endpoints
+
+- `GET /api/quenting/reference-design-profiles` — list profiles without selecting a default.
+- `POST /api/quenting/projects/{project_id}/engineering-cases` — create a project-scoped objective case.
+- `GET /api/quenting/projects/{project_id}/engineering-cases` — list the latest case snapshot per case.
+- `POST /api/quenting/projects/{project_id}/engineering-cases/{artifact_id}/answers` — append one discovery answer as a new immutable case artifact.
+- `POST /api/quenting/projects/{project_id}/engineering-cases/{artifact_id}/proposals` — create a proposal from an explicitly selected reference profile.
+- `GET /api/quenting/projects/{project_id}/engineering-proposals` — list the latest proposal snapshot per proposal.
+- `PATCH /api/quenting/projects/{project_id}/engineering-proposals/{artifact_id}/name` — append a design-name revision.
+- `POST /api/quenting/projects/{project_id}/engineering-proposals/{artifact_id}/decisions` — append an accepted/rejected requirement decision.
+
+Each mutation creates a new artifact through the project-scoped Quenting result store. Artifact type is `engineering_case` or `design_proposal`; classification is `engineering_record`. Parent artifact IDs preserve the revision chain. Cross-project artifact use is rejected. The approved requirements document is returned only when a design name is present, every proposal has a decision, and no required proposal is rejected.
+
+
+### Quenting Q15.3 — Requirements-to-chip-specification API
+
+`quenting.validate_approved_specification(document)` verifies the digest, profile identity, canonical requirement catalogue and complete decision history. `quenting.build_chip_specification_from_approved_requirements(document, parameter_source=...)` currently supports only the explicit `parameter_source="synthetic_reference"` mode. It reuses the Q13 two-qubit transmon reference generator and binds the approved-requirements digest, proposal ID and case ID into specification provenance.
+
+Studio endpoints:
+- `POST /api/quenting/projects/{project_id}/engineering-proposals/{artifact_id}/chip-specification` — generate a chip specification from a latest, approved proposal using the explicitly supplied parameter source.
+- `GET /api/quenting/projects/{project_id}/chip-specifications` — list the latest specification artifact per design.
+
+The generated artifact type is `chip_specification`, classified as `engineering_record`, and parent-linked to the approved proposal. Generation is idempotent for the same proposal artifact and parameter source. The output remains process-neutral synthetic design intent; it is not GDSII, process verification, EM simulation or fabrication sign-off.
+
+
+### Quenting Q15.4 — Physical layout preview
+
+- `POST /api/quenting/projects/{project_id}/chip-specifications/{artifact_id}/physical-layout` — validate and compile a project chip-specification artifact into canonical layout JSON and SVG.
+- `GET /api/quenting/projects/{project_id}/physical-layouts` — list the latest physical-layout artifact per design.
+
+The output is an immutable `physical_layout` project artifact parent-linked to the exact chip specification. It includes the layout digest, canonical JSON, SVG, structural geometry report and source specification digest. Compilation is idempotent for the same source artifact. A passing structural report does not mean PDK DRC/LVS, minimum-clearance, impedance, EM, thermal, mask or fabrication checks passed.
+
+
+### Quenting Q15.5 — PDK and GDSII workflow
+
+- `GET /api/quenting/projects/{project_id}/pdk-manifests` — list imported project PDK manifests.
+- `POST /api/quenting/projects/{project_id}/pdk-manifests` — import a manifest document in the exact Quenting schema.
+- `POST /api/quenting/projects/{project_id}/pdk-manifests/synthetic-reference` — explicitly create the illustrative two-layer reference map.
+- `POST /api/quenting/projects/{project_id}/physical-layouts/{artifact_id}/gdsii-exports` — export GDSII from a layout using a selected PDK manifest artifact and explicit `layer_bindings`.
+- `GET /api/quenting/projects/{project_id}/gdsii-exports` — list saved GDSII exports.
+- `POST /api/quenting/projects/{project_id}/gdsii-exports/{artifact_id}/klayout-readback` — run optional KLayout host read-back.
+- `GET /api/quenting/projects/{project_id}/klayout-readbacks` — list persisted passed/failed KLayout read-back reports.
+
+GDSII exports are immutable `gdsii_export` artifacts parent-linked to the layout, and include base64 GDSII bytes, byte digest, PDK digest, explicit layer bindings and in-process structural read-back. KLayout read-back reports `passed`, `not_available` or `failed`. Neither check performs foundry DRC/LVS. PDK source provenance is caller-declared and is not authenticated by Quenting.
+
+
+### Quenting Q15.6 — Ideal transmon physics analysis
+
+- `POST /api/quenting/projects/{project_id}/chip-specifications/{artifact_id}/ideal-transmon-analysis` — run the ideal charge-basis spectrum model for each transmon in a saved synthetic reference specification.
+- `GET /api/quenting/projects/{project_id}/physics-analyses` — list persisted physics analysis artifacts.
+
+The analysis derives initial EJ/EC values from synthetic target frequency/anharmonicity using a leading-order approximation, then reports exact charge-basis spectrum values and target residuals. It is an ideal single-transmon model, not coupled-chip simulation, EM, thermal, fabrication or foundry validation.
+
+
+### Quenting Q15.6 — Ideal transmon parameter optimization
+
+- `POST /api/quenting/projects/{project_id}/chip-specifications/{artifact_id}/ideal-transmon-optimization` — fit each isolated transmon's EJ/EC against its synthetic target frequency and anharmonicity.
+- `GET /api/quenting/projects/{project_id}/physics-optimizations` — list persisted optimization reports.
+
+The optimizer uses finite-difference Newton updates with backtracking and positive EJ/EC constraints. It records numerical settings, iterations, predicted spectrum and target residuals. It does not optimize coupling, readout, layout, PDK, EM or fabrication variables.
+
+
+### Quenting Q15.6 — Host-configured DRC execution
+
+- `POST /api/quenting/projects/{project_id}/gdsii-exports/{artifact_id}/drc` — request execution of the host-configured KLayout DRC deck against the exact saved GDSII export.
+- `GET /api/quenting/projects/{project_id}/drc-runs` — list immutable DRC execution records and report metadata without transferring report bytes.
+- `GET /api/quenting/projects/{project_id}/drc-runs/{artifact_id}` — retrieve one exact DRC record and retained report bytes.
+
+The host must configure `QUENTING_KLAYOUT_EXECUTABLE`, `QUENTING_DRC_DECK_PATH`, `QUENTING_DRC_OUTPUT_ROOT` and `QUENTING_DRC_PDK_DIGEST`. The last value must exactly match the selected PDK manifest digest; otherwise execution is blocked. Clients cannot submit executable paths or deck scripts. A completed deck execution is not a zero-violation result; the saved `.lyrdb` report must be reviewed. No LVS or fabrication sign-off is inferred.
+
+
+### Quenting Q15.7 — Pre-foundry engineering handoff
+
+- `POST /api/quenting/projects/{project_id}/gdsii-exports/{artifact_id}/pre-foundry-package` — build a deterministic ZIP handoff from the exact GDSII export and its approved case/proposal, chip specification, layout and PDK lineage.
+- `GET /api/quenting/projects/{project_id}/pre-foundry-packages` — list immutable handoff packages, their SHA-256 digests and release-gate assessments without transferring archive bytes.
+- `GET /api/quenting/projects/{project_id}/pre-foundry-packages/{artifact_id}` — retrieve one exact archive and its base64 ZIP bytes for download.
+
+The archive contains the available design and verification records plus a machine-readable manifest and blocked/missing evidence list. The existing `PhysicalDesignReleaseGate` is applied with its full Q7 core evidence requirements. A generated archive is a reproducible engineering handoff, not a passed release: missing DRC interpretation, LVS, independent review, foundry sign-off and other required evidence remain blocked. The current project result store imposes a 2 MiB JSON-data limit; package generation fails explicitly when the ZIP exceeds its bounded size rather than silently truncating it.

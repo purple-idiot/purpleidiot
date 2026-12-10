@@ -7,7 +7,7 @@ Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868
 ## Current checkpoint
 
 - **Overall roadmap:** Q0–Q12 are verified within their documented software scopes; Q2.4 GPU remains optional. Q11 is complete at Q11.5. Q12 is complete at Q12.6; no Q12.7.
-- **Active phase:** Q13 — Autonomous Quantum Chip Design and Pre-Foundry Engineering; Q13.1 specification model and Q13.2 deterministic physical-layout compiler are implemented on `quenting/q13-pre-foundry-chip-design`; CI verification pending.
+- **Active phase:** Q15 — Integrated end-to-end quantum-chip lifecycle closure. Q13 is merged as a software implementation increment (Q13.1–Q13.5 components); Q13.6–Q13.7 and real host/PDK/solver execution remain open. Q14 is merged and CI-verified; its discovery prompts are not yet an approved requirements workflow.
 - **Current task:** Complete the current CI gate, run KLayout read-back on a host-installed executable, and select a compatible PDK/rule deck before physical DRC/LVS. Q12.6 is complete as a software evidence review only. The reference case remains a provider-neutral two-qubit transmon design with synthetic parameters; no vendor, foundry, PDK or instrument is selected. Q11 is complete (exactly Q11.1–Q11.5; no Q11.6). Q12 has exactly six milestones; Q12.6 is final and no Q12.7 is planned.
 - **Status:** Q6.1–Q6.8 are merged and fully verified; the final numbered Q6 checkpoint is complete. Q6.7 evidence: PR #234 squash-merged as `ea2d5b39177a2788648cedacb734edaab73ff1e1`; PR CI #47799409182 and post-merge main CI #47799646703 passed all ten jobs; tracker deployment #47799646603 succeeded. It adds ideal X/Z stabilizer ancilla circuits, signed syndrome records and a caller-supplied decoder contract. Q6.1 PR #227 merged as `052893d97edbaccf7de532d7721711c9f6c71968`; post-merge CI #47774172803 passed all ten jobs and tracker deployment #47774172863 succeeded. Q6.2 PR #228 merged as `96429b76cfcbdba7f64764862b2ab95a3192bbf9`; post-merge CI #47774631713 passed all ten jobs and tracker deployment #47774631731 succeeded. Q6.3 PR #229 merged as `7acea3c77906fc447878362af64584d789d89e82`; post-merge CI #47779095358 passed all ten jobs and tracker deployment #47779095048 succeeded. Q6.4 PR #230 merged as `b2eace99d8b3f96057e759361443463956971b8a`; pre-merge CI #47780202462 and post-merge main CI #47796565140 passed all ten jobs; tracker deployment #47796564790 succeeded. Q6.5 PR #231 merged as `654f2e5ad59e8e0b51c55f82e45695977c9debe2`; PR CI #47796864447 passed all ten Python 3.9–3.13/MPS jobs; post-merge main CI #47797077239 and tracker deployment #47797077250 succeeded. Q6.6 PR #232 squash-merged as `7b6500631c34fc404211d460830741394af1a4d1`; latest-head PR CI #47797445112 and post-merge main CI #47797719048 passed all ten jobs; tracker deployment #47797718751 succeeded. Q6.6 is verified.
 - **Latest repository checkpoint:** tracker PR #200 merged as `5be84330f3250b2727fb2e9d0adc8a05fbddf9e0`; GitHub Pages deployment run [#47725657771](https://github.com/purple-idiot/purpleidiot/actions/runs/47725657771) succeeded and the [live tracker](https://purple-idiot.github.io/purpleidiot/quenting-tracker/) is available.
@@ -1378,3 +1378,128 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Passed base build/test matrix on Python 3.9, 3.10, 3.11, 3.12 and 3.13.
 - Passed MPS optional-extra matrix on Python 3.9, 3.10, 3.11, 3.12 and 3.13.
 - This verifies package build/install, public imports, unit tests and optional MPS integration. It does not verify a real KLayout executable, a real PDK DRC, EM solver execution, cloud QPU access or fabrication.
+
+
+## 2026-12-10 — Q13/Q14 merge reconciliation and Q15 lifecycle closure
+
+- Q13 PR #385 merged to `main` as `fdf63053df64f9ea5d6f645ebf661dfc2ef8801f`. Post-merge workflow #48534949887 completed successfully: all ten Python 3.9–3.13 base and MPS optional-extra jobs passed.
+- Q13 provides the process-neutral chip specification/reference generator, deterministic layout JSON/SVG, GDSII writer and in-process read-back, optional KLayout read-back/DRC adapters, ideal transmon spectrum model, optional QPDK adapter and host preflight.
+- Q13 remains an active engineering program: physical component/layout completeness, real KLayout execution, real process PDK/DRC/LVS, EM solver execution, constraint-driven optimization and integrated pre-foundry release remain open. Mocked adapter tests and synthetic PDK fixtures are not physical validation.
+- Q14 PR #386 merged to `main` as `320b2b38a1088ebd71a20a41849bb26a13420868`. Post-merge workflow #48536726739 completed successfully: all ten jobs passed.
+- Q14 adds natural-language objective capture and generic discovery prompts only. It does not yet capture discovery answers, create typed requirements, record accept/reject approvals or generate a chip design.
+- Q15 is the active lifecycle-closure program. Its baseline and gap register are documented in `docs/quenting-lifecycle-closure-plan.md`; the roadmap defines Q15.1–Q15.9.
+- The approved reference case remains the provider-neutral two-qubit superconducting transmon software design. No vendor, foundry, PDK, instrument or QPU is selected by default.
+- No real foundry DRC/LVS, EM solver, physical QPU, fabrication or production qualification is claimed. External stages remain blocked until real tools, data, authorization and independent evidence exist.
+
+
+## Q15.2 implementation update — 2026-12-10
+
+- Added explicit discovery answer capture to `Case`; answers retain the question ID, declared actor, timezone-aware timestamp and case revision. Repeated answers append history; they do not automatically create requirements.
+- Added discoverable reference-profile catalog and explicit selection of the two-qubit transmon reference profile.
+- Added pending-by-default requirement proposals, a user-supplied design name, independent accept/reject decisions, append-only decision history, revision tracking, serialization/reconstruction and a digest-bound approved requirements document.
+- The approved requirements output is not yet a `ChipSpecification` and does not generate geometry, GDSII, solver output or a release package. Those are Q15.3 onward.
+- Focused tests and API documentation are authored. CI verification is pending on draft PR #387.
+
+
+## Q15.2 Studio integration update — 2026-12-10
+
+- Added the local `/quenting/design-intake` page and linked it from Quenting Studio.
+- The UI now exposes objective entry, discovery answer forms, explicit reference-profile selection, design naming, and independent Yes/No controls for each proposed requirement.
+- Case answers, proposal naming and decisions are saved as immutable project-scoped result artifacts. Each new snapshot links to its parent artifact; prior revisions are retained.
+- Added `engineering_case` and `design_proposal` artifact types plus the `engineering_record` classification to the existing Quenting results store.
+- Added project-scoped Studio API endpoints and tests for end-to-end intake, decisions, project isolation, artifact persistence across Studio restart and page/script delivery.
+- The Studio UI is a local single-user interface. Its actor label is caller-declared, not authenticated. It produces an approved requirements document only; Q15.3 still needs to generate the architecture and chip specification.
+- CI on the earlier API-only snapshot found one test expectation error (a required item was incorrectly treated as optional); the test was corrected. The first Studio-integrated CI run then found two UI/workspace assertions that were corrected. Latest-head workflow #48540913351 passed all ten jobs: five Python 3.9–3.13 build/test jobs and five MPS optional-extra jobs.
+
+
+## Q15.3 implementation update — 2026-12-10
+
+- Added digest and consistency validation for approved requirements, including profile identity, canonical requirement membership and append-only decision-history consistency.
+- Added a requirements-to-chip-specification bridge that reuses the existing Q13 two-qubit transmon reference generator.
+- The generator requires explicit `parameter_source="synthetic_reference"`; it has no implicit default. User-supplied target values are not implemented.
+- The generated `ChipSpecification` binds the approved-requirements digest, proposal ID and case ID into provenance and explicitly records `not_process_qualified`.
+- Added a project artifact type for `chip_specification`, a Studio generation endpoint, idempotent artifact persistence and an explicit unchecked consent control in Design Intake.
+- The Studio displays the synthetic reference values before generation. Substrate, junction process and PDK remain unselected.
+- Focused architecture and Studio tests are authored; CI verification is pending for the Q15.3 changes.
+
+
+## Q15.4 implementation update — 2026-12-10
+
+- Connected saved chip specifications to the Q13 structural geometry validator and deterministic JSON/SVG physical layout compiler.
+- Added a project-scoped `physical_layout` artifact with the layout digest, canonical JSON, SVG, structural report, source specification digest and parent artifact link.
+- Added Studio endpoints and a layout-preview panel. The user can compile and inspect the SVG from the generated chip specification; saved previews survive restart.
+- Repeated compilation for the same specification artifact is idempotent.
+- The report explicitly preserves the existing validator's limitations: no PDK layer map, DRC/LVS, minimum clearance, overlap, impedance, EM, thermal or fabrication checks.
+- Focused API and persistence tests are authored; CI verification is pending for Q15.3/Q15.4.
+
+
+## Q15.5 implementation update — 2026-12-10
+
+- Added project-scoped PDK manifest import and validation, including a clearly labelled synthetic two-layer reference map for demonstrations.
+- Added explicit geometry-role to PDK-layer bindings, GDSII generation, in-process structural read-back and immutable `gdsii_export` artifacts with source/PDK/layout digests and downloadable bytes.
+- Added optional KLayout host read-back with explicit `passed`, `not_available` and `failed` outcomes; executed reports persist as parent-linked evidence.
+- Added Studio controls for importing/selecting a PDK manifest, mapping roles, exporting/downloading GDSII and requesting KLayout read-back.
+- Synthetic PDK metadata is marked not-for-fabrication; caller-declared PDK provenance is not authenticated.
+- No trusted foundry DRC/LVS deck is available or assumed. Process-specific DRC/LVS, EM, thermal and fabrication sign-off remain blocked pending real process resources.
+- Focused PDK/GDSII/Studio tests passed in workflow #48545574703 (10/10 jobs).
+
+
+## Q15.6 implementation update — 2026-12-10
+
+- Connected the existing ideal charge-basis transmon solver to the generated two-qubit reference ChipSpecification.
+- Added an explicit leading-order EJ/EC derivation from synthetic target frequency and anharmonicity; the exact solver reports predicted spectrum and residuals rather than forcing a target match.
+- Added per-transmon results, numerical convergence state, source specification digest and model limitations.
+- Added project-scoped immutable `physics_analysis` artifacts, Studio controls and API list/run endpoints.
+- The analysis runs each transmon independently. Coupler, readout network, decoherence, drive, EM, thermal and fabrication effects remain outside this model.
+- Focused physics and Studio persistence tests are authored; CI verification is pending.
+
+
+## Q15.6 parameter optimization update — 2026-12-10
+
+- Added a deterministic finite-difference Newton optimizer with backtracking and positive EJ/EC constraints.
+- The optimizer starts from Q15.6's leading-order estimate and fits each isolated transmon to its synthetic target transition frequency and anharmonicity.
+- Reports include initial/optimized EJ and EC, EJ/EC ratio, iteration count, exact spectrum, convergence and final target residuals.
+- Added immutable project-scoped `physics_optimization` artifacts, idempotent persistence, Studio controls and API endpoints.
+- The optimizer does not alter the physical layout or optimize coupling, resonators, process, EM or thermal behavior.
+- Focused optimization and Studio persistence tests are authored; CI verification is pending.
+
+
+## Q15.6 implementation update — 2026-12-10
+
+- Connected the existing trusted-host KLayout DRC adapter to the project-backed Studio lifecycle.
+- DRC execution is enabled only by host environment configuration and an exact PDK manifest digest match. The browser cannot submit an arbitrary executable or deck path.
+- Preserved report bytes, report digest, deck digest, PDK digest, GDSII digest and layout digest in the immutable DRC execution evidence artifact.
+- Added Studio controls for requesting configured DRC, viewing evidence and downloading the report.
+- Added explicit `not_configured` and `blocked` outcomes when host resources or PDK binding are unavailable.
+- A successful deck execution is not interpreted as zero violations; the report requires review. LVS and fabrication sign-off remain separate gates.
+- Focused DRC and Studio API tests are authored; CI verification is pending.
+
+
+## Q15.7 implementation update — 2026-12-10
+
+- Added a deterministic pre-foundry ZIP handoff bound to the exact approved proposal, chip specification, physical layout, PDK manifest and GDSII export lineage.
+- Included available KLayout read-back, DRC report, ideal-transmon spectrum and EJ/EC fit records when present.
+- Added per-file SHA-256 entries, source artifact identities, a machine-readable manifest and the existing Q7 physical-design release gate assessment.
+- The release gate retains missing/failed required evidence. The archive is a reproducible handoff snapshot, not a release approval or fabrication authorization.
+- Added Studio build/list/download controls and deterministic/idempotent package tests.
+- The project result store has a 2 MiB JSON payload limit; package generation has an explicit 1.3 MB ZIP guard pending external artifact storage.
+- Q15.7 CI verification is pending.
+
+
+## Q15.6/Q15.7 verification correction — 2026-12-10
+
+- Integrated workflow #48551083052 exposed two defects: a failed DRC result lacked the required EDA error code, and the handoff builder assumed the latest proposal's direct parent was the case rather than traversing immutable proposal revisions.
+- Added the required DRC error code for non-zero process exits.
+- Updated handoff lineage resolution to walk proposal revisions back to the engineering case, verify stable proposal identity and include the revision history in the archive.
+- Added regression assertions for both findings.
+- Corrected latest branch head: `28d7925a782db4c1dc4726ab7923616317a17215`.
+- Rerun workflow #48551602759 is queued; no acceptance claim is made until all ten jobs complete.
+
+
+## Q15.5–Q15.7 integrated CI acceptance — 2026-12-10
+
+- Fixed both failures from workflow #48551083052 and the revision-counter issue from #48551708809.
+- The DRC failed-result contract now includes its required error code.
+- Pre-foundry packaging traverses the immutable proposal revision chain back to its engineering case and stores the numeric result-artifact revision separately from the design revision label.
+- Latest integrated workflow #48551986026 passed all ten jobs: Python 3.9–3.13 build/test and MPS optional-extra jobs.
+- This verifies the software tests and package audit only. No real host KLayout DRC, LVS, foundry sign-off or fabrication validation was run.

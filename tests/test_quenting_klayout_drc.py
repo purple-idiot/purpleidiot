@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import subprocess
 import tempfile
@@ -51,6 +52,34 @@ class KLayoutDRCExecutionTests(unittest.TestCase):
             self.assertEqual(result.provider_metadata["gdsii_byte_digest"], export.byte_digest)
             self.assertEqual(result.provider_metadata["drc_deck_sha256"], hashlib.sha256(deck.read_bytes()).hexdigest())
             self.assertTrue(result.output_artifacts)
+            reports = result.provider_metadata["report_artifacts"]
+            self.assertEqual(len(reports), 1)
+            self.assertEqual(base64.b64decode(reports[0]["content_base64"]), b"test-report")
+            self.assertEqual(reports[0]["sha256"], hashlib.sha256(b"test-report").hexdigest())
+
+    def test_nonzero_deck_exit_is_failed_even_when_report_exists(self):
+        layout, pdk, export = _build()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            deck = root / "trusted.lydrc"
+            deck.write_text("<klayout-macro/>", encoding="utf-8")
+            output = root / "outputs"
+
+            def fake_runner(argv, **kwargs):
+                report_arg = next(item for item in argv if item.startswith("report="))
+                Path(report_arg.split("=", 1)[1]).write_text("partial-report", encoding="utf-8")
+                return subprocess.CompletedProcess(argv, 1, stdout="", stderr="deck error")
+
+            result = run_klayout_drc(
+                export, layout, pdk, deck, "klayout", output, runner=fake_runner,
+            )
+            self.assertEqual(result.status, "failed")
+            self.assertEqual(result.error_code, "klayout_drc_nonzero_exit")
+            self.assertEqual(result.provider_metadata["exit_code"], 1)
+            self.assertEqual(
+                base64.b64decode(result.provider_metadata["report_artifacts"][0]["content_base64"]),
+                b"partial-report",
+            )
 
     def test_rejects_mismatched_pdk_before_running_tool(self):
         layout, pdk, export = _build()

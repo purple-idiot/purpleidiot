@@ -50,6 +50,58 @@ class EngineeringCaseTests(unittest.TestCase):
         self.assertEqual(item.constraints, [])
         self.assertEqual(item.acceptance_criteria, [])
 
+    def test_discovery_answers_are_captured_without_creating_requirements(self):
+        item = quenting.case()
+
+        item.answer_discovery_question(
+            "objective",
+            "Design a two-qubit superconducting transmon chip.",
+        )
+        item.answer_discovery_question(
+            "users_and_context",
+            "Research and engineering teams.",
+        )
+        item.answer_discovery_question(
+            "users_and_context",
+            "Laboratory researchers and chip designers.",
+        )
+
+        self.assertEqual(
+            item.objective,
+            "Design a two-qubit superconducting transmon chip.",
+        )
+        self.assertEqual(len(item.discovery_answers), 3)
+        self.assertLess(
+            item.discovery_answers[1]["revision"],
+            item.discovery_answers[2]["revision"],
+        )
+        self.assertEqual(item.requirements, [])
+        self.assertEqual(item.constraints, [])
+        self.assertEqual(item.acceptance_criteria, [])
+
+    def test_unknown_or_empty_discovery_answers_are_rejected(self):
+        item = quenting.case("Design a quantum chip.")
+
+        with self.assertRaises(KeyError):
+            item.answer_discovery_question("not-a-question", "Answer")
+
+        with self.assertRaises(ValueError):
+            item.answer_discovery_question("capabilities", "   ")
+
+        with self.assertRaises(ValueError):
+            item.answer_discovery_question("capabilities", "Answer", actor=" ")
+
+    def test_case_serialization_includes_discovery_answer_history(self):
+        item = quenting.case("Design a quantum chip.")
+        item.answer_discovery_question("capabilities", "Two-qubit control.")
+
+        payload = item.as_dict()
+
+        self.assertEqual(payload["revision"], 2)
+        self.assertEqual(
+            payload["discovery_answers"][0]["answer"], "Two-qubit control."
+        )
+
     def test_factory_rejects_non_string_objectives(self):
         with self.assertRaises(TypeError):
             quenting.case({"objective": "not a string"})

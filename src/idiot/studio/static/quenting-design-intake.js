@@ -12,6 +12,7 @@
     gdsiiExports: [],
     klayoutReadbacks: [],
     physicsAnalyses: [],
+    physicsOptimizations: [],
     currentLayout: null,
     currentPdkManifestId: "",
     profiles: [],
@@ -90,6 +91,7 @@
       state.gdsiiExports = [];
       state.klayoutReadbacks = [];
       state.physicsAnalyses = [];
+      state.physicsOptimizations = [];
       state.currentLayout = null;
       state.currentPdkManifestId = "";
       renderCases();
@@ -101,7 +103,7 @@
       renderPhysicsAnalyses();
       return;
     }
-    const [cases, proposals, specifications, layouts, pdkManifests, gdsiiExports, klayoutReadbacks, physicsAnalyses] = await Promise.all([
+    const [cases, proposals, specifications, layouts, pdkManifests, gdsiiExports, klayoutReadbacks, physicsAnalyses, physicsOptimizations] = await Promise.all([
       request(projectUrl("/engineering-cases")),
       request(projectUrl("/engineering-proposals")),
       request(projectUrl("/chip-specifications")),
@@ -110,6 +112,7 @@
       request(projectUrl("/gdsii-exports")),
       request(projectUrl("/klayout-readbacks")),
       request(projectUrl("/physics-analyses")),
+      request(projectUrl("/physics-optimizations")),
     ]);
     state.cases = cases.cases || [];
     state.proposals = proposals.proposals || [];
@@ -119,6 +122,7 @@
     state.gdsiiExports = gdsiiExports.gdsii_exports || [];
     state.klayoutReadbacks = klayoutReadbacks.klayout_readbacks || [];
     state.physicsAnalyses = physicsAnalyses.physics_analyses || [];
+    state.physicsOptimizations = physicsOptimizations.physics_optimizations || [];
     renderCases();
     renderProposals();
     renderChipSpecifications();
@@ -126,6 +130,7 @@
     renderPdkManifests();
     renderGdsiiExports();
     renderPhysicsAnalyses();
+    renderPhysicsOptimizations();
   }
 
   function renderCases() {
@@ -330,7 +335,17 @@
           runPhysicsAnalysis(item, physicsButton);
         }
       });
-      card.append(view, layoutButton, physicsButton);
+      const existingOptimization = state.physicsOptimizations.find(optimization => optimization.parent_artifact_id === item.artifact_id);
+      const optimizationButton = node("button", "secondary", existingOptimization ? "View EJ / EC fit" : "Optimize EJ / EC to match targets");
+      optimizationButton.type = "button";
+      optimizationButton.addEventListener("click", () => {
+        if (existingOptimization) {
+          showPhysicsOptimization(existingOptimization);
+        } else {
+          runPhysicsOptimization(item, optimizationButton);
+        }
+      });
+      card.append(view, layoutButton, physicsButton, optimizationButton);
       root.append(card);
     });
   }
@@ -369,6 +384,59 @@
       boundary: "Structural geometry validation only; no PDK DRC/LVS, clearance, impedance, EM, thermal or fabrication checks.",
     }, null, 2);
     $("physical-layout-preview-panel").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+
+  function renderPhysicsOptimizations() {
+    const panel = $("physics-optimization-history-panel");
+    const root = $("physics-optimization-list");
+    root.replaceChildren();
+    panel.hidden = !state.physicsOptimizations.length;
+    state.physicsOptimizations.forEach(item => {
+      const card = node("article", "item");
+      const results = item.document.results || [];
+      const summary = results.map(result =>
+        result.component_id + ": EJ " + result.optimized_EJ_GHz.toFixed(4) +
+        " GHz / EC " + result.optimized_EC_GHz.toFixed(5) + " GHz"
+      ).join(" · ");
+      card.append(
+        node("h3", "", item.document.design_name),
+        node("p", "muted", "Fit status: " + item.optimization_status),
+        node("p", "muted", summary)
+      );
+      const view = node("button", "secondary", "View optimization report");
+      view.type = "button";
+      view.addEventListener("click", () => showPhysicsOptimization(item));
+      card.append(view);
+      root.append(card);
+    });
+  }
+
+  function showPhysicsOptimization(item) {
+    $("physics-optimization-history-panel").hidden = false;
+    $("physics-optimization-detail").hidden = false;
+    $("physics-optimization-detail").textContent = JSON.stringify({
+      optimization: item.document,
+      optimization_digest: item.optimization_digest,
+      parent_specification_artifact: item.parent_artifact_id,
+    }, null, 2);
+    $("physics-optimization-history-panel").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+
+  async function runPhysicsOptimization(specification, button) {
+    button.disabled = true;
+    try {
+      const result = await request(
+        projectUrl("/chip-specifications/" + encodeURIComponent(specification.artifact_id) + "/ideal-transmon-optimization"),
+        {method:"POST"}
+      );
+      await loadProjectRecords();
+      showPhysicsOptimization(result);
+      setStatus("specification-status", "Ideal EJ/EC fit saved. This is a circuit-model parameter fit, not physical layout or fabrication optimization.", "success");
+    } catch (error) {
+      setStatus("specification-status", error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
   }
 
   function renderPhysicsAnalyses() {
@@ -679,6 +747,9 @@
     $("physical-layout-preview-panel").hidden = true;
     $("pdk-gdsii-panel").hidden = true;
     $("physics-analysis-history-panel").hidden = true;
+    $("physics-optimization-history-panel").hidden = true;
+    $("physics-optimization-detail").hidden = true;
+    $("physics-optimization-detail").textContent = "";
     $("physics-analysis-detail").hidden = true;
     $("physics-analysis-detail").textContent = "";
     $("physical-layout-frame").srcdoc = "";

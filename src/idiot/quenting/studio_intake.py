@@ -421,35 +421,68 @@ class QuentingIntakeStore:
         )
         layout_artifact_id = export_data["parent_artifact_id"]
         layout_artifact = self.result_store.get_artifact(layout_artifact_id)
-        if layout_artifact["project_id"] != project_id:
-            raise ValueError("layout artifact belongs to another project")
+        if layout_artifact["project_id"] != project_id or layout_artifact["artifact_type"] != "physical_layout":
+            raise ValueError("GDSII parent must be a physical layout in this project")
         layout_data = layout_artifact["data"]
 
         specification_artifact_id = layout_data["parent_artifact_id"]
         specification_artifact = self.result_store.get_artifact(specification_artifact_id)
-        if specification_artifact["project_id"] != project_id:
-            raise ValueError("chip specification belongs to another project")
+        if specification_artifact["project_id"] != project_id or specification_artifact["artifact_type"] != "chip_specification":
+            raise ValueError("layout parent must be a chip specification in this project")
         specification_data = specification_artifact["data"]
         proposal_artifact_id = specification_data["parent_artifact_id"]
         proposal_artifact = self.result_store.get_artifact(proposal_artifact_id)
-        if proposal_artifact["project_id"] != project_id:
-            raise ValueError("approved proposal belongs to another project")
+        if proposal_artifact["project_id"] != project_id or proposal_artifact["artifact_type"] != "design_proposal":
+            raise ValueError("chip specification parent must be an approved proposal in this project")
         proposal_data = proposal_artifact["data"]
         case_artifact_id = proposal_data.get("parent_artifact_id")
         case_artifact = self.result_store.get_artifact(case_artifact_id)
-        if case_artifact["project_id"] != project_id:
-            raise ValueError("engineering case belongs to another project")
+        if case_artifact["project_id"] != project_id or case_artifact["artifact_type"] != "engineering_case":
+            raise ValueError("proposal parent must be an engineering case in this project")
 
         pdk_artifact_id = export_data["pdk_manifest_artifact_id"]
         pdk_artifact = self.result_store.get_artifact(pdk_artifact_id)
-        if pdk_artifact["project_id"] != project_id:
-            raise ValueError("PDK manifest belongs to another project")
+        if pdk_artifact["project_id"] != project_id or pdk_artifact["artifact_type"] != "pdk_manifest":
+            raise ValueError("GDSII export PDK reference must resolve to a project PDK manifest")
         pdk_data = pdk_artifact["data"]
         manifest = PDKManifest.from_dict(pdk_data["document"])
         if manifest.digest() != export_data["pdk_manifest_digest"]:
             raise ValueError("GDSII export PDK digest does not match the saved manifest")
 
         specification = specification_data["document"]
+        layout_document = layout_data["document"]
+        layout_model = PhysicalLayoutArtifact(
+            design_id=layout_document["design_id"],
+            revision=layout_document["revision"],
+            specification_digest=layout_document["specification_digest"],
+            geometry_count=layout_document["geometry_count"],
+            canonical_json=layout_data["canonical_json"],
+            svg=layout_data["svg"],
+            digest=layout_data["layout_digest"],
+            warnings=tuple(layout_document.get("warnings", ())),
+        )
+        export_document = export_data["document"]
+        export_model = ChipGDSIIExport(
+            content=base64.b64decode(export_data["gdsii_base64"], validate=True),
+            byte_digest=export_document["byte_digest"],
+            layout_digest=export_document["layout_digest"],
+            specification_digest=export_document["specification_digest"],
+            pdk_id=export_document["pdk_id"],
+            pdk_revision=export_document["pdk_revision"],
+            pdk_digest=export_document["pdk_digest"],
+            layer_bindings=tuple(
+                PhysicalLayerBinding(**item)
+                for item in export_document["layer_bindings"]
+            ),
+            cell_name=export_document["cell_name"],
+        )
+        structural_readback = verify_chip_gdsii_export(export_model, layout_model)
+        if not structural_readback.passed:
+            raise ValueError("GDSII export failed in-process structural read-back")
+        if layout_data["parent_artifact_id"] != specification_artifact_id:
+            raise ValueError("physical layout is not linked to the selected chip specification")
+        if export_data["parent_artifact_id"] != layout_artifact_id:
+            raise ValueError("GDSII export is not linked to the selected physical layout")
         design_id = specification["design_id"]
         design_revision = str(specification["revision"])
         pdk_digest = manifest.digest()

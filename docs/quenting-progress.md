@@ -1442,3 +1442,13 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Synthetic PDK metadata is marked not-for-fabrication; caller-declared PDK provenance is not authenticated.
 - No trusted foundry DRC/LVS deck is available or assumed. Process-specific DRC/LVS, EM, thermal and fabrication sign-off remain blocked pending real process resources.
 - Focused PDK/GDSII/Studio tests passed in workflow #48545574703 (10/10 jobs).
+
+
+## Q15.6 implementation update — 2026-12-10
+
+- Connected the existing ideal charge-basis transmon solver to the generated two-qubit reference ChipSpecification.
+- Added an explicit leading-order EJ/EC derivation from synthetic target frequency and anharmonicity; the exact solver reports predicted spectrum and residuals rather than forcing a target match.
+- Added per-transmon results, numerical convergence state, source specification digest and model limitations.
+- Added project-scoped immutable `physics_analysis` artifacts, Studio controls and API list/run endpoints.
+- The analysis runs each transmon independently. Coupler, readout network, decoherence, drive, EM, thermal and fabrication effects remain outside this model.
+- Focused physics and Studio persistence tests are authored; CI verification is pending.

@@ -1322,3 +1322,11 @@ The output is an immutable `physical_layout` project artifact parent-linked to t
 - `GET /api/quenting/projects/{project_id}/klayout-readbacks` — list persisted passed/failed KLayout read-back reports.
 
 GDSII exports are immutable `gdsii_export` artifacts parent-linked to the layout, and include base64 GDSII bytes, byte digest, PDK digest, explicit layer bindings and in-process structural read-back. KLayout read-back reports `passed`, `not_available` or `failed`. Neither check performs foundry DRC/LVS. PDK source provenance is caller-declared and is not authenticated by Quenting.
+
+
+### Quenting Q15.6 — Ideal transmon physics analysis
+
+- `POST /api/quenting/projects/{project_id}/chip-specifications/{artifact_id}/ideal-transmon-analysis` — run the ideal charge-basis spectrum model for each transmon in a saved synthetic reference specification.
+- `GET /api/quenting/projects/{project_id}/physics-analyses` — list persisted physics analysis artifacts.
+
+The analysis derives initial EJ/EC values from synthetic target frequency/anharmonicity using a leading-order approximation, then reports exact charge-basis spectrum values and target residuals. It is an ideal single-transmon model, not coupled-chip simulation, EM, thermal, fabrication or foundry validation.

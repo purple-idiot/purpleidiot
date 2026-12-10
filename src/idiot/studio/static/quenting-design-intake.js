@@ -101,6 +101,7 @@
       renderPdkManifests();
       renderGdsiiExports();
       renderPhysicsAnalyses();
+      renderPhysicsOptimizations();
       return;
     }
     const [cases, proposals, specifications, layouts, pdkManifests, gdsiiExports, klayoutReadbacks, physicsAnalyses, physicsOptimizations] = await Promise.all([

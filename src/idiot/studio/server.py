@@ -514,6 +514,10 @@ def create_app(
             payload.get("layer_bindings"), payload.get("cell_name", "QUENTING_CHIP"),
         )
 
+    @app.get("/api/quenting/projects/{project_id}/klayout-readbacks")
+    async def list_quenting_klayout_readbacks(project_id: str):
+        return quenting_intake.list_klayout_readbacks(project_id)
+
     @app.post("/api/quenting/projects/{project_id}/gdsii-exports/{artifact_id}/klayout-readback")
     async def inspect_quenting_gdsii_with_klayout(project_id: str, artifact_id: str):
         return quenting_intake.inspect_gdsii_export_with_klayout(project_id, artifact_id)

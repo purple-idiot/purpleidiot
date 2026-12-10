@@ -1023,3 +1023,8 @@ From a saved chip specification, you can also run the ideal transmon spectrum mo
 
 
 If the ideal spectrum report shows a target mismatch, the workspace can run the EJ/EC parameter fit. It uses a finite-difference Newton method with backtracking to match each isolated transmon's target frequency and anharmonicity. The report includes optimized values and residuals. This is a fit inside the ideal single-transmon model; it does not optimize coupling, readout, layout, process or EM behavior.
+
+
+### Process-specific DRC (host configured)
+
+After generating GDSII, the workspace offers **Run configured DRC**. This action works only when the Studio host administrator has configured a KLayout executable, a trusted DRC deck, an output directory and the exact PDK manifest digest approved for that deck. The browser cannot supply or replace those paths. Quenting stores the execution record and report bytes with the source GDSII, layout, PDK and deck digests. Download and inspect the report: a successful process execution does not mean zero violations, and this workflow does not claim LVS or foundry sign-off.

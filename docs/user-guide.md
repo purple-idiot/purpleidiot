@@ -1017,3 +1017,6 @@ A successful approval produces a digest-bound requirements document. The user ca
 
 
 After opening a saved layout preview, the Design Intake workspace can import a PDK manifest and explicitly map geometry roles to PDK layers before generating a GDSII export. The built-in synthetic two-layer map is only for demonstration and is marked not-for-fabrication. GDSII includes an in-process structural read-back report and can be downloaded from the workspace. Optional KLayout read-back runs only when KLayout is installed on the Studio host. Neither operation is foundry DRC/LVS; a trusted process PDK and rule decks are still required.
+
+
+From a saved chip specification, you can also run the ideal transmon spectrum model. Quenting derives initial EJ/EC values from the illustrative target frequency and anharmonicity, runs the charge-basis solver independently for each transmon, and records the predicted spectrum and target residuals. A converged numerical solution does not mean the synthetic target has been met. The model does not simulate the coupler, readout network, loss, drive, EM fields, thermal behavior or fabrication.

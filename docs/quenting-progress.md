@@ -1390,3 +1390,12 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Q15 is the active lifecycle-closure program. Its baseline and gap register are documented in `docs/quenting-lifecycle-closure-plan.md`; the roadmap defines Q15.1–Q15.9.
 - The approved reference case remains the provider-neutral two-qubit superconducting transmon software design. No vendor, foundry, PDK, instrument or QPU is selected by default.
 - No real foundry DRC/LVS, EM solver, physical QPU, fabrication or production qualification is claimed. External stages remain blocked until real tools, data, authorization and independent evidence exist.
+
+
+## Q15.2 implementation update — 2026-12-10
+
+- Added explicit discovery answer capture to `Case`; answers retain the question ID, declared actor, timezone-aware timestamp and case revision. Repeated answers append history; they do not automatically create requirements.
+- Added discoverable reference-profile catalog and explicit selection of the two-qubit transmon reference profile.
+- Added pending-by-default requirement proposals, a user-supplied design name, independent accept/reject decisions, append-only decision history, revision tracking, serialization/reconstruction and a digest-bound approved requirements document.
+- The approved requirements output is not yet a `ChipSpecification` and does not generate geometry, GDSII, solver output or a release package. Those are Q15.3 onward.
+- Focused tests and API documentation are authored. CI verification is pending on draft PR #387.

@@ -62,6 +62,12 @@ class Q123ReferencePhysicalHandoffTests(unittest.TestCase):
         self.assertEqual(result.stages[3].name, "generic_layout_geometry")
         self.assertEqual(result.stages[3].status, "passed")
         self.assertFalse(result.stages[3].details["pdk_rules_evaluated"])
+        check_ids = {item["id"] for item in result.stages[3].details["checks"]}
+        self.assertEqual(check_ids, {
+            "qubit_footprint_bounds",
+            "minimum_circular_footprint_spacing",
+            "unrelated_straight_coupler_centerline_crossings",
+        })
         self.assertEqual(result.stages[7].name, "physical_drc")
         self.assertEqual(result.stages[7].status, "blocked")
         self.assertEqual(result.stages[8].status, "blocked")

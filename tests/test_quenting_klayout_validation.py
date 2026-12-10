@@ -35,7 +35,7 @@ class KLayoutReadbackAdapterTests(unittest.TestCase):
             calls.append(argv)
             if argv[1] == "-v":
                 return subprocess.CompletedProcess(argv, 0, stdout="KLayout 0.30.0", stderr="")
-            report_arg = argv[argv.index("-rd") + 1]
+            report_arg = next(item for item in argv if item.startswith("report="))
             report_path = Path(report_arg.split("=", 1)[1])
             report_path.write_text(json.dumps({
                 "dbu": 0.001,

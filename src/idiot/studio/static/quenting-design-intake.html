@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101018">
+  <title>Quenting — Design Intake</title>
+  <style>
+    :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#101018;color:#f1eff8;--panel:#191823;--line:#393348;--muted:#aaa5b8;--accent:#b9a2ff;--green:#a8e6c1;--amber:#f5d58b;--red:#f0a6aa}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 75% 0,#292044 0,transparent 34%),#101018}
+    a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+    header{padding:18px 5vw;border-bottom:1px solid #343044;display:flex;justify-content:space-between;align-items:center;gap:16px}
+    .brand{font-weight:850;letter-spacing:.12em;color:#fff}.brand span{color:var(--accent)}
+    main{max-width:1120px;margin:34px auto;padding:0 22px 64px}
+    .eyebrow{color:var(--accent);font-size:11px;letter-spacing:.18em;font-weight:800;margin:0}
+    h1{font-size:clamp(34px,5vw,54px);line-height:1.05;margin:10px 0}
+    h2{font-size:20px;margin:0 0 8px}h3{font-size:16px;margin:0}
+    p{color:var(--muted);line-height:1.55}.intro{max-width:850px}
+    .panel{background:linear-gradient(145deg,#1b1a27,#15141e);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}
+    label{display:block;color:#bcb6ca;font-size:11px;letter-spacing:.1em;margin:14px 0 6px}
+    input,select,textarea{width:100%;background:#101018;border:1px solid #454056;border-radius:9px;padding:10px 12px;color:#f7f3ff;font:inherit}
+    textarea{min-height:78px;resize:vertical}
+    button{display:inline-flex;align-items:center;justify-content:center;border:1px solid #5a4d77;background:#9b82e8;color:#171320;font-weight:800;border-radius:9px;padding:9px 13px;cursor:pointer;font:inherit}
+    button.secondary{background:#242132;color:#e7e0f7;border-color:#49425b}
+    button.reject{background:#332126;color:#ffd9dc;border-color:#75424a}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .muted{font-size:12px;color:var(--muted)}.status{font-size:12px;color:var(--muted);min-height:18px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .item{background:#13121b;border:1px solid #393348;border-radius:13px;padding:16px;min-width:0}
+    .item p{font-size:13px;margin:7px 0}
+    .item-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+    .pill{font-size:10px;border:1px solid #5a4d77;border-radius:99px;padding:3px 8px;color:#d9ccff;white-space:nowrap}
+    .pill.accepted{border-color:#2d7256;color:var(--green)}.pill.rejected{border-color:#75424a;color:var(--red)}.pill.pending{border-color:#75602e;color:var(--amber)}
+    .section-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:0 0 12px}
+    .notice{border-left:3px solid #8d78cb;padding:10px 13px;background:#201d2c;border-radius:0 9px 9px 0;font-size:12px;color:#d0c9df;margin-top:14px}
+    .success{color:var(--green)}.error{color:var(--red)}
+    .empty{border:1px dashed #514963;border-radius:12px;padding:18px;color:var(--muted);font-size:13px}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101018;border:1px solid #393348;border-radius:10px;padding:12px;font-size:12px;color:#ddd6ed}
+    @media(max-width:760px){.grid{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/quenting/studio">QUENTING <span>·</span> STUDIO</a>
+  <nav aria-label="Quenting navigation"><a href="/quenting/studio">Projects & workspaces</a> &nbsp;·&nbsp; <a href="/quenting">Circuit workbench</a></nav>
+</header>
+<main>
+  <p class="eyebrow">QUENTING / ENGINEERING CASE</p>
+  <h1>Design intake & <span style="color:#b9a2ff">requirements</span></h1>
+  <p class="intro">Describe the quantum-chip objective, answer discovery prompts, select a reference profile, name the design and review each proposed requirement. Nothing is accepted automatically.</p>
+
+  <section class="panel">
+    <div class="section-head"><div><p class="eyebrow">PROJECT CONTEXT</p><h2>Choose an active project</h2></div><a href="/quenting/studio">Manage projects</a></div>
+    <label for="project-select">PROJECT</label><select id="project-select"><option value="">Loading projects…</option></select>
+    <p id="project-status" class="status" role="status" aria-live="polite">Loading project list…</p>
+  </section>
+
+  <section class="panel">
+    <p class="eyebrow">01 / OBJECTIVE</p><h2>What are we designing?</h2>
+    <label for="objective">ENGINEERING OBJECTIVE</label>
+    <textarea id="objective" placeholder="Describe the quantum chip you want to design in ordinary language."></textarea>
+    <div class="actions"><button id="create-case">Create engineering case</button></div>
+    <p id="case-status" class="status" role="status" aria-live="polite"></p>
+    <div id="case-list" class="grid"></div>
+  </section>
+
+  <section class="panel" id="discovery-panel" hidden>
+    <p class="eyebrow">02 / DISCOVERY</p><h2>Clarify the engineering objective</h2>
+    <p class="muted">Answers are recorded as project revisions. They do not silently become requirements.</p>
+    <div id="discovery-list" class="grid"></div>
+    <div class="actions"><button id="continue-proposal" disabled>Continue to reference profile</button></div>
+  </section>
+
+  <section class="panel" id="profile-panel" hidden>
+    <p class="eyebrow">03 / REFERENCE PROFILE</p><h2>Select an explicit starting architecture</h2>
+    <label for="profile-select">SUPPORTED REFERENCE PROFILES</label><select id="profile-select"><option value="">Select a profile — no default</option></select>
+    <div class="actions"><button id="create-proposal" disabled>Create proposal</button></div>
+    <p id="profile-status" class="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" id="proposal-panel" hidden>
+    <p class="eyebrow">04 / DESIGN PROPOSAL</p><h2>Review proposed requirements</h2>
+    <label for="design-name">DESIGN NAME</label><input id="design-name" maxlength="120" placeholder="Enter a name for this chip design">
+    <div class="actions"><button id="save-name" class="secondary">Save design name</button></div>
+    <p id="proposal-status" class="status" role="status" aria-live="polite"></p>
+    <div id="requirement-list" class="grid"></div>
+    <div id="approved-output" hidden>
+      <div class="notice success">All required proposals are accepted. The approved requirements record is ready for the next engineering stage.</div>
+      <pre id="approved-digest"></pre>
+    </div>
+  </section>
+  <div class="notice">Current boundary: this intake produces an approved requirements record only. It does not yet generate a chip specification, physical layout, GDSII, solver result or fabrication package. Those are downstream engineering stages. A real PDK, DRC/LVS, EM solver, QPU and foundry are never assumed.</div>
+</main>
+<script src="/static/quenting-design-intake.js"></script>
+</body>
+</html>

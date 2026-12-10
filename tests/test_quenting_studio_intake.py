@@ -197,6 +197,75 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
             layout["layout_digest"],
         )
 
+        synthetic_pdk = self.client.post(
+            "/api/quenting/projects/{}/pdk-manifests/synthetic-reference".format(
+                self.project_id
+            )
+        )
+        self.assertEqual(synthetic_pdk.status_code, 200, synthetic_pdk.text)
+        pdk_manifest = synthetic_pdk.json()
+        self.assertEqual(pdk_manifest["record_type"], "pdk_manifest")
+        self.assertIn("not supplied or authenticated by a foundry",
+                      pdk_manifest["document"]["source_provenance"])
+
+        repeated_pdk = self.client.post(
+            "/api/quenting/projects/{}/pdk-manifests/synthetic-reference".format(
+                self.project_id
+            )
+        )
+        self.assertEqual(repeated_pdk.status_code, 200)
+        self.assertEqual(repeated_pdk.json()["artifact_id"], pdk_manifest["artifact_id"])
+
+        layer_bindings = [
+            {"layer_role": "metal", "layer_name": "metal", "purpose": "metal"},
+            {"layer_role": "junction", "layer_name": "junction", "purpose": "junction"},
+        ]
+        gdsii_response = self.client.post(
+            "/api/quenting/projects/{}/physical-layouts/{}/gdsii-exports".format(
+                self.project_id, layout["artifact_id"]
+            ),
+            json={
+                "pdk_manifest_artifact_id": pdk_manifest["artifact_id"],
+                "layer_bindings": layer_bindings,
+                "cell_name": "NORTHSTAR_Q2",
+            },
+        )
+        self.assertEqual(gdsii_response.status_code, 200, gdsii_response.text)
+        gdsii_export = gdsii_response.json()
+        self.assertEqual(gdsii_export["record_type"], "gdsii_export")
+        self.assertTrue(gdsii_export["validation_report"]["passed"])
+        self.assertGreater(gdsii_export["byte_count"], 0)
+        self.assertEqual(
+            gdsii_export["parent_artifact_id"], layout["artifact_id"]
+        )
+
+        repeated_gdsii = self.client.post(
+            "/api/quenting/projects/{}/physical-layouts/{}/gdsii-exports".format(
+                self.project_id, layout["artifact_id"]
+            ),
+            json={
+                "pdk_manifest_artifact_id": pdk_manifest["artifact_id"],
+                "layer_bindings": layer_bindings,
+                "cell_name": "NORTHSTAR_Q2",
+            },
+        )
+        self.assertEqual(repeated_gdsii.status_code, 200)
+        self.assertEqual(repeated_gdsii.json()["artifact_id"], gdsii_export["artifact_id"])
+
+        klayout_readback = self.client.post(
+            "/api/quenting/projects/{}/gdsii-exports/{}/klayout-readback".format(
+                self.project_id, gdsii_export["artifact_id"]
+            )
+        )
+        self.assertEqual(klayout_readback.status_code, 200)
+        self.assertIn(klayout_readback.json()["status"], ("passed", "not_available"))
+
+        listed_gdsii = self.client.get(
+            "/api/quenting/projects/{}/gdsii-exports".format(self.project_id)
+        )
+        self.assertEqual(listed_gdsii.status_code, 200)
+        self.assertEqual(len(listed_gdsii.json()["gdsii_exports"]), 1)
+
         listed_cases = self.client.get(
             "/api/quenting/projects/{}/engineering-cases".format(self.project_id)
         )
@@ -251,6 +320,15 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
             layout["layout_digest"],
         )
 
+        reopened_gdsii = self.client.get(
+            "/api/quenting/projects/{}/gdsii-exports".format(self.project_id)
+        )
+        self.assertEqual(reopened_gdsii.status_code, 200)
+        self.assertEqual(
+            reopened_gdsii.json()["gdsii_exports"][0]["document"]["byte_digest"],
+            gdsii_export["document"]["byte_digest"],
+        )
+
     def test_design_intake_page_and_script_are_served(self):
         page = self.client.get("/quenting/design-intake")
         self.assertEqual(page.status_code, 200)
@@ -263,6 +341,8 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
         script = self.client.get("/static/quenting-design-intake.js")
         self.assertEqual(script.status_code, 200)
         self.assertIn("Compile structural layout", script.text)
+        self.assertIn("Download GDSII", script.text)
+        self.assertIn("Create synthetic reference layer map", page.text)
         self.assertIn("Yes — accept", script.text)
         self.assertIn("No — reject", script.text)
 

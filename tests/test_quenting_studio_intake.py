@@ -474,6 +474,17 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
         self.assertEqual(listed_packages.status_code, 200)
         self.assertEqual(len(listed_packages.json()["pre_foundry_packages"]), 1)
 
+        package_download = self.client.get(
+            "/api/quenting/projects/{}/pre-foundry-packages/{}".format(
+                self.project_id, package["artifact_id"]
+            )
+        )
+        self.assertEqual(package_download.status_code, 200)
+        self.assertEqual(
+            package_download.json()["package_zip_base64"],
+            package["package_zip_base64"],
+        )
+
         listed_cases = self.client.get(
             "/api/quenting/projects/{}/engineering-cases".format(self.project_id)
         )

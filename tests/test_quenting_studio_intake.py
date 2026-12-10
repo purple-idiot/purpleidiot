@@ -362,6 +362,18 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
             "/api/quenting/projects/{}/drc-runs".format(self.project_id)
         )
         self.assertEqual(len(drc_runs.json()["drc_runs"]), 1)
+        listed_drc = drc_runs.json()["drc_runs"][0]
+        self.assertNotIn("content_base64", listed_drc["report_artifacts"][0])
+        drc_detail = self.client.get(
+            "/api/quenting/projects/{}/drc-runs/{}".format(
+                self.project_id, drc_artifact["artifact_id"]
+            )
+        )
+        self.assertEqual(drc_detail.status_code, 200)
+        self.assertEqual(
+            drc_detail.json()["report_artifacts"][0]["content_base64"],
+            "dGVzdC1yZXBvcnQ=",
+        )
 
         listed_gdsii = self.client.get(
             "/api/quenting/projects/{}/gdsii-exports".format(self.project_id)

@@ -1484,3 +1484,13 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Added Studio build/list/download controls and deterministic/idempotent package tests.
 - The project result store has a 2 MiB JSON payload limit; package generation has an explicit 1.3 MB ZIP guard pending external artifact storage.
 - Q15.7 CI verification is pending.
+
+
+## Q15.6/Q15.7 verification correction — 2026-12-10
+
+- Integrated workflow #48551083052 exposed two defects: a failed DRC result lacked the required EDA error code, and the handoff builder assumed the latest proposal's direct parent was the case rather than traversing immutable proposal revisions.
+- Added the required DRC error code for non-zero process exits.
+- Updated handoff lineage resolution to walk proposal revisions back to the engineering case, verify stable proposal identity and include the revision history in the archive.
+- Added regression assertions for both findings.
+- Corrected latest branch head: `28d7925a782db4c1dc4726ab7923616317a17215`.
+- Rerun workflow #48551602759 is queued; no acceptance claim is made until all ten jobs complete.

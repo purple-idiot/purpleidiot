@@ -1399,3 +1399,14 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Added pending-by-default requirement proposals, a user-supplied design name, independent accept/reject decisions, append-only decision history, revision tracking, serialization/reconstruction and a digest-bound approved requirements document.
 - The approved requirements output is not yet a `ChipSpecification` and does not generate geometry, GDSII, solver output or a release package. Those are Q15.3 onward.
 - Focused tests and API documentation are authored. CI verification is pending on draft PR #387.
+
+
+## Q15.2 Studio integration update — 2026-12-10
+
+- Added the local `/quenting/design-intake` page and linked it from Quenting Studio.
+- The UI now exposes objective entry, discovery answer forms, explicit reference-profile selection, design naming, and independent Yes/No controls for each proposed requirement.
+- Case answers, proposal naming and decisions are saved as immutable project-scoped result artifacts. Each new snapshot links to its parent artifact; prior revisions are retained.
+- Added `engineering_case` and `design_proposal` artifact types plus the `engineering_record` classification to the existing Quenting results store.
+- Added project-scoped Studio API endpoints and tests for end-to-end intake, decisions, project isolation, artifact persistence across Studio restart and page/script delivery.
+- The Studio UI is a local single-user interface. Its actor label is caller-declared, not authenticated. It produces an approved requirements document only; Q15.3 still needs to generate the architecture and chip specification.
+- CI on the earlier API-only snapshot found one test expectation error (a required item was incorrectly treated as optional); the test was corrected. Full CI for the latest Studio-integrated snapshot is pending.

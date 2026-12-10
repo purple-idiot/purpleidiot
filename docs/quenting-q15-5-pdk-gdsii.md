@@ -24,7 +24,7 @@ The export is stored as an immutable `gdsii_export` artifact with the GDSII byte
 
 ## Optional KLayout read-back
 
-The Studio exposes an optional host KLayout read-back. It runs only if a KLayout executable is available on the Studio host. The response distinguishes `passed`, `not_available` and `failed`. It is a read-back check, not DRC or LVS.
+The Studio exposes an optional host KLayout read-back. It runs only if a KLayout executable is available on the Studio host. The response distinguishes `passed`, `not_available` and `failed`. Executed passed/failed reports are persisted as parent-linked `klayout_readback` artifacts; `not_available` means no KLayout execution occurred. It is a read-back check, not DRC or LVS.
 
 ## Verification boundary
 

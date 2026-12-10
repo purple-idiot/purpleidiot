@@ -567,11 +567,7 @@
       );
       const download = node("button", "secondary", "Download engineering handoff ZIP");
       download.type = "button";
-      download.addEventListener("click", () => downloadBase64Artifact(
-        {content_base64:item.package_zip_base64},
-        "quenting-pre-foundry-" + item.document.release_id + ".zip",
-        "application/zip"
-      ));
+      download.addEventListener("click", () => downloadPreFoundryPackage(item, download));
       card.append(download);
       const detail = node("button", "secondary", "View blockers");
       detail.type = "button";
@@ -581,6 +577,24 @@
       card.append(detail);
       root.append(card);
     });
+  }
+
+  async function downloadPreFoundryPackage(item, button) {
+    button.disabled = true;
+    try {
+      const packageArtifact = await request(
+        projectUrl("/pre-foundry-packages/" + encodeURIComponent(item.artifact_id))
+      );
+      downloadBase64Artifact(
+        {content_base64:packageArtifact.package_zip_base64},
+        "quenting-pre-foundry-" + item.document.release_id + ".zip",
+        "application/zip"
+      );
+    } catch (error) {
+      setStatus("gdsii-status", error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async function buildPreFoundryPackage(item, button) {

@@ -1,4 +1,3 @@
-from .chip_spec import (CHIP_SPEC_SCHEMA_VERSION, ChipComponent, ChipNet, ChipSpecification, PhysicalPrimitive)
 """Quenting quantum engineering toolkit.
 
 Provides small-system circuit, density-matrix, Hamiltonian and pulse simulation;
@@ -6,6 +5,8 @@ quantum-state analysis and repetition-code examples; platform parameter schemas;
 and explicit layout, fabrication, laboratory and production-evidence workflows.
 Physical-device and foundry workflows are not claims of hardware validation.
 """
+from .chip_spec import (CHIP_SPEC_SCHEMA_VERSION, ChipComponent, ChipNet, ChipSpecification, PhysicalPrimitive)
+
 from .circuit import Circuit, GateOperation, OptimizationReport, OptimizationResult
 from .target import (TARGET_PROFILE_SCHEMA_VERSION, TargetCompatibilityIssue, TargetCompatibilityReport, TargetProfile, validate_circuit_for_target)
 from .transpiler import TargetCompilationReport, TargetCompilationResult, compile_circuit_for_target

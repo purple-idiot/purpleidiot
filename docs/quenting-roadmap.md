@@ -1,6 +1,6 @@
 # Quenting Product Roadmap
 
-Last reviewed: 2026-12-08
+Last reviewed: 2026-12-10
 Status convention: **Planned** = not started; **In progress** = active implementation; **Implemented** = code exists but phase acceptance is pending; **Verified** = tests and acceptance evidence recorded; **Blocked** = external dependency prevents completion.
 
 This roadmap is an engineering plan, not a claim that physical quantum hardware, foundry processes or production qualification are already available. Quenting remains independent of TACTO.
@@ -36,7 +36,7 @@ Quenting is intended to become an end-to-end quantum-computing engineering envir
 | Q9 | Characterization, calibration intelligence and benchmarking | P1 | Planned |
 | Q10 | Manufacturing, wafer/die traceability, yield and quality analytics | P2 | Verified — Q10.1–Q10.5 complete; final Q10 checkpoint |
 | Q11 | Unified Quenting Studio and project lifecycle | P1 | Verified and complete — Q11.1–Q11.5 verified; no Q11.6 |
-| Q12 | Integrated reference workflow and external qualification evidence | P0 | In progress — Q12.4 characterization and analysis workflow |
+| Q12 | Integrated reference workflow and external qualification evidence | P0 | Verified — Q12.1–Q12.6 complete as a software evidence workflow; physical qualification remains not established |
 
 ### Q0 — Baseline audit and acceptance framework
 

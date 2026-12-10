@@ -224,3 +224,7 @@ __all__ += [
 
 from .physics_analysis import analyze_reference_transmon_spectrum
 __all__ += ["analyze_reference_transmon_spectrum"]
+
+
+from .physics_optimization import optimize_reference_transmon_parameters
+__all__ += ["optimize_reference_transmon_parameters"]

@@ -180,6 +180,37 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
         )
         self.assertEqual(unknown_profile.status_code, 400)
 
+    def test_stale_proposal_snapshot_cannot_create_a_divergent_revision(self):
+        case_snapshot = self.client.post(
+            "/api/quenting/projects/{}/engineering-cases".format(self.project_id),
+            json={"objective": "Design a quantum chip."},
+        ).json()
+        proposal = self.client.post(
+            "/api/quenting/projects/{}/engineering-cases/{}/proposals".format(
+                self.project_id, case_snapshot["artifact_id"]
+            ),
+            json={"profile_id": "two_qubit_transmon_reference"},
+        ).json()
+        named = self.client.patch(
+            "/api/quenting/projects/{}/engineering-proposals/{}/name".format(
+                self.project_id, proposal["artifact_id"]
+            ),
+            json={"name": "Northstar Q2"},
+        )
+        self.assertEqual(named.status_code, 200, named.text)
+
+        stale_decision = self.client.post(
+            "/api/quenting/projects/{}/engineering-proposals/{}/decisions".format(
+                self.project_id, proposal["artifact_id"]
+            ),
+            json={
+                "requirement_id": "transmon_qubit_pair",
+                "decision": "accepted",
+            },
+        )
+        self.assertEqual(stale_decision.status_code, 400)
+        self.assertIn("stale engineering artifact", stale_decision.json()["detail"]["message"])
+
     def test_invalid_decision_is_rejected(self):
         case_snapshot = self.client.post(
             "/api/quenting/projects/{}/engineering-cases".format(self.project_id),

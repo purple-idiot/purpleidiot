@@ -1290,3 +1290,14 @@ Set a user-owned design name with `proposal.set_design_name(name)`, then record 
 - `POST /api/quenting/projects/{project_id}/engineering-proposals/{artifact_id}/decisions` — append an accepted/rejected requirement decision.
 
 Each mutation creates a new artifact through the project-scoped Quenting result store. Artifact type is `engineering_case` or `design_proposal`; classification is `engineering_record`. Parent artifact IDs preserve the revision chain. Cross-project artifact use is rejected. The approved requirements document is returned only when a design name is present, every proposal has a decision, and no required proposal is rejected.
+
+
+### Quenting Q15.3 — Requirements-to-chip-specification API
+
+`quenting.validate_approved_specification(document)` verifies the digest, profile identity, canonical requirement catalogue and complete decision history. `quenting.build_chip_specification_from_approved_requirements(document, parameter_source=...)` currently supports only the explicit `parameter_source="synthetic_reference"` mode. It reuses the Q13 two-qubit transmon reference generator and binds the approved-requirements digest, proposal ID and case ID into specification provenance.
+
+Studio endpoints:
+- `POST /api/quenting/projects/{project_id}/engineering-proposals/{artifact_id}/chip-specification` — generate a chip specification from a latest, approved proposal using the explicitly supplied parameter source.
+- `GET /api/quenting/projects/{project_id}/chip-specifications` — list the latest specification artifact per design.
+
+The generated artifact type is `chip_specification`, classified as `engineering_record`, and parent-linked to the approved proposal. Generation is idempotent for the same proposal artifact and parameter source. The output remains process-neutral synthetic design intent; it is not GDSII, process verification, EM simulation or fabrication sign-off.

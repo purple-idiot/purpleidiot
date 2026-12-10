@@ -84,6 +84,7 @@ __all__ = [
     "REFERENCE_DESIGN_BASELINE_SCHEMA_VERSION", "ReferenceDesignBaseline", "ReferenceDesignValidationReport", "validate_reference_design_baseline",
     "REFERENCE_CHARACTERIZATION_SCHEMA_VERSION", "CharacterizationObservation", "ReferenceCharacterizationDataset", "ReferenceCharacterizationStage", "ReferenceCharacterizationWorkflowResult", "run_reference_characterization_workflow",
     "REFERENCE_EVIDENCE_BUNDLE_SCHEMA_VERSION", "ReferenceEvidenceArtifact", "ReferenceEvidenceStage", "ReferenceEvidenceBundle", "ReferenceEvidenceVerificationReport", "build_reference_evidence_bundle", "verify_reference_evidence_bundle",
+    "MANUFACTURING_HANDOFF_SCHEMA_VERSION", "ManufacturingHandoffManifest", "build_manufacturing_handoff_manifest",
     "REFERENCE_WORKFLOW_SCHEMA_VERSION", "ReferenceWorkflowStage", "ReferenceDesignWorkflowResult", "run_reference_design_workflow",
     "REFERENCE_PHYSICAL_HANDOFF_SCHEMA_VERSION", "ReferencePhysicalHandoffStage", "ReferencePhysicalHandoffResult", "build_reference_physical_handoff",
     "NetlistLayoutBinding", "NetlistPlacementIssue", "NetlistPlacementReport", "validate_netlist_placement",
@@ -150,6 +151,8 @@ from .manufacturing_defects import (DEFECT_ANALYSIS_SCHEMA_VERSION, DefectCatego
 from .manufacturing_process_analytics import (PROCESS_ANALYTICS_SCHEMA_VERSION, ProcessMeasurement, DieYieldObservation, ControlSignal, ProcessControlReport, ProcessCapabilityReport, YieldSummary, ManufacturingProcessAnalytics)
 
 from .manufacturing_reliability_qualification import (RELIABILITY_QUALIFICATION_SCHEMA_VERSION, ReliabilityTestPlan, ReliabilityExposure, ReliabilitySummary, QualificationRequirement, QualificationPlan, QualificationEvidence, QualificationReport, AdapterCapabilities, AdapterRequest, AdapterResult, AdapterValidationReport, ReliabilityQualificationLedger, validate_adapter_exchange)
+
+from .manufacturing_handoff import (MANUFACTURING_HANDOFF_SCHEMA_VERSION, ManufacturingHandoffManifest, build_manufacturing_handoff_manifest)
 
 
 from .reference_independent_review import (REFERENCE_REVIEW_SCHEMA_VERSION, REQUIRED_REVIEW_CHECKS, ReviewFinding, ReferenceIndependentReview, ReferenceIndependentReviewReport, build_reference_independent_review, verify_reference_independent_review)

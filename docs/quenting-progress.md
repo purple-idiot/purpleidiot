@@ -1410,3 +1410,14 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Added project-scoped Studio API endpoints and tests for end-to-end intake, decisions, project isolation, artifact persistence across Studio restart and page/script delivery.
 - The Studio UI is a local single-user interface. Its actor label is caller-declared, not authenticated. It produces an approved requirements document only; Q15.3 still needs to generate the architecture and chip specification.
 - CI on the earlier API-only snapshot found one test expectation error (a required item was incorrectly treated as optional); the test was corrected. The first Studio-integrated CI run then found two UI/workspace assertions that were corrected. Latest-head workflow #48540913351 passed all ten jobs: five Python 3.9–3.13 build/test jobs and five MPS optional-extra jobs.
+
+
+## Q15.3 implementation update — 2026-12-10
+
+- Added digest and consistency validation for approved requirements, including profile identity, canonical requirement membership and append-only decision-history consistency.
+- Added a requirements-to-chip-specification bridge that reuses the existing Q13 two-qubit transmon reference generator.
+- The generator requires explicit `parameter_source="synthetic_reference"`; it has no implicit default. User-supplied target values are not implemented.
+- The generated `ChipSpecification` binds the approved-requirements digest, proposal ID and case ID into provenance and explicitly records `not_process_qualified`.
+- Added a project artifact type for `chip_specification`, a Studio generation endpoint, idempotent artifact persistence and an explicit unchecked consent control in Design Intake.
+- The Studio displays the synthetic reference values before generation. Substrate, junction process and PDK remain unselected.
+- Focused architecture and Studio tests are authored; CI verification is pending for the Q15.3 changes.

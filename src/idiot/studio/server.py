@@ -489,6 +489,14 @@ def create_app(
             project_id, artifact_id, payload.get("profile_id"),
         )
 
+    @app.get("/api/quenting/projects/{project_id}/physics-optimizations")
+    async def list_quenting_physics_optimizations(project_id: str):
+        return quenting_intake.list_physics_optimizations(project_id)
+
+    @app.post("/api/quenting/projects/{project_id}/chip-specifications/{artifact_id}/ideal-transmon-optimization")
+    async def optimize_quenting_ideal_transmon_parameters(project_id: str, artifact_id: str):
+        return quenting_intake.optimize_ideal_transmon_parameters(project_id, artifact_id)
+
     @app.get("/api/quenting/projects/{project_id}/physics-analyses")
     async def list_quenting_physics_analyses(project_id: str):
         return quenting_intake.list_physics_analyses(project_id)

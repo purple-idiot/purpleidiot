@@ -643,7 +643,7 @@ class QuentingIntakeStore:
             provider = drc_data["document"].get("provider_metadata", {})
             deck_digest = provider.get("drc_deck_sha256")
             if deck_digest:
-                deck_status = "passed" if provider.get("pdk_digest") == pdk_digest else "failed"
+                deck_status = "not_run" if provider.get("pdk_digest") == pdk_digest else "failed"
                 evidence.append(PhysicalDesignEvidence(
                     evidence_id="design_rule_deck:{}".format(drc["artifact_id"]),
                     evidence_kind="design_rule_deck",

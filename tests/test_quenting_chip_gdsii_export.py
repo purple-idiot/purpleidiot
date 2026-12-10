@@ -1,6 +1,8 @@
 import unittest
 
-from idiot.quenting.chip_spec import (\n    ChipComponent, ChipSpecification, PhysicalPrimitive, build_two_qubit_transmon_reference,\n)
+from idiot.quenting.chip_spec import (
+    ChipComponent, ChipSpecification, PhysicalPrimitive, build_two_qubit_transmon_reference,
+)
 from idiot.quenting.layout_engine import compile_physical_layout
 from idiot.quenting.pdk import PDKManifest, TechnologyLayer
 from idiot.quenting.gdsii_writer import (

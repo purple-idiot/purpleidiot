@@ -10,6 +10,7 @@
     layouts: [],
     pdkManifests: [],
     gdsiiExports: [],
+    klayoutReadbacks: [],
     currentLayout: null,
     currentPdkManifestId: "",
     profiles: [],
@@ -86,6 +87,7 @@
       state.layouts = [];
       state.pdkManifests = [];
       state.gdsiiExports = [];
+      state.klayoutReadbacks = [];
       state.currentLayout = null;
       state.currentPdkManifestId = "";
       renderCases();
@@ -96,13 +98,14 @@
       renderGdsiiExports();
       return;
     }
-    const [cases, proposals, specifications, layouts, pdkManifests, gdsiiExports] = await Promise.all([
+    const [cases, proposals, specifications, layouts, pdkManifests, gdsiiExports, klayoutReadbacks] = await Promise.all([
       request(projectUrl("/engineering-cases")),
       request(projectUrl("/engineering-proposals")),
       request(projectUrl("/chip-specifications")),
       request(projectUrl("/physical-layouts")),
       request(projectUrl("/pdk-manifests")),
       request(projectUrl("/gdsii-exports")),
+      request(projectUrl("/klayout-readbacks")),
     ]);
     state.cases = cases.cases || [];
     state.proposals = proposals.proposals || [];
@@ -110,6 +113,7 @@
     state.layouts = layouts.physical_layouts || [];
     state.pdkManifests = pdkManifests.pdk_manifests || [];
     state.gdsiiExports = gdsiiExports.gdsii_exports || [];
+    state.klayoutReadbacks = klayoutReadbacks.klayout_readbacks || [];
     renderCases();
     renderProposals();
     renderChipSpecifications();
@@ -376,7 +380,8 @@
       card.append(
         node("h3", "", item.document.pdk_id + " · " + item.document.pdk_revision),
         node("p", "muted", item.byte_count + " bytes · " + item.document.byte_digest),
-        node("p", "muted", "In-process read-back: " + (item.validation_report.passed ? "passed" : "failed"))
+        node("p", "muted", "In-process read-back: " + (item.validation_report.passed ? "passed" : "failed")),
+        node("p", "muted", "KLayout read-back: " + ((state.klayoutReadbacks.find(readback => readback.parent_artifact_id === item.artifact_id) || {}).readback_status || "not run"))
       );
       const actions = node("div", "actions");
       const download = node("button", "secondary", "Download GDSII");
@@ -506,7 +511,8 @@
       if (result.status === "not_available") {
         setStatus("gdsii-status", "KLayout is not installed on this Studio host: " + result.message, "error");
       } else {
-        setStatus("gdsii-status", "KLayout external read-back passed. This is not DRC/LVS.", "success");
+        await loadProjectRecords();
+        setStatus("gdsii-status", "KLayout external read-back " + result.status + ". This is not DRC/LVS.", result.status === "passed" ? "success" : "error");
       }
     } catch (error) {
       setStatus("gdsii-status", error.message, "error");

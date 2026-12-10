@@ -770,3 +770,15 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - Verify GDSII bytes survive project restart and can be downloaded.
 - KLayout host read-back must report passed/not_available/failed distinctly; executed reports persist as parent-linked evidence, while not_available means no execution occurred. It must never be confused with DRC/LVS.
 - Do not report process-specific DRC/LVS, EM, thermal or fabrication acceptance without trusted external decks and evidence.
+
+
+## Q15.6 — Ideal transmon spectrum analysis
+
+- Require a synthetic-reference ChipSpecification and reject unsupported parameter provenance.
+- Derive EJ/EC from each transmon's target frequency and negative anharmonicity using the documented leading-order approximation.
+- Run the exact charge-basis solver with recorded charge offset, cutoff and level count.
+- Verify numerical convergence and preserve predicted transition frequencies, anharmonicity and residuals.
+- Do not mark target matching or fabrication validation as passed merely because the numerical solver converged.
+- Persist per-design physics analysis as an immutable project artifact parent-linked to the exact chip specification.
+- Verify repeat analysis with identical inputs/settings is idempotent and survives restart.
+- Preserve explicit exclusions for coupled-chip behavior, resonators, losses, drive, EM, thermal and fabrication.

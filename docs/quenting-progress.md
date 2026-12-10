@@ -1473,3 +1473,14 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Added explicit `not_configured` and `blocked` outcomes when host resources or PDK binding are unavailable.
 - A successful deck execution is not interpreted as zero violations; the report requires review. LVS and fabrication sign-off remain separate gates.
 - Focused DRC and Studio API tests are authored; CI verification is pending.
+
+
+## Q15.7 implementation update — 2026-12-10
+
+- Added a deterministic pre-foundry ZIP handoff bound to the exact approved proposal, chip specification, physical layout, PDK manifest and GDSII export lineage.
+- Included available KLayout read-back, DRC report, ideal-transmon spectrum and EJ/EC fit records when present.
+- Added per-file SHA-256 entries, source artifact identities, a machine-readable manifest and the existing Q7 physical-design release gate assessment.
+- The release gate retains missing/failed required evidence. The archive is a reproducible handoff snapshot, not a release approval or fabrication authorization.
+- Added Studio build/list/download controls and deterministic/idempotent package tests.
+- The project result store has a 2 MiB JSON payload limit; package generation has an explicit 1.3 MB ZIP guard pending external artifact storage.
+- Q15.7 CI verification is pending.

@@ -1020,3 +1020,6 @@ After opening a saved layout preview, the Design Intake workspace can import a P
 
 
 From a saved chip specification, you can also run the ideal transmon spectrum model. Quenting derives initial EJ/EC values from the illustrative target frequency and anharmonicity, runs the charge-basis solver independently for each transmon, and records the predicted spectrum and target residuals. A converged numerical solution does not mean the synthetic target has been met. The model does not simulate the coupler, readout network, loss, drive, EM fields, thermal behavior or fabrication.
+
+
+If the ideal spectrum report shows a target mismatch, the workspace can run the EJ/EC parameter fit. It uses a finite-difference Newton method with backtracking to match each isolated transmon's target frequency and anharmonicity. The report includes optimized values and residuals. This is a fit inside the ideal single-transmon model; it does not optimize coupling, readout, layout, process or EM behavior.

@@ -107,6 +107,37 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
             len(proposal["approved_specification"]["specification_digest"]), 64
         )
 
+        generated_specification = self.client.post(
+            "/api/quenting/projects/{}/engineering-proposals/{}/chip-specification".format(
+                self.project_id, proposal["artifact_id"]
+            ),
+            json={"parameter_source": "synthetic_reference"},
+        )
+        self.assertEqual(
+            generated_specification.status_code, 200, generated_specification.text
+        )
+        chip_specification = generated_specification.json()
+        self.assertEqual(chip_specification["record_type"], "chip_specification")
+        self.assertEqual(chip_specification["document"]["name"], "Northstar Q2")
+        self.assertEqual(chip_specification["parameter_source"], "synthetic_reference")
+        self.assertEqual(
+            chip_specification["parent_artifact_id"], proposal["artifact_id"]
+        )
+        self.assertEqual(
+            chip_specification["document"]["process_assumptions"]["pdk_status"],
+            "not_selected",
+        )
+
+        listed_specs = self.client.get(
+            "/api/quenting/projects/{}/chip-specifications".format(self.project_id)
+        )
+        self.assertEqual(listed_specs.status_code, 200)
+        self.assertEqual(len(listed_specs.json()["chip_specifications"]), 1)
+        self.assertEqual(
+            listed_specs.json()["chip_specifications"][0]["specification_digest"],
+            chip_specification["specification_digest"],
+        )
+
         listed_cases = self.client.get(
             "/api/quenting/projects/{}/engineering-cases".format(self.project_id)
         )
@@ -148,6 +179,8 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn("Design intake", page.text)
         self.assertIn("No default", page.text)
+        self.assertIn("illustrative values only", page.text)
+        self.assertIn("approve-synthetic-values", page.text)
 
         script = self.client.get("/static/quenting-design-intake.js")
         self.assertEqual(script.status_code, 200)

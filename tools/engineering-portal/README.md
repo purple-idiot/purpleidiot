@@ -11,11 +11,26 @@ This is a read-only monitoring portal. The local bridge accepts explicit worker 
 Confirm Git can authenticate without putting credentials in commands or files:
 
 ```powershell
-git -C C:\path\to\purpleidiot remote -v
-git -C C:\path\to\purpleidiot ls-remote origin refs/heads/codex-status
+$Repo = (Resolve-Path C:\path\to\purpleidiot).Path
+git -C $Repo remote -v
+git -C $Repo ls-remote origin refs/heads/codex-status
 ```
 
-Configure Git Credential Manager interactively if needed, then repeat `ls-remote`. Do not create a PAT in this setup, paste one into a URL, or save one in a script. The status branch is allow-listed; the bridge never checks it out or changes the clone's branch, index, or working tree. It fetches and creates a status-only commit tree, then uses a fast-forward push. Ensure `codex-status` already contains `status/engineering-status.json`.
+### Configure and verify Git Credential Manager
+
+The bridge inherits Git's configured credential helper. On Windows, install Git for Windows with Git Credential Manager (GCM), then configure it interactively if required:
+
+```powershell
+git credential-manager configure
+git config --show-origin --get-all credential.helper
+git -C $Repo ls-remote origin refs/heads/codex-status
+```
+
+On the first GitHub authentication prompt, complete GCM's browser/device OAuth sign-in. GCM stores its credential in Windows Credential Manager; do not create a PAT for this setup, paste a token into a URL, or save credentials in a script. `ls-remote` must return the current `codex-status` ref without an authentication error. It confirms read authentication. For publishing, start the bridge and report a genuine, sanitized work event; success is confirmed when the API response and `/api/status` show `remote_sync: online` and a `last_success_at`. That operation publishes a public status commit, so do not use synthetic events as an auth test. Ensure `codex-status` already contains `status/engineering-status.json` and the account has permission to push it.
+
+If Git authentication is unavailable, the bridge still accepts the event, atomically saves it locally, and reports `remote_sync: offline`; the event is not lost. The focused suite verifies that behavior with a deterministic authentication-denied Git fixture and also verifies successful publication to a temporary bare Git remote. Neither test writes to the public status branch. On the implementation machine, GCM 2.6.1 was installed and configured as the helper, but the GitHub server rejected the stored credential (`Invalid username or token`). Therefore live GCM publication could not be verified here; no credential value was read or printed.
+
+The status branch is allow-listed; the bridge never checks it out or changes the clone's branch, index, or working tree. It fetches and creates a status-only commit tree, then uses a fast-forward push.
 
 ## Start locally
 

@@ -68,6 +68,38 @@ class EventTests(unittest.TestCase):
         self.assertEqual(changed, ("device-engineering",))
         self.assertEqual(stale["workstreams"][1]["status"], "stale")
 
+    def test_stale_workstream_recovers_on_heartbeat_and_ignores_older_heartbeat(self):
+        started, _ = bridge.apply_event(
+            bridge.empty_snapshot(),
+            event(80, event_type="task_started", timestamp="2026-12-01T10:00:00Z"),
+        )
+        stale, changed = bridge.mark_stale(
+            started,
+            now=datetime(2026, 12, 1, 10, 3, tzinfo=timezone.utc),
+            stale_after_seconds=120,
+        )
+        self.assertEqual(changed, ("device-engineering",))
+        recovered, accepted = bridge.apply_event(
+            stale,
+            event(81, event_type="heartbeat", task="Recovered session", timestamp="2026-12-01T10:03:02Z"),
+        )
+        self.assertTrue(accepted)
+        stream = recovered["workstreams"][1]
+        self.assertEqual(stream["status"], "running")
+        self.assertEqual(stream["heartbeat_at"], "2026-12-01T10:03:02Z")
+        self.assertEqual(stream["updated_at"], "2026-12-01T10:03:02Z")
+
+        out_of_order, accepted = bridge.apply_event(
+            recovered,
+            event(82, event_type="heartbeat", task="Older heartbeat", timestamp="2026-12-01T10:03:01Z"),
+        )
+        self.assertTrue(accepted)
+        stream = out_of_order["workstreams"][1]
+        self.assertEqual(stream["status"], "running")
+        self.assertEqual(stream["heartbeat_at"], "2026-12-01T10:03:02Z")
+        self.assertEqual(stream["task"], "Recovered session")
+        self.assertEqual(out_of_order["updated_at"], "2026-12-01T10:03:02Z")
+
     def test_atomic_write_failure_preserves_previous(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "snapshot.json"
@@ -151,6 +183,36 @@ class GitSyncTests(unittest.TestCase):
             _head, final_snapshot=publisher.fetch()
             published_ids={item["event_id"] for item in final_snapshot["events"]}
             self.assertTrue({"event-{:08d}".format(i) for i in range(400,413)}.issubset(published_ids))
+
+    def test_authentication_failure_keeps_local_event_and_reports_offline(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory); bare=root/"remote.git"; repo=root/"repo"; bare.mkdir()
+            subprocess.check_call(["git","init","--bare",str(bare)], stdout=subprocess.DEVNULL)
+            subprocess.check_call(["git","clone",str(bare),str(repo)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            self.git(repo,"config","user.name","Portal test")
+            self.git(repo,"config","user.email","portal-test@example.invalid")
+            (repo/"status").mkdir(); (repo/"status"/"engineering-status.json").write_text(json.dumps(bridge.empty_snapshot()),encoding="utf-8")
+            self.git(repo,"add","status/engineering-status.json")
+            self.git(repo,"commit","-m","fixture baseline")
+            self.git(repo,"branch","-M","codex-status")
+            self.git(repo,"push","-u","origin","codex-status")
+            publisher=bridge.GitPublisher(repo,root/"publish.lock")
+            real_run=bridge.subprocess.run
+
+            def reject_authenticated_push(command, **kwargs):
+                if "push" in command:
+                    return subprocess.CompletedProcess(command, 128, b"", b"fatal: Authentication failed")
+                return real_run(command, **kwargs)
+
+            store=bridge.SnapshotStore(root/"state",publisher)
+            with patch.object(bridge.subprocess, "run", side_effect=reject_authenticated_push):
+                snapshot, accepted=store.record(event(900))
+            self.assertTrue(accepted)
+            self.assertEqual(snapshot["remote_sync"]["status"],"offline")
+            self.assertEqual([item["event_id"] for item in snapshot["events"]],["event-00000900"])
+            saved=json.loads((root/"state"/"engineering-status.local.json").read_text(encoding="utf-8"))
+            self.assertEqual(saved["events"][0]["event_id"],"event-00000900")
+            self.assertEqual(self.git(repo,"rev-parse","refs/remotes/origin/codex-status"),self.git(repo,"rev-parse","HEAD"))
 
 
 if __name__ == "__main__":

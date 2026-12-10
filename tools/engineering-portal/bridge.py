@@ -222,6 +222,8 @@ def validate_snapshot(snapshot):
 
 
 def _event_status(event, current):
+    if event["event_type"] == "heartbeat":
+        return "running"
     if event.get("status"):
         return event["status"]
     mapping = {
@@ -290,7 +292,9 @@ def apply_event(snapshot, event):
             stream["blockers"] = [event["task"]]
         if event["event_type"] == "resumed":
             stream["blockers"] = []
-    result["updated_at"] = event["timestamp"]
+    snapshot_updated = _parse_timestamp(result["updated_at"]) if result.get("updated_at") else None
+    if snapshot_updated is None or incoming_time >= snapshot_updated:
+        result["updated_at"] = event["timestamp"]
     return result, True
 
 

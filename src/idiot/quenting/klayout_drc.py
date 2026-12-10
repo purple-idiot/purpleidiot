@@ -109,6 +109,7 @@ def run_klayout_drc(export_bundle, layout_artifact, pdk_manifest,
             result,
             status="failed",
             summary="KLayout DRC deck exited with a non-zero status; inspect any retained report.",
+            error_code="klayout_drc_nonzero_exit",
             provider_metadata=metadata,
         )
     return replace(result, provider_metadata=metadata)

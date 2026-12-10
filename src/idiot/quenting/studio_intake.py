@@ -23,6 +23,7 @@ from .gdsii_writer import (
 )
 from .gdsii_validation import verify_chip_gdsii_export
 from .physics_analysis import analyze_reference_transmon_spectrum
+from .physics_optimization import optimize_reference_transmon_parameters
 import base64
 import hashlib
 import json
@@ -45,6 +46,7 @@ class QuentingIntakeStore:
             "gdsii_export": "gdsii_export",
             "klayout_readback": "klayout_readback",
             "physics_analysis": "physics_analysis",
+            "physics_optimization": "physics_optimization",
         }[record_type]
         labels = {
             "engineering_case": "Engineering case",
@@ -55,6 +57,7 @@ class QuentingIntakeStore:
             "gdsii_export": "GDSII export",
             "klayout_readback": "KLayout read-back",
             "physics_analysis": "Ideal transmon physics analysis",
+            "physics_optimization": "Ideal transmon parameter optimization",
         }
         title = "{} {} r{}".format(labels[record_type], record_id, revision)
         objective = document.get("objective") or document.get("name", "")
@@ -101,7 +104,7 @@ class QuentingIntakeStore:
         }
         if "approved_specification" in data:
             view["approved_specification"] = data["approved_specification"]
-        for key in ("specification_digest", "parameter_source", "layout_digest", "canonical_json", "svg", "validation_report", "source_specification_digest", "pdk_manifest_digest", "pdk_manifest_artifact_id", "layer_bindings", "gdsii_base64", "source_layout_digest", "cell_name", "byte_count", "readback_status", "readback_report", "analysis_digest", "solver_status", "message"):
+        for key in ("specification_digest", "parameter_source", "layout_digest", "canonical_json", "svg", "validation_report", "source_specification_digest", "pdk_manifest_digest", "pdk_manifest_artifact_id", "layer_bindings", "gdsii_base64", "source_layout_digest", "cell_name", "byte_count", "readback_status", "readback_report", "analysis_digest", "solver_status", "optimization_digest", "optimization_status", "message"):
             if key in data:
                 view[key] = data[key]
         return view
@@ -210,6 +213,43 @@ class QuentingIntakeStore:
             proposal.revision, proposal.as_dict(),
             parent_artifact_id=artifact_id,
             approved_specification=approved,
+        )
+
+    def list_physics_optimizations(self, project_id):
+        return {
+            "project_id": project_id,
+            "physics_optimizations": self._list_latest(project_id, "physics_optimization"),
+        }
+
+    def optimize_ideal_transmon_parameters(self, project_id, specification_artifact_id):
+        parent, data = self._load(
+            project_id, specification_artifact_id, "chip_specification"
+        )
+        specification = ChipSpecification.from_dict(data["document"])
+        report = optimize_reference_transmon_parameters(specification)
+        report_digest = hashlib.sha256(json.dumps(
+            report, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        ).encode("utf-8")).hexdigest()
+        record_id = "{}-ideal-fit-{}".format(
+            specification.design_id, report_digest[:10]
+        )
+        for existing in self._list_latest(project_id, "physics_optimization"):
+            if (
+                existing.get("parent_artifact_id") == specification_artifact_id
+                and existing.get("optimization_digest") == report_digest
+            ):
+                return existing
+        return self._persist(
+            project_id,
+            "physics_optimization",
+            record_id,
+            data["revision"],
+            report,
+            parent_artifact_id=specification_artifact_id,
+            extra_data={
+                "optimization_digest": report_digest,
+                "optimization_status": report["optimization_status"],
+            },
         )
 
     def list_physics_analyses(self, project_id):

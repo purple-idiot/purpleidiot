@@ -775,8 +775,9 @@ class QuentingIntakeStore:
         )
         for existing in self._list_latest(project_id, "pre_foundry_package"):
             if existing["record_id"] == package_record_id:
+                existing.pop("package_zip_base64", None)
                 return existing
-        return self._persist(
+        created = self._persist(
             project_id,
             "pre_foundry_package",
             package_record_id,
@@ -793,6 +794,8 @@ class QuentingIntakeStore:
                 "blockers": blockers,
             },
         )
+        created.pop("package_zip_base64", None)
+        return created
 
     def list_drc_runs(self, project_id):
         records = self._list_latest(project_id, "drc_run")

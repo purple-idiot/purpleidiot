@@ -1,7 +1,8 @@
 import unittest
 
 from idiot.quenting.chip_spec import (
-    ChipComponent, ChipNet, ChipSpecification, PhysicalPrimitive,\n    build_two_qubit_transmon_reference,
+    ChipComponent, ChipNet, ChipSpecification, PhysicalPrimitive,
+    build_two_qubit_transmon_reference,
 )
 
 

@@ -1,6 +1,6 @@
 # Q15.2 — Approved engineering requirements
 
-Status: **Implementation on `quenting/q15-quantum-lifecycle-closure`; CI acceptance pending**
+Status: **Studio and API implementation on `quenting/q15-quantum-lifecycle-closure`; CI acceptance pending**
 
 ## Purpose
 
@@ -78,8 +78,8 @@ These are design-intent candidates for this reference profile. They are not proc
 
 `to_approved_specification()` produces a digest-bound, JSON-compatible approved requirements document. It does not generate a `ChipSpecification`, circuit, netlist, layout, GDSII, simulation result or fabrication package. Those are downstream Q15.3–Q15.7 stages.
 
-The current API is the domain model for a future Studio Yes/No interface. Discovery answers are captured only when the caller explicitly invokes `answer_discovery_question()`; they are revisioned and do not automatically create requirements. The API does not yet render or persist a Studio form. Project persistence/linkage and the requirements-to-chip-specification bridge are subsequent milestones.
+The local Studio interface is available at `/quenting/design-intake`. It provides objective entry, discovery answer capture, explicit reference-profile selection, a design-name field and independent Yes/No decisions for each proposal. The page uses the same public domain API described above; it does not invent a second requirements model. Discovery answers do not automatically create requirements. Each case answer, proposal name change and decision is persisted as a new immutable project-scoped result artifact, linked to its parent artifact. Earlier revisions remain available. The current Studio is local and single-user; the actor label is caller-declared and is not an authenticated identity.
 
 ## Acceptance tests
 
-Focused tests cover explicit profile selection, discovery answer capture/history, pending defaults, required name and decisions, accept/reject behavior, blocking on rejected required requirements, append-only decision history, digest changes, serialization round-trip and rejection of unknown inputs.
+Focused tests cover explicit profile selection, discovery answer capture/history, pending defaults, required name and decisions, accept/reject behavior, blocking on rejected required requirements, append-only decision history, digest changes, serialization round-trip, project isolation, immutable snapshot persistence, Studio page/script delivery and rejection of unknown inputs.

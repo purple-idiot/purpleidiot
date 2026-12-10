@@ -484,6 +484,7 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
             names = set(archive.namelist())
             self.assertIn("manifest.json", names)
             self.assertIn("requirements/approved_proposal.json", names)
+            self.assertTrue(any(name.startswith("requirements/proposal_history/revision_") for name in names))
             self.assertIn("design/chip_specification.json", names)
             self.assertIn("physical/layout.svg", names)
             self.assertIn("process/pdk_manifest.json", names)

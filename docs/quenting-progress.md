@@ -1370,3 +1370,11 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Requires the exact PDK manifest bound into the GDSII export; stages exact bytes; runs `layout.drc`; binds output to source layout, GDSII digest, PDK ID/revision/digest and DRC deck SHA-256.
 - DRC process success is not interpreted as zero violations; the generated report must be inspected separately.
 - Tests mock the KLayout process. No real QFoundry DRC execution has been performed because no QFoundry-compatible mask layout, host executable or external process authorization has been established.
+
+
+## CI verification — Q13 implementation increment
+
+- GitHub Actions run `48516999529` passed all 10 jobs on commit `130c8ff2f170ebb53663bb8d59aedf76ec64f954`.
+- Passed base build/test matrix on Python 3.9, 3.10, 3.11, 3.12 and 3.13.
+- Passed MPS optional-extra matrix on Python 3.9, 3.10, 3.11, 3.12 and 3.13.
+- This verifies package build/install, public imports, unit tests and optional MPS integration. It does not verify a real KLayout executable, a real PDK DRC, EM solver execution, cloud QPU access or fabrication.

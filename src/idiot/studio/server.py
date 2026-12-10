@@ -546,6 +546,10 @@ def create_app(
     async def list_quenting_drc_runs(project_id: str):
         return quenting_intake.list_drc_runs(project_id)
 
+    @app.get("/api/quenting/projects/{project_id}/drc-runs/{artifact_id}")
+    async def get_quenting_drc_run(project_id: str, artifact_id: str):
+        return quenting_intake.get_drc_run(project_id, artifact_id)
+
     @app.post("/api/quenting/projects/{project_id}/gdsii-exports/{artifact_id}/drc")
     async def run_quenting_drc(project_id: str, artifact_id: str):
         return quenting_intake.run_project_klayout_drc(project_id, artifact_id)

@@ -163,6 +163,10 @@ Quenting now declares a pinned optional `quantum-layout` extra for QPDK v0.4.4, 
 
 The generated QPDK vehicle is explicitly a **readout-layout test vehicle**: it does not contain a dedicated qubit-qubit entangling coupler. It also uses QPDK's generic process stack, not TII QFoundry's aluminum process. This adapter is optional and has not yet been executed on a host with QPDK installed; its current CI test verifies graceful behavior when the extra is absent.
 
+## Local host preflight command
+
+A read-only host probe is available as `python -m idiot.quenting.host_preflight`. It reports Python compatibility, installed QPDK/gdsfactory/Braket/Qiskit packages and PATH-visible KLayout/ngspice/OpenROAD/KiCad/Gmsh executables. It does not read credential values, contact cloud services or submit jobs. The command must be run on the user's Windows host; no local machine inventory is claimed by this repository-only session.
+
 ## Current verified starting point
 
 The repository already contains device parameter schemas, a two-qubit transmon software reference case, logical netlist and layout bindings, generic layout validation, PDK and rule-deck metadata contracts, DRC/LVS adapter contracts, a multiphysics adapter contract, and physical-design evidence gates. These are useful foundations, but they do not themselves create a complete mask layout, run a physics solver, or perform physical DRC/LVS.

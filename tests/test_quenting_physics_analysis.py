@@ -3,6 +3,7 @@ from dataclasses import replace
 
 from idiot import quenting
 from idiot.quenting.physics_analysis import analyze_reference_transmon_spectrum
+from idiot.quenting.physics_optimization import optimize_reference_transmon_parameters
 
 
 class ReferenceTransmonPhysicsAnalysisTests(unittest.TestCase):
@@ -37,6 +38,27 @@ class ReferenceTransmonPhysicsAnalysisTests(unittest.TestCase):
         )
         self.assertIn("qubit-qubit coupling", report["not_modelled"])
         self.assertIn("electromagnetic and thermal fields", report["not_modelled"])
+
+    def test_newton_fit_matches_synthetic_frequency_and_anharmonicity_targets(self):
+        specification = self.reference_specification()
+        report = optimize_reference_transmon_parameters(specification)
+
+        self.assertEqual(report["optimization_status"], "converged")
+        self.assertEqual(len(report["results"]), 2)
+        for result in report["results"]:
+            self.assertTrue(result["target_fit_converged"])
+            self.assertTrue(result["solver_converged"])
+            self.assertLessEqual(abs(result["frequency_residual_MHz"]), 0.001)
+            self.assertLessEqual(abs(result["anharmonicity_residual_MHz"]), 0.001)
+            self.assertGreater(result["optimized_EJ_over_EC"], 1.0)
+            self.assertLessEqual(result["iterations"], 12)
+
+        self.assertAlmostEqual(
+            report["results"][0]["optimized_EJ_GHz"], 15.34756, places=3
+        )
+        self.assertAlmostEqual(
+            report["results"][0]["optimized_EC_GHz"], 0.22311, places=3
+        )
 
     def test_refuses_non_synthetic_specification(self):
         specification = self.reference_specification()

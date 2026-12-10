@@ -157,4 +157,4 @@ Q15.1 is complete only when:
 - each existing module is mapped to its lifecycle stage without duplicating an existing contract;
 - each gap has a testable exit criterion and named external dependency, if any;
 - the reference case and no-fabrication/no-physical-qualification boundary are explicit;
-- a Product Director can inspect the plan before implementation proceeds to Q15.2.
+- the plan is available for Product Director review; implementation remains isolated on the Q15 branch and no merge occurs without explicit Product Director approval.

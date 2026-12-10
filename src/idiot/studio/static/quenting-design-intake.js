@@ -600,6 +600,9 @@
     state.projectId = event.target.value;
     state.currentCase = null;
     state.currentProposal = null;
+    state.currentLayout = null;
+    state.currentPdkManifestId = "";
+    updateGdsiiButton();
     $("chip-specification-detail").hidden = true;
     $("chip-specification-detail").textContent = "";
     $("physical-layout-preview-panel").hidden = true;

@@ -1292,3 +1292,12 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Failed checklist responses and unresolved major/blocking findings result in a blocked decision. Resolved/accepted findings require rationale. Deterministic canonical JSON and SHA-256 detect review-record tampering and replay against a different Q12.5 bundle.
 - External evidence references are retained but not independently validated. Reviewer identities are declared but not authenticated. Software evidence review acceptance does not establish physical qualification, foundry sign-off or production authorization; all remain explicitly not established. No instrument acquisition, physical DRC/LVS, foundry review or production release is performed.
 - Q12 is complete with exactly six milestones (Q12.1–Q12.6). Q12.6 is final; no Q12.7 exists. Completion refers to the software evidence workflow and review gate only, not physical or production qualification.
+
+
+## Q13 — Autonomous Quantum Chip Design and Pre-Foundry Engineering
+
+- Started on `quenting/q13-pre-foundry-chip-design`, based on current `main`; `main` remains untouched.
+- Reference target is the existing provider-neutral two-qubit transmon software case. No foundry, vendor, PDK or physical QPU is selected.
+- Q13 is an implementation program, not an acceptance claim. Existing device schemas, netlist/layout, PDK metadata, export/DRC/LVS contracts and Q12 evidence workflow are foundations only.
+- First audit finding: Q7/Q12 documentation and implementation have conflicting status statements around native GDSII writing. Consolidation and independent artifact round-trip verification are first priority.
+- No physical DRC/LVS, solver execution, PDK qualification or foundry readiness is claimed at start.

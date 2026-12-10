@@ -246,9 +246,9 @@ Q15 closes the gap between Quenting's existing APIs and a coherent, traceable qu
 The lifecycle spans objective intake, approved requirements, architecture, logical/circuit design, physical layout, process mapping, export, DRC/LVS and physics/EM verification, optimization, pre-foundry release, independent review, authorized lab/QPU experiments, characterization/calibration, manufacturing/quality evidence and measured-data feedback.
 
 Q15 is decomposed into exactly nine milestones:
-- **Q15.1 — Lifecycle contract and gap baseline:** reconcile Q13/Q14 state and map existing modules, missing capabilities and external dependencies.
-- **Q15.2 — Approved engineering requirements:** answer capture, design naming, structured proposals, independent accept/reject decisions and immutable approval history.
-- **Q15.3 — Requirements-to-architecture and chip specification:** explicit quantum platform/topology selection and revisioned chip specification.
+- **Q15.1 — Lifecycle contract and gap baseline:** baseline and gap register documented on draft PR #387; Product Director review and overall Q15 acceptance remain open.
+- **Q15.2 — Approved engineering requirements:** implemented in the Studio/API on draft PR #387; workflow #48540913351 passed all ten CI jobs. Includes answer capture, design naming, structured proposals, independent accept/reject decisions and immutable project revisions.
+- **Q15.3 — Requirements-to-architecture and chip specification:** implementation in progress on PR #387; approved requirements are validated and can generate the Q13 reference ChipSpecification only after explicit opt-in to synthetic reference values.
 - **Q15.4 — Complete reference physical design:** complete component geometry, connectivity, constraints and layout validation.
 - **Q15.5 — Executable physical verification:** independent GDSII read-back, real PDK binding and process-specific DRC/LVS execution where available.
 - **Q15.6 — Physics/EM and engineering optimization:** real solver adapters, convergence/provenance, sweeps and candidate comparison.

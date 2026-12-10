@@ -1309,3 +1309,15 @@ The generated artifact type is `chip_specification`, classified as `engineering_
 - `GET /api/quenting/projects/{project_id}/physical-layouts` — list the latest physical-layout artifact per design.
 
 The output is an immutable `physical_layout` project artifact parent-linked to the exact chip specification. It includes the layout digest, canonical JSON, SVG, structural geometry report and source specification digest. Compilation is idempotent for the same source artifact. A passing structural report does not mean PDK DRC/LVS, minimum-clearance, impedance, EM, thermal, mask or fabrication checks passed.
+
+
+### Quenting Q15.5 — PDK and GDSII workflow
+
+- `GET /api/quenting/projects/{project_id}/pdk-manifests` — list imported project PDK manifests.
+- `POST /api/quenting/projects/{project_id}/pdk-manifests` — import a manifest document in the exact Quenting schema.
+- `POST /api/quenting/projects/{project_id}/pdk-manifests/synthetic-reference` — explicitly create the illustrative two-layer reference map.
+- `POST /api/quenting/projects/{project_id}/physical-layouts/{artifact_id}/gdsii-exports` — export GDSII from a layout using a selected PDK manifest artifact and explicit `layer_bindings`.
+- `GET /api/quenting/projects/{project_id}/gdsii-exports` — list saved GDSII exports.
+- `POST /api/quenting/projects/{project_id}/gdsii-exports/{artifact_id}/klayout-readback` — run optional KLayout host read-back.
+
+GDSII exports are immutable `gdsii_export` artifacts parent-linked to the layout, and include base64 GDSII bytes, byte digest, PDK digest, explicit layer bindings and in-process structural read-back. KLayout read-back reports `passed`, `not_available` or `failed`. Neither check performs foundry DRC/LVS. PDK source provenance is caller-declared and is not authenticated by Quenting.

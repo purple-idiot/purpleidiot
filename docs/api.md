@@ -1332,7 +1332,7 @@ GDSII exports are immutable `gdsii_export` artifacts parent-linked to the layout
 The analysis derives initial EJ/EC values from synthetic target frequency/anharmonicity using a leading-order approximation, then reports exact charge-basis spectrum values and target residuals. It is an ideal single-transmon model, not coupled-chip simulation, EM, thermal, fabrication or foundry validation.
 
 
-### Quenting Q15.7 — Ideal transmon parameter optimization
+### Quenting Q15.6 — Ideal transmon parameter optimization
 
 - `POST /api/quenting/projects/{project_id}/chip-specifications/{artifact_id}/ideal-transmon-optimization` — fit each isolated transmon's EJ/EC against its synthetic target frequency and anharmonicity.
 - `GET /api/quenting/projects/{project_id}/physics-optimizations` — list persisted optimization reports.

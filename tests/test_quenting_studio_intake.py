@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -280,6 +281,31 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
             self.assertEqual(readbacks.status_code, 200)
             self.assertEqual(len(readbacks.json()["klayout_readbacks"]), 1)
 
+        drc_url = "/api/quenting/projects/{}/gdsii-exports/{}/drc".format(
+            self.project_id, gdsii_export["artifact_id"]
+        )
+        with patch.dict("os.environ", {}, clear=True):
+            unconfigured_drc = self.client.post(drc_url)
+        self.assertEqual(unconfigured_drc.status_code, 200)
+        self.assertEqual(unconfigured_drc.json()["status"], "not_configured")
+
+        with patch.dict("os.environ", {
+            "QUENTING_KLAYOUT_EXECUTABLE": "klayout",
+            "QUENTING_DRC_DECK_PATH": "/host/trusted/process.drc",
+            "QUENTING_DRC_OUTPUT_ROOT": "/tmp/quenting-drc",
+            "QUENTING_DRC_PDK_DIGEST": "0" * 64,
+        }, clear=True):
+            mismatched_drc = self.client.post(drc_url)
+        self.assertEqual(mismatched_drc.status_code, 200)
+        self.assertEqual(mismatched_drc.json()["status"], "blocked")
+        self.assertIn("not approved", mismatched_drc.json()["message"])
+
+        drc_runs = self.client.get(
+            "/api/quenting/projects/{}/drc-runs".format(self.project_id)
+        )
+        self.assertEqual(drc_runs.status_code, 200)
+        self.assertEqual(drc_runs.json()["drc_runs"], [])
+
         listed_gdsii = self.client.get(
             "/api/quenting/projects/{}/gdsii-exports".format(self.project_id)
         )
@@ -442,6 +468,8 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
         self.assertIn("Download GDSII", script.text)
         self.assertIn("Create synthetic reference layer map", page.text)
         self.assertIn("KLayout read-back", script.text)
+        self.assertIn("Run configured DRC", script.text)
+        self.assertIn("Download DRC report", script.text)
         self.assertIn("Run ideal transmon spectrum model", script.text)
         self.assertIn("physics-analysis-history-panel", page.text)
         self.assertIn("physics-optimization-history-panel", page.text)

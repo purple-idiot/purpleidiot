@@ -48,7 +48,7 @@ class GDSIIReadbackTests(unittest.TestCase):
 
     def test_rejects_modified_export_bytes(self):
         layout, exported = _export()
-        tampered = replace(exported, content=exported.content[:-1] + b"\x00")
+        tampered = replace(exported, content=b"\x01" + exported.content[1:])
         with self.assertRaises(ValueError):
             verify_chip_gdsii_export(tampered, layout)
 

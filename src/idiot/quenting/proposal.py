@@ -81,7 +81,7 @@ class RequirementDecision:
     def __post_init__(self):
         for name in ("decision_id", "requirement_id", "actor", "decided_at"):
             object.__setattr__(self, name, _text(getattr(self, name), name))
-        if self.decision not in _DECISIONS:
+        if not isinstance(self.decision, str) or self.decision not in _DECISIONS:
             raise ValueError("decision must be accepted or rejected")
         if not isinstance(self.rationale, str):
             raise TypeError("rationale must be a string")
@@ -134,8 +134,13 @@ class EngineeringProposal:
         if not isinstance(self.revision, int) or self.revision < 1:
             raise ValueError("revision must be a positive integer")
         known = set(ids)
-        if any(not isinstance(item, RequirementDecision) or item.requirement_id not in known for item in self._decisions):
-            raise ValueError("decisions must reference known requirements")
+        previous_revision = 1
+        for item in self._decisions:
+            if not isinstance(item, RequirementDecision) or item.requirement_id not in known:
+                raise ValueError("decisions must reference known requirements")
+            if item.revision <= previous_revision or item.revision > self.revision:
+                raise ValueError("decision revisions must increase within the proposal revision")
+            previous_revision = item.revision
 
     def set_design_name(self, name):
         """Set the user-owned design name; an empty name is not release-ready."""

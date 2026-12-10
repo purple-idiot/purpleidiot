@@ -1330,3 +1330,11 @@ GDSII exports are immutable `gdsii_export` artifacts parent-linked to the layout
 - `GET /api/quenting/projects/{project_id}/physics-analyses` — list persisted physics analysis artifacts.
 
 The analysis derives initial EJ/EC values from synthetic target frequency/anharmonicity using a leading-order approximation, then reports exact charge-basis spectrum values and target residuals. It is an ideal single-transmon model, not coupled-chip simulation, EM, thermal, fabrication or foundry validation.
+
+
+### Quenting Q15.7 — Ideal transmon parameter optimization
+
+- `POST /api/quenting/projects/{project_id}/chip-specifications/{artifact_id}/ideal-transmon-optimization` — fit each isolated transmon's EJ/EC against its synthetic target frequency and anharmonicity.
+- `GET /api/quenting/projects/{project_id}/physics-optimizations` — list persisted optimization reports.
+
+The optimizer uses finite-difference Newton updates with backtracking and positive EJ/EC constraints. It records numerical settings, iterations, predicted spectrum and target residuals. It does not optimize coupling, readout, layout, PDK, EM or fabrication variables.

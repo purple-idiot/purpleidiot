@@ -250,8 +250,8 @@ Q15 is decomposed into exactly nine milestones:
 - **Q15.2 — Approved engineering requirements:** implemented in the Studio/API on draft PR #387; workflow #48540913351 passed all ten CI jobs. Includes answer capture, design naming, structured proposals, independent accept/reject decisions and immutable project revisions.
 - **Q15.3 — Requirements-to-architecture and chip specification:** implemented on draft PR #387; approval digest/profile/decision history are validated, and the Q13 reference ChipSpecification is generated only after explicit opt-in to synthetic reference values. Workflow #48542116016 passed all ten jobs.
 - **Q15.4 — Complete reference physical design:** integrated Q13 structural geometry validation and deterministic JSON/SVG preview into Studio; complete process-aware geometry and spacing/overlap checks remain open. Workflow #48545574703 passed all ten jobs.
-- **Q15.5 — Executable physical verification:** independent GDSII read-back, real PDK binding and process-specific DRC/LVS execution where available.
-- **Q15.6 — Physics/EM and engineering optimization:** real solver adapters, convergence/provenance, sweeps and candidate comparison.
+- **Q15.5 — Executable physical verification:** project PDK manifest import, explicit layer mapping, GDSII export, in-process and optional KLayout read-back are implemented. Host-configured DRC now requires an exact PDK digest allowlist and retains the report; CI acceptance is pending. Real foundry PDK provenance and LVS remain unverified/blocked.
+- **Q15.6 — Physics/EM and engineering optimization:** ideal single-transmon spectrum analysis and EJ/EC target fitting are already exposed in the local Studio/API; coupled-chip physics, EM solver adapters, sweeps and measured-data calibration remain open.
 - **Q15.7 — Integrated pre-foundry release:** reproducible design package and independent review.
 - **Q15.8 — Lab, characterization and manufacturing integration:** bind Q8/Q9/Q10 evidence to the exact released design identity.
 - **Q15.9 — Studio end-to-end workflow and acceptance:** expose the lifecycle in Studio and publish remaining external blockers.

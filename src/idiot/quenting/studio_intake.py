@@ -9,6 +9,8 @@ from .proposal import (
     available_reference_design_profiles,
 )
 from .architecture import build_chip_specification_from_approved_requirements
+from .chip_spec import ChipSpecification
+from .layout_engine import compile_physical_layout, validate_physical_geometry
 
 
 class QuentingIntakeStore:
@@ -23,11 +25,13 @@ class QuentingIntakeStore:
             "engineering_case": "engineering_case",
             "design_proposal": "design_proposal",
             "chip_specification": "chip_specification",
+            "physical_layout": "physical_layout",
         }[record_type]
         labels = {
             "engineering_case": "Engineering case",
             "design_proposal": "Design proposal",
             "chip_specification": "Chip specification",
+            "physical_layout": "Physical layout",
         }
         title = "{} {} r{}".format(labels[record_type], record_id, revision)
         objective = document.get("objective") or document.get("name", "")
@@ -74,7 +78,7 @@ class QuentingIntakeStore:
         }
         if "approved_specification" in data:
             view["approved_specification"] = data["approved_specification"]
-        for key in ("specification_digest", "parameter_source"):
+        for key in ("specification_digest", "parameter_source", "layout_digest", "canonical_json", "svg", "validation_report", "source_specification_digest"):
             if key in data:
                 view[key] = data[key]
         return view
@@ -183,6 +187,40 @@ class QuentingIntakeStore:
             proposal.revision, proposal.as_dict(),
             parent_artifact_id=artifact_id,
             approved_specification=approved,
+        )
+
+    def list_physical_layouts(self, project_id):
+        return {
+            "project_id": project_id,
+            "physical_layouts": self._list_latest(project_id, "physical_layout"),
+        }
+
+    def generate_physical_layout(self, project_id, specification_artifact_id):
+        parent, data = self._load(
+            project_id, specification_artifact_id, "chip_specification"
+        )
+        for existing in self._list_latest(project_id, "physical_layout"):
+            if existing.get("parent_artifact_id") == specification_artifact_id:
+                return existing
+        specification = ChipSpecification.from_dict(data["document"])
+        report = validate_physical_geometry(specification)
+        if not report.passed:
+            raise ValueError("structural geometry validation failed; layout was not generated")
+        layout = compile_physical_layout(specification)
+        return self._persist(
+            project_id,
+            "physical_layout",
+            specification.design_id,
+            data["revision"],
+            layout.as_dict(),
+            parent_artifact_id=specification_artifact_id,
+            extra_data={
+                "layout_digest": layout.digest,
+                "canonical_json": layout.canonical_json,
+                "svg": layout.svg,
+                "validation_report": report.as_dict(),
+                "source_specification_digest": specification.digest(),
+            },
         )
 
     def list_chip_specifications(self, project_id):

@@ -321,7 +321,7 @@ def build_chip_spec_gdsii_export(layout_artifact, pdk_manifest, layer_bindings,
     if not pdk_report.passed:
         raise ValueError("GDSII export requires a valid PDK manifest")
     expected_layout_digest = hashlib.sha256(
-        (layout_artifact.canonical_json + "\\n" + layout_artifact.svg).encode("utf-8")
+        (layout_artifact.canonical_json + "\n" + layout_artifact.svg).encode("utf-8")
     ).hexdigest()
     if expected_layout_digest != layout_artifact.digest:
         raise ValueError("layout artifact digest does not match its contents")

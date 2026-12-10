@@ -297,3 +297,107 @@ class ChipSpecification:
             tuple(components), nets, value.get("process_assumptions", {}),
             value.get("provenance", {}), value["schema_version"], value.get("units", "um"),
         )
+
+
+def build_two_qubit_transmon_reference(design_id="quenting-2q-transmon",
+                                       revision="r1", name="Two-qubit transmon reference"):
+    """Build a deterministic process-neutral two-qubit transmon layout model.
+
+    Dimensions and electrical targets are illustrative design inputs, not a
+    selected fabrication process or calibrated device model. The resulting
+    object is a physical design-intent model, not a mask-ready layout.
+    """
+    def rect(identifier, x0, y0, x1, y1, role="metal"):
+        return PhysicalPrimitive(identifier, "rectangle", role, ((x0, y0), (x1, y1)))
+
+    def path(identifier, points, width, role="metal"):
+        return PhysicalPrimitive(identifier, "path", role, tuple(points), width_um=width)
+
+    components = []
+    qubit_centres = (1500.0, 3500.0)
+    for index, x in enumerate(qubit_centres):
+        qid = "Q{}".format(index)
+        components.append(ChipComponent(
+            qid, "transmon",
+            (
+                rect("island_left", x - 140, 1550, x - 20, 1850),
+                rect("island_right", x + 20, 1550, x + 140, 1850),
+                path("junction_intent", ((x - 20, 1700), (x + 20, 1700)), 0.2, "junction"),
+            ),
+            ("island_left", "island_right", "readout"),
+            {
+                "target_frequency_ghz": 5.0 + index * 0.25,
+                "target_anharmonicity_mhz": -250.0,
+                "model_class": "transmon",
+                "parameter_classification": "synthetic_design_target",
+            },
+        ))
+
+    components.append(ChipComponent(
+        "C01", "coupler",
+        (path("bus_coupler_intent", ((1640, 1700), (3360, 1700)), 8.0),),
+        ("q0", "q1"),
+        {"coupling_target_mhz": 10.0, "parameter_classification": "synthetic_design_target"},
+    ))
+
+    components.extend((
+        ChipComponent(
+            "R0", "resonator",
+            (path("readout_resonator", (
+                (1500, 1850), (1500, 2300), (1250, 2300),
+                (1250, 500), (2000, 500),
+            ), 8.0),),
+            ("qubit", "feedline"),
+            {"target_frequency_ghz": 6.5, "parameter_classification": "synthetic_design_target"},
+        ),
+        ChipComponent(
+            "R1", "resonator",
+            (path("readout_resonator", (
+                (3500, 1850), (3500, 2300), (3750, 2300),
+                (3750, 500), (3000, 500),
+            ), 8.0),),
+            ("qubit", "feedline"),
+            {"target_frequency_ghz": 7.0, "parameter_classification": "synthetic_design_target"},
+        ),
+        ChipComponent(
+            "FL", "feedline",
+            (path("readout_feedline", ((400, 500), (4600, 500)), 20.0),),
+            ("input", "output", "res0", "res1"),
+            {"impedance_target_ohm": 50.0, "parameter_classification": "synthetic_design_target"},
+        ),
+        ChipComponent(
+            "P_IN", "bond_pad",
+            (rect("input_pad", 100, 400, 400, 600),),
+            ("port",), {"port_type": "readout_input"},
+        ),
+        ChipComponent(
+            "P_OUT", "bond_pad",
+            (rect("output_pad", 4600, 400, 4900, 600),),
+            ("port",), {"port_type": "readout_output"},
+        ),
+    ))
+
+    nets = (
+        ChipNet("qubit-coupler-q0", ("Q0.island_right", "C01.q0")),
+        ChipNet("qubit-coupler-q1", ("Q1.island_left", "C01.q1")),
+        ChipNet("q0-readout", ("Q0.readout", "R0.qubit")),
+        ChipNet("q1-readout", ("Q1.readout", "R1.qubit")),
+        ChipNet("feedline-resonators", ("R0.feedline", "R1.feedline", "FL.res0", "FL.res1")),
+        ChipNet("readout-input", ("FL.input", "P_IN.port")),
+        ChipNet("readout-output", ("FL.output", "P_OUT.port")),
+    )
+    return ChipSpecification(
+        design_id, revision, name, 5000.0, 3000.0,
+        tuple(components), nets,
+        process_assumptions={
+            "substrate": "unselected",
+            "fabrication_process": "unselected",
+            "junction_process": "unselected",
+            "pdk_status": "not_selected",
+        },
+        provenance={
+            "design_classification": "synthetic_reference_design",
+            "geometry_classification": "parametric_intent_not_fabrication_ready",
+            "generator": "build_two_qubit_transmon_reference",
+        },
+    )

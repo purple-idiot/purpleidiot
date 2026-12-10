@@ -631,10 +631,10 @@
         node("p", "muted", "Execution success is not proof of zero violations. Inspect the report.")
       );
       const report = (document.provider_metadata?.report_artifacts || item.report_artifacts || [])[0];
-      if (report?.content_base64) {
+      if (report) {
         const download = node("button", "secondary", "Download DRC report");
         download.type = "button";
-        download.addEventListener("click", () => downloadBase64Artifact(report, "quenting-drc.lyrdb", "application/xml"));
+        download.addEventListener("click", () => downloadDrcReport(item, download));
         card.append(download);
       }
       const detail = node("button", "secondary", "View DRC evidence");
@@ -645,6 +645,24 @@
       card.append(detail);
       root.append(card);
     });
+  }
+
+  async function downloadDrcReport(item, button) {
+    button.disabled = true;
+    try {
+      const detail = await request(
+        projectUrl("/drc-runs/" + encodeURIComponent(item.artifact_id))
+      );
+      const report = (detail.report_artifacts || [])[0];
+      if (!report?.content_base64) {
+        throw new Error("No retained DRC report bytes are available for this run.");
+      }
+      downloadBase64Artifact(report, "quenting-drc.lyrdb", "application/xml");
+    } catch (error) {
+      setStatus("gdsii-status", error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async function runConfiguredDrc(item, button) {

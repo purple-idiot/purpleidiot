@@ -178,3 +178,19 @@ from .transmon_control import TransmonDriveCalibration, calibrate_transmon_drive
 # Public engineering-case entry point.
 from .case import Case, case
 __all__ += ["Case", "case"]
+
+
+from .proposal import (
+    ENGINEERING_PROPOSAL_SCHEMA_VERSION,
+    RequirementProposal,
+    RequirementDecision,
+    EngineeringProposal,
+    build_reference_design_proposal,
+)
+__all__ += [
+    "ENGINEERING_PROPOSAL_SCHEMA_VERSION",
+    "RequirementProposal",
+    "RequirementDecision",
+    "EngineeringProposal",
+    "build_reference_design_proposal",
+]

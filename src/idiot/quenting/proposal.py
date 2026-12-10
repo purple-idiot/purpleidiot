@@ -117,7 +117,7 @@ class EngineeringProposal:
     profile_name: str
     requirements: tuple
     design_name: str = ""
-    decisions: list = field(default_factory=list)
+    _decisions: list = field(default_factory=list, repr=False)
     revision: int = 1
 
     def __post_init__(self):
@@ -125,7 +125,7 @@ class EngineeringProposal:
             object.__setattr__(self, name, _text(getattr(self, name), name))
         object.__setattr__(self, "design_name", _text(self.design_name, "design_name", allow_empty=True))
         self.requirements = tuple(self.requirements)
-        self.decisions = list(self.decisions)
+        self._decisions = list(self._decisions)
         if not self.requirements or any(not isinstance(item, RequirementProposal) for item in self.requirements):
             raise ValueError("requirements must contain RequirementProposal records")
         ids = [item.requirement_id for item in self.requirements]
@@ -134,7 +134,7 @@ class EngineeringProposal:
         if not isinstance(self.revision, int) or self.revision < 1:
             raise ValueError("revision must be a positive integer")
         known = set(ids)
-        if any(not isinstance(item, RequirementDecision) or item.requirement_id not in known for item in self.decisions):
+        if any(not isinstance(item, RequirementDecision) or item.requirement_id not in known for item in self._decisions):
             raise ValueError("decisions must reference known requirements")
 
     def set_design_name(self, name):
@@ -162,7 +162,7 @@ class EngineeringProposal:
             decided_at=datetime.now(timezone.utc).isoformat(),
             revision=self.revision,
         )
-        self.decisions.append(record)
+        self._decisions.append(record)
         return record
 
     def accept(self, requirement_id, actor="user", rationale=""):
@@ -175,7 +175,7 @@ class EngineeringProposal:
 
     def decision_for(self, requirement_id):
         """Return the latest decision for a requirement, or pending."""
-        for item in reversed(self.decisions):
+        for item in reversed(self._decisions):
             if item.requirement_id == requirement_id:
                 return item.decision
         return "pending"
@@ -238,7 +238,7 @@ class EngineeringProposal:
             "proposal_revision": self.revision,
             "accepted_requirements": accepted,
             "rejected_requirements": rejected,
-            "decision_history": [item.as_dict() for item in self.decisions],
+            "decision_history": [item.as_dict() for item in self._decisions],
         }
         body["specification_digest"] = _canonical_digest(body)
         return body
@@ -263,6 +263,42 @@ class EngineeringProposal:
 
     def digest(self):
         return _canonical_digest(self.as_dict())
+
+    @property
+    def decisions(self):
+        """Return a read-only snapshot of the append-only decision history."""
+        return tuple(self._decisions)
+
+    @classmethod
+    def from_dict(cls, value):
+        """Reconstruct a proposal from its JSON-compatible representation."""
+        if not isinstance(value, dict):
+            raise TypeError("proposal document must be a dictionary")
+        if value.get("schema_version") != ENGINEERING_PROPOSAL_SCHEMA_VERSION:
+            raise ValueError("unsupported engineering proposal schema version")
+        requirements = []
+        for item in value.get("requirements", ()):
+            fields = {
+                key: item[key] for key in (
+                    "requirement_id", "category", "title", "description",
+                    "rationale", "source", "verification_method", "required",
+                )
+            }
+            requirements.append(RequirementProposal(**fields))
+        decisions = [
+            RequirementDecision(**item) for item in value.get("decisions", ())
+        ]
+        return cls(
+            proposal_id=value["proposal_id"],
+            case_id=value["case_id"],
+            objective=value["objective"],
+            profile_id=value["profile_id"],
+            profile_name=value["profile_name"],
+            requirements=tuple(requirements),
+            design_name=value.get("design_name", ""),
+            _decisions=decisions,
+            revision=value.get("revision", 1),
+        )
 
 
 _REFERENCE_PROFILES = {
@@ -309,6 +345,14 @@ _REFERENCE_PROFILES = {
 }
 
 
+def available_reference_design_profiles():
+    """List supported reference profiles without selecting one."""
+    return tuple(
+        {"profile_id": profile_id, "name": profile["name"]}
+        for profile_id, profile in sorted(_REFERENCE_PROFILES.items())
+    )
+
+
 def build_reference_design_proposal(case_id, objective, profile_id):
     """Create pending proposals for an explicitly selected supported reference profile."""
     case_id = _text(case_id, "case_id")
@@ -334,4 +378,5 @@ __all__ = [
     "RequirementDecision",
     "EngineeringProposal",
     "build_reference_design_proposal",
+    "available_reference_design_profiles",
 ]

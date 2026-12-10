@@ -271,19 +271,20 @@ class QuentingIntakeStore:
             digest=layout_data["layout_digest"],
             warnings=tuple(layout_document.get("warnings", ())),
         )
+        export = build_chip_spec_gdsii_export(
+            layout, manifest, bindings, cell_name=cell_name
+        )
+        readback = verify_chip_gdsii_export(export, layout)
         record_id = "{}-gds-{}".format(
-            layout.design_id, manifest.digest()[:8]
+            layout.design_id, export.byte_digest[:12]
         )
         for existing in self._list_latest(project_id, "gdsii_export"):
             if (
                 existing.get("parent_artifact_id") == layout_artifact_id
                 and existing.get("pdk_manifest_artifact_id") == pdk_manifest_artifact_id
+                and existing["document"].get("byte_digest") == export.byte_digest
             ):
                 return existing
-        export = build_chip_spec_gdsii_export(
-            layout, manifest, bindings, cell_name=cell_name
-        )
-        readback = verify_chip_gdsii_export(export, layout)
         return self._persist(
             project_id,
             "gdsii_export",
@@ -350,6 +351,8 @@ class QuentingIntakeStore:
             report = inspect_gdsii_with_klayout(export, layout)
         except FileNotFoundError as exc:
             return {"status": "not_available", "message": str(exc)}
+        except (RuntimeError, ValueError) as exc:
+            return {"status": "failed", "message": str(exc)}
         return {"status": "passed", "report": report.as_dict()}
 
     def list_physical_layouts(self, project_id):

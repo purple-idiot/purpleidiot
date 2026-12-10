@@ -5,7 +5,7 @@ quantum-state analysis and repetition-code examples; platform parameter schemas;
 and explicit layout, fabrication, laboratory and production-evidence workflows.
 Physical-device and foundry workflows are not claims of hardware validation.
 """
-from .chip_spec import (CHIP_SPEC_SCHEMA_VERSION, ChipComponent, ChipNet, ChipSpecification, PhysicalPrimitive)
+from .chip_spec import (CHIP_SPEC_SCHEMA_VERSION, ChipComponent, ChipNet, ChipSpecification, PhysicalPrimitive, build_two_qubit_transmon_reference)
 
 from .circuit import Circuit, GateOperation, OptimizationReport, OptimizationResult
 from .target import (TARGET_PROFILE_SCHEMA_VERSION, TargetCompatibilityIssue, TargetCompatibilityReport, TargetProfile, validate_circuit_for_target)
@@ -143,7 +143,7 @@ __all__ = [
     "PROCESS_ANALYTICS_SCHEMA_VERSION", "ProcessMeasurement", "DieYieldObservation", "ControlSignal", "ProcessControlReport", "ProcessCapabilityReport", "YieldSummary", "ManufacturingProcessAnalytics",    "RELIABILITY_QUALIFICATION_SCHEMA_VERSION", "ReliabilityTestPlan", "ReliabilityExposure", "ReliabilitySummary", "QualificationRequirement", "QualificationPlan", "QualificationEvidence", "QualificationReport", "AdapterCapabilities", "AdapterRequest", "AdapterResult", "AdapterValidationReport", "ReliabilityQualificationLedger", "validate_adapter_exchange",
     "REFERENCE_REVIEW_SCHEMA_VERSION", "REQUIRED_REVIEW_CHECKS", "ReviewFinding", "ReferenceIndependentReview", "ReferenceIndependentReviewReport", "build_reference_independent_review", "verify_reference_independent_review",
     "TransmonDriveCalibration", "calibrate_transmon_drive"
-    "CHIP_SPEC_SCHEMA_VERSION", "ChipComponent", "ChipNet", "ChipSpecification", "PhysicalPrimitive",
+    "CHIP_SPEC_SCHEMA_VERSION", "ChipComponent", "ChipNet", "ChipSpecification", "PhysicalPrimitive", "build_two_qubit_transmon_reference",
 ]
 from .characterization_templates import (CHARACTERIZATION_TEMPLATE_SCHEMA_VERSION, CharacterizationTemplate, CharacterizationTemplateCatalog, standard_characterization_templates)
 from .statistical_analysis import (STATISTICAL_ANALYSIS_SCHEMA_VERSION, ExponentialDecayStatisticalFit, LinearFit, LinearModelSelection, StatisticalCharacterizationAnalyzer)

@@ -133,6 +133,17 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
             generated_specification.status_code, 200, generated_specification.text
         )
         chip_specification = generated_specification.json()
+        repeated_generation = self.client.post(
+            "/api/quenting/projects/{}/engineering-proposals/{}/chip-specification".format(
+                self.project_id, proposal["artifact_id"]
+            ),
+            json={"parameter_source": "synthetic_reference"},
+        )
+        self.assertEqual(repeated_generation.status_code, 200)
+        self.assertEqual(
+            repeated_generation.json()["artifact_id"],
+            chip_specification["artifact_id"],
+        )
         self.assertEqual(chip_specification["record_type"], "chip_specification")
         self.assertEqual(chip_specification["document"]["name"], "Northstar Q2")
         self.assertEqual(chip_specification["parameter_source"], "synthetic_reference")

@@ -107,7 +107,7 @@ class QuentingIntakeStore:
         }
         if "approved_specification" in data:
             view["approved_specification"] = data["approved_specification"]
-        for key in ("specification_digest", "parameter_source", "layout_digest", "canonical_json", "svg", "validation_report", "source_specification_digest", "pdk_manifest_digest", "pdk_manifest_artifact_id", "layer_bindings", "gdsii_base64", "source_layout_digest", "cell_name", "byte_count", "readback_status", "readback_report", "analysis_digest", "solver_status", "optimization_digest", "optimization_status", "message"):
+        for key in ("specification_digest", "parameter_source", "layout_digest", "canonical_json", "svg", "validation_report", "source_specification_digest", "pdk_manifest_digest", "pdk_manifest_artifact_id", "layer_bindings", "gdsii_base64", "source_layout_digest", "cell_name", "byte_count", "readback_status", "readback_report", "analysis_digest", "solver_status", "optimization_digest", "optimization_status", "message", "drc_status", "drc_deck_sha256", "report_artifacts", "provider_metadata", "error_code"):
             if key in data:
                 view[key] = data[key]
         return view

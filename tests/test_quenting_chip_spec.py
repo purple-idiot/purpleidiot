@@ -1,7 +1,7 @@
 import unittest
 
 from idiot.quenting.chip_spec import (
-    ChipComponent, ChipNet, ChipSpecification, PhysicalPrimitive,
+    ChipComponent, ChipNet, ChipSpecification, PhysicalPrimitive,\n    build_two_qubit_transmon_reference,
 )
 
 
@@ -28,6 +28,17 @@ def _spec():
 
 
 class ChipSpecificationTests(unittest.TestCase):
+    def test_reference_builder_creates_two_qubits_and_connected_layout(self):
+        spec = build_two_qubit_transmon_reference()
+        self.assertEqual(spec.design_id, "quenting-2q-transmon")
+        self.assertEqual(
+            {item.kind for item in spec.components},
+            {"transmon", "coupler", "resonator", "feedline", "bond_pad"},
+        )
+        self.assertEqual(len([item for item in spec.components if item.kind == "transmon"]), 2)
+        self.assertEqual(len(spec.nets), 7)
+        self.assertEqual(spec.process_assumptions["pdk_status"], "not_selected")
+
     def test_round_trip_and_digest_are_deterministic(self):
         first = _spec()
         second = ChipSpecification.from_dict(first.as_dict())

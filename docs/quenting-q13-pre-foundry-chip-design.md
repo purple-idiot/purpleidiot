@@ -1,6 +1,6 @@
 # Q13 — Autonomous Quantum Chip Design and Pre-Foundry Engineering
 
-Status: **Active — Q13.1 specification model and Q13.2 deterministic physical-layout compiler implemented on branch; CI verification pending**  
+Status: **Active — Q13.1/Q13.2 implementation delivered; Q13.3 native GDSII export implementation added; independent verification pending**  
 Branch: `quenting/q13-pre-foundry-chip-design`  
 Reference design: provider-neutral two-qubit superconducting transmon prototype  
 Hardware ownership: not required for design and pre-foundry software validation  
@@ -125,6 +125,14 @@ A deterministic physical-layout compiler is implemented in `src/idiot/quenting/l
 Focused tests cover deterministic JSON/SVG output, digest binding and invalid polygon cases. The earlier Q13.1 test import syntax defect was corrected.
 
 **Boundary:** this is process-neutral geometry compilation and structural validation. It does not perform polygon boolean operations, width-aware clearance/overlap DRC, routing synthesis, PDK rule evaluation, LVS, EM simulation or mask export. The SVG is a review preview, not a manufacturing artifact. CI has not yet reported a run for the current branch head.
+
+## Q13.3 implementation delivered on branch — native GDSII generation
+
+The built-in writer in `src/idiot/quenting/gdsii_writer.py` now has a Q13 path that consumes the compiled physical-layout artifact and emits a real GDSII stream for all four supported primitive types: polygons, rectangles, circles (polygonized) and paths. It requires explicit geometry-role-to-PDK-layer bindings including exact layer purpose, rejects unknown/mismatched layers and non-micrometre units, verifies the layout artifact digest and binds the output digest to the source layout, source specification and declared PDK identity/revision/digest.
+
+The export is returned as an in-memory byte bundle with a provenance manifest; persistence is left to trusted host code. Focused tests check GDSII record framing, expected boundary/path records, explicit layer mappings, layer-purpose mismatch, unit mismatch and artifact tampering.
+
+**Still outstanding for Q13.3:** independent parsing of the generated file with a separate tool (for example, KLayout), verification of cell/layer/shape counts after read-back, and execution against an actual selected PDK. The current PDK fixture is synthetic test data and is not a foundry process kit. GDSII generation is not DRC/LVS or fabrication sign-off.
 
 ## Current verified starting point
 

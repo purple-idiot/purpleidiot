@@ -84,6 +84,12 @@ jobs:
               "idiot/quenting/qpdk_adapter.py",
               "idiot/quenting/host_preflight.py",
               "idiot/quenting/klayout_drc.py",
+              "idiot/quenting/case.py",
+              "idiot/quenting/proposal.py",
+              "idiot/quenting/architecture.py",
+              "idiot/quenting/physics_analysis.py",
+              "idiot/quenting/physics_optimization.py",
+              "idiot/quenting/pdk.py",
               "idiot/quenting/models.py",
               "idiot/quenting/circuit.py",
               "idiot/quenting/simulator.py",
@@ -149,6 +155,8 @@ jobs:
               "idiot/studio/static/index.html",
               "idiot/studio/static/studio.css",
               "idiot/studio/static/studio.js",
+              "idiot/studio/static/quenting-design-intake.html",
+              "idiot/studio/static/quenting-design-intake.js",
           }
 
           with zipfile.ZipFile(wheels[0]) as archive:
@@ -216,6 +224,7 @@ jobs:
           node --check src/idiot/studio/static/studio.js
           node --check src/idiot/studio/static/canvas.js
           node --check src/idiot/studio/static/quenting.js
+          node --check src/idiot/studio/static/quenting-design-intake.js
 
       - name: Run unit tests
         run: python -m unittest discover -s tests -v

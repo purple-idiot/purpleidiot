@@ -259,10 +259,10 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
         self.assertIn("illustrative values only", page.text)
         self.assertIn("approve-synthetic-values", page.text)
         self.assertIn("physical-layout-frame", page.text)
-        self.assertIn("Compile structural layout", script.text)
 
         script = self.client.get("/static/quenting-design-intake.js")
         self.assertEqual(script.status_code, 200)
+        self.assertIn("Compile structural layout", script.text)
         self.assertIn("Yes — accept", script.text)
         self.assertIn("No — reject", script.text)
 

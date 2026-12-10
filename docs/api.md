@@ -1267,3 +1267,12 @@ The model binding retains synthetic T1/T2 values but does not run a device-physi
 ## Q12.3 — Layout and physical-verification handoff
 
 The public API build_reference_physical_handoff(baseline, workflow, bindings) requires a validated Q12.1 ReferenceDesignBaseline, its matching digest-verified Q12.2 ReferenceDesignWorkflowResult, and explicit NetlistLayoutBinding records for every logical component. It returns a ReferencePhysicalHandoffResult with the placement report, generic geometry status, JSON/SVG planning artifacts and SHA-256 digests. PDK mapping, rule-deck evaluation, GDSII/OASIS export, DRC, LVS and foundry sign-off remain blocked until real external dependencies are explicitly selected and executed.
+
+
+## Quenting Q15.2 — Approved engineering requirements
+
+The Q14 engineering case can now create a proposal for an explicitly selected reference profile. Discover available profiles with `quenting.available_reference_design_profiles()`, then call `case.propose_reference_design(profile_id)`. The initial `two_qubit_transmon_reference` profile presents the physical elements represented by the existing two-qubit transmon reference design. Every requirement starts as pending; no profile or requirement is silently accepted.
+
+Set a user-owned design name with `proposal.set_design_name(name)`, then record each decision with `proposal.accept(requirement_id)` or `proposal.reject(requirement_id)`. The proposal exposes current decision status, unresolved requirement IDs, a read-only decision-history snapshot, a deterministic content digest and JSON-compatible `as_dict()` serialization. `EngineeringProposal.from_dict()` reconstructs the proposal. A later decision appends to the history rather than overwriting the earlier decision.
+
+`proposal.to_approved_specification()` is available only after a name is supplied, every proposal has a decision, and no required proposal is rejected. It returns an approved requirements document only; it does not yet generate a `ChipSpecification`, physical layout, GDSII or solver result. The actor field is caller-declared and is not authenticated. See [Q15.2 approved engineering requirements](quenting-q15-2-requirements.md).

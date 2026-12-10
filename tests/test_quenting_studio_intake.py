@@ -1,4 +1,8 @@
+import base64
+import io
+import json
 import tempfile
+import zipfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
@@ -424,6 +428,51 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
             len(listed_optimizations.json()["physics_optimizations"]), 1
         )
 
+        package_response = self.client.post(
+            "/api/quenting/projects/{}/gdsii-exports/{}/pre-foundry-package".format(
+                self.project_id, gdsii_export["artifact_id"]
+            )
+        )
+        self.assertEqual(package_response.status_code, 200, package_response.text)
+        package = package_response.json()
+        self.assertEqual(package["record_type"], "pre_foundry_package")
+        self.assertEqual(package["release_decision"], "blocked")
+        self.assertIn("lvs", package["release_gate_report"]["missing_evidence_kinds"])
+        self.assertIn("foundry_signoff", package["release_gate_report"]["missing_evidence_kinds"])
+        self.assertEqual(package["parent_artifact_id"], gdsii_export["artifact_id"])
+        archive_bytes = base64.b64decode(package["package_zip_base64"], validate=True)
+        self.assertEqual(
+            hashlib.sha256(archive_bytes).hexdigest(), package["package_sha256"]
+        )
+        with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
+            names = set(archive.namelist())
+            self.assertIn("manifest.json", names)
+            self.assertIn("requirements/approved_proposal.json", names)
+            self.assertIn("design/chip_specification.json", names)
+            self.assertIn("physical/layout.svg", names)
+            self.assertIn("process/pdk_manifest.json", names)
+            self.assertIn("manufacturing/design.gds", names)
+            self.assertIn("verification/drc.lyrdb", names)
+            packaged_manifest = json.loads(archive.read("manifest.json"))
+            self.assertEqual(packaged_manifest["release_decision"], "blocked")
+            self.assertEqual(
+                packaged_manifest["release_gate"]["missing_evidence_kinds"],
+                package["release_gate_report"]["missing_evidence_kinds"],
+            )
+        repeated_package = self.client.post(
+            "/api/quenting/projects/{}/gdsii-exports/{}/pre-foundry-package".format(
+                self.project_id, gdsii_export["artifact_id"]
+            )
+        )
+        self.assertEqual(repeated_package.status_code, 200)
+        self.assertEqual(repeated_package.json()["artifact_id"], package["artifact_id"])
+        self.assertEqual(repeated_package.json()["package_sha256"], package["package_sha256"])
+        listed_packages = self.client.get(
+            "/api/quenting/projects/{}/pre-foundry-packages".format(self.project_id)
+        )
+        self.assertEqual(listed_packages.status_code, 200)
+        self.assertEqual(len(listed_packages.json()["pre_foundry_packages"]), 1)
+
         listed_cases = self.client.get(
             "/api/quenting/projects/{}/engineering-cases".format(self.project_id)
         )
@@ -522,6 +571,8 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
         self.assertIn("KLayout read-back", script.text)
         self.assertIn("Run configured DRC", script.text)
         self.assertIn("Download DRC report", script.text)
+        self.assertIn("Build pre-foundry handoff", script.text)
+        self.assertIn("Download engineering handoff ZIP", script.text)
         self.assertIn("Run ideal transmon spectrum model", script.text)
         self.assertIn("physics-analysis-history-panel", page.text)
         self.assertIn("physics-optimization-history-panel", page.text)

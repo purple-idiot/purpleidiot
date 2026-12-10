@@ -168,7 +168,11 @@ def build_reference_physical_handoff(baseline, workflow, bindings):
             {"binding_count": len(bindings), "scope": "explicit_component_to_geometry_mapping"}),
         ReferencePhysicalHandoffStage("generic_layout_geometry", "passed", baseline.evidence_classification,
             placement_digest, layout_json_digest,
-            {"checks": "bounds_and_circular_footprint_spacing", "pdk_rules_evaluated": False}),
+            {"checks": [
+                {"id": "qubit_footprint_bounds", "description": "qubit circular footprints remain within the chip outline"},
+                {"id": "minimum_circular_footprint_spacing", "description": "qubit circular footprints satisfy the declared minimum spacing"},
+                {"id": "unrelated_straight_coupler_centerline_crossings", "description": "interior crossings between unrelated straight coupler centerlines are rejected; shared logical endpoints are treated as intentional junctions"},
+            ], "pdk_rules_evaluated": False}),
         ReferencePhysicalHandoffStage("pdk_layer_mapping", "blocked", "not_available",
             layout_json_digest, "", tool_requirements["layer_mapping"]),
         ReferencePhysicalHandoffStage("design_rule_evaluation", "blocked", "not_available",

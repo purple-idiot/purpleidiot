@@ -1362,3 +1362,11 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Added a lazy adapter for upstream QPDK transmon, resonator, interdigital-capacitor and composite readout components, plus a two-transmon shared-readout test vehicle and GDSII export with SHA-256 provenance.
 - The QPDK test vehicle does not implement a dedicated qubit-qubit entangling coupler and uses QPDK's generic process stack. It is not a replacement for the Quenting coupling reference or a foundry-qualified design.
 - Adapter has not yet been executed on a host with QPDK installed; CI only checks that missing optional dependencies fail cleanly.
+
+
+## Q13 process-specific DRC adapter update (2026-12-10)
+
+- Added a Quenting wrapper around UEIF's existing KLayout batch adapter for trusted host-configured DRC decks.
+- Requires the exact PDK manifest bound into the GDSII export; stages exact bytes; runs `layout.drc`; binds output to source layout, GDSII digest, PDK ID/revision/digest and DRC deck SHA-256.
+- DRC process success is not interpreted as zero violations; the generated report must be inspected separately.
+- Tests mock the KLayout process. No real QFoundry DRC execution has been performed because no QFoundry-compatible mask layout, host executable or external process authorization has been established.

@@ -1,3 +1,4 @@
+import hashlib
 import subprocess
 import tempfile
 import unittest
@@ -48,7 +49,7 @@ class KLayoutDRCExecutionTests(unittest.TestCase):
             self.assertEqual(result.provider_metadata["pdk_digest"], pdk.digest())
             self.assertEqual(result.provider_metadata["layout_digest"], layout.digest)
             self.assertEqual(result.provider_metadata["gdsii_byte_digest"], export.byte_digest)
-            self.assertEqual(result.provider_metadata["drc_deck_sha256"], __import__("hashlib").sha256(deck.read_bytes()).hexdigest())
+            self.assertEqual(result.provider_metadata["drc_deck_sha256"], hashlib.sha256(deck.read_bytes()).hexdigest())
             self.assertTrue(result.output_artifacts)
 
     def test_rejects_mismatched_pdk_before_running_tool(self):

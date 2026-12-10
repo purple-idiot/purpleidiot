@@ -1,0 +1,385 @@
+(() => {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+  const state = {
+    projectId: "",
+    cases: [],
+    proposals: [],
+    profiles: [],
+    currentCase: null,
+    currentProposal: null,
+  };
+
+  function node(tag, className, text) {
+    const item = document.createElement(tag);
+    if (className) item.className = className;
+    if (text !== undefined) item.textContent = text;
+    return item;
+  }
+
+  async function request(url, options = {}) {
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        ...(options.body ? {"Content-Type": "application/json"} : {}),
+        ...(options.headers || {}),
+      },
+    });
+    const body = await response.json();
+    if (!response.ok) {
+      throw new Error(body.detail?.message || body.detail || "Request failed");
+    }
+    return body;
+  }
+
+  function setStatus(id, message, kind = "") {
+    $(id).textContent = message;
+    $(id).className = "status" + (kind ? " " + kind : "");
+  }
+
+  function projectUrl(suffix) {
+    return "/api/quenting/projects/" + encodeURIComponent(state.projectId) + suffix;
+  }
+
+  async function loadProjects() {
+    const result = await request("/api/quenting/projects");
+    const select = $("project-select");
+    select.replaceChildren(node("option", "", "Select an active project"));
+    (result.projects || []).filter(project => project.status !== "archived").forEach(project => {
+      const option = node("option", "", project.name + " · " + project.workspace_type);
+      option.value = project.project_id;
+      select.append(option);
+    });
+    if (result.active_project_id) select.value = result.active_project_id;
+    state.projectId = select.value;
+    setStatus("project-status", state.projectId
+      ? "Active project loaded. Intake records are saved as immutable project revisions."
+      : "Create and activate a Quenting project before starting engineering intake.");
+    await loadProjectRecords();
+  }
+
+  async function loadProfiles() {
+    const result = await request("/api/quenting/reference-design-profiles");
+    state.profiles = result.profiles || [];
+    const select = $("profile-select");
+    select.replaceChildren(node("option", "", "Select a profile — no default"));
+    state.profiles.forEach(profile => {
+      const option = node("option", "", profile.name);
+      option.value = profile.profile_id;
+      select.append(option);
+    });
+    $("create-proposal").disabled = !state.projectId || !select.value;
+  }
+
+  async function loadProjectRecords() {
+    if (!state.projectId) {
+      state.cases = [];
+      state.proposals = [];
+      renderCases();
+      renderProposals();
+      return;
+    }
+    const [cases, proposals] = await Promise.all([
+      request(projectUrl("/engineering-cases")),
+      request(projectUrl("/engineering-proposals")),
+    ]);
+    state.cases = cases.cases || [];
+    state.proposals = proposals.proposals || [];
+    renderCases();
+    renderProposals();
+  }
+
+  function renderCases() {
+    const root = $("case-list");
+    root.replaceChildren();
+    if (!state.cases.length) {
+      root.append(node("div", "empty", "No engineering cases saved in this project yet."));
+      return;
+    }
+    state.cases.forEach(item => {
+      const card = node("article", "item");
+      const heading = node("h3", "", item.document.objective || "Untitled engineering case");
+      const meta = node("p", "muted", "Revision " + item.revision + " · " + item.record_id);
+      const open = node("button", "secondary", "Open case");
+      open.type = "button";
+      open.addEventListener("click", () => selectCase(item));
+      card.append(heading, meta, open);
+      root.append(card);
+    });
+  }
+
+  function selectCase(item) {
+    state.currentCase = item;
+    state.currentProposal = null;
+    $("discovery-panel").hidden = false;
+    $("profile-panel").hidden = true;
+    $("proposal-panel").hidden = true;
+    $("objective").value = item.document.objective || "";
+    $("continue-proposal").disabled = !item.document.objective;
+    renderDiscovery();
+    setStatus("case-status", "Opened case revision " + item.revision + ".");
+  }
+
+  function renderDiscovery() {
+    const root = $("discovery-list");
+    root.replaceChildren();
+    const item = state.currentCase;
+    if (!item) return;
+    const answers = item.document.discovery_answers || [];
+    const questions = item.discovery_questions || [];
+    questions.forEach(question => {
+      const previous = [...answers].reverse().find(answer => answer.question_id === question.id);
+      const card = node("article", "item");
+      const heading = node("h3", "", question.question);
+      const purpose = node("p", "muted", question.purpose);
+      const input = node("textarea");
+      input.value = previous ? previous.answer : "";
+      input.setAttribute("aria-label", question.question);
+      const save = node("button", "secondary", "Save answer");
+      save.type = "button";
+      save.addEventListener("click", async () => {
+        save.disabled = true;
+        try {
+          const updated = await request(
+            projectUrl("/engineering-cases/" + encodeURIComponent(item.artifact_id) + "/answers"),
+            {
+              method: "POST",
+              body: JSON.stringify({
+                question_id: question.id,
+                answer: input.value,
+                actor: "user",
+              }),
+            }
+          );
+          state.currentCase = updated;
+          await loadProjectRecords();
+          renderDiscovery();
+          $("continue-proposal").disabled = !updated.document.objective;
+          setStatus("case-status", "Answer saved as case revision " + updated.revision + ".", "success");
+        } catch (error) {
+          setStatus("case-status", error.message, "error");
+        } finally {
+          save.disabled = false;
+        }
+      });
+      card.append(heading, purpose, input, save);
+      root.append(card);
+    });
+    if (!questions.length) root.append(node("div", "empty", "No discovery questions remain."));
+  }
+
+  async function renderProposals() {
+    const root = $("proposal-list");
+    root.replaceChildren();
+    if (!state.proposals.length) {
+      root.append(node("div", "empty", "No saved design proposals yet."));
+      return;
+    }
+    state.proposals.forEach(item => {
+      const card = node("article", "item");
+      const heading = node("h3", "", item.document.design_name || item.document.profile_name);
+      const meta = node("p", "muted", item.document.status + " · revision " + item.revision);
+      const open = node("button", "secondary", "Open proposal");
+      open.type = "button";
+      open.addEventListener("click", () => selectProposal(item));
+      card.append(heading, meta, open);
+      root.append(card);
+    });
+  }
+
+  function selectProposal(item) {
+    state.currentProposal = item;
+    $("proposal-panel").hidden = false;
+    $("design-name").value = item.document.design_name || "";
+    renderProposal();
+  }
+
+  function renderProposal() {
+    const item = state.currentProposal;
+    if (!item) return;
+    const document = item.document;
+    $("design-name").value = document.design_name || "";
+    setStatus(
+      "proposal-status",
+      "Proposal " + item.record_id + " · revision " + item.revision + " · " + document.status,
+      document.status === "approved" ? "success" : document.status === "blocked" ? "error" : ""
+    );
+    const root = $("requirement-list");
+    root.replaceChildren();
+    (document.requirements || []).forEach(requirement => {
+      const card = node("article", "item");
+      const head = node("div", "item-head");
+      head.append(
+        node("h3", "", requirement.title),
+        node("span", "pill " + requirement.decision, requirement.decision.toUpperCase())
+      );
+      card.append(head);
+      card.append(node("p", "", requirement.description));
+      card.append(node("p", "muted", "Why suggested: " + requirement.rationale));
+      card.append(node("p", "muted", "Verification: " + requirement.verification_method));
+      if (requirement.required) card.append(node("p", "muted", "Required for this reference profile."));
+      const actions = node("div", "actions");
+      const accept = node("button", "", requirement.decision === "accepted" ? "Accepted ✓" : "Yes — accept");
+      accept.type = "button";
+      const reject = node("button", "reject", requirement.decision === "rejected" ? "Rejected" : "No — reject");
+      reject.type = "button";
+      accept.disabled = requirement.decision === "accepted";
+      reject.disabled = requirement.decision === "rejected";
+      accept.addEventListener("click", () => decide(requirement.requirement_id, "accepted", accept));
+      reject.addEventListener("click", () => decide(requirement.requirement_id, "rejected", reject));
+      actions.append(accept, reject);
+      card.append(actions);
+      root.append(card);
+    });
+
+    const approved = item.approved_specification;
+    $("approved-output").hidden = !approved;
+    if (approved) {
+      $("approved-digest").textContent =
+        "Approved requirements digest: " + approved.specification_digest +
+        "\nAccepted requirements: " + approved.accepted_requirements.length +
+        "\nRejected optional requirements: " + approved.rejected_requirements.length +
+        "\nNext stage: Q15.3 requirements-to-architecture and chip specification.";
+    }
+  }
+
+  async function decide(requirementId, decision, button) {
+    const item = state.currentProposal;
+    button.disabled = true;
+    try {
+      const updated = await request(
+        projectUrl("/engineering-proposals/" + encodeURIComponent(item.artifact_id) + "/decisions"),
+        {
+          method: "POST",
+          body: JSON.stringify({
+            requirement_id: requirementId,
+            decision,
+            actor: "user",
+          }),
+        }
+      );
+      state.currentProposal = updated;
+      await loadProjectRecords();
+      renderProposal();
+    } catch (error) {
+      setStatus("proposal-status", error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  $("project-select").addEventListener("change", async event => {
+    state.projectId = event.target.value;
+    state.currentCase = null;
+    state.currentProposal = null;
+    $("discovery-panel").hidden = true;
+    $("profile-panel").hidden = true;
+    $("proposal-panel").hidden = true;
+    try {
+      await loadProjectRecords();
+      setStatus("project-status", state.projectId ? "Project selected." : "Select an active project.");
+    } catch (error) {
+      setStatus("project-status", error.message, "error");
+    }
+  });
+
+  $("create-case").addEventListener("click", async () => {
+    if (!state.projectId) {
+      setStatus("case-status", "Select an active project first.", "error");
+      return;
+    }
+    const button = $("create-case");
+    button.disabled = true;
+    try {
+      const created = await request(projectUrl("/engineering-cases"), {
+        method: "POST",
+        body: JSON.stringify({objective: $("objective").value}),
+      });
+      state.currentCase = created;
+      $("discovery-panel").hidden = false;
+      $("profile-panel").hidden = true;
+      $("proposal-panel").hidden = true;
+      await loadProjectRecords();
+      renderDiscovery();
+      $("continue-proposal").disabled = !created.document.objective;
+      setStatus("case-status", "Engineering case created and saved.", "success");
+    } catch (error) {
+      setStatus("case-status", error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $("continue-proposal").addEventListener("click", () => {
+    if (!state.currentCase || !state.currentCase.document.objective) {
+      setStatus("case-status", "Capture an objective before creating a design proposal.", "error");
+      return;
+    }
+    $("profile-panel").hidden = false;
+    $("proposal-panel").hidden = true;
+    $("profile-panel").scrollIntoView({behavior:"smooth",block:"start"});
+  });
+
+  $("profile-select").addEventListener("change", event => {
+    $("create-proposal").disabled = !state.projectId || !event.target.value;
+  });
+
+  $("create-proposal").addEventListener("click", async () => {
+    if (!state.currentCase || !$("profile-select").value) return;
+    const button = $("create-proposal");
+    button.disabled = true;
+    try {
+      const created = await request(
+        projectUrl("/engineering-cases/" + encodeURIComponent(state.currentCase.artifact_id) + "/proposals"),
+        {
+          method: "POST",
+          body: JSON.stringify({profile_id: $("profile-select").value}),
+        }
+      );
+      state.currentProposal = created;
+      $("proposal-panel").hidden = false;
+      await loadProjectRecords();
+      renderProposal();
+      setStatus("profile-status", "Proposal created. Every requirement is pending until you decide.", "success");
+    } catch (error) {
+      setStatus("profile-status", error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $("save-name").addEventListener("click", async () => {
+    if (!state.currentProposal) return;
+    const button = $("save-name");
+    button.disabled = true;
+    try {
+      const updated = await request(
+        projectUrl("/engineering-proposals/" + encodeURIComponent(state.currentProposal.artifact_id) + "/name"),
+        {
+          method: "PATCH",
+          body: JSON.stringify({name: $("design-name").value}),
+        }
+      );
+      state.currentProposal = updated;
+      await loadProjectRecords();
+      renderProposal();
+      setStatus("proposal-status", "Design name saved as proposal revision " + updated.revision + ".", "success");
+    } catch (error) {
+      setStatus("proposal-status", error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  async function init() {
+    try {
+      await Promise.all([loadProfiles(), loadProjects()]);
+      await loadProjectRecords();
+    } catch (error) {
+      setStatus("project-status", error.message, "error");
+    }
+  }
+
+  init();
+})();

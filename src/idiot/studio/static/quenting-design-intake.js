@@ -8,6 +8,10 @@
     proposals: [],
     specifications: [],
     layouts: [],
+    pdkManifests: [],
+    gdsiiExports: [],
+    currentLayout: null,
+    currentPdkManifestId: "",
     profiles: [],
     currentCase: null,
     currentProposal: null,
@@ -80,26 +84,38 @@
       state.proposals = [];
       state.specifications = [];
       state.layouts = [];
+      state.pdkManifests = [];
+      state.gdsiiExports = [];
+      state.currentLayout = null;
+      state.currentPdkManifestId = "";
       renderCases();
       renderProposals();
       renderChipSpecifications();
       renderPhysicalLayouts();
+      renderPdkManifests();
+      renderGdsiiExports();
       return;
     }
-    const [cases, proposals, specifications, layouts] = await Promise.all([
+    const [cases, proposals, specifications, layouts, pdkManifests, gdsiiExports] = await Promise.all([
       request(projectUrl("/engineering-cases")),
       request(projectUrl("/engineering-proposals")),
       request(projectUrl("/chip-specifications")),
       request(projectUrl("/physical-layouts")),
+      request(projectUrl("/pdk-manifests")),
+      request(projectUrl("/gdsii-exports")),
     ]);
     state.cases = cases.cases || [];
     state.proposals = proposals.proposals || [];
     state.specifications = specifications.chip_specifications || [];
     state.layouts = layouts.physical_layouts || [];
+    state.pdkManifests = pdkManifests.pdk_manifests || [];
+    state.gdsiiExports = gdsiiExports.gdsii_exports || [];
     renderCases();
     renderProposals();
     renderChipSpecifications();
     renderPhysicalLayouts();
+    renderPdkManifests();
+    renderGdsiiExports();
   }
 
   function renderCases() {
@@ -320,6 +336,8 @@
   }
 
   function showPhysicalLayout(item) {
+    state.currentLayout = item;
+    $("pdk-gdsii-panel").hidden = false;
     $("physical-layout-preview-panel").hidden = false;
     $("physical-layout-frame").srcdoc = item.svg;
     $("physical-layout-report").textContent = JSON.stringify({
@@ -330,6 +348,171 @@
       boundary: "Structural geometry validation only; no PDK DRC/LVS, clearance, impedance, EM, thermal or fabrication checks.",
     }, null, 2);
     $("physical-layout-preview-panel").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+
+  function renderPdkManifests() {
+    const select = $("pdk-manifest-select");
+    const previous = state.currentPdkManifestId;
+    select.replaceChildren(node("option", "", "Select a PDK manifest — no default"));
+    state.pdkManifests.forEach(item => {
+      const option = node("option", "", item.document.pdk_id + " · " + item.document.revision);
+      option.value = item.artifact_id;
+      select.append(option);
+    });
+    if (state.pdkManifests.some(item => item.artifact_id === previous)) {
+      select.value = previous;
+    } else {
+      state.currentPdkManifestId = "";
+      select.value = "";
+    }
+    updateGdsiiButton();
+  }
+
+  function renderGdsiiExports() {
+    const root = $("gdsii-export-list");
+    root.replaceChildren();
+    state.gdsiiExports.forEach(item => {
+      const card = node("article", "item");
+      card.append(
+        node("h3", "", item.document.pdk_id + " · " + item.document.pdk_revision),
+        node("p", "muted", item.byte_count + " bytes · " + item.document.byte_digest),
+        node("p", "muted", "In-process read-back: " + item.validation_report.status)
+      );
+      const actions = node("div", "actions");
+      const download = node("button", "secondary", "Download GDSII");
+      download.type = "button";
+      download.addEventListener("click", () => downloadGdsii(item));
+      const readback = node("button", "secondary", "KLayout read-back");
+      readback.type = "button";
+      readback.addEventListener("click", () => runKLayoutReadback(item, readback));
+      actions.append(download, readback);
+      card.append(actions);
+      root.append(card);
+    });
+  }
+
+  function updateGdsiiButton() {
+    let validBindings = false;
+    try {
+      const bindings = JSON.parse($("layer-bindings-json").value || "null");
+      validBindings = Array.isArray(bindings) && bindings.length > 0;
+    } catch (_) {
+      validBindings = false;
+    }
+    $("generate-gdsii").disabled =
+      !state.currentLayout || !state.currentPdkManifestId || !validBindings;
+  }
+
+  $("create-synthetic-pdk").addEventListener("click", async () => {
+    const button = $("create-synthetic-pdk");
+    button.disabled = true;
+    try {
+      const created = await request(projectUrl("/pdk-manifests/synthetic-reference"), {
+        method: "POST",
+      });
+      state.currentPdkManifestId = created.artifact_id;
+      $("layer-bindings-json").value = JSON.stringify([
+        {layer_role:"metal",layer_name:"metal",purpose:"metal"},
+        {layer_role:"junction",layer_name:"junction",purpose:"junction"},
+      ], null, 2);
+      await loadProjectRecords();
+      $("pdk-manifest-select").value = created.artifact_id;
+      state.currentPdkManifestId = created.artifact_id;
+      updateGdsiiButton();
+      setStatus("gdsii-status", "Synthetic reference layer map saved. It is not a foundry PDK.", "success");
+    } catch (error) {
+      setStatus("gdsii-status", error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $("import-pdk-manifest").addEventListener("click", async () => {
+    const button = $("import-pdk-manifest");
+    button.disabled = true;
+    try {
+      const manifest = JSON.parse($("pdk-manifest-json").value);
+      const created = await request(projectUrl("/pdk-manifests"), {
+        method: "POST",
+        body: JSON.stringify({manifest}),
+      });
+      state.currentPdkManifestId = created.artifact_id;
+      await loadProjectRecords();
+      $("pdk-manifest-select").value = created.artifact_id;
+      state.currentPdkManifestId = created.artifact_id;
+      updateGdsiiButton();
+      setStatus("gdsii-status", "PDK manifest imported and schema-validated. Source authenticity remains caller-declared.", "success");
+    } catch (error) {
+      setStatus("gdsii-status", error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $("pdk-manifest-select").addEventListener("change", event => {
+    state.currentPdkManifestId = event.target.value;
+    updateGdsiiButton();
+  });
+  $("layer-bindings-json").addEventListener("input", updateGdsiiButton);
+
+  $("generate-gdsii").addEventListener("click", async () => {
+    if (!state.currentLayout || !state.currentPdkManifestId) return;
+    const button = $("generate-gdsii");
+    button.disabled = true;
+    try {
+      const layerBindings = JSON.parse($("layer-bindings-json").value);
+      const created = await request(
+        projectUrl("/physical-layouts/" + encodeURIComponent(state.currentLayout.artifact_id) + "/gdsii-exports"),
+        {
+          method: "POST",
+          body: JSON.stringify({
+            pdk_manifest_artifact_id: state.currentPdkManifestId,
+            layer_bindings: layerBindings,
+            cell_name: "QUENTING_CHIP",
+          }),
+        }
+      );
+      await loadProjectRecords();
+      setStatus("gdsii-status", "GDSII export saved with in-process structural read-back. No foundry DRC/LVS was run.", "success");
+    } catch (error) {
+      setStatus("gdsii-status", error.message, "error");
+    } finally {
+      updateGdsiiButton();
+    }
+  });
+
+  function downloadGdsii(item) {
+    const binary = atob(item.gdsii_base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    const blob = new Blob([bytes], {type:"application/octet-stream"});
+    const url = URL.createObjectURL(blob);
+    const link = node("a");
+    link.href = url;
+    link.download = (item.cell_name || "quenting-chip") + ".gds";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function runKLayoutReadback(item, button) {
+    button.disabled = true;
+    try {
+      const result = await request(
+        projectUrl("/gdsii-exports/" + encodeURIComponent(item.artifact_id) + "/klayout-readback"),
+        {method:"POST"}
+      );
+      if (result.status === "not_available") {
+        setStatus("gdsii-status", "KLayout is not installed on this Studio host: " + result.message, "error");
+      } else {
+        setStatus("gdsii-status", "KLayout external read-back passed. This is not DRC/LVS.", "success");
+      }
+    } catch (error) {
+      setStatus("gdsii-status", error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async function compilePhysicalLayout(specification, button) {
@@ -413,6 +596,7 @@
     $("chip-specification-detail").hidden = true;
     $("chip-specification-detail").textContent = "";
     $("physical-layout-preview-panel").hidden = true;
+    $("pdk-gdsii-panel").hidden = true;
     $("physical-layout-frame").srcdoc = "";
     $("discovery-panel").hidden = true;
     $("profile-panel").hidden = true;

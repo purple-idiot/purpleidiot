@@ -75,6 +75,7 @@ def run_klayout_drc(export_bundle, layout_artifact, pdk_manifest,
             artifact_resolver=lambda artifact_ref: source,
             drc_deck_path=deck,
             timeout_seconds=timeout_seconds,
+            max_output_bytes=1_300_000,
             runner=runner,
         )
         run_id = adapter.submit(request)

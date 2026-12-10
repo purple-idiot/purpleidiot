@@ -98,6 +98,7 @@
       renderPhysicalLayouts();
       renderPdkManifests();
       renderGdsiiExports();
+      renderPhysicsAnalyses();
       return;
     }
     const [cases, proposals, specifications, layouts, pdkManifests, gdsiiExports, klayoutReadbacks, physicsAnalyses] = await Promise.all([
@@ -677,6 +678,7 @@
     $("chip-specification-detail").textContent = "";
     $("physical-layout-preview-panel").hidden = true;
     $("pdk-gdsii-panel").hidden = true;
+    $("physics-analysis-history-panel").hidden = true;
     $("physics-analysis-detail").hidden = true;
     $("physics-analysis-detail").textContent = "";
     $("physical-layout-frame").srcdoc = "";

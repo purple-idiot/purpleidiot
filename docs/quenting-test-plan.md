@@ -804,3 +804,15 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - Verify failed execution is distinguishable from successful deck execution.
 - Ensure successful execution is labelled as requiring report review, not zero violations or sign-off.
 - Verify UI can download the report and displays blocked/not-configured outcomes.
+
+
+## Q15.7 — Reproducible pre-foundry handoff package
+
+- Reject cross-project or broken parent lineage between approved proposal, chip specification, layout, PDK and GDSII export.
+- Include the exact approved case/proposal, specification, layout JSON/SVG, PDK manifest, GDSII bytes and all available linked verification/physics reports.
+- Verify the manifest records source artifact IDs/content digests and each packaged file's SHA-256 and byte count.
+- Verify the ZIP is deterministic for identical source artifacts and idempotent across repeated builds.
+- Run the existing physical-design release gate with the full required evidence set; missing DRC interpretation, LVS, independent review and foundry sign-off must remain blocked.
+- Verify the Studio can list packages and download the exact ZIP bytes.
+- Reject packages exceeding the bounded result-store payload size with a clear error; never truncate or omit files silently.
+- Verify the archive is described as a pre-foundry handoff, not foundry release or fabrication authorization.

@@ -1,9 +1,9 @@
-"""Deterministic, minimal GDSII writer for Quenting's declared geometry.
+"""Deterministic GDSII writers for Quenting physical geometry.
 
-This writer emits a real GDSII stream containing polygonal approximations of
-circular qubit footprints and PATH records for straight couplers. It consumes
-only an explicitly validated geometry report and the exact matching PDK layer
-map. It is not a foundry DRC/LVS engine or manufacturing sign-off tool.
+The legacy geometry-report writer emits circular qubit footprints and straight
+couplers. The Q13 physical-layout writer emits polygon, rectangle, circle and
+path primitives from a compiled layout artifact using explicit PDK layer-role
+and purpose bindings. Neither writer executes DRC/LVS or grants foundry sign-off.
 """
 import hashlib
 import math
@@ -229,12 +229,11 @@ class PhysicalLayerBinding:
     purpose: str
 
     def __post_init__(self):
-        if not isinstance(self.layer_role, str) or not self.layer_role.strip():
-            raise ValueError("layer_role must be a non-empty string")
-        if not isinstance(self.layer_name, str) or not self.layer_name.strip():
-            raise ValueError("layer_name must be a non-empty string")
-        if not isinstance(self.purpose, str) or not self.purpose.strip():
-            raise ValueError("purpose must be a non-empty string")
+        for field_name in ("layer_role", "layer_name", "purpose"):
+            value = getattr(self, field_name)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError("{} must be a non-empty string".format(field_name))
+            object.__setattr__(self, field_name, value.strip())
 
 
 @dataclass(frozen=True)

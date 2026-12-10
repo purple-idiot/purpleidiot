@@ -11,6 +11,7 @@
     pdkManifests: [],
     gdsiiExports: [],
     klayoutReadbacks: [],
+    drcRuns: [],
     physicsAnalyses: [],
     physicsOptimizations: [],
     currentLayout: null,
@@ -90,6 +91,7 @@
       state.pdkManifests = [];
       state.gdsiiExports = [];
       state.klayoutReadbacks = [];
+      state.drcRuns = [];
       state.physicsAnalyses = [];
       state.physicsOptimizations = [];
       state.currentLayout = null;
@@ -100,11 +102,12 @@
       renderPhysicalLayouts();
       renderPdkManifests();
       renderGdsiiExports();
+      renderDrcRuns();
       renderPhysicsAnalyses();
       renderPhysicsOptimizations();
       return;
     }
-    const [cases, proposals, specifications, layouts, pdkManifests, gdsiiExports, klayoutReadbacks, physicsAnalyses, physicsOptimizations] = await Promise.all([
+    const [cases, proposals, specifications, layouts, pdkManifests, gdsiiExports, klayoutReadbacks, drcRuns, physicsAnalyses, physicsOptimizations] = await Promise.all([
       request(projectUrl("/engineering-cases")),
       request(projectUrl("/engineering-proposals")),
       request(projectUrl("/chip-specifications")),
@@ -112,6 +115,7 @@
       request(projectUrl("/pdk-manifests")),
       request(projectUrl("/gdsii-exports")),
       request(projectUrl("/klayout-readbacks")),
+      request(projectUrl("/drc-runs")),
       request(projectUrl("/physics-analyses")),
       request(projectUrl("/physics-optimizations")),
     ]);
@@ -122,6 +126,7 @@
     state.pdkManifests = pdkManifests.pdk_manifests || [];
     state.gdsiiExports = gdsiiExports.gdsii_exports || [];
     state.klayoutReadbacks = klayoutReadbacks.klayout_readbacks || [];
+    state.drcRuns = drcRuns.drc_runs || [];
     state.physicsAnalyses = physicsAnalyses.physics_analyses || [];
     state.physicsOptimizations = physicsOptimizations.physics_optimizations || [];
     renderCases();
@@ -130,6 +135,7 @@
     renderPhysicalLayouts();
     renderPdkManifests();
     renderGdsiiExports();
+    renderDrcRuns();
     renderPhysicsAnalyses();
     renderPhysicsOptimizations();
   }
@@ -529,10 +535,77 @@
       const readback = node("button", "secondary", "KLayout read-back");
       readback.type = "button";
       readback.addEventListener("click", () => runKLayoutReadback(item, readback));
-      actions.append(download, readback);
+      const drc = node("button", "secondary", "Run configured DRC");
+      drc.type = "button";
+      drc.addEventListener("click", () => runConfiguredDrc(item, drc));
+      actions.append(download, readback, drc);
       card.append(actions);
       root.append(card);
     });
+  }
+
+  function renderDrcRuns() {
+    const root = $("drc-run-list");
+    root.replaceChildren();
+    state.drcRuns.forEach(item => {
+      const card = node("article", "item");
+      const document = item.document || {};
+      const status = document.status || item.drc_status || "unknown";
+      card.append(
+        node("h3", "", "DRC execution: " + status),
+        node("p", "muted", "Deck SHA-256: " + (document.provider_metadata?.drc_deck_sha256 || item.drc_deck_sha256 || "not recorded")),
+        node("p", "muted", "Execution success is not proof of zero violations. Inspect the report.")
+      );
+      const report = (document.provider_metadata?.report_artifacts || item.report_artifacts || [])[0];
+      if (report?.content_base64) {
+        const download = node("button", "secondary", "Download DRC report");
+        download.type = "button";
+        download.addEventListener("click", () => downloadBase64Artifact(report, "quenting-drc.lyrdb", "application/xml"));
+        card.append(download);
+      }
+      const detail = node("button", "secondary", "View DRC evidence");
+      detail.type = "button";
+      detail.addEventListener("click", () => {
+        $("gdsii-status").textContent = JSON.stringify(document, null, 2);
+      });
+      card.append(detail);
+      root.append(card);
+    });
+  }
+
+  async function runConfiguredDrc(item, button) {
+    button.disabled = true;
+    try {
+      const result = await request(
+        projectUrl("/gdsii-exports/" + encodeURIComponent(item.artifact_id) + "/drc"),
+        {method:"POST"}
+      );
+      if (result.status === "not_configured" || result.status === "blocked") {
+        setStatus("gdsii-status", result.message, "error");
+        return;
+      }
+      await loadProjectRecords();
+      setStatus("gdsii-status", "DRC execution record saved with deck and input digests. Inspect its report for violations; no pass/fail sign-off is inferred.", "success");
+    } catch (error) {
+      setStatus("gdsii-status", error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function downloadBase64Artifact(item, filename, mediaType) {
+    const binary = atob(item.content_base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    const blob = new Blob([bytes], {type:mediaType});
+    const url = URL.createObjectURL(blob);
+    const link = node("a");
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   }
 
   function updateGdsiiButton() {

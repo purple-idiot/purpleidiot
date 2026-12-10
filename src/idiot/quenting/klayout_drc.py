@@ -49,7 +49,7 @@ def run_klayout_drc(export_bundle, layout_artifact, pdk_manifest,
         artifact = ArtifactRef(
             artifact_id="quenting-gdsii-input",
             role="input",
-            media_type="application/vnd.gdsii",
+            media_type="application/octet-stream",
             location=str(source),
             sha256=export_bundle.byte_digest,
             size_bytes=len(export_bundle.content),

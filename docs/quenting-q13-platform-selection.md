@@ -116,6 +116,7 @@ Quenting cannot inspect the user's Windows machine through the repository connec
 
 - [ ] Windows 11: confirm Python 3.12 or 3.13 is installed for the optional QPDK environment.
 - [ ] Run `python -m idiot.quenting.host_preflight` from the Quenting project environment and retain the JSON output.
+- [ ] Configure a trusted QFoundry DRC deck path only after confirming that the GDS layer polarity and mask semantics match the exact QFoundry process revision.
 - [ ] Create a separate virtual environment for QPDK/gdsfactory; do not change Quenting's base dependency set.
 - [ ] Install KLayout and verify the executable can be called from a terminal.
 - [ ] Install QPDK v0.4.4 and its KLayout technology; verify the package version and layer map.

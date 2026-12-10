@@ -17,7 +17,7 @@ import uuid
 RESULTS_SCHEMA_VERSION = "1.0"
 ARTIFACT_TYPES = frozenset({
     "simulation_result", "diagnostic", "benchmark_comparison",
-    "evidence_bundle", "engineering_case", "design_proposal", "other",
+    "evidence_bundle", "engineering_case", "design_proposal", "chip_specification", "other",
 })
 EVIDENCE_CLASSIFICATIONS = frozenset({
     "simulated", "user_measurement", "hardware_observation",

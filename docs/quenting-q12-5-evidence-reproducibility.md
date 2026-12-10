@@ -1,6 +1,6 @@
 # Quenting Q12.5 — Immutable End-to-End Evidence and Reproducibility
 
-Status: implementation in progress. Q12.5 assembles the exact outputs of Q12.1–Q12.4 into a deterministic, locally verifiable evidence package.
+Status: verified. PR #288 is merged; latest-head CI #47973540800 and post-merge main CI #47973737261 passed all ten jobs across Python 3.9–3.13 and MPS optional extras. Q12.5 assembles the exact outputs of Q12.1–Q12.4 into a deterministic, locally verifiable evidence package.
 
 ## Public API
 

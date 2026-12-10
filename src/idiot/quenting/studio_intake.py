@@ -437,10 +437,24 @@ class QuentingIntakeStore:
         proposal_data = proposal_artifact["data"]
         if proposal_data["document"].get("status") != "approved":
             raise ValueError("pre-foundry package requires an approved engineering proposal")
-        case_artifact_id = proposal_data.get("parent_artifact_id")
-        case_artifact = self.result_store.get_artifact(case_artifact_id)
-        if case_artifact["project_id"] != project_id or case_artifact["artifact_type"] != "engineering_case":
-            raise ValueError("proposal parent must be an engineering case in this project")
+
+        proposal_chain = []
+        visited_proposals = set()
+        cursor = proposal_artifact
+        while cursor["artifact_type"] == "design_proposal":
+            if cursor["artifact_id"] in visited_proposals:
+                raise ValueError("proposal revision lineage contains a cycle")
+            visited_proposals.add(cursor["artifact_id"])
+            proposal_chain.append(cursor)
+            parent_id = cursor["data"].get("parent_artifact_id")
+            if not parent_id:
+                raise ValueError("proposal revision lineage does not reach an engineering case")
+            cursor = self.result_store.get_artifact(parent_id)
+            if cursor["project_id"] != project_id:
+                raise ValueError("proposal revision lineage crosses project boundaries")
+        if cursor["artifact_type"] != "engineering_case":
+            raise ValueError("proposal revision lineage must terminate at an engineering case")
+        case_artifact = cursor
 
         pdk_artifact_id = export_data["pdk_manifest_artifact_id"]
         pdk_artifact = self.result_store.get_artifact(pdk_artifact_id)
@@ -535,8 +549,14 @@ class QuentingIntakeStore:
             ).encode("utf-8"),
         }
 
+        for revision_artifact in proposal_chain:
+            revision = revision_artifact["data"]["revision"]
+            files["requirements/proposal_history/revision_{}.json".format(revision)] = json.dumps(
+                revision_artifact["data"]["document"], sort_keys=True, indent=2,
+                ensure_ascii=False, allow_nan=False,
+            ).encode("utf-8")
         source_artifacts = [
-            case_artifact, proposal_artifact, specification_artifact,
+            case_artifact, *proposal_chain, specification_artifact,
             layout_artifact, pdk_artifact, export_artifact,
         ]
         for readback in self._list_latest(project_id, "klayout_readback"):

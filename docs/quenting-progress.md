@@ -1494,3 +1494,12 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Added regression assertions for both findings.
 - Corrected latest branch head: `28d7925a782db4c1dc4726ab7923616317a17215`.
 - Rerun workflow #48551602759 is queued; no acceptance claim is made until all ten jobs complete.
+
+
+## Q15.5–Q15.7 integrated CI acceptance — 2026-12-10
+
+- Fixed both failures from workflow #48551083052 and the revision-counter issue from #48551708809.
+- The DRC failed-result contract now includes its required error code.
+- Pre-foundry packaging traverses the immutable proposal revision chain back to its engineering case and stores the numeric result-artifact revision separately from the design revision label.
+- Latest integrated workflow #48551986026 passed all ten jobs: Python 3.9–3.13 build/test and MPS optional-extra jobs.
+- This verifies the software tests and package audit only. No real host KLayout DRC, LVS, foundry sign-off or fabrication validation was run.

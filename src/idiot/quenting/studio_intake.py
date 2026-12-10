@@ -501,11 +501,24 @@ class QuentingIntakeStore:
                 artifact = self.result_store.get_artifact(drc["artifact_id"])
                 source_artifacts.append(artifact)
                 drc_data = artifact["data"]
+                drc_document = dict(drc_data["document"])
+                provider_metadata = dict(drc_document.get("provider_metadata", {}))
+                provider_metadata.pop("report_artifacts", None)
+                drc_document["provider_metadata"] = provider_metadata
+                reports = drc_data.get("report_artifacts", [])
+                drc_document["report_artifacts"] = [
+                    {
+                        "artifact_id": item["artifact_id"],
+                        "media_type": item["media_type"],
+                        "sha256": item["sha256"],
+                        "size_bytes": item["size_bytes"],
+                    }
+                    for item in reports
+                ]
                 files["verification/drc_execution.json"] = json.dumps(
-                    drc_data["document"], sort_keys=True, indent=2,
+                    drc_document, sort_keys=True, indent=2,
                     ensure_ascii=False, allow_nan=False,
                 ).encode("utf-8")
-                reports = drc_data.get("report_artifacts", [])
                 if reports:
                     files["verification/drc.lyrdb"] = base64.b64decode(
                         reports[0]["content_base64"], validate=True

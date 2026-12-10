@@ -77,8 +77,10 @@
     if (!state.projectId) {
       state.cases = [];
       state.proposals = [];
+      state.specifications = [];
       renderCases();
       renderProposals();
+      renderChipSpecifications();
       return;
     }
     const [cases, proposals, specifications] = await Promise.all([
@@ -198,6 +200,7 @@
     $("proposal-panel").hidden = false;
     $("design-name").value = item.document.design_name || "";
     $("approve-synthetic-values").checked = false;
+    $("generate-chip-spec").disabled = true;
     $("specification-output").hidden = true;
     renderProposal();
   }
@@ -341,6 +344,8 @@
     state.projectId = event.target.value;
     state.currentCase = null;
     state.currentProposal = null;
+    $("chip-specification-detail").hidden = true;
+    $("chip-specification-detail").textContent = "";
     $("discovery-panel").hidden = true;
     $("profile-panel").hidden = true;
     $("proposal-panel").hidden = true;

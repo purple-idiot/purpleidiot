@@ -1,6 +1,6 @@
 # Q15.5 — PDK manifest, GDSII export and read-back
 
-Status: **Implementation on `quenting/q15-quantum-lifecycle-closure`; CI acceptance pending**
+Status: **CI-verified — workflow #48545574703 passed all 10 jobs**
 
 ## Purpose
 

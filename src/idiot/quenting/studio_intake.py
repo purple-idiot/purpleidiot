@@ -289,7 +289,10 @@ class QuentingIntakeStore:
             extra_data={
                 "pdk_manifest_artifact_id": pdk_manifest_artifact_id,
                 "pdk_manifest_digest": manifest.digest(),
-                "layer_bindings": [item.as_dict() for item in bindings],
+                "layer_bindings": [
+                    {"layer_role": item.layer_role, "layer_name": item.layer_name, "purpose": item.purpose}
+                    for item in bindings
+                ],
                 "gdsii_base64": base64.b64encode(export.content).decode("ascii"),
                 "validation_report": readback.as_dict(),
                 "source_layout_digest": layout.digest,

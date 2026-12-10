@@ -56,3 +56,6 @@ The UI shows predicted transition frequency and anharmonicity per qubit, plus th
 ## Next engineering gate
 
 Q15.7 must refine EJ/EC or other design variables against user-approved targets and acceptance tolerances. Coupled-system simulation and EM extraction require additional models/solvers and must remain separate from this ideal single-transmon result.
+
+
+Q15.6 also includes the finite-difference EJ/EC target-fit optimizer documented in [Q15.6 Ideal Parameter Optimization](quenting-q15-6-ideal-parameter-optimization.md). It refines the ideal single-transmon parameters against the same synthetic frequency and anharmonicity targets; it does not expand the model into coupled-chip or EM simulation.

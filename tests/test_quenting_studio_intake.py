@@ -165,6 +165,38 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
             chip_specification["specification_digest"],
         )
 
+        generated_layout = self.client.post(
+            "/api/quenting/projects/{}/chip-specifications/{}/physical-layout".format(
+                self.project_id, chip_specification["artifact_id"]
+            )
+        )
+        self.assertEqual(generated_layout.status_code, 200, generated_layout.text)
+        layout = generated_layout.json()
+        self.assertEqual(layout["record_type"], "physical_layout")
+        self.assertTrue(layout["validation_report"]["passed"])
+        self.assertTrue(layout["svg"].startswith("<svg"))
+        self.assertIn(
+            "No process design rules or PDK layer map were evaluated.",
+            layout["validation_report"]["warnings"],
+        )
+        repeated_layout = self.client.post(
+            "/api/quenting/projects/{}/chip-specifications/{}/physical-layout".format(
+                self.project_id, chip_specification["artifact_id"]
+            )
+        )
+        self.assertEqual(repeated_layout.status_code, 200)
+        self.assertEqual(repeated_layout.json()["artifact_id"], layout["artifact_id"])
+
+        listed_layouts = self.client.get(
+            "/api/quenting/projects/{}/physical-layouts".format(self.project_id)
+        )
+        self.assertEqual(listed_layouts.status_code, 200)
+        self.assertEqual(len(listed_layouts.json()["physical_layouts"]), 1)
+        self.assertEqual(
+            listed_layouts.json()["physical_layouts"][0]["layout_digest"],
+            layout["layout_digest"],
+        )
+
         listed_cases = self.client.get(
             "/api/quenting/projects/{}/engineering-cases".format(self.project_id)
         )
@@ -210,6 +242,15 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
             chip_specification["specification_digest"],
         )
 
+        reopened_layouts = self.client.get(
+            "/api/quenting/projects/{}/physical-layouts".format(self.project_id)
+        )
+        self.assertEqual(reopened_layouts.status_code, 200)
+        self.assertEqual(
+            reopened_layouts.json()["physical_layouts"][0]["layout_digest"],
+            layout["layout_digest"],
+        )
+
     def test_design_intake_page_and_script_are_served(self):
         page = self.client.get("/quenting/design-intake")
         self.assertEqual(page.status_code, 200)
@@ -217,6 +258,8 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
         self.assertIn("No default", page.text)
         self.assertIn("illustrative values only", page.text)
         self.assertIn("approve-synthetic-values", page.text)
+        self.assertIn("physical-layout-frame", page.text)
+        self.assertIn("Compile structural layout", script.text)
 
         script = self.client.get("/static/quenting-design-intake.js")
         self.assertEqual(script.status_code, 200)

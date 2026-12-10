@@ -1354,3 +1354,11 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Recommended optional layout/simulation base: QPDK v0.4.4 (Python >=3.12,<3.15); QPDK is generic and explicitly has no full design-rule table.
 - TII QFoundry Process v1.2 is a real process-specific PDK with a public KLayout DRC macro; external fabrication access remains unconfirmed. TII's QPU cloud service was initially partner-only.
 - No provider/foundry selection is frozen and no paid QPU task has been submitted.
+
+
+## QPDK adapter update (2026-12-10)
+
+- Added optional `quantum-layout` dependency pinned to QPDK 0.4.4 for Python 3.12–3.13 only; no change to Quenting's base dependencies.
+- Added a lazy adapter for upstream QPDK transmon, resonator, interdigital-capacitor and composite readout components, plus a two-transmon shared-readout test vehicle and GDSII export with SHA-256 provenance.
+- The QPDK test vehicle does not implement a dedicated qubit-qubit entangling coupler and uses QPDK's generic process stack. It is not a replacement for the Quenting coupling reference or a foundry-qualified design.
+- Adapter has not yet been executed on a host with QPDK installed; CI only checks that missing optional dependencies fail cleanly.

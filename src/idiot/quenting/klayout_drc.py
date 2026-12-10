@@ -76,7 +76,8 @@ def run_klayout_drc(export_bundle, layout_artifact, pdk_manifest,
             timeout_seconds=timeout_seconds,
             runner=runner,
         )
-        result = adapter.submit(request)
+        run_id = adapter.submit(request)
+        result = adapter.result(run_id)
     metadata = dict(result.provider_metadata)
     metadata.update({
         "pdk_id": pdk_manifest.pdk_id,

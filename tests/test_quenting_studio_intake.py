@@ -286,6 +286,34 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
         self.assertEqual(listed_gdsii.status_code, 200)
         self.assertEqual(len(listed_gdsii.json()["gdsii_exports"]), 1)
 
+        physics_analysis = self.client.post(
+            "/api/quenting/projects/{}/chip-specifications/{}/ideal-transmon-analysis".format(
+                self.project_id, chip_specification["artifact_id"]
+            )
+        )
+        self.assertEqual(physics_analysis.status_code, 200, physics_analysis.text)
+        physics_report = physics_analysis.json()
+        self.assertEqual(physics_report["record_type"], "physics_analysis")
+        self.assertEqual(physics_report["document"]["solver_status"], "converged")
+        self.assertEqual(len(physics_report["document"]["results"]), 2)
+        self.assertEqual(
+            physics_report["parent_artifact_id"], chip_specification["artifact_id"]
+        )
+        repeated_physics = self.client.post(
+            "/api/quenting/projects/{}/chip-specifications/{}/ideal-transmon-analysis".format(
+                self.project_id, chip_specification["artifact_id"]
+            )
+        )
+        self.assertEqual(repeated_physics.status_code, 200)
+        self.assertEqual(
+            repeated_physics.json()["artifact_id"], physics_report["artifact_id"]
+        )
+        listed_physics = self.client.get(
+            "/api/quenting/projects/{}/physics-analyses".format(self.project_id)
+        )
+        self.assertEqual(listed_physics.status_code, 200)
+        self.assertEqual(len(listed_physics.json()["physics_analyses"]), 1)
+
         listed_cases = self.client.get(
             "/api/quenting/projects/{}/engineering-cases".format(self.project_id)
         )
@@ -349,6 +377,15 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
             gdsii_export["document"]["byte_digest"],
         )
 
+        reopened_physics = self.client.get(
+            "/api/quenting/projects/{}/physics-analyses".format(self.project_id)
+        )
+        self.assertEqual(reopened_physics.status_code, 200)
+        self.assertEqual(
+            reopened_physics.json()["physics_analyses"][0]["analysis_digest"],
+            physics_report["analysis_digest"],
+        )
+
     def test_design_intake_page_and_script_are_served(self):
         page = self.client.get("/quenting/design-intake")
         self.assertEqual(page.status_code, 200)
@@ -364,6 +401,8 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
         self.assertIn("Download GDSII", script.text)
         self.assertIn("Create synthetic reference layer map", page.text)
         self.assertIn("KLayout read-back", script.text)
+        self.assertIn("Run ideal transmon spectrum model", script.text)
+        self.assertIn("physics-analysis-history-panel", page.text)
         self.assertIn("Yes — accept", script.text)
         self.assertIn("No — reject", script.text)
 

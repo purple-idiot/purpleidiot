@@ -107,6 +107,33 @@ class EngineeringProposalTests(unittest.TestCase):
         self.assertEqual(document["status"], "awaiting_decisions")
         self.assertEqual(len(document["decisions"]), 1)
 
+    def test_profile_catalog_is_discoverable_without_selecting_a_default(self):
+        profiles = quenting.available_reference_design_profiles()
+
+        self.assertEqual(len(profiles), 1)
+        self.assertEqual(
+            profiles[0]["profile_id"], "two_qubit_transmon_reference"
+        )
+
+    def test_proposal_round_trip_preserves_decision_history_and_digest(self):
+        self.proposal.set_design_name("Northstar Q2")
+        self.proposal.accept("transmon_qubit_pair", actor="product_director")
+        self.proposal.reject(
+            "qubit_coupling_element",
+            actor="product_director",
+            rationale="Reconsider the coupling architecture.",
+        )
+
+        restored = quenting.EngineeringProposal.from_dict(
+            self.proposal.as_dict()
+        )
+
+        self.assertEqual(restored.as_dict(), self.proposal.as_dict())
+        self.assertEqual(restored.digest(), self.proposal.digest())
+        self.assertEqual(len(restored.decisions), 2)
+        with self.assertRaises(AttributeError):
+            restored.decisions.append("not allowed")
+
     def test_approved_specification_contains_only_accepted_requirements(self):
         self.proposal.set_design_name("Northstar Q2")
         for requirement in self.proposal.requirements:

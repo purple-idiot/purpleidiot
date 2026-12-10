@@ -1462,3 +1462,14 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Added immutable project-scoped `physics_optimization` artifacts, idempotent persistence, Studio controls and API endpoints.
 - The optimizer does not alter the physical layout or optimize coupling, resonators, process, EM or thermal behavior.
 - Focused optimization and Studio persistence tests are authored; CI verification is pending.
+
+
+## Q15.6 implementation update — 2026-12-10
+
+- Connected the existing trusted-host KLayout DRC adapter to the project-backed Studio lifecycle.
+- DRC execution is enabled only by host environment configuration and an exact PDK manifest digest match. The browser cannot submit an arbitrary executable or deck path.
+- Preserved report bytes, report digest, deck digest, PDK digest, GDSII digest and layout digest in the immutable DRC execution evidence artifact.
+- Added Studio controls for requesting configured DRC, viewing evidence and downloading the report.
+- Added explicit `not_configured` and `blocked` outcomes when host resources or PDK binding are unavailable.
+- A successful deck execution is not interpreted as zero violations; the report requires review. LVS and fabrication sign-off remain separate gates.
+- Focused DRC and Studio API tests are authored; CI verification is pending.

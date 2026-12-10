@@ -1276,3 +1276,17 @@ The Q14 engineering case can explicitly capture discovery answers with `case.ans
 Set a user-owned design name with `proposal.set_design_name(name)`, then record each decision with `proposal.accept(requirement_id)` or `proposal.reject(requirement_id)`. The proposal exposes current decision status, unresolved requirement IDs, a read-only decision-history snapshot, a deterministic content digest and JSON-compatible `as_dict()` serialization. `EngineeringProposal.from_dict()` reconstructs the proposal. A later decision appends to the history rather than overwriting the earlier decision.
 
 `proposal.to_approved_specification()` is available only after a name is supplied, every proposal has a decision, and no required proposal is rejected. It returns an approved requirements document only; it does not yet generate a `ChipSpecification`, physical layout, GDSII or solver result. The actor field is caller-declared and is not authenticated. See [Q15.2 approved engineering requirements](quenting-q15-2-requirements.md).
+
+
+### Quenting Studio engineering intake endpoints
+
+- `GET /api/quenting/reference-design-profiles` — list profiles without selecting a default.
+- `POST /api/quenting/projects/{project_id}/engineering-cases` — create a project-scoped objective case.
+- `GET /api/quenting/projects/{project_id}/engineering-cases` — list the latest case snapshot per case.
+- `POST /api/quenting/projects/{project_id}/engineering-cases/{artifact_id}/answers` — append one discovery answer as a new immutable case artifact.
+- `POST /api/quenting/projects/{project_id}/engineering-cases/{artifact_id}/proposals` — create a proposal from an explicitly selected reference profile.
+- `GET /api/quenting/projects/{project_id}/engineering-proposals` — list the latest proposal snapshot per proposal.
+- `PATCH /api/quenting/projects/{project_id}/engineering-proposals/{artifact_id}/name` — append a design-name revision.
+- `POST /api/quenting/projects/{project_id}/engineering-proposals/{artifact_id}/decisions` — append an accepted/rejected requirement decision.
+
+Each mutation creates a new artifact through the project-scoped Quenting result store. Artifact type is `engineering_case` or `design_proposal`; classification is `engineering_record`. Parent artifact IDs preserve the revision chain. Cross-project artifact use is rejected. The approved requirements document is returned only when a design name is present, every proposal has a decision, and no required proposal is rejected.

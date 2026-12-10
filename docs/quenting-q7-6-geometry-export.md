@@ -1,7 +1,7 @@
 # Q7.6 — Validated Geometry and GDSII/OASIS Export Boundary
 
-Status: Implementation in progress on `quenting/q7-6-validated-geometry-export-boundary`.  
-Scope: validate the existing parametric geometry against an explicitly supplied PDK layer map, then permit an explicitly selected GDSII/OASIS adapter to report an export.
+Status: Verified as a software geometry/export boundary; a built-in GDSII writer is present.  
+Scope: validate the existing parametric geometry against an explicitly supplied PDK layer map and emit the current supported geometry subset as GDSII. OASIS remains unsupported by the built-in writer.
 
 ## Public API
 
@@ -24,7 +24,7 @@ Scope: validate the existing parametric geometry against an explicitly supplied 
 
 ## Explicit limitations
 
-This increment does not provide polygon/boolean geometry, routing synthesis, a GDSII/OASIS writer, a mask editor, rule-deck evaluation, DRC/LVS execution, artifact-byte verification, foundry authentication, manufacturing readiness or sign-off. An adapter-reported export is not proof that the artifact is valid or accepted by a foundry. A real PDK-backed fixture and independent foundry/engineering sign-off remain external requirements.
+The built-in `GDSIIGeometryWriterAdapter` emits actual GDSII stream records for polygonal approximations of circular qubit footprints and PATH records for straight couplers, using the exact validated PDK layer/datatype mapping. It supports only this limited geometry subset; arbitrary polygons, resonators, capacitor fingers, junction structures, vias, routing synthesis and OASIS are not implemented here. The writer does not execute numeric rule-deck evaluation, DRC/LVS, artifact parsing/round-trip validation, foundry authentication, manufacturing readiness or sign-off. A real PDK-backed fixture and independent engineering/foundry review remain external requirements.
 
 ## Tests
 

@@ -202,3 +202,21 @@ __all__ += [
 
 from .architecture import build_chip_specification_from_approved_requirements
 __all__ += ["build_chip_specification_from_approved_requirements"]
+
+
+from .pdk import (
+    PDKManifest,
+    PDKImportReport,
+    TechnologyLayer,
+    import_pdk_manifest,
+    validate_pdk_manifest,
+    build_synthetic_reference_pdk_manifest,
+)
+__all__ += [
+    "PDKManifest",
+    "PDKImportReport",
+    "TechnologyLayer",
+    "import_pdk_manifest",
+    "validate_pdk_manifest",
+    "build_synthetic_reference_pdk_manifest",
+]

@@ -173,3 +173,8 @@ from .manufacturing_reliability_qualification import (RELIABILITY_QUALIFICATION_
 from .reference_independent_review import (REFERENCE_REVIEW_SCHEMA_VERSION, REQUIRED_REVIEW_CHECKS, ReviewFinding, ReferenceIndependentReview, ReferenceIndependentReviewReport, build_reference_independent_review, verify_reference_independent_review)
 
 from .transmon_control import TransmonDriveCalibration, calibrate_transmon_drive
+
+
+# Public engineering-case entry point.
+from .case import Case, case
+__all__ += ["Case", "case"]

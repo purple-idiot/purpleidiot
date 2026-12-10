@@ -1,6 +1,6 @@
 # Quenting Development Progress Register
 
-Last updated: 2026-12-09
+Last updated: 2026-12-10
 Repository: purple-idiot/purpleidiot
 Roadmap: [Quenting Product Roadmap](quenting-roadmap.md)
 Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868f7c64a6207ff767fddca20b4d2c4d`.
@@ -1300,4 +1300,5 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Reference target is the existing provider-neutral two-qubit transmon software case. No foundry, vendor, PDK or physical QPU is selected.
 - Q13 is an implementation program, not an acceptance claim. Existing device schemas, netlist/layout, PDK metadata, export/DRC/LVS contracts and Q12 evidence workflow are foundations only.
 - First audit finding: Q7/Q12 documentation and implementation have conflicting status statements around native GDSII writing. Consolidation and independent artifact round-trip verification are first priority.
+- Q13.1 initial implementation added on branch: versioned chip specification, physical primitives (polygon/path/circle/rectangle), component and terminal/net models, die-bound checks, deterministic serialization and design digest. Focused tests added; CI verification pending.
 - No physical DRC/LVS, solver execution, PDK qualification or foundry readiness is claimed at start.

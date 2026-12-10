@@ -1452,3 +1452,13 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Added project-scoped immutable `physics_analysis` artifacts, Studio controls and API list/run endpoints.
 - The analysis runs each transmon independently. Coupler, readout network, decoherence, drive, EM, thermal and fabrication effects remain outside this model.
 - Focused physics and Studio persistence tests are authored; CI verification is pending.
+
+
+## Q15.7 implementation update — 2026-12-10
+
+- Added a deterministic finite-difference Newton optimizer with backtracking and positive EJ/EC constraints.
+- The optimizer starts from Q15.6's leading-order estimate and fits each isolated transmon to its synthetic target transition frequency and anharmonicity.
+- Reports include initial/optimized EJ and EC, EJ/EC ratio, iteration count, exact spectrum, convergence and final target residuals.
+- Added immutable project-scoped `physics_optimization` artifacts, idempotent persistence, Studio controls and API endpoints.
+- The optimizer does not alter the physical layout or optimize coupling, resonators, process, EM or thermal behavior.
+- Focused optimization and Studio persistence tests are authored; CI verification is pending.

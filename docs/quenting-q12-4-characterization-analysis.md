@@ -1,6 +1,6 @@
 # Quenting Q12.4 — Characterization and analysis workflow
 
-Status: implementation in progress. Q12.4 connects the existing Q9.1 templates, Q9.2 statistical analyzer and Q9.3 calibration lifecycle to the exact Q12.1/Q12.2 reference artifacts. It does not introduce a second experiment runner or execute instruments.
+Status: verified. PR #286 is merged; latest-head CI #47972306786 and post-merge main CI #47972604281 passed all ten jobs across Python 3.9–3.13 and MPS optional extras. Q12.4 connects the existing Q9.1 templates, Q9.2 statistical analyzer and Q9.3 calibration lifecycle to the exact Q12.1/Q12.2 reference artifacts. It does not introduce a second experiment runner or execute instruments.
 
 ## Public API
 

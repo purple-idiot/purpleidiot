@@ -534,6 +534,10 @@ def create_app(
     async def list_quenting_pre_foundry_packages(project_id: str):
         return quenting_intake.list_pre_foundry_packages(project_id)
 
+    @app.get("/api/quenting/projects/{project_id}/pre-foundry-packages/{artifact_id}")
+    async def get_quenting_pre_foundry_package(project_id: str, artifact_id: str):
+        return quenting_intake.get_pre_foundry_package(project_id, artifact_id)
+
     @app.post("/api/quenting/projects/{project_id}/gdsii-exports/{artifact_id}/pre-foundry-package")
     async def build_quenting_pre_foundry_package(project_id: str, artifact_id: str):
         return quenting_intake.build_pre_foundry_package(project_id, artifact_id)

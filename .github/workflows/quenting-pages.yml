@@ -6,6 +6,7 @@ on:
     paths:
       - "site/quenting-tracker/**"
       - "site/ueif-tracker/**"
+      - "site/engineering-portal/**"
       - ".github/workflows/quenting-pages.yml"
   workflow_dispatch:
 

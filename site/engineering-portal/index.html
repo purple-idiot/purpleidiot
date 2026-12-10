@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Quenting engineering status, GitHub delivery evidence and decisions">
+  <title>Quenting Engineering Portal</title><link rel="stylesheet" href="portal.css">
+</head>
+<body>
+  <header class="top"><div><p class="eyebrow">PURPLE IDIOT · QUENTING</p><h1>Engineering Portal</h1><p class="sub">Delivery visibility from explicit worker telemetry and GitHub evidence.</p></div><div class="sync"><span id="sync-dot" class="dot"></span><span id="sync-label">Loading status…</span><button id="refresh" type="button">Refresh</button></div></header>
+  <main>
+    <aside class="notice"><strong>Public status feed.</strong> Workstream telemetry is public on <code>codex-status</code>. This portal is read-only: it cannot approve, merge or push. GitHub facts and worker-reported local telemetry are labelled separately.</aside>
+    <section class="section"><div class="section-title"><div><p class="eyebrow">PROGRAMME</p><h2 id="stage-title">Current engineering stage</h2></div><span id="updated" class="muted">No updates yet</span></div><div id="roadmap" class="roadmap"></div></section>
+    <section class="section"><div class="section-title"><div><p class="eyebrow">WORKER REPORTED · TELEMETRY</p><h2>Workstreams</h2></div><span id="workstream-count" class="muted"></span></div><div id="workstreams" class="cards"></div></section>
+    <section class="section"><div class="section-title"><div><p class="eyebrow">GITHUB CONFIRMED · PUBLIC API</p><h2>Integration and CI</h2></div><span id="github-state" class="muted">Loading GitHub metadata…</span></div><div id="github" class="github-grid"></div></section>
+    <section class="section"><div class="section-title"><div><p class="eyebrow">APPEND ONLY</p><h2>Activity timeline</h2></div><span class="muted">Events are reports, not inferred agent activity.</span></div><ol id="timeline" class="timeline"></ol></section>
+    <section class="section"><div class="section-title"><div><p class="eyebrow">RECORDED DECISIONS</p><h2>Decision log</h2></div></div><div id="decisions" class="decision-list"></div></section>
+    <details class="demo"><summary>View demo fixture (labelled sample data)</summary><p>This fixture is synthetic and is never loaded as the live status feed.</p><button id="show-demo" type="button">Show fixture</button><div id="demo-result" aria-live="polite"></div></details>
+    <footer>Quenting Engineering Portal · monitoring only · no GitHub write actions</footer>
+  </main><script src="portal.js" defer></script>
+</body></html>

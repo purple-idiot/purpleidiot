@@ -207,6 +207,10 @@ jobs:
           node --check src/idiot/studio/static/studio.js
           node --check src/idiot/studio/static/canvas.js
           node --check src/idiot/studio/static/quenting.js
+          node --check site/engineering-portal/portal.js
+
+      - name: Test Engineering Portal bridge
+        run: python -m unittest discover -s tools/engineering-portal/tests -v
 
       - name: Run unit tests
         run: python -m unittest discover -s tests -v

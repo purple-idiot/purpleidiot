@@ -1,0 +1,7 @@
+{
+  "demo": true,
+  "notice": "SYNTHETIC DEMO DATA — never a live Quenting status feed",
+  "workstreams": [{"id":"device-engineering","status":"running","worker":"Example worker (demo)","task":"Illustrative sample only","branch":"example/demo","heartbeat_at":"2026-01-01T00:00:00Z"}],
+  "events": [{"event_id":"demo-event-0001","workstream_id":"device-engineering","event_type":"progress","summary":"Synthetic demonstration event","timestamp":"2026-01-01T00:00:00Z"}],
+  "decisions": []
+}

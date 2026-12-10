@@ -102,6 +102,14 @@ def run_klayout_drc(export_bundle, layout_artifact, pdk_manifest,
         "scope": "drc_execution_result_report_must_be_inspected_for_violations",
         "acceptance": "execution_success_is_not_zero_violations_or_foundry_signoff",
     })
+    exit_code = metadata.get("exit_code")
+    if exit_code not in (None, 0):
+        return replace(
+            result,
+            status="failed",
+            summary="KLayout DRC deck exited with a non-zero status; inspect any retained report.",
+            provider_metadata=metadata,
+        )
     return replace(result, provider_metadata=metadata)
 
 

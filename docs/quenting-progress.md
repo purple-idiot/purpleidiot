@@ -1421,3 +1421,13 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Added a project artifact type for `chip_specification`, a Studio generation endpoint, idempotent artifact persistence and an explicit unchecked consent control in Design Intake.
 - The Studio displays the synthetic reference values before generation. Substrate, junction process and PDK remain unselected.
 - Focused architecture and Studio tests are authored; CI verification is pending for the Q15.3 changes.
+
+
+## Q15.4 implementation update — 2026-12-10
+
+- Connected saved chip specifications to the Q13 structural geometry validator and deterministic JSON/SVG physical layout compiler.
+- Added a project-scoped `physical_layout` artifact with the layout digest, canonical JSON, SVG, structural report, source specification digest and parent artifact link.
+- Added Studio endpoints and a layout-preview panel. The user can compile and inspect the SVG from the generated chip specification; saved previews survive restart.
+- Repeated compilation for the same specification artifact is idempotent.
+- The report explicitly preserves the existing validator's limitations: no PDK layer map, DRC/LVS, minimum clearance, overlap, impedance, EM, thermal or fabrication checks.
+- Focused API and persistence tests are authored; CI verification is pending for Q15.3/Q15.4.

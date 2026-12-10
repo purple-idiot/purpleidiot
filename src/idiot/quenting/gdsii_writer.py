@@ -9,6 +9,7 @@ import hashlib
 import math
 import re
 import struct
+from dataclasses import dataclass
 
 from .geometry_export import (
     GeometryExportArtifact, GeometryExportCapabilities, GeometryExportResult,

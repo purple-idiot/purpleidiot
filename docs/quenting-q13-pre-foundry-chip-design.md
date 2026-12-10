@@ -1,6 +1,6 @@
 # Q13 — Autonomous Quantum Chip Design and Pre-Foundry Engineering
 
-Status: **Active — Q13.1 specification model implemented on branch; CI verification pending**  
+Status: **Active — Q13.1 specification model and Q13.2 deterministic physical-layout compiler implemented on branch; CI verification pending**  
 Branch: `quenting/q13-pre-foundry-chip-design`  
 Reference design: provider-neutral two-qubit superconducting transmon prototype  
 Hardware ownership: not required for design and pre-foundry software validation  
@@ -117,6 +117,14 @@ Exit: a third-party engineer can reproduce the package checks and review the exa
 ## Q13.1 implementation delivered on branch
 
 A first versioned, process-neutral chip specification model is implemented in `src/idiot/quenting/chip_spec.py`. The `build_two_qubit_transmon_reference()` generator creates a synthetic two-qubit reference with transmon island/junction intent, a bus coupler, two readout resonators, a feedline and readout bond pads, plus explicit terminal/net references. It defines physical primitives (polygon, path, circle and rectangle), physical components, explicit terminal/net connectivity, die-bound validation, finite JSON parameter/provenance records, canonical serialization and a SHA-256 design digest. The model is exported from the public Quenting namespace. Focused tests cover reference generation, round-trip determinism, unknown terminals, die-bound violations, duplicate net assignments and non-finite parameters. This is a software design-intent model; it does not yet generate richer component geometry, run solvers or claim PDK/foundry validity.
+
+## Q13.2 implementation delivered on branch
+
+A deterministic physical-layout compiler is implemented in `src/idiot/quenting/layout_engine.py`. It compiles the versioned chip specification into canonical machine-readable layout JSON and a deterministic SVG preview, including component and primitive identities, physical bounds, terminals, nets, die dimensions, process assumptions and the exact source-specification digest. It includes structural checks for zero-area/self-intersecting polygons and zero-length path segments, and refuses to compile structurally invalid geometry.
+
+Focused tests cover deterministic JSON/SVG output, digest binding and invalid polygon cases. The earlier Q13.1 test import syntax defect was corrected.
+
+**Boundary:** this is process-neutral geometry compilation and structural validation. It does not perform polygon boolean operations, width-aware clearance/overlap DRC, routing synthesis, PDK rule evaluation, LVS, EM simulation or mask export. The SVG is a review preview, not a manufacturing artifact. CI has not yet reported a run for the current branch head.
 
 ## Current verified starting point
 

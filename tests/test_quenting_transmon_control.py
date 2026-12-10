@@ -9,16 +9,22 @@ from idiot.quenting.transmon_spectrum import TransmonParameters, solve_transmon_
 
 class _SpectrumFixture:
     schema_version = "1.0"
+    eigenenergies_GHz = (0.0, 5.0, 9.7, 14.1)
+    transition_frequencies_ghz = (5.0, 4.7, 4.4)
+    frequency_unit = "GHz"
+    converged = True
+    convergence = ({"charge_cutoff": 8},)
+    parameters = {"provenance": "deterministic test fixture"}
 
     def as_dict(self):
         return {
             "schema_version": self.schema_version,
-            "frequency_unit": "GHz",
-            "eigenenergies_GHz": (0.0, 5.0, 9.7, 14.1),
-            "transition_frequencies_ghz": (5.0, 4.7, 4.4),
-            "convergence": ({"charge_cutoff": 8},),
-            "parameters": {"provenance": "deterministic test fixture"},
-            "converged": True,
+            "frequency_unit": self.frequency_unit,
+            "eigenenergies_GHz": self.eigenenergies_GHz,
+            "transition_frequencies_ghz": self.transition_frequencies_ghz,
+            "convergence": self.convergence,
+            "parameters": self.parameters,
+            "converged": self.converged,
         }
 
 
@@ -36,7 +42,7 @@ class TransmonControlIntegrationTests(unittest.TestCase):
         self.assertEqual(calibration.as_dict()["frequency_unit"], "GHz")
         self.assertEqual(
             calibration.as_dict()["spectrum_provenance"],
-            _SpectrumFixture().as_dict()["parameters"]["provenance"],
+            _SpectrumFixture().parameters["provenance"],
         )
 
     def test_selected_higher_transition_and_on_resonance_are_explicit(self):

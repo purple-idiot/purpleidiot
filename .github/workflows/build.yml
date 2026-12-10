@@ -82,6 +82,7 @@ jobs:
               "idiot/quenting/klayout_validation.py",
               "idiot/quenting/transmon_physics.py",
               "idiot/quenting/qpdk_adapter.py",
+              "idiot/quenting/host_preflight.py",
               "idiot/quenting/models.py",
               "idiot/quenting/circuit.py",
               "idiot/quenting/simulator.py",

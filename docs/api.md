@@ -1301,3 +1301,11 @@ Studio endpoints:
 - `GET /api/quenting/projects/{project_id}/chip-specifications` — list the latest specification artifact per design.
 
 The generated artifact type is `chip_specification`, classified as `engineering_record`, and parent-linked to the approved proposal. Generation is idempotent for the same proposal artifact and parameter source. The output remains process-neutral synthetic design intent; it is not GDSII, process verification, EM simulation or fabrication sign-off.
+
+
+### Quenting Q15.4 — Physical layout preview
+
+- `POST /api/quenting/projects/{project_id}/chip-specifications/{artifact_id}/physical-layout` — validate and compile a project chip-specification artifact into canonical layout JSON and SVG.
+- `GET /api/quenting/projects/{project_id}/physical-layouts` — list the latest physical-layout artifact per design.
+
+The output is an immutable `physical_layout` project artifact parent-linked to the exact chip specification. It includes the layout digest, canonical JSON, SVG, structural geometry report and source specification digest. Compilation is idempotent for the same source artifact. A passing structural report does not mean PDK DRC/LVS, minimum-clearance, impedance, EM, thermal, mask or fabrication checks passed.

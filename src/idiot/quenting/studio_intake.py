@@ -402,10 +402,17 @@ class QuentingIntakeStore:
         )
 
     def list_pre_foundry_packages(self, project_id):
+        packages = self._list_latest(project_id, "pre_foundry_package")
+        for item in packages:
+            item.pop("package_zip_base64", None)
         return {
             "project_id": project_id,
-            "pre_foundry_packages": self._list_latest(project_id, "pre_foundry_package"),
+            "pre_foundry_packages": packages,
         }
+
+    def get_pre_foundry_package(self, project_id, artifact_id):
+        _, data = self._load(project_id, artifact_id, "pre_foundry_package")
+        return self._view(self.result_store.get_artifact(artifact_id))
 
     def build_pre_foundry_package(self, project_id, export_artifact_id):
         """Build a deterministic handoff archive and a fail-closed release assessment."""

@@ -158,3 +158,35 @@ Q15.1 is complete only when:
 - each gap has a testable exit criterion and named external dependency, if any;
 - the reference case and no-fabrication/no-physical-qualification boundary are explicit;
 - the plan is available for Product Director review; implementation remains isolated on the Q15 branch and no merge occurs without explicit Product Director approval.
+
+
+## Implementation progress — 2026-12-10
+
+The plan above remains the acceptance target. The following software workflow increments are now present on draft PR #387; they are not yet accepted into `main`.
+
+- **Q15.2:** local Studio/API intake captures discovery answers, explicit reference-profile choice, design name, independent pending/accepted/rejected requirement decisions and immutable project revisions.
+- **Q15.3:** an approved requirements artifact can create the Q13 two-qubit transmon reference `ChipSpecification` only after explicit opt-in to synthetic targets. Approval digest and proposal/case identity are bound into provenance.
+- **Q15.4:** the saved specification can compile to canonical JSON/SVG and a parent-linked physical-layout artifact after structural geometry validation. This is not process-aware geometry closure.
+- **Q15.5:** Studio can import caller-supplied PDK manifests, create a clearly labelled synthetic reference map, require explicit layer-role bindings, export GDSII, run in-process structural read-back and request optional KLayout read-back. PDK provenance remains caller-declared and is not authenticated.
+- **Q15.5 DRC bridge:** a host-configured KLayout DRC deck can be invoked only when the configured approved PDK digest exactly matches the saved PDK manifest. The browser cannot provide executable or deck paths. Reports and input/deck/PDK digests are retained as project evidence. Non-zero process exit is failed; zero exit means only that execution completed, not that the report contains zero violations. No LVS adapter is integrated in this step.
+- **Q15.6 foundation:** ideal single-transmon spectrum analysis and EJ/EC target fitting already have project-backed Studio/API records. They are not coupled-chip, layout-derived, EM or fabrication simulations.
+
+### Latest CI evidence
+
+- Q15.2 workflow #48540913351: 10/10 jobs passed.
+- Q15.3 workflow #48542116016: 10/10 jobs passed.
+- Q15.4/Q15.5 workflow #48545574703: 10/10 jobs passed.
+- Q15.5/Q15.6 DRC integration workflow #48548408024: queued at the time of this update; acceptance pending.
+
+### Remaining hard blockers
+
+- Real/research PDK source verification and compatibility review.
+- Real KLayout host execution and trusted process-specific DRC deck execution against an approved PDK.
+- DRC report interpretation and zero-violation acceptance criteria defined by the process owner.
+- LVS/connectivity extraction and a trusted LVS tool/deck.
+- Coupled-system physics, geometry/process-derived parameters, EM solver, mesh and convergence evidence.
+- Constraint-driven sweeps and candidate selection tied to approved acceptance thresholds.
+- Integrated reproducible pre-foundry release dossier and independent review.
+- Real instrument/QPU, measured characterization and manufacturing/MES integrations, each separately authorized.
+
+Software acceptance must remain separate from each external physical execution gate. No synthetic or mocked run is to be represented as real process evidence.

@@ -1,4 +1,4 @@
-"""Project-scoped persistence for Quenting engineering cases and proposals.
+"""Project-scoped persistence for Quenting engineering cases and design artifacts.
 
 Every edit is stored as a new immutable result artifact. Earlier case/proposal
 revisions remain available through the existing Quenting results workspace.
@@ -10,7 +10,19 @@ from .proposal import (
 )
 from .architecture import build_chip_specification_from_approved_requirements
 from .chip_spec import ChipSpecification
-from .layout_engine import compile_physical_layout, validate_physical_geometry
+from .layout_engine import (
+    PhysicalLayoutArtifact,
+    compile_physical_layout,
+    validate_physical_geometry,
+)
+from .pdk import PDKManifest, build_synthetic_reference_pdk_manifest, import_pdk_manifest
+from .gdsii_writer import (
+    ChipGDSIIExport,
+    PhysicalLayerBinding,
+    build_chip_spec_gdsii_export,
+)
+from .gdsii_validation import verify_chip_gdsii_export
+import base64
 
 
 class QuentingIntakeStore:
@@ -26,12 +38,18 @@ class QuentingIntakeStore:
             "design_proposal": "design_proposal",
             "chip_specification": "chip_specification",
             "physical_layout": "physical_layout",
+            "pdk_manifest": "pdk_manifest",
+            "gdsii_export": "gdsii_export",
+            "klayout_readback": "klayout_readback",
         }[record_type]
         labels = {
             "engineering_case": "Engineering case",
             "design_proposal": "Design proposal",
             "chip_specification": "Chip specification",
             "physical_layout": "Physical layout",
+            "pdk_manifest": "PDK manifest",
+            "gdsii_export": "GDSII export",
+            "klayout_readback": "KLayout read-back",
         }
         title = "{} {} r{}".format(labels[record_type], record_id, revision)
         objective = document.get("objective") or document.get("name", "")
@@ -78,7 +96,7 @@ class QuentingIntakeStore:
         }
         if "approved_specification" in data:
             view["approved_specification"] = data["approved_specification"]
-        for key in ("specification_digest", "parameter_source", "layout_digest", "canonical_json", "svg", "validation_report", "source_specification_digest"):
+        for key in ("specification_digest", "parameter_source", "layout_digest", "canonical_json", "svg", "validation_report", "source_specification_digest", "pdk_manifest_digest", "pdk_manifest_artifact_id", "layer_bindings", "gdsii_base64", "source_layout_digest", "cell_name", "byte_count", "readback_status", "readback_report", "message"):
             if key in data:
                 view[key] = data[key]
         return view
@@ -188,6 +206,138 @@ class QuentingIntakeStore:
             parent_artifact_id=artifact_id,
             approved_specification=approved,
         )
+
+    def list_pdk_manifests(self, project_id):
+        return {
+            "project_id": project_id,
+            "pdk_manifests": self._list_latest(project_id, "pdk_manifest"),
+        }
+
+    def import_project_pdk_manifest(self, project_id, document):
+        imported = import_pdk_manifest(document)
+        if not imported.report.passed:
+            raise ValueError("PDK manifest validation failed: {}".format(
+                "; ".join(item.message for item in imported.report.errors)
+            ))
+        manifest = imported.manifest
+        record_id = "{}@{}".format(manifest.pdk_id, manifest.revision)
+        return self._persist(
+            project_id, "pdk_manifest", record_id, 1,
+            manifest.as_dict(),
+            extra_data={
+                "pdk_manifest_digest": manifest.digest(),
+                "validation_report": imported.report.as_dict(),
+            },
+        )
+
+    def create_synthetic_reference_pdk_manifest(self, project_id):
+        manifest = build_synthetic_reference_pdk_manifest()
+        return self.import_project_pdk_manifest(project_id, manifest.as_dict())
+
+    def list_gdsii_exports(self, project_id):
+        return {
+            "project_id": project_id,
+            "gdsii_exports": self._list_latest(project_id, "gdsii_export"),
+        }
+
+    def generate_gdsii_export(self, project_id, layout_artifact_id,
+                              pdk_manifest_artifact_id, layer_bindings,
+                              cell_name="QUENTING_CHIP"):
+        layout_parent, layout_data = self._load(
+            project_id, layout_artifact_id, "physical_layout"
+        )
+        pdk_parent, pdk_data = self._load(
+            project_id, pdk_manifest_artifact_id, "pdk_manifest"
+        )
+        manifest = PDKManifest.from_dict(pdk_data["document"])
+        if manifest.digest() != pdk_data.get("pdk_manifest_digest"):
+            raise ValueError("PDK manifest artifact digest mismatch")
+        if not isinstance(layer_bindings, list):
+            raise TypeError("layer_bindings must be a list")
+        bindings = tuple(PhysicalLayerBinding(**item) for item in layer_bindings)
+        layout_document = layout_data["document"]
+        layout = PhysicalLayoutArtifact(
+            design_id=layout_document["design_id"],
+            revision=layout_document["revision"],
+            specification_digest=layout_document["specification_digest"],
+            geometry_count=layout_document["geometry_count"],
+            canonical_json=layout_data["canonical_json"],
+            svg=layout_data["svg"],
+            digest=layout_data["layout_digest"],
+            warnings=tuple(layout_document.get("warnings", ())),
+        )
+        record_id = "{}-gds-{}".format(
+            layout.design_id, manifest.digest()[:8]
+        )
+        for existing in self._list_latest(project_id, "gdsii_export"):
+            if (
+                existing.get("parent_artifact_id") == layout_artifact_id
+                and existing.get("pdk_manifest_artifact_id") == pdk_manifest_artifact_id
+            ):
+                return existing
+        export = build_chip_spec_gdsii_export(
+            layout, manifest, bindings, cell_name=cell_name
+        )
+        readback = verify_chip_gdsii_export(export, layout)
+        return self._persist(
+            project_id,
+            "gdsii_export",
+            record_id,
+            layout_data["revision"],
+            export.as_dict(),
+            parent_artifact_id=layout_artifact_id,
+            extra_data={
+                "pdk_manifest_artifact_id": pdk_manifest_artifact_id,
+                "pdk_manifest_digest": manifest.digest(),
+                "layer_bindings": [item.as_dict() for item in bindings],
+                "gdsii_base64": base64.b64encode(export.content).decode("ascii"),
+                "validation_report": readback.as_dict(),
+                "source_layout_digest": layout.digest,
+                "cell_name": export.cell_name,
+                "byte_count": len(export.content),
+            },
+        )
+
+    def inspect_gdsii_export_with_klayout(self, project_id, export_artifact_id):
+        from .klayout_validation import inspect_gdsii_with_klayout
+
+        artifact, data = self._load(
+            project_id, export_artifact_id, "gdsii_export"
+        )
+        layout_artifact_id = data["parent_artifact_id"]
+        layout_artifact = self.result_store.get_artifact(layout_artifact_id)
+        layout_data = layout_artifact["data"]
+        layout_document = layout_data["document"]
+        layout = PhysicalLayoutArtifact(
+            design_id=layout_document["design_id"],
+            revision=layout_document["revision"],
+            specification_digest=layout_document["specification_digest"],
+            geometry_count=layout_document["geometry_count"],
+            canonical_json=layout_data["canonical_json"],
+            svg=layout_data["svg"],
+            digest=layout_data["layout_digest"],
+            warnings=tuple(layout_document.get("warnings", ())),
+        )
+        export_document = data["document"]
+        export = ChipGDSIIExport(
+            content=base64.b64decode(data["gdsii_base64"], validate=True),
+            byte_digest=export_document["byte_digest"],
+            layout_digest=export_document["layout_digest"],
+            specification_digest=export_document["specification_digest"],
+            pdk_id=export_document["pdk_id"],
+            pdk_revision=export_document["pdk_revision"],
+            pdk_digest=export_document["pdk_digest"],
+            layer_bindings=tuple(
+                PhysicalLayerBinding(**item)
+                for item in export_document["layer_bindings"]
+            ),
+            cell_name=export_document["cell_name"],
+        )
+        try:
+            report = inspect_gdsii_with_klayout(export, layout)
+        except FileNotFoundError as exc:
+            return {"status": "not_available", "message": str(exc)}
+        return {"status": "passed", "report": report.as_dict()}
 
     def list_physical_layouts(self, project_id):
         return {

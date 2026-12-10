@@ -1454,7 +1454,7 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Focused physics and Studio persistence tests are authored; CI verification is pending.
 
 
-## Q15.7 implementation update — 2026-12-10
+## Q15.6 parameter optimization update — 2026-12-10
 
 - Added a deterministic finite-difference Newton optimizer with backtracking and positive EJ/EC constraints.
 - The optimizer starts from Q15.6's leading-order estimate and fits each isolated transmon to its synthetic target transition frequency and anharmonicity.

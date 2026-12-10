@@ -27,7 +27,8 @@ class _Spectrum:
             "eigenenergies_GHz": list(self.eigenenergies_GHz),
             "transition_frequencies_ghz": list(self.transition_frequencies_ghz),
             "converged": self.converged,
-            "provenance": self.parameters.provenance,
+            "convergence": list(self.convergence),
+            "parameters": {"provenance": self.parameters.provenance},
         }
 
 
@@ -48,6 +49,15 @@ class TransmonContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "N-1"):
             validate_transmon_spectrum(_Spectrum(transition_frequencies_ghz=(5.0,)))
 
+    def test_rejects_transition_not_matching_adjacent_energy_difference(self):
+        with self.assertRaisesRegex(ValueError, "adjacent eigenenergy difference"):
+            validate_transmon_spectrum(
+                _Spectrum(transition_frequencies_ghz=(5.0, 4.7)))
+
+    def test_rejects_unsupported_schema_version(self):
+        with self.assertRaisesRegex(ValueError, "unsupported.*schema_version"):
+            validate_transmon_spectrum(_Spectrum(schema_version="2.0"))
+
     def test_rejects_serialized_schema_mismatch(self):
         class Mismatch(_Spectrum):
             def as_dict(self):
@@ -57,6 +67,12 @@ class TransmonContractTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "schema_version"):
             validate_transmon_spectrum(Mismatch())
+
+    def test_mapping_inputs_receive_the_same_validation(self):
+        payload = _Spectrum().as_dict()
+        payload["transition_frequencies_ghz"] = [5.0, 4.7]
+        with self.assertRaisesRegex(ValueError, "adjacent eigenenergy difference"):
+            validate_transmon_spectrum(payload)
 
 
 if __name__ == "__main__":

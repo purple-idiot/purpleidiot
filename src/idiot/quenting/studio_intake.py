@@ -24,10 +24,17 @@ from .gdsii_writer import (
 from .gdsii_validation import verify_chip_gdsii_export
 from .physics_analysis import analyze_reference_transmon_spectrum
 from .physics_optimization import optimize_reference_transmon_parameters
+from .physical_design_release import (
+    PhysicalDesignEvidence,
+    PhysicalDesignReleaseGate,
+    PhysicalDesignReleaseRequest,
+)
 import base64
 import hashlib
 import json
 import os
+import io
+import zipfile
 
 
 class QuentingIntakeStore:
@@ -47,6 +54,7 @@ class QuentingIntakeStore:
             "gdsii_export": "gdsii_export",
             "klayout_readback": "klayout_readback",
             "drc_run": "drc_run",
+            "pre_foundry_package": "pre_foundry_package",
             "physics_analysis": "physics_analysis",
             "physics_optimization": "physics_optimization",
         }[record_type]
@@ -59,6 +67,7 @@ class QuentingIntakeStore:
             "gdsii_export": "GDSII export",
             "klayout_readback": "KLayout read-back",
             "drc_run": "KLayout DRC run",
+            "pre_foundry_package": "Pre-foundry engineering package",
             "physics_analysis": "Ideal transmon physics analysis",
             "physics_optimization": "Ideal transmon parameter optimization",
         }
@@ -107,7 +116,7 @@ class QuentingIntakeStore:
         }
         if "approved_specification" in data:
             view["approved_specification"] = data["approved_specification"]
-        for key in ("specification_digest", "parameter_source", "layout_digest", "canonical_json", "svg", "validation_report", "source_specification_digest", "pdk_manifest_digest", "pdk_manifest_artifact_id", "layer_bindings", "gdsii_base64", "source_layout_digest", "cell_name", "byte_count", "readback_status", "readback_report", "analysis_digest", "solver_status", "optimization_digest", "optimization_status", "message", "drc_status", "drc_deck_sha256", "report_artifacts", "provider_metadata", "error_code"):
+        for key in ("specification_digest", "parameter_source", "layout_digest", "canonical_json", "svg", "validation_report", "source_specification_digest", "pdk_manifest_digest", "pdk_manifest_artifact_id", "layer_bindings", "gdsii_base64", "source_layout_digest", "cell_name", "byte_count", "readback_status", "readback_report", "analysis_digest", "solver_status", "optimization_digest", "optimization_status", "message", "drc_status", "drc_deck_sha256", "report_artifacts", "provider_metadata", "error_code", "package_zip_base64", "package_sha256", "package_bytes", "release_gate_report", "release_decision", "blockers", "release_gate_bundle_digest"):
             if key in data:
                 view[key] = data[key]
         return view
@@ -389,6 +398,330 @@ class QuentingIntakeStore:
                 "source_layout_digest": layout.digest,
                 "cell_name": export.cell_name,
                 "byte_count": len(export.content),
+            },
+        )
+
+    def list_pre_foundry_packages(self, project_id):
+        return {
+            "project_id": project_id,
+            "pre_foundry_packages": self._list_latest(project_id, "pre_foundry_package"),
+        }
+
+    def build_pre_foundry_package(self, project_id, export_artifact_id):
+        """Build a deterministic handoff archive and a fail-closed release assessment."""
+        export_artifact, export_data = self._load(
+            project_id, export_artifact_id, "gdsii_export"
+        )
+        layout_artifact_id = export_data["parent_artifact_id"]
+        layout_artifact = self.result_store.get_artifact(layout_artifact_id)
+        if layout_artifact["project_id"] != project_id:
+            raise ValueError("layout artifact belongs to another project")
+        layout_data = layout_artifact["data"]
+
+        specification_artifact_id = layout_data["parent_artifact_id"]
+        specification_artifact = self.result_store.get_artifact(specification_artifact_id)
+        if specification_artifact["project_id"] != project_id:
+            raise ValueError("chip specification belongs to another project")
+        specification_data = specification_artifact["data"]
+        proposal_artifact_id = specification_data["parent_artifact_id"]
+        proposal_artifact = self.result_store.get_artifact(proposal_artifact_id)
+        if proposal_artifact["project_id"] != project_id:
+            raise ValueError("approved proposal belongs to another project")
+        proposal_data = proposal_artifact["data"]
+        case_artifact_id = proposal_data.get("parent_artifact_id")
+        case_artifact = self.result_store.get_artifact(case_artifact_id)
+        if case_artifact["project_id"] != project_id:
+            raise ValueError("engineering case belongs to another project")
+
+        pdk_artifact_id = export_data["pdk_manifest_artifact_id"]
+        pdk_artifact = self.result_store.get_artifact(pdk_artifact_id)
+        if pdk_artifact["project_id"] != project_id:
+            raise ValueError("PDK manifest belongs to another project")
+        pdk_data = pdk_artifact["data"]
+        manifest = PDKManifest.from_dict(pdk_data["document"])
+        if manifest.digest() != export_data["pdk_manifest_digest"]:
+            raise ValueError("GDSII export PDK digest does not match the saved manifest")
+
+        specification = specification_data["document"]
+        design_id = specification["design_id"]
+        design_revision = str(specification["revision"])
+        pdk_digest = manifest.digest()
+        release_id = "{}-r{}-{}".format(
+            design_id, design_revision, specification_artifact["content_digest"][:12]
+        )
+
+        files = {
+            "README.md": (
+                "# Quenting pre-foundry engineering handoff\n\n"
+                "This archive is a reproducible software handoff snapshot. "
+                "Its release assessment is fail-closed. A blocked assessment "
+                "must not be interpreted as foundry readiness or fabrication authorization.\n"
+            ).encode("utf-8"),
+            "requirements/engineering_case.json": json.dumps(
+                case_artifact["data"]["document"], sort_keys=True, indent=2,
+                ensure_ascii=False, allow_nan=False,
+            ).encode("utf-8"),
+            "requirements/approved_proposal.json": json.dumps(
+                proposal_data["document"], sort_keys=True, indent=2,
+                ensure_ascii=False, allow_nan=False,
+            ).encode("utf-8"),
+            "design/chip_specification.json": json.dumps(
+                specification, sort_keys=True, indent=2,
+                ensure_ascii=False, allow_nan=False,
+            ).encode("utf-8"),
+            "physical/layout.json": layout_data["canonical_json"].encode("utf-8"),
+            "physical/layout.svg": layout_data["svg"].encode("utf-8"),
+            "process/pdk_manifest.json": json.dumps(
+                pdk_data["document"], sort_keys=True, indent=2,
+                ensure_ascii=False, allow_nan=False,
+            ).encode("utf-8"),
+            "manufacturing/design.gds": base64.b64decode(
+                export_data["gdsii_base64"], validate=True
+            ),
+            "verification/gdsii_readback.json": json.dumps(
+                export_data["validation_report"], sort_keys=True, indent=2,
+                ensure_ascii=False, allow_nan=False,
+            ).encode("utf-8"),
+        }
+
+        source_artifacts = [
+            case_artifact, proposal_artifact, specification_artifact,
+            layout_artifact, pdk_artifact, export_artifact,
+        ]
+        for readback in self._list_latest(project_id, "klayout_readback"):
+            if readback.get("parent_artifact_id") == export_artifact_id:
+                artifact = self.result_store.get_artifact(readback["artifact_id"])
+                source_artifacts.append(artifact)
+                files["verification/klayout_readback.json"] = json.dumps(
+                    artifact["data"]["document"], sort_keys=True, indent=2,
+                    ensure_ascii=False, allow_nan=False,
+                ).encode("utf-8")
+        for drc in self._list_latest(project_id, "drc_run"):
+            if drc.get("parent_artifact_id") == export_artifact_id:
+                artifact = self.result_store.get_artifact(drc["artifact_id"])
+                source_artifacts.append(artifact)
+                drc_data = artifact["data"]
+                files["verification/drc_execution.json"] = json.dumps(
+                    drc_data["document"], sort_keys=True, indent=2,
+                    ensure_ascii=False, allow_nan=False,
+                ).encode("utf-8")
+                reports = drc_data.get("report_artifacts", [])
+                if reports:
+                    files["verification/drc.lyrdb"] = base64.b64decode(
+                        reports[0]["content_base64"], validate=True
+                    )
+        for record_type, directory, filename in (
+            ("physics_analysis", "physics", "ideal_transmon_spectrum.json"),
+            ("physics_optimization", "physics", "ideal_transmon_fit.json"),
+        ):
+            for record in self._list_latest(project_id, record_type):
+                if record.get("parent_artifact_id") == specification_artifact_id:
+                    artifact = self.result_store.get_artifact(record["artifact_id"])
+                    source_artifacts.append(artifact)
+                    files[directory + "/" + filename] = json.dumps(
+                        artifact["data"]["document"], sort_keys=True, indent=2,
+                        ensure_ascii=False, allow_nan=False,
+                    ).encode("utf-8")
+
+        evidence = []
+
+        def add_evidence(kind, status, artifact, source, scope, artifact_sha=None,
+                         provenance=None):
+            evidence.append(PhysicalDesignEvidence(
+                evidence_id="{}:{}".format(kind, artifact["artifact_id"]),
+                evidence_kind=kind,
+                status=status,
+                design_id=design_id,
+                design_revision=design_revision,
+                pdk_id=manifest.pdk_id,
+                pdk_revision=manifest.revision,
+                pdk_manifest_digest=pdk_digest,
+                source=source,
+                artifact_name=artifact["artifact_id"],
+                artifact_location="project-artifact://{}".format(artifact["artifact_id"]),
+                artifact_sha256=artifact_sha or artifact["content_digest"],
+                provenance={
+                    "artifact_id": artifact["artifact_id"],
+                    "artifact_content_digest": artifact["content_digest"],
+                    "scope": scope,
+                    **(provenance or {}),
+                },
+            ))
+
+        add_evidence(
+            "pdk_manifest", "passed", pdk_artifact, "quenting.pdk.import",
+            "schema_and_layer_metadata_only",
+            provenance={
+                "source_provenance": pdk_data["document"]["source_provenance"],
+                "source_authenticity": "not_authenticated",
+            },
+        )
+        layout_validation = layout_data.get("validation_report", {})
+        add_evidence(
+            "geometry", "passed" if layout_validation.get("passed") else "failed",
+            layout_artifact, "quenting.structural_geometry_validator",
+            "primitive_integrity_only_not_process_spacing_or_connectivity",
+        )
+        export_validation = export_data.get("validation_report", {})
+        add_evidence(
+            "layout_export", "passed" if export_validation.get("passed") else "failed",
+            export_artifact, "quenting.gdsii_writer_and_in_process_readback",
+            "gdsii_record_structure_and_declared_layer_mapping_only",
+        )
+
+        drc_records = [
+            item for item in self._list_latest(project_id, "drc_run")
+            if item.get("parent_artifact_id") == export_artifact_id
+        ]
+        for drc in drc_records:
+            drc_artifact = self.result_store.get_artifact(drc["artifact_id"])
+            drc_data = drc_artifact["data"]
+            provider = drc_data["document"].get("provider_metadata", {})
+            deck_digest = provider.get("drc_deck_sha256")
+            if deck_digest:
+                deck_status = "passed" if provider.get("pdk_digest") == pdk_digest else "failed"
+                evidence.append(PhysicalDesignEvidence(
+                    evidence_id="design_rule_deck:{}".format(drc["artifact_id"]),
+                    evidence_kind="design_rule_deck",
+                    status=deck_status,
+                    design_id=design_id,
+                    design_revision=design_revision,
+                    pdk_id=manifest.pdk_id,
+                    pdk_revision=manifest.revision,
+                    pdk_manifest_digest=pdk_digest,
+                    source="host_configured_klayout_drc",
+                    artifact_name="configured-rule-deck",
+                    artifact_location="host-configured://{}".format(provider.get("deck", "deck")),
+                    artifact_sha256=deck_digest,
+                    provenance={
+                        "pdk_digest_allowlist_match": provider.get("pdk_digest") == pdk_digest,
+                        "drc_execution_status": drc_data["document"]["status"],
+                        "deck_authenticity": "host_configured_not_independently_authenticated",
+                    },
+                ))
+            execution_status = drc_data["document"]["status"]
+            drc_gate_status = "failed" if execution_status == "failed" else "not_run"
+            add_evidence(
+                "drc", drc_gate_status, drc_artifact, "host_configured_klayout_drc",
+                "execution_record_only_report_requires_engineering_interpretation",
+                provenance={
+                    "execution_status": execution_status,
+                    "report_reviewed": False,
+                    "zero_violations_established": False,
+                },
+            )
+
+        request = PhysicalDesignReleaseRequest(
+            release_id=release_id,
+            design_id=design_id,
+            design_revision=design_revision,
+            pdk_id=manifest.pdk_id,
+            pdk_revision=manifest.revision,
+            pdk_manifest_digest=pdk_digest,
+            metadata={
+                "package_type": "pre_foundry_engineering_handoff",
+                "source_specification_artifact_id": specification_artifact_id,
+                "source_gdsii_artifact_id": export_artifact_id,
+            },
+        )
+        gate_bundle = PhysicalDesignReleaseGate().build_bundle(request, tuple(evidence))
+        gate_report = gate_bundle.report.as_dict()
+
+        blockers = [
+            "No technology-authenticated PDK source or process-owner approval is recorded.",
+            "Structural geometry validation is not process-aware spacing, overlap, DRC or LVS.",
+            "GDSII in-process read-back is structural; independent KLayout read-back is not DRC/LVS.",
+            "No LVS result is available.",
+            "No coupled-chip, geometry-derived EM, thermal or measured-device solver evidence is available.",
+            "No independent engineering review or foundry sign-off is recorded.",
+            "No fabrication, lab/QPU or measured characterization evidence is included.",
+        ]
+        blockers.extend(
+            "Required evidence missing: {}".format(kind)
+            for kind in gate_report["missing_evidence_kinds"]
+        )
+        blockers.extend(
+            "Failed evidence: {}".format(item)
+            for item in gate_report["failed_evidence_ids"]
+        )
+
+        file_manifest = [
+            {
+                "path": name,
+                "size_bytes": len(content),
+                "sha256": hashlib.sha256(content).hexdigest(),
+            }
+            for name, content in sorted(files.items())
+        ]
+        artifact_manifest = [
+            {
+                "artifact_id": item["artifact_id"],
+                "artifact_type": item["artifact_type"],
+                "content_digest": item["content_digest"],
+                "parent_artifact_id": item["data"].get("parent_artifact_id"),
+            }
+            for item in sorted(source_artifacts, key=lambda value: value["artifact_id"])
+        ]
+        manifest_document = {
+            "schema_version": 1,
+            "package_type": "quenting_pre_foundry_engineering_handoff",
+            "release_id": release_id,
+            "design": {
+                "design_id": design_id,
+                "name": specification.get("name", ""),
+                "revision": design_revision,
+                "specification_digest": specification_artifact["content_digest"],
+            },
+            "process": {
+                "pdk_id": manifest.pdk_id,
+                "pdk_revision": manifest.revision,
+                "pdk_manifest_digest": pdk_digest,
+                "source_authenticity": "caller_declared_not_authenticated",
+            },
+            "source_artifacts": artifact_manifest,
+            "files": file_manifest,
+            "release_gate": gate_report,
+            "release_gate_bundle_digest": gate_bundle.digest(),
+            "release_decision": "blocked" if not gate_report["passed"] else "evidence_complete_external_review_required",
+            "blockers": blockers,
+            "scope": "reproducible_pre_foundry_software_handoff_not_foundry_release_or_fabrication_authorization",
+        }
+        files["manifest.json"] = json.dumps(
+            manifest_document, sort_keys=True, indent=2,
+            ensure_ascii=False, allow_nan=False,
+        ).encode("utf-8")
+
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, mode="w", compression=zipfile.ZIP_STORED) as bundle:
+            for name, content in sorted(files.items()):
+                info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_STORED
+                info.create_system = 3
+                info.external_attr = 0o100644 << 16
+                bundle.writestr(info, content)
+        package_bytes = archive.getvalue()
+        package_digest = hashlib.sha256(package_bytes).hexdigest()
+        package_record_id = "{}-pre-foundry-{}".format(
+            release_id, package_digest[:12]
+        )
+        for existing in self._list_latest(project_id, "pre_foundry_package"):
+            if existing["record_id"] == package_record_id:
+                return existing
+        return self._persist(
+            project_id,
+            "pre_foundry_package",
+            package_record_id,
+            int(specification.get("revision", 1)),
+            manifest_document,
+            parent_artifact_id=export_artifact_id,
+            extra_data={
+                "package_zip_base64": base64.b64encode(package_bytes).decode("ascii"),
+                "package_sha256": package_digest,
+                "package_bytes": len(package_bytes),
+                "release_gate_report": gate_report,
+                "release_gate_bundle_digest": gate_bundle.digest(),
+                "release_decision": manifest_document["release_decision"],
+                "blockers": blockers,
             },
         )
 

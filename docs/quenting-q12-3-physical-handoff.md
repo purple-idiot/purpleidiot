@@ -19,7 +19,7 @@ The caller supplies a passing ReferenceDesignBaseline, a ReferenceDesignWorkflow
 - Ordered stage/evidence records and a machine-readable tool/dependency checklist.
 - A deterministic overall handoff digest.
 
-The JSON/SVG artifacts are technology-neutral planning outputs. They are not GDSII/OASIS and do not encode a foundry process.
+The JSON/SVG artifacts produced by Q12.3 are technology-neutral planning outputs. They are not GDSII/OASIS and do not encode a foundry process. A separate Q7.6 GDSII writer exists for the older limited qubit/coupler geometry model, but it is not invoked or included in this Q12.3 handoff result.
 
 ## Stage semantics
 
@@ -29,7 +29,7 @@ The JSON/SVG artifacts are technology-neutral planning outputs. They are not GDS
 4. Generic layout geometry — bounds and circular-footprint spacing checks only.
 5. PDK layer mapping — blocked while the PDK is unselected.
 6. Design-rule evaluation — blocked while no PDK-bound rule deck is selected; rule metadata validation does not execute geometry DRC.
-7. GDSII/OASIS export — blocked because no writer is selected or bundled.
+7. Native export — not executed by the Q12.3 handoff workflow. A separate built-in GDSII writer now exists for the limited Q7.6 qubit/coupler geometry subset; Q13 will integrate and expand it. OASIS remains unsupported by that writer.
 8. Physical DRC and 9. physical LVS — blocked because no external engine is selected or run.
 10. Foundry sign-off — blocked because no foundry/sign-off authority is selected.
 

@@ -5,6 +5,12 @@ quantum-state analysis and repetition-code examples; platform parameter schemas;
 and explicit layout, fabrication, laboratory and production-evidence workflows.
 Physical-device and foundry workflows are not claims of hardware validation.
 """
+
+from .chip_spec import (CHIP_SPEC_SCHEMA_VERSION, ChipComponent, ChipNet, ChipSpecification, PhysicalPrimitive, build_two_qubit_transmon_reference)
+
+from .layout_engine import (LAYOUT_COMPILER_SCHEMA_VERSION, LayoutIssue, PhysicalLayoutArtifact, PhysicalLayoutReport, compile_physical_layout, validate_physical_geometry)
+
+
 from .circuit import Circuit, GateOperation, OptimizationReport, OptimizationResult
 from .target import (TARGET_PROFILE_SCHEMA_VERSION, TargetCompatibilityIssue, TargetCompatibilityReport, TargetProfile, validate_circuit_for_target)
 from .transpiler import TargetCompilationReport, TargetCompilationResult, compile_circuit_for_target
@@ -23,7 +29,13 @@ from .pdk import (PDKImportIssue, PDKImportReport, PDKImportResult, PDKManifest,
 from .design_rules import (DESIGN_RULE_SCHEMA_VERSION, DesignRule, DesignRuleDeck, DesignRuleIssue, DesignRuleValidationReport, validate_design_rule_deck)
 from .eda import (EDA_ADAPTER_SCHEMA_VERSION, EDAAdapter, EDAAdapterCapabilities, EDAArtifact, EDARunIssue, EDARunReport, EDARunRequest, EDARunResult, EDARunner)
 from .geometry_export import (GEOMETRY_EXPORT_SCHEMA_VERSION, GeometryExportArtifact, GeometryExportCapabilities, GeometryExportReport, GeometryExportRequest, GeometryExportResult, GeometryExportRunner, GeometryLayerBinding, GeometryValidationIssue, GeometryValidationReport, validate_layout_geometry)
-from .gdsii_writer import build_gdsii_bytes, GDSIIGeometryWriterAdapter
+from .gdsii_writer import (build_gdsii_bytes, GDSIIGeometryWriterAdapter, PhysicalLayerBinding, ChipGDSIIExport, build_chip_spec_gdsii_export)
+from .gdsii_validation import (GDSIIReadbackReport, read_gdsii_stream, verify_chip_gdsii_export)
+from .klayout_validation import (KLayoutReadbackReport, inspect_gdsii_with_klayout)
+from .transmon_physics import (TransmonSpectrum, transmon_spectrum)
+from .qpdk_adapter import (QPDKEnvironment, QPDKAdapter, inspect_qpdk_environment)
+from .host_preflight import (run_host_preflight)
+from .klayout_drc import (run_klayout_drc)
 from .multiphysics import (MULTIPHYSICS_SCHEMA_VERSION, MultiphysicsArtifact, MultiphysicsCapabilities, MultiphysicsReport, MultiphysicsRequest, MultiphysicsResult, MultiphysicsRunner, MultiphysicsAdapter)
 from .physical_design_release import (PHYSICAL_RELEASE_SCHEMA_VERSION, CORE_REQUIRED_EVIDENCE, PhysicalDesignEvidence, PhysicalDesignEvidenceBundle, PhysicalDesignReleaseGate, PhysicalDesignReleaseReport, PhysicalDesignReleaseRequest)
 from .compiler_ir import (COMPILER_IR_SCHEMA_VERSION, CircuitIR, CompilerPass, CompilerPassRecord, CompilerPipeline, CompilerPipelineResult, IRInstruction)
@@ -91,7 +103,7 @@ __all__ = [
     "PDKImportIssue", "PDKImportReport", "PDKImportResult", "PDKManifest", "PDK_MANIFEST_SCHEMA_VERSION", "TechnologyLayer", "import_pdk_manifest", "validate_pdk_manifest",
     "DESIGN_RULE_SCHEMA_VERSION", "DesignRule", "DesignRuleDeck", "DesignRuleIssue", "DesignRuleValidationReport", "validate_design_rule_deck",
     "EDA_ADAPTER_SCHEMA_VERSION", "EDAAdapter", "EDAAdapterCapabilities", "EDAArtifact", "EDARunIssue", "EDARunReport", "EDARunRequest", "EDARunResult", "EDARunner",
-    "GEOMETRY_EXPORT_SCHEMA_VERSION", "GeometryExportArtifact", "build_gdsii_bytes", "GDSIIGeometryWriterAdapter", "GeometryExportCapabilities", "GeometryExportReport", "GeometryExportRequest", "GeometryExportResult", "GeometryExportRunner", "GeometryLayerBinding", "GeometryValidationIssue", "GeometryValidationReport", "validate_layout_geometry",
+    "GEOMETRY_EXPORT_SCHEMA_VERSION", "GeometryExportArtifact", "build_gdsii_bytes", "GDSIIGeometryWriterAdapter", "PhysicalLayerBinding", "ChipGDSIIExport", "build_chip_spec_gdsii_export", "GDSIIReadbackReport", "read_gdsii_stream", "verify_chip_gdsii_export", "KLayoutReadbackReport", "inspect_gdsii_with_klayout", "TransmonSpectrum", "transmon_spectrum", "QPDKEnvironment", "QPDKAdapter", "inspect_qpdk_environment", "run_host_preflight", "run_klayout_drc", "GeometryExportCapabilities", "GeometryExportReport", "GeometryExportRequest", "GeometryExportResult", "GeometryExportRunner", "GeometryLayerBinding", "GeometryValidationIssue", "GeometryValidationReport", "validate_layout_geometry",
     "MULTIPHYSICS_SCHEMA_VERSION", "MultiphysicsArtifact", "MultiphysicsCapabilities", "MultiphysicsReport", "MultiphysicsRequest", "MultiphysicsResult", "MultiphysicsRunner", "MultiphysicsAdapter",
     "PHYSICAL_RELEASE_SCHEMA_VERSION", "CORE_REQUIRED_EVIDENCE", "PhysicalDesignEvidence", "PhysicalDesignEvidenceBundle", "PhysicalDesignReleaseGate", "PhysicalDesignReleaseReport", "PhysicalDesignReleaseRequest",
     "COMPILER_IR_SCHEMA_VERSION", "CircuitIR", "CompilerPass", "CompilerPassRecord", "CompilerPipeline", "CompilerPipelineResult", "IRInstruction", "TARGET_PROFILE_SCHEMA_VERSION", "TargetCompatibilityIssue", "TargetCompatibilityReport", "TargetProfile", "validate_circuit_for_target", "TargetCompilationReport", "TargetCompilationResult", "compile_circuit_for_target", "ALGORITHM_LIBRARY_SCHEMA_VERSION", "AlgorithmResourceEstimate", "estimate_algorithm_resources", "grover_search", "quantum_fourier_transform", "quantum_phase_estimation", "VQEResult", "variational_quantum_eigensolver", "quantum_approximate_optimization", "MaxCutResult", "maxcut_hamiltonian", "maxcut_value", "solve_maxcut_bruteforce",
@@ -141,6 +153,8 @@ __all__ = [
     "PROCESS_ANALYTICS_SCHEMA_VERSION", "ProcessMeasurement", "DieYieldObservation", "ControlSignal", "ProcessControlReport", "ProcessCapabilityReport", "YieldSummary", "ManufacturingProcessAnalytics",    "RELIABILITY_QUALIFICATION_SCHEMA_VERSION", "ReliabilityTestPlan", "ReliabilityExposure", "ReliabilitySummary", "QualificationRequirement", "QualificationPlan", "QualificationEvidence", "QualificationReport", "AdapterCapabilities", "AdapterRequest", "AdapterResult", "AdapterValidationReport", "ReliabilityQualificationLedger", "validate_adapter_exchange",
     "REFERENCE_REVIEW_SCHEMA_VERSION", "REQUIRED_REVIEW_CHECKS", "ReviewFinding", "ReferenceIndependentReview", "ReferenceIndependentReviewReport", "build_reference_independent_review", "verify_reference_independent_review",
     "TransmonDriveCalibration", "calibrate_transmon_drive"
+    "CHIP_SPEC_SCHEMA_VERSION", "ChipComponent", "ChipNet", "ChipSpecification", "PhysicalPrimitive", "build_two_qubit_transmon_reference",
+    "LAYOUT_COMPILER_SCHEMA_VERSION", "LayoutIssue", "PhysicalLayoutArtifact", "PhysicalLayoutReport", "compile_physical_layout", "validate_physical_geometry",
 ]
 from .characterization_templates import (CHARACTERIZATION_TEMPLATE_SCHEMA_VERSION, CharacterizationTemplate, CharacterizationTemplateCatalog, standard_characterization_templates)
 from .statistical_analysis import (STATISTICAL_ANALYSIS_SCHEMA_VERSION, ExponentialDecayStatisticalFit, LinearFit, LinearModelSelection, StatisticalCharacterizationAnalyzer)
@@ -159,3 +173,8 @@ from .manufacturing_reliability_qualification import (RELIABILITY_QUALIFICATION_
 from .reference_independent_review import (REFERENCE_REVIEW_SCHEMA_VERSION, REQUIRED_REVIEW_CHECKS, ReviewFinding, ReferenceIndependentReview, ReferenceIndependentReviewReport, build_reference_independent_review, verify_reference_independent_review)
 
 from .transmon_control import TransmonDriveCalibration, calibrate_transmon_drive
+
+
+# Public engineering-case entry point.
+from .case import Case, case
+__all__ += ["Case", "case"]

@@ -1,6 +1,6 @@
 # Q7.8 — Integrated Physical-Design and Manufacturability Release Gate
 
-Status: implementation in progress on `quenting/q7-8-physical-design-release-gate`.
+Status: Verified as a deterministic software evidence-completeness gate. It does not run the underlying engineering tools.
 
 ## Scope
 

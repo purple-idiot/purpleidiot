@@ -1,14 +1,14 @@
 # Quenting Development Progress Register
 
-Last updated: 2026-12-09
+Last updated: 2026-12-10
 Repository: purple-idiot/purpleidiot
 Roadmap: [Quenting Product Roadmap](quenting-roadmap.md)
 Current baseline: merged Quenting foundation, PR #164, merge commit `f7b8ae47868f7c64a6207ff767fddca20b4d2c4d`.
 ## Current checkpoint
 
-- **Overall roadmap:** Q0–Q11 are verified; Q2.4 GPU remains an optional acceleration extension. Q11 is complete and is bounded to exactly Q11.1–Q11.5. Q12 has exactly six milestones and ends at Q12.6; no Q12.7.
-- **Active phase:** Q12 — Integrated reference workflow and qualification; Q12.1–Q12.5 are verified; Q12.6 is the active final checkpoint.
-- **Current task:** Q12.6 — Independent Review and Qualification Gate. Q12.1–Q12.5 are verified. Approved reference case: provider-neutral two-qubit superconducting (transmon-family) software design with synthetic parameters. Vendor, foundry, PDK and instrument remain unselected. Q11 is complete (exactly Q11.1–Q11.5; no Q11.6). Q12 has exactly six milestones; Q12.6 is final and no Q12.7 is planned.
+- **Overall roadmap:** Q0–Q12 are verified within their documented software scopes; Q2.4 GPU remains optional. Q11 is complete at Q11.5. Q12 is complete at Q12.6; no Q12.7.
+- **Active phase:** Q13 — Autonomous Quantum Chip Design and Pre-Foundry Engineering; Q13.1 specification model and Q13.2 deterministic physical-layout compiler are implemented on `quenting/q13-pre-foundry-chip-design`; CI verification pending.
+- **Current task:** Complete the current CI gate, run KLayout read-back on a host-installed executable, and select a compatible PDK/rule deck before physical DRC/LVS. Q12.6 is complete as a software evidence review only. The reference case remains a provider-neutral two-qubit transmon design with synthetic parameters; no vendor, foundry, PDK or instrument is selected. Q11 is complete (exactly Q11.1–Q11.5; no Q11.6). Q12 has exactly six milestones; Q12.6 is final and no Q12.7 is planned.
 - **Status:** Q6.1–Q6.8 are merged and fully verified; the final numbered Q6 checkpoint is complete. Q6.7 evidence: PR #234 squash-merged as `ea2d5b39177a2788648cedacb734edaab73ff1e1`; PR CI #47799409182 and post-merge main CI #47799646703 passed all ten jobs; tracker deployment #47799646603 succeeded. It adds ideal X/Z stabilizer ancilla circuits, signed syndrome records and a caller-supplied decoder contract. Q6.1 PR #227 merged as `052893d97edbaccf7de532d7721711c9f6c71968`; post-merge CI #47774172803 passed all ten jobs and tracker deployment #47774172863 succeeded. Q6.2 PR #228 merged as `96429b76cfcbdba7f64764862b2ab95a3192bbf9`; post-merge CI #47774631713 passed all ten jobs and tracker deployment #47774631731 succeeded. Q6.3 PR #229 merged as `7acea3c77906fc447878362af64584d789d89e82`; post-merge CI #47779095358 passed all ten jobs and tracker deployment #47779095048 succeeded. Q6.4 PR #230 merged as `b2eace99d8b3f96057e759361443463956971b8a`; pre-merge CI #47780202462 and post-merge main CI #47796565140 passed all ten jobs; tracker deployment #47796564790 succeeded. Q6.5 PR #231 merged as `654f2e5ad59e8e0b51c55f82e45695977c9debe2`; PR CI #47796864447 passed all ten Python 3.9–3.13/MPS jobs; post-merge main CI #47797077239 and tracker deployment #47797077250 succeeded. Q6.6 PR #232 squash-merged as `7b6500631c34fc404211d460830741394af1a4d1`; latest-head PR CI #47797445112 and post-merge main CI #47797719048 passed all ten jobs; tracker deployment #47797718751 succeeded. Q6.6 is verified.
 - **Latest repository checkpoint:** tracker PR #200 merged as `5be84330f3250b2727fb2e9d0adc8a05fbddf9e0`; GitHub Pages deployment run [#47725657771](https://github.com/purple-idiot/purpleidiot/actions/runs/47725657771) succeeded and the [live tracker](https://purple-idiot.github.io/purpleidiot/quenting-tracker/) is available.
 - **Q2 acceptance evidence:** PR #180 merged as `805943de3830ad141b362f4c4fe1c5bd17bdf09d`; CI run `47639966953` passed. Q2.2a–e are verified in PRs #173–#177; Q2.5 registry integration is verified in #180. Q2.4 is optional and does not block core development.
@@ -1292,3 +1292,89 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Failed checklist responses and unresolved major/blocking findings result in a blocked decision. Resolved/accepted findings require rationale. Deterministic canonical JSON and SHA-256 detect review-record tampering and replay against a different Q12.5 bundle.
 - External evidence references are retained but not independently validated. Reviewer identities are declared but not authenticated. Software evidence review acceptance does not establish physical qualification, foundry sign-off or production authorization; all remain explicitly not established. No instrument acquisition, physical DRC/LVS, foundry review or production release is performed.
 - Q12 is complete with exactly six milestones (Q12.1–Q12.6). Q12.6 is final; no Q12.7 exists. Completion refers to the software evidence workflow and review gate only, not physical or production qualification.
+
+
+## Q13 — Autonomous Quantum Chip Design and Pre-Foundry Engineering
+
+- Started on `quenting/q13-pre-foundry-chip-design`, based on current `main`; `main` remains untouched.
+- Reference target is the existing provider-neutral two-qubit transmon software case. No foundry, vendor, PDK or physical QPU is selected.
+- Q13 is an implementation program, not an acceptance claim. Existing device schemas, netlist/layout, PDK metadata, export/DRC/LVS contracts and Q12 evidence workflow are foundations only.
+- First audit finding: Q7/Q12 documentation and implementation have conflicting status statements around native GDSII writing. Consolidation and independent artifact round-trip verification are first priority.
+- Q13.1 initial implementation added on branch: versioned chip specification, physical primitives (polygon/path/circle/rectangle), component and terminal/net models, die-bound checks, deterministic serialization and design digest. Focused tests added; CI verification pending.
+- No physical DRC/LVS, solver execution, PDK qualification or foundry readiness is claimed at start.
+
+
+## Q13 branch implementation update (2026-12-10)
+
+- Q13.1: versioned process-neutral chip specification, geometry primitives, component/net connectivity, die-bound validation, deterministic serialization/digest, and two-qubit transmon reference generator.
+- Q13.2: deterministic physical-layout compiler emits canonical JSON and SVG preview; structural checks reject zero-area/self-intersecting polygons and zero-length path segments. Added focused tests and public API exports.
+- Fixed the Q13.1 test import syntax defect found during this check.
+- CI status: no GitHub Actions workflow run or commit status was returned for the latest branch commit at the time of this update. Tests are authored but not claimed as executed.
+- Q13.2 scope remains process-neutral. No DRC/LVS, routing synthesis, PDK rule evaluation, EM simulation or fabrication qualification is claimed.
+
+
+## Q13.3 branch update (2026-12-10)
+
+- Added a Q13 GDSII export path from the compiled physical layout artifact. Supported primitive mapping: polygon, rectangle, circle-to-boundary approximation and path.
+- Requires explicit layer-role, layer-name and exact PDK-purpose bindings; validates the PDK manifest and units; verifies layout artifact identity/digest; emits GDSII bytes plus byte/layout/specification/PDK digests.
+- Added tests for GDSII record framing and element counts, polygon/circle output, missing mapping, purpose mismatch, unit mismatch and tampered layout artifacts.
+- Added the new Q13 modules to wheel/sdist package-content CI auditing.
+- Independent GDSII read-back, actual PDK DRC/LVS, EM solver and foundry review remain outstanding.
+
+
+## Q13.3 read-back update (2026-12-10)
+
+- Added a separate in-process GDSII record reader and export verifier. It validates record framing, library/cell structure, supported BOUNDARY/PATH records, layers, widths, XY payloads, units, cell name, shape counts and byte/layout/specification digests.
+- Added focused read-back tests, including truncated stream, tampered bytes and mismatched source layout.
+- The first CI run exposed a writer digest newline-encoding defect and an incorrectly scoped non-finite-parameter test; both have been corrected.
+- Corrected CI rerun #48514601134 is queued. No pass is claimed yet.
+- External KLayout read-back and real PDK DRC/LVS remain outstanding.
+
+
+## Q13 external-parser integration update (2026-12-10)
+
+- Added optional KLayout batch CLI read-back adapter; it reads the exact generated GDSII bytes and checks top-cell identity, cell count, layer/datatype pairs, per-layer shape counts and database-unit grid against the source layout.
+- Adapter tests use a mocked process runner. They verify the orchestration and fail-closed comparisons but do not count as a real KLayout execution.
+- No KLayout executable or real process kit has been run/selected yet. Real host execution and PDK DRC/LVS remain external acceptance gates.
+
+
+## Q13.5 circuit model update (2026-12-10)
+
+- Added an ideal transmon charge-basis spectrum solver using the Hamiltonian H/h = 4 EC (n-ng)^2 - EJ cos(phi), in GHz.
+- Computes low energy levels, f01 and anharmonicity; compares a requested charge cutoff with a larger cutoff to report convergence.
+- Uses the standard library only; no NumPy/SciPy dependency added.
+- This is a circuit-level ideal model only. It does not extract EJ/EC from layout, run EM simulation or claim fabricated-device prediction.
+
+
+## Q13 platform selection research (2026-12-10)
+
+- Added `docs/quenting-q13-platform-selection.md` with current provider access, device regions, QPU costs, open PDK/foundry candidates, host requirements and an executable staged pilot.
+- Recommended free smoke test: IBM Quantum Open Plan (10 minutes/month).
+- Recommended paid hardware pilot: IQM Garnet via AWS Braket ($0.30/task + $0.00145/shot; device region eu-north-1).
+- Recommended optional layout/simulation base: QPDK v0.4.4 (Python >=3.12,<3.15); QPDK is generic and explicitly has no full design-rule table.
+- TII QFoundry Process v1.2 is a real process-specific PDK with a public KLayout DRC macro; external fabrication access remains unconfirmed. TII's QPU cloud service was initially partner-only.
+- No provider/foundry selection is frozen and no paid QPU task has been submitted.
+
+
+## QPDK adapter update (2026-12-10)
+
+- Added optional `quantum-layout` dependency pinned to QPDK 0.4.4 for Python 3.12–3.13 only; no change to Quenting's base dependencies.
+- Added a lazy adapter for upstream QPDK transmon, resonator, interdigital-capacitor and composite readout components, plus a two-transmon shared-readout test vehicle and GDSII export with SHA-256 provenance.
+- The QPDK test vehicle does not implement a dedicated qubit-qubit entangling coupler and uses QPDK's generic process stack. It is not a replacement for the Quenting coupling reference or a foundry-qualified design.
+- Adapter has not yet been executed on a host with QPDK installed; CI only checks that missing optional dependencies fail cleanly.
+
+
+## Q13 process-specific DRC adapter update (2026-12-10)
+
+- Added a Quenting wrapper around UEIF's existing KLayout batch adapter for trusted host-configured DRC decks.
+- Requires the exact PDK manifest bound into the GDSII export; stages exact bytes; runs `layout.drc`; binds output to source layout, GDSII digest, PDK ID/revision/digest and DRC deck SHA-256.
+- DRC process success is not interpreted as zero violations; the generated report must be inspected separately.
+- Tests mock the KLayout process. No real QFoundry DRC execution has been performed because no QFoundry-compatible mask layout, host executable or external process authorization has been established.
+
+
+## CI verification — Q13 implementation increment
+
+- GitHub Actions run `48516999529` passed all 10 jobs on commit `130c8ff2f170ebb53663bb8d59aedf76ec64f954`.
+- Passed base build/test matrix on Python 3.9, 3.10, 3.11, 3.12 and 3.13.
+- Passed MPS optional-extra matrix on Python 3.9, 3.10, 3.11, 3.12 and 3.13.
+- This verifies package build/install, public imports, unit tests and optional MPS integration. It does not verify a real KLayout executable, a real PDK DRC, EM solver execution, cloud QPU access or fabrication.

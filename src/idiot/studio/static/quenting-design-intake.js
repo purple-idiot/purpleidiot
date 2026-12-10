@@ -7,6 +7,7 @@
     cases: [],
     proposals: [],
     specifications: [],
+    layouts: [],
     profiles: [],
     currentCase: null,
     currentProposal: null,
@@ -78,22 +79,27 @@
       state.cases = [];
       state.proposals = [];
       state.specifications = [];
+      state.layouts = [];
       renderCases();
       renderProposals();
       renderChipSpecifications();
+      renderPhysicalLayouts();
       return;
     }
-    const [cases, proposals, specifications] = await Promise.all([
+    const [cases, proposals, specifications, layouts] = await Promise.all([
       request(projectUrl("/engineering-cases")),
       request(projectUrl("/engineering-proposals")),
       request(projectUrl("/chip-specifications")),
+      request(projectUrl("/physical-layouts")),
     ]);
     state.cases = cases.cases || [];
     state.proposals = proposals.proposals || [];
     state.specifications = specifications.chip_specifications || [];
+    state.layouts = layouts.physical_layouts || [];
     renderCases();
     renderProposals();
     renderChipSpecifications();
+    renderPhysicalLayouts();
   }
 
   function renderCases() {
@@ -278,9 +284,69 @@
           source_artifact: item.parent_artifact_id,
         }, null, 2);
       });
-      card.append(view);
+      const existingLayout = state.layouts.find(layout => layout.parent_artifact_id === item.artifact_id);
+      const layoutButton = node("button", "", existingLayout ? "Open layout preview" : "Compile structural layout");
+      layoutButton.type = "button";
+      layoutButton.addEventListener("click", () => {
+        if (existingLayout) {
+          showPhysicalLayout(existingLayout);
+        } else {
+          compilePhysicalLayout(item, layoutButton);
+        }
+      });
+      card.append(view, layoutButton);
       root.append(card);
     });
+  }
+
+  function renderPhysicalLayouts() {
+    const panel = $("physical-layout-history-panel");
+    const root = $("physical-layout-list");
+    root.replaceChildren();
+    panel.hidden = !state.layouts.length;
+    state.layouts.forEach(item => {
+      const card = node("article", "item");
+      card.append(
+        node("h3", "", item.document.design_id),
+        node("p", "muted", "Revision " + item.document.revision + " · structural validation only"),
+        node("p", "muted", "Layout digest " + item.layout_digest)
+      );
+      const open = node("button", "secondary", "Open preview");
+      open.type = "button";
+      open.addEventListener("click", () => showPhysicalLayout(item));
+      card.append(open);
+      root.append(card);
+    });
+  }
+
+  function showPhysicalLayout(item) {
+    $("physical-layout-preview-panel").hidden = false;
+    $("physical-layout-frame").srcdoc = item.svg;
+    $("physical-layout-report").textContent = JSON.stringify({
+      validation: item.validation_report,
+      layout_digest: item.layout_digest,
+      source_specification_digest: item.source_specification_digest,
+      parent_artifact_id: item.parent_artifact_id,
+      boundary: "Structural geometry validation only; no PDK DRC/LVS, clearance, impedance, EM, thermal or fabrication checks.",
+    }, null, 2);
+    $("physical-layout-preview-panel").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+
+  async function compilePhysicalLayout(specification, button) {
+    button.disabled = true;
+    try {
+      const created = await request(
+        projectUrl("/chip-specifications/" + encodeURIComponent(specification.artifact_id) + "/physical-layout"),
+        {method: "POST"}
+      );
+      await loadProjectRecords();
+      showPhysicalLayout(created);
+      setStatus("specification-status", "Structural layout preview saved. Process-specific verification has not been run.", "success");
+    } catch (error) {
+      setStatus("specification-status", error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
   }
 
   $("approve-synthetic-values").addEventListener("change", event => {
@@ -346,6 +412,8 @@
     state.currentProposal = null;
     $("chip-specification-detail").hidden = true;
     $("chip-specification-detail").textContent = "";
+    $("physical-layout-preview-panel").hidden = true;
+    $("physical-layout-frame").srcdoc = "";
     $("discovery-panel").hidden = true;
     $("profile-panel").hidden = true;
     $("proposal-panel").hidden = true;

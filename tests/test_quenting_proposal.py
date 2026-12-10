@@ -135,20 +135,39 @@ class EngineeringProposalTests(unittest.TestCase):
             restored.decisions.append("not allowed")
 
     def test_approved_specification_contains_only_accepted_requirements(self):
-        self.proposal.set_design_name("Northstar Q2")
-        for requirement in self.proposal.requirements:
-            if requirement.requirement_id == "readout_io_bond_pads":
-                self.proposal.reject(requirement.requirement_id)
+        optional = quenting.RequirementProposal(
+            "optional_flux_bias_interface",
+            "interfaces",
+            "Optional flux-bias interface",
+            "Include an optional flux-bias interface.",
+            "This is a non-required extension for a future profile.",
+            "test_fixture",
+            "interface_review",
+            False,
+        )
+        proposal = quenting.EngineeringProposal(
+            proposal_id="proposal-test",
+            case_id=self.case.case_id,
+            objective=self.case.objective,
+            profile_id=self.proposal.profile_id,
+            profile_name=self.proposal.profile_name,
+            requirements=self.proposal.requirements + (optional,),
+        )
+        proposal.set_design_name("Northstar Q2")
+        for requirement in proposal.requirements:
+            if requirement.requirement_id == "optional_flux_bias_interface":
+                proposal.reject(requirement.requirement_id)
             else:
-                self.proposal.accept(requirement.requirement_id)
+                proposal.accept(requirement.requirement_id)
 
-        specification = self.proposal.to_approved_specification()
-        self.assertEqual(len(specification["accepted_requirements"]), 4)
+        specification = proposal.to_approved_specification()
+        self.assertEqual(len(specification["accepted_requirements"]), 5)
         self.assertEqual(len(specification["rejected_requirements"]), 1)
         self.assertEqual(
             specification["rejected_requirements"][0]["requirement_id"],
-            "readout_io_bond_pads",
+            "optional_flux_bias_interface",
         )
+
 
 
 if __name__ == "__main__":

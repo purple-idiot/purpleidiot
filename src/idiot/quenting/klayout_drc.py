@@ -1,5 +1,6 @@
 """Run a trusted process-specific KLayout DRC deck through UEIF's adapter."""
 from dataclasses import replace
+import base64
 import hashlib
 from pathlib import Path
 import tempfile
@@ -79,6 +80,17 @@ def run_klayout_drc(export_bundle, layout_artifact, pdk_manifest,
         run_id = adapter.submit(request)
         result = adapter.result(run_id)
     metadata = dict(result.provider_metadata)
+    report_artifacts = []
+    for output in result.output_artifacts:
+        if output.role == "report":
+            report_bytes = adapter.read_artifact(output)
+            report_artifacts.append({
+                "artifact_id": output.artifact_id,
+                "media_type": output.media_type,
+                "sha256": output.sha256,
+                "size_bytes": output.size_bytes,
+                "content_base64": base64.b64encode(report_bytes).decode("ascii"),
+            })
     metadata.update({
         "pdk_id": pdk_manifest.pdk_id,
         "pdk_revision": pdk_manifest.revision,
@@ -86,7 +98,9 @@ def run_klayout_drc(export_bundle, layout_artifact, pdk_manifest,
         "drc_deck_sha256": deck_digest,
         "layout_digest": layout_artifact.digest,
         "gdsii_byte_digest": export_bundle.byte_digest,
+        "report_artifacts": report_artifacts,
         "scope": "drc_execution_result_report_must_be_inspected_for_violations",
+        "acceptance": "execution_success_is_not_zero_violations_or_foundry_signoff",
     })
     return replace(result, provider_metadata=metadata)
 

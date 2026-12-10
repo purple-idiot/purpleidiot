@@ -803,7 +803,7 @@ class QuentingIntakeStore:
             project_id,
             "pre_foundry_package",
             package_record_id,
-            int(specification.get("revision", 1)),
+            specification_data["revision"],
             manifest_document,
             parent_artifact_id=export_artifact_id,
             extra_data={

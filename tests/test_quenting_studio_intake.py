@@ -314,6 +314,38 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
         self.assertEqual(listed_physics.status_code, 200)
         self.assertEqual(len(listed_physics.json()["physics_analyses"]), 1)
 
+        physics_optimization = self.client.post(
+            "/api/quenting/projects/{}/chip-specifications/{}/ideal-transmon-optimization".format(
+                self.project_id, chip_specification["artifact_id"]
+            )
+        )
+        self.assertEqual(physics_optimization.status_code, 200, physics_optimization.text)
+        optimization_report = physics_optimization.json()
+        self.assertEqual(
+            optimization_report["record_type"], "physics_optimization"
+        )
+        self.assertEqual(
+            optimization_report["document"]["optimization_status"], "converged"
+        )
+        self.assertEqual(len(optimization_report["document"]["results"]), 2)
+        repeated_optimization = self.client.post(
+            "/api/quenting/projects/{}/chip-specifications/{}/ideal-transmon-optimization".format(
+                self.project_id, chip_specification["artifact_id"]
+            )
+        )
+        self.assertEqual(repeated_optimization.status_code, 200)
+        self.assertEqual(
+            repeated_optimization.json()["artifact_id"],
+            optimization_report["artifact_id"],
+        )
+        listed_optimizations = self.client.get(
+            "/api/quenting/projects/{}/physics-optimizations".format(self.project_id)
+        )
+        self.assertEqual(listed_optimizations.status_code, 200)
+        self.assertEqual(
+            len(listed_optimizations.json()["physics_optimizations"]), 1
+        )
+
         listed_cases = self.client.get(
             "/api/quenting/projects/{}/engineering-cases".format(self.project_id)
         )
@@ -386,6 +418,15 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
             physics_report["analysis_digest"],
         )
 
+        reopened_optimizations = self.client.get(
+            "/api/quenting/projects/{}/physics-optimizations".format(self.project_id)
+        )
+        self.assertEqual(reopened_optimizations.status_code, 200)
+        self.assertEqual(
+            reopened_optimizations.json()["physics_optimizations"][0]["optimization_digest"],
+            optimization_report["optimization_digest"],
+        )
+
     def test_design_intake_page_and_script_are_served(self):
         page = self.client.get("/quenting/design-intake")
         self.assertEqual(page.status_code, 200)
@@ -403,6 +444,8 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
         self.assertIn("KLayout read-back", script.text)
         self.assertIn("Run ideal transmon spectrum model", script.text)
         self.assertIn("physics-analysis-history-panel", page.text)
+        self.assertIn("physics-optimization-history-panel", page.text)
+        self.assertIn("Optimize EJ / EC to match targets", script.text)
         self.assertIn("Yes — accept", script.text)
         self.assertIn("No — reject", script.text)
 

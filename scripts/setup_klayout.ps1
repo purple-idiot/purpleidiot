@@ -28,7 +28,7 @@ if ((Test-Path $exe) -and -not $Force) {
     if ($LASTEXITCODE -eq 0) {
         Write-Host "KLayout already provisioned locally: $versionOutput"
         Write-Host "Executable: $exe"
-        exit 0
+        return
     }
 }
 

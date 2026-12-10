@@ -75,6 +75,8 @@ jobs:
               "idiot/tacto/models.py",
               "idiot/tacto/workspace.py",
               "idiot/quenting/__init__.py",
+              "idiot/quenting/chip_spec.py",
+              "idiot/quenting/layout_engine.py",
               "idiot/quenting/models.py",
               "idiot/quenting/circuit.py",
               "idiot/quenting/simulator.py",

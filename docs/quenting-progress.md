@@ -1344,3 +1344,13 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Computes low energy levels, f01 and anharmonicity; compares a requested charge cutoff with a larger cutoff to report convergence.
 - Uses the standard library only; no NumPy/SciPy dependency added.
 - This is a circuit-level ideal model only. It does not extract EJ/EC from layout, run EM simulation or claim fabricated-device prediction.
+
+
+## Q13 platform selection research (2026-12-10)
+
+- Added `docs/quenting-q13-platform-selection.md` with current provider access, device regions, QPU costs, open PDK/foundry candidates, host requirements and an executable staged pilot.
+- Recommended free smoke test: IBM Quantum Open Plan (10 minutes/month).
+- Recommended paid hardware pilot: IQM Garnet via AWS Braket ($0.30/task + $0.00145/shot; device region eu-north-1).
+- Recommended optional layout/simulation base: QPDK v0.4.4 (Python >=3.12,<3.15); QPDK is generic and explicitly has no full design-rule table.
+- TII QFoundry Process v1.2 is a real process-specific PDK with a public KLayout DRC macro; external fabrication access remains unconfirmed. TII's QPU cloud service was initially partner-only.
+- No provider/foundry selection is frozen and no paid QPU task has been submitted.

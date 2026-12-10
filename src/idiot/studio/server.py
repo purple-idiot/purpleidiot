@@ -489,6 +489,16 @@ def create_app(
             project_id, artifact_id, payload.get("profile_id"),
         )
 
+    @app.get("/api/quenting/projects/{project_id}/chip-specifications")
+    async def list_quenting_chip_specifications(project_id: str):
+        return quenting_intake.list_chip_specifications(project_id)
+
+    @app.post("/api/quenting/projects/{project_id}/engineering-proposals/{artifact_id}/chip-specification")
+    async def generate_quenting_chip_specification(project_id: str, artifact_id: str, payload: dict):
+        return quenting_intake.generate_chip_specification(
+            project_id, artifact_id, payload.get("parameter_source"),
+        )
+
     @app.get("/api/quenting/projects/{project_id}/engineering-proposals")
     async def list_quenting_design_proposals(project_id: str):
         return quenting_intake.list_proposals(project_id)

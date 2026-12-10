@@ -1028,3 +1028,8 @@ If the ideal spectrum report shows a target mismatch, the workspace can run the 
 ### Process-specific DRC (host configured)
 
 After generating GDSII, the workspace offers **Run configured DRC**. This action works only when the Studio host administrator has configured a KLayout executable, a trusted DRC deck, an output directory and the exact PDK manifest digest approved for that deck. The browser cannot supply or replace those paths. Quenting stores the execution record and report bytes with the source GDSII, layout, PDK and deck digests. Download and inspect the report: a successful process execution does not mean zero violations, and this workflow does not claim LVS or foundry sign-off.
+
+
+### Build a pre-foundry engineering handoff
+
+From a saved GDSII export, choose **Build pre-foundry handoff**. Quenting packages the approved requirements, chip specification, structural layout, PDK manifest, GDSII, and any available KLayout, DRC and ideal-transmon analysis records. The ZIP contains a manifest with file hashes, source artifact identities, release-gate result and outstanding blockers. Download it for engineering review. The current gate intentionally remains blocked when required evidence such as interpreted DRC, LVS, independent review or foundry sign-off is absent. Building the ZIP does not authorize fabrication.

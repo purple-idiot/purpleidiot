@@ -1,6 +1,6 @@
 # Q13 — Autonomous Quantum Chip Design and Pre-Foundry Engineering
 
-Status: **Active — Q13 software implementation increment CI-verified; physical host/PDK/solver validation remains open**  
+Status: **Active — Q13.1–Q13.5 software components merged and CI-verified; Q13.6–Q13.7 and physical host/PDK/solver validation remain open**  
 Branch: `quenting/q13-pre-foundry-chip-design`  
 Reference design: provider-neutral two-qubit superconducting transmon prototype  
 Hardware ownership: not required for design and pre-foundry software validation  
@@ -189,3 +189,12 @@ The current geometry model is limited and the multiphysics interfaces do not bun
 6. Integrate the first real solver path and complete the pre-foundry dossier.
 
 Q13 is complete only when the applicable exit criteria are met with real artifacts and reproducible evidence. A documentation-only milestone does not satisfy implementation acceptance.
+
+
+## Merge and verification status — 2026-12-10
+
+Q13 PR #385 is merged to `main` as `fdf63053df64f9ea5d6f645ebf661dfc2ef8801f`. Post-merge workflow #48534949887 passed all ten jobs across the Python 3.9–3.13 base and MPS optional-extra matrices.
+
+This CI result verifies software build, packaging and automated tests. It does not close the external acceptance gates above. In particular, a real KLayout executable has not been run against the generated reference artifact, no real process-specific PDK/DRC/LVS execution is recorded, no EM solver run is recorded, and no foundry review or fabrication authorization exists.
+
+Q13 remains active until the physical-design completeness, engineering optimization and integrated release-package milestones have their own acceptance evidence. Q15 coordinates this work with the existing Q8–Q12 lifecycle foundations; it does not waive Q13's external gates.

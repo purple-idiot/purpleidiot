@@ -1,6 +1,6 @@
 # Q15.6 — Process DRC and physics evidence integration
 
-Status: **Implementation on draft PR #387; CI acceptance pending**
+Status: **CI-verified — workflow #48551986026 passed all 10 jobs**
 
 ## Host-configured KLayout DRC
 

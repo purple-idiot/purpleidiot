@@ -445,6 +445,8 @@ class QuentingIntakeStore:
             if cursor["artifact_id"] in visited_proposals:
                 raise ValueError("proposal revision lineage contains a cycle")
             visited_proposals.add(cursor["artifact_id"])
+            if cursor["data"]["record_id"] != proposal_data["record_id"]:
+                raise ValueError("proposal lineage changes design proposal identity")
             proposal_chain.append(cursor)
             parent_id = cursor["data"].get("parent_artifact_id")
             if not parent_id:

@@ -731,3 +731,17 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - Studio API tests cover objective intake, answer capture, profile selection, name save, Yes/No decisions, approval, listing, restart persistence and invalid inputs.
 - Studio page and JavaScript asset are served from the packaged local Studio application.
 - External hardware, PDK, DRC/LVS, EM, QPU, fabrication and qualification stages remain unclaimed until real external execution evidence exists.
+
+
+## Q15.3 — Requirements-to-chip-specification generation
+
+- Reject an unapproved, incomplete or tampered requirements document.
+- Validate the approved profile ID/name, canonical requirement catalogue, digest and final decision-history state.
+- Require an explicit parameter source; no default is permitted.
+- Generate only the supported two-qubit transmon reference profile with `synthetic_reference` values.
+- Bind approved-requirements digest, proposal ID and case ID into chip-specification provenance.
+- Preserve unselected substrate, junction process and PDK assumptions.
+- Confirm structural geometry validation passes while retaining warnings that process design rules, minimum clearance, impedance, EM and thermal checks were not run.
+- Persist the chip specification as an immutable project artifact parent-linked to the exact approved proposal.
+- Repeated generation for the same proposal artifact and parameter source is idempotent.
+- Studio requires an unchecked explicit consent control before using synthetic values and displays the values before generation.

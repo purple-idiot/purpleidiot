@@ -200,6 +200,12 @@ class QuentingIntakeStore:
         if not proposal.ready_for_specification:
             raise ValueError("proposal must be approved before chip specification generation")
         approved = proposal.to_approved_specification()
+        for existing in self._list_latest(project_id, "chip_specification"):
+            if (
+                existing.get("parent_artifact_id") == proposal_artifact_id
+                and existing.get("parameter_source") == parameter_source
+            ):
+                return existing
         specification = build_chip_specification_from_approved_requirements(
             approved, parameter_source=parameter_source
         )

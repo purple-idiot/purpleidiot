@@ -226,12 +226,15 @@ class PhysicalLayerBinding:
     """Explicit process-neutral geometry role to PDK layer binding."""
     layer_role: str
     layer_name: str
+    purpose: str
 
     def __post_init__(self):
         if not isinstance(self.layer_role, str) or not self.layer_role.strip():
             raise ValueError("layer_role must be a non-empty string")
         if not isinstance(self.layer_name, str) or not self.layer_name.strip():
             raise ValueError("layer_name must be a non-empty string")
+        if not isinstance(self.purpose, str) or not self.purpose.strip():
+            raise ValueError("purpose must be a non-empty string")
 
 
 @dataclass(frozen=True)
@@ -257,7 +260,7 @@ class ChipGDSIIExport:
             "pdk_revision": self.pdk_revision,
             "pdk_digest": self.pdk_digest,
             "layer_bindings": [
-                {"layer_role": item.layer_role, "layer_name": item.layer_name}
+                {"layer_role": item.layer_role, "layer_name": item.layer_name, "purpose": item.purpose}
                 for item in self.layer_bindings
             ],
             "cell_name": self.cell_name,
@@ -334,14 +337,16 @@ def build_chip_spec_gdsii_export(layout_artifact, pdk_manifest, layer_bindings,
         if binding.layer_role in by_role:
             raise ValueError("duplicate physical layer-role binding")
         by_role[binding.layer_role] = binding
-    pdk_layers = {item.name: (item.layer_number, item.datatype)
-                  for item in pdk_manifest.layers}
+    pdk_layers = {item.name: item for item in pdk_manifest.layers}
     role_layers = {}
     for role, binding in by_role.items():
-        if binding.layer_name not in pdk_layers:
+        layer = pdk_layers.get(binding.layer_name)
+        if layer is None:
             raise ValueError("layer binding references unknown PDK layer: {}".format(
                 binding.layer_name))
-        role_layers[role] = pdk_layers[binding.layer_name]
+        if layer.purpose != binding.purpose:
+            raise ValueError("PDK layer purpose does not match explicit physical binding")
+        role_layers[role] = (layer.layer_number, layer.datatype)
 
     try:
         payload = json.loads(layout_artifact.canonical_json)
@@ -353,6 +358,11 @@ def build_chip_spec_gdsii_export(layout_artifact, pdk_manifest, layer_bindings,
         raise ValueError("physical layout artifact units must be um")
     if payload.get("specification_digest") != layout_artifact.specification_digest:
         raise ValueError("physical layout specification digest does not match its manifest")
+    if payload.get("design_id") != layout_artifact.design_id or payload.get("revision") != layout_artifact.revision:
+        raise ValueError("physical layout identity does not match its manifest")
+    actual_geometry_count = sum(len(item.get("primitives", [])) for item in payload.get("components", []))
+    if actual_geometry_count != layout_artifact.geometry_count:
+        raise ValueError("physical layout geometry count does not match its manifest")
 
     elements = []
     used_roles = set()
@@ -386,7 +396,7 @@ def build_chip_spec_gdsii_export(layout_artifact, pdk_manifest, layer_bindings,
         content, hashlib.sha256(content).hexdigest(), layout_artifact.digest,
         layout_artifact.specification_digest, pdk_manifest.pdk_id,
         pdk_manifest.revision, pdk_manifest.digest(),
-        tuple(sorted(bindings, key=lambda item: (item.layer_role, item.layer_name))),
+        tuple(sorted(bindings, key=lambda item: (item.layer_role, item.layer_name, item.purpose))),
         name,
     )
 

@@ -376,7 +376,7 @@
       card.append(
         node("h3", "", item.document.pdk_id + " · " + item.document.pdk_revision),
         node("p", "muted", item.byte_count + " bytes · " + item.document.byte_digest),
-        node("p", "muted", "In-process read-back: " + item.validation_report.status)
+        node("p", "muted", "In-process read-back: " + (item.validation_report.passed ? "passed" : "failed"))
       );
       const actions = node("div", "actions");
       const download = node("button", "secondary", "Download GDSII");

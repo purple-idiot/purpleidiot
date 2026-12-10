@@ -117,6 +117,22 @@
     <iframe id="physical-layout-frame" title="Quenting physical layout preview" sandbox="" style="width:100%;height:520px;background:#fff;border:1px solid #393348;border-radius:10px"></iframe>
     <pre id="physical-layout-report"></pre>
   </section>
+  <section class="panel" id="pdk-gdsii-panel" hidden>
+    <p class="eyebrow">PROCESS HANDOFF / GDSII</p><h2>Layer mapping and GDSII export</h2>
+    <p class="muted">Import a PDK manifest supplied by your process provider, or explicitly create the illustrative two-layer reference map. Manifest provenance is caller-declared; Quenting cannot authenticate a foundry source.</p>
+    <div class="actions"><button id="create-synthetic-pdk" class="secondary">Create synthetic reference layer map</button></div>
+    <label for="pdk-manifest-json">OR IMPORT A PDK MANIFEST (JSON)</label>
+    <textarea id="pdk-manifest-json" placeholder="Paste the exact Quenting PDK manifest schema here."></textarea>
+    <div class="actions"><button id="import-pdk-manifest" class="secondary">Import PDK manifest</button></div>
+    <label for="pdk-manifest-select">SELECT PROJECT PDK MANIFEST</label>
+    <select id="pdk-manifest-select"><option value="">Select a PDK manifest — no default</option></select>
+    <label for="layer-bindings-json">EXPLICIT GEOMETRY ROLE TO PDK LAYER BINDINGS (JSON)</label>
+    <textarea id="layer-bindings-json" placeholder='[{"layer_role":"metal","layer_name":"Metal1","purpose":"metal"},{"layer_role":"junction","layer_name":"Junction","purpose":"junction"}]'></textarea>
+    <div class="actions"><button id="generate-gdsii" disabled>Generate GDSII export</button></div>
+    <p id="gdsii-status" class="status" role="status" aria-live="polite"></p>
+    <div id="gdsii-export-list" class="grid"></div>
+    <div class="notice">The GDSII writer and in-process record read-back validate file structure and declared layer bindings. They do not validate the real foundry process, DRC/LVS, minimum spacing, EM, mask rules or fabrication readiness. KLayout read-back is optional and runs only if KLayout is installed on the Studio host. No DRC deck is assumed.</div>
+  </section>
   <div class="notice">Current boundary: after explicit approval of illustrative synthetic targets, Quenting generates a process-neutral ChipSpecification and can compile a structural JSON/SVG layout preview. That preview does not establish spacing, overlap, impedance, PDK DRC/LVS, EM, thermal behavior, mask readiness or fabrication approval. Substrate, junction process and PDK remain unselected. A real solver, QPU and foundry are never assumed.</div>
 </main>
 <script src="/static/quenting-design-intake.js"></script>

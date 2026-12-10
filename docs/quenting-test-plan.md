@@ -782,3 +782,13 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - Persist per-design physics analysis as an immutable project artifact parent-linked to the exact chip specification.
 - Verify repeat analysis with identical inputs/settings is idempotent and survives restart.
 - Preserve explicit exclusions for coupled-chip behavior, resonators, losses, drive, EM, thermal and fabrication.
+
+
+### Q15.6 parameter-fit extension
+
+- Start from the documented leading-order EJ/EC estimate and fit the exact charge-basis transition frequency and anharmonicity with finite-difference Newton/backtracking.
+- Enforce positive EJ/EC candidates and deterministic stopping criteria.
+- Verify each fitted residual is within the configured tolerance when convergence is reported.
+- Report non-convergence honestly if the Jacobian is singular, backtracking cannot improve the fit, or the iteration limit is reached.
+- Persist the fit as an immutable, idempotent project artifact parent-linked to the exact chip specification.
+- Preserve the boundary that only isolated-transmon circuit parameters are optimized; no coupler, readout, layout, PDK, EM or fabrication variables are optimized.

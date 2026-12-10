@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import subprocess
 import tempfile
@@ -51,6 +52,10 @@ class KLayoutDRCExecutionTests(unittest.TestCase):
             self.assertEqual(result.provider_metadata["gdsii_byte_digest"], export.byte_digest)
             self.assertEqual(result.provider_metadata["drc_deck_sha256"], hashlib.sha256(deck.read_bytes()).hexdigest())
             self.assertTrue(result.output_artifacts)
+            reports = result.provider_metadata["report_artifacts"]
+            self.assertEqual(len(reports), 1)
+            self.assertEqual(base64.b64decode(reports[0]["content_base64"]), b"test-report")
+            self.assertEqual(reports[0]["sha256"], hashlib.sha256(b"test-report").hexdigest())
 
     def test_rejects_mismatched_pdk_before_running_tool(self):
         layout, pdk, export = _build()

@@ -1437,7 +1437,7 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 
 - Added project-scoped PDK manifest import and validation, including a clearly labelled synthetic two-layer reference map for demonstrations.
 - Added explicit geometry-role to PDK-layer bindings, GDSII generation, in-process structural read-back and immutable `gdsii_export` artifacts with source/PDK/layout digests and downloadable bytes.
-- Added optional KLayout host read-back with explicit `passed`, `not_available` and `failed` outcomes.
+- Added optional KLayout host read-back with explicit `passed`, `not_available` and `failed` outcomes; executed reports persist as parent-linked evidence.
 - Added Studio controls for importing/selecting a PDK manifest, mapping roles, exporting/downloading GDSII and requesting KLayout read-back.
 - Synthetic PDK metadata is marked not-for-fabrication; caller-declared PDK provenance is not authenticated.
 - No trusted foundry DRC/LVS deck is available or assumed. Process-specific DRC/LVS, EM, thermal and fabrication sign-off remain blocked pending real process resources.

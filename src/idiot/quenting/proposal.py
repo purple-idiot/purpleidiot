@@ -378,6 +378,8 @@ def validate_approved_specification(value):
         raise ValueError("proposal_revision must be a positive integer")
 
     profile = _REFERENCE_PROFILES[profile_id]
+    if value.get("profile_name") != profile["name"]:
+        raise ValueError("approved profile name does not match profile ID")
     catalog = {item.requirement_id: item.as_dict() for item in profile["requirements"]}
     accepted_items = value.get("accepted_requirements")
     rejected_items = value.get("rejected_requirements")

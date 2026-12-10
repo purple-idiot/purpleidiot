@@ -198,3 +198,7 @@ __all__ += [
     "available_reference_design_profiles",
     "validate_approved_specification",
 ]
+
+
+from .architecture import build_chip_specification_from_approved_requirements
+__all__ += ["build_chip_specification_from_approved_requirements"]

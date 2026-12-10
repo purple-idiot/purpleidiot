@@ -273,6 +273,12 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
         )
         self.assertEqual(klayout_readback.status_code, 200)
         self.assertIn(klayout_readback.json()["status"], ("passed", "not_available", "failed"))
+        if klayout_readback.json()["status"] != "not_available":
+            readbacks = self.client.get(
+                "/api/quenting/projects/{}/klayout-readbacks".format(self.project_id)
+            )
+            self.assertEqual(readbacks.status_code, 200)
+            self.assertEqual(len(readbacks.json()["klayout_readbacks"]), 1)
 
         listed_gdsii = self.client.get(
             "/api/quenting/projects/{}/gdsii-exports".format(self.project_id)

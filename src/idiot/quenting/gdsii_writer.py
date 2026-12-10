@@ -218,4 +218,180 @@ class GDSIIGeometryWriterAdapter:
         )
 
 
-__all__ = ["build_gdsii_bytes", "GDSIIGeometryWriterAdapter"]
+
+
+@dataclass(frozen=True)
+class PhysicalLayerBinding:
+    """Explicit process-neutral geometry role to PDK layer binding."""
+    layer_role: str
+    layer_name: str
+
+    def __post_init__(self):
+        if not isinstance(self.layer_role, str) or not self.layer_role.strip():
+            raise ValueError("layer_role must be a non-empty string")
+        if not isinstance(self.layer_name, str) or not self.layer_name.strip():
+            raise ValueError("layer_name must be a non-empty string")
+
+
+@dataclass(frozen=True)
+class ChipGDSIIExport:
+    """In-memory GDSII bytes and their exact source/PDK provenance."""
+    content: bytes
+    byte_digest: str
+    layout_digest: str
+    specification_digest: str
+    pdk_id: str
+    pdk_revision: str
+    pdk_digest: str
+    layer_bindings: tuple
+    cell_name: str
+
+    def as_dict(self):
+        return {
+            "format": "gdsii",
+            "byte_digest": self.byte_digest,
+            "layout_digest": self.layout_digest,
+            "specification_digest": self.specification_digest,
+            "pdk_id": self.pdk_id,
+            "pdk_revision": self.pdk_revision,
+            "pdk_digest": self.pdk_digest,
+            "layer_bindings": [
+                {"layer_role": item.layer_role, "layer_name": item.layer_name}
+                for item in self.layer_bindings
+            ],
+            "cell_name": self.cell_name,
+            "byte_count": len(self.content),
+            "scope": "generated_gdsii_not_drc_lvs_or_foundry_signoff",
+        }
+
+
+def _closed_polygon(points):
+    points = tuple((float(x), float(y)) for x, y in points)
+    if len(points) < 3:
+        raise ValueError("GDSII boundary requires at least three vertices")
+    if points[0] != points[-1]:
+        points = points + (points[0],)
+    if len(set(points[:-1])) < 3:
+        raise ValueError("GDSII boundary requires at least three distinct vertices")
+    return points
+
+
+def _physical_primitive_element(primitive, layer):
+    if primitive["kind"] == "path":
+        return _path(primitive["points"], primitive["width_um"], layer)
+    if primitive["kind"] == "rectangle":
+        (x0, y0), (x1, y1) = primitive["points"]
+        return _boundary(_closed_polygon((
+            (x0, y0), (x1, y0), (x1, y1), (x0, y1),
+        )), layer)
+    if primitive["kind"] == "polygon":
+        return _boundary(_closed_polygon(primitive["points"]), layer)
+    if primitive["kind"] == "circle":
+        (cx, cy), = primitive["points"]
+        radius = float(primitive["radius_um"])
+        points = tuple((
+            cx + radius * math.cos(2.0 * math.pi * index / _CIRCLE_SEGMENTS),
+            cy + radius * math.sin(2.0 * math.pi * index / _CIRCLE_SEGMENTS),
+        ) for index in range(_CIRCLE_SEGMENTS))
+        return _boundary(_closed_polygon(points), layer)
+    raise ValueError("unsupported physical primitive kind: {}".format(primitive["kind"]))
+
+
+def build_chip_spec_gdsii_export(layout_artifact, pdk_manifest, layer_bindings,
+                                 cell_name="QUENTING_CHIP"):
+    """Emit GDSII for all supported primitives in a compiled physical layout.
+
+    Every layer role must be mapped explicitly to a layer in the supplied PDK
+    manifest. The function does not run PDK rule decks or certify the result.
+    """
+    import json
+    from .layout_engine import PhysicalLayoutArtifact
+    from .pdk import validate_pdk_manifest
+
+    if not isinstance(layout_artifact, PhysicalLayoutArtifact):
+        raise TypeError("layout_artifact must be a PhysicalLayoutArtifact")
+    if not isinstance(pdk_manifest, PDKManifest):
+        raise TypeError("pdk_manifest must be a PDKManifest")
+    if pdk_manifest.units != "um":
+        raise ValueError("GDSII writer requires PDK units to be um")
+    pdk_report = validate_pdk_manifest(pdk_manifest)
+    if not pdk_report.passed:
+        raise ValueError("GDSII export requires a valid PDK manifest")
+    expected_layout_digest = hashlib.sha256(
+        (layout_artifact.canonical_json + "\\n" + layout_artifact.svg).encode("utf-8")
+    ).hexdigest()
+    if expected_layout_digest != layout_artifact.digest:
+        raise ValueError("layout artifact digest does not match its contents")
+    try:
+        bindings = tuple(layer_bindings)
+    except TypeError as exc:
+        raise TypeError("layer_bindings must be iterable") from exc
+    if any(not isinstance(item, PhysicalLayerBinding) for item in bindings):
+        raise TypeError("layer_bindings must contain PhysicalLayerBinding values")
+    by_role = {}
+    for binding in bindings:
+        if binding.layer_role in by_role:
+            raise ValueError("duplicate physical layer-role binding")
+        by_role[binding.layer_role] = binding
+    pdk_layers = {item.name: (item.layer_number, item.datatype)
+                  for item in pdk_manifest.layers}
+    role_layers = {}
+    for role, binding in by_role.items():
+        if binding.layer_name not in pdk_layers:
+            raise ValueError("layer binding references unknown PDK layer: {}".format(
+                binding.layer_name))
+        role_layers[role] = pdk_layers[binding.layer_name]
+
+    try:
+        payload = json.loads(layout_artifact.canonical_json)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("layout artifact canonical JSON is invalid") from exc
+    if payload.get("schema_version") != "1.0":
+        raise ValueError("unsupported physical layout artifact schema")
+    if payload.get("units") != "um":
+        raise ValueError("physical layout artifact units must be um")
+    if payload.get("specification_digest") != layout_artifact.specification_digest:
+        raise ValueError("physical layout specification digest does not match its manifest")
+
+    elements = []
+    used_roles = set()
+    for component in payload.get("components", []):
+        for primitive in component.get("primitives", []):
+            role = primitive.get("layer_role")
+            if role not in role_layers:
+                raise ValueError("no explicit PDK layer binding for geometry role: {}".format(role))
+            used_roles.add(role)
+            elements.append(_physical_primitive_element(primitive, role_layers[role]))
+    if not elements:
+        raise ValueError("physical layout contains no geometry to export")
+
+    name = re.sub(r"[^A-Za-z0-9_?]", "_", cell_name)[:32] or "QUENTING_CHIP"
+    if not name[0].isalpha():
+        name = "L_" + name[:30]
+    dates = (2000, 1, 1, 0, 0, 0) * 2
+    stream = bytearray()
+    stream += _int2(0x00, (600,))
+    stream += _int2(0x01, dates)
+    stream += _ascii(0x02, "QUENTING")
+    stream += _record(0x03, 5, _real8(0.001) + _real8(1e-9))
+    stream += _int2(0x05, dates)
+    stream += _ascii(0x06, name)
+    for element in elements:
+        stream += element
+    stream += _record(0x07, 0)
+    stream += _record(0x04, 0)
+    content = bytes(stream)
+    return ChipGDSIIExport(
+        content, hashlib.sha256(content).hexdigest(), layout_artifact.digest,
+        layout_artifact.specification_digest, pdk_manifest.pdk_id,
+        pdk_manifest.revision, pdk_manifest.digest(),
+        tuple(sorted(bindings, key=lambda item: (item.layer_role, item.layer_name))),
+        name,
+    )
+
+
+__all__ = [
+    "build_gdsii_bytes", "GDSIIGeometryWriterAdapter",
+    "PhysicalLayerBinding", "ChipGDSIIExport", "build_chip_spec_gdsii_export",
+]
+

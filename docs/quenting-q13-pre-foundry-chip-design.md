@@ -1,6 +1,6 @@
 # Q13 — Autonomous Quantum Chip Design and Pre-Foundry Engineering
 
-Status: **Active — Q13.1–Q13.3 software implementation in place; Q13.5 ideal transmon circuit model added; CI rerun pending**  
+Status: **Active — Q13 software implementation increment CI-verified; physical host/PDK/solver validation remains open**  
 Branch: `quenting/q13-pre-foundry-chip-design`  
 Reference design: provider-neutral two-qubit superconducting transmon prototype  
 Hardware ownership: not required for design and pre-foundry software validation  

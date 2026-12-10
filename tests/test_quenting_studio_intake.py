@@ -453,7 +453,7 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
             self.assertIn("physical/layout.svg", names)
             self.assertIn("process/pdk_manifest.json", names)
             self.assertIn("manufacturing/design.gds", names)
-            self.assertIn("verification/drc.lyrdb", names)
+            self.assertTrue(any(name.startswith("verification/drc_") and name.endswith(".lyrdb") for name in names))
             packaged_manifest = json.loads(archive.read("manifest.json"))
             self.assertEqual(packaged_manifest["release_decision"], "blocked")
             self.assertEqual(

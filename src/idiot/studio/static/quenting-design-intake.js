@@ -442,6 +442,7 @@
         method: "POST",
         body: JSON.stringify({manifest}),
       });
+      $("layer-bindings-json").value = "";
       state.currentPdkManifestId = created.artifact_id;
       await loadProjectRecords();
       $("pdk-manifest-select").value = created.artifact_id;
@@ -457,6 +458,7 @@
 
   $("pdk-manifest-select").addEventListener("change", event => {
     state.currentPdkManifestId = event.target.value;
+    $("layer-bindings-json").value = "";
     updateGdsiiButton();
   });
   $("layer-bindings-json").addEventListener("input", updateGdsiiButton);

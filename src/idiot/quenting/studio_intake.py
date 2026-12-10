@@ -476,6 +476,15 @@ class QuentingIntakeStore:
             ),
             cell_name=export_document["cell_name"],
         )
+        specification_model = ChipSpecification.from_dict(specification)
+        if specification_model.digest() != layout_model.specification_digest:
+            raise ValueError("physical layout digest is not bound to the selected chip specification")
+        if (
+            export_model.pdk_id != manifest.pdk_id
+            or export_model.pdk_revision != manifest.revision
+            or export_model.pdk_digest != manifest.digest()
+        ):
+            raise ValueError("GDSII export is not bound to the selected PDK manifest")
         structural_readback = verify_chip_gdsii_export(export_model, layout_model)
         if not structural_readback.passed:
             raise ValueError("GDSII export failed in-process structural read-back")

@@ -1005,3 +1005,12 @@ Quenting keeps these workflows explicit and evidence-based. A fabrication travel
 ### Quenting Studio workbench
 
 With the optional Studio dependencies installed and the local Studio server running, open `/quenting` for the quantum circuit workbench. Select a platform label, qubit count and simulator, enter gates line-by-line, and inspect the circuit diagram and shot counts. The workbench runs the same local simulator APIs and is not a hardware control console.
+
+
+### Quenting engineering design intake
+
+With the local Studio server running, open `/quenting/design-intake` from Quenting Studio. Select a project, enter an engineering objective, record discovery answers, choose a supported reference profile explicitly, name the design and accept or reject each proposed requirement. Each change is saved as a new immutable project result artifact; prior revisions remain available in the Results workspace.
+
+The first available profile is the two-qubit superconducting transmon reference case. The suggestions are a deterministic catalogue of the components already represented by that reference design; they are not AI-generated from arbitrary objectives. Nothing is pre-accepted. Rejecting a required component blocks approval of that reference profile.
+
+A successful approval produces a digest-bound requirements document only. It does not yet create a `ChipSpecification`, physical layout, GDSII or simulation. Requirements-to-architecture and chip-specification generation are the next Q15 stage. The local single-user interface records the actor label supplied by the client; it does not authenticate that identity.

@@ -1,6 +1,6 @@
 # Q13 — Autonomous Quantum Chip Design and Pre-Foundry Engineering
 
-Status: **Active — Q13.1/Q13.2 implementation delivered; Q13.3 GDSII generation and in-process structural read-back implemented; CI rerun pending**  
+Status: **Active — Q13.1/Q13.2 delivered; Q13.3 GDSII generation, structural read-back and optional external KLayout adapter implemented; CI rerun pending**  
 Branch: `quenting/q13-pre-foundry-chip-design`  
 Reference design: provider-neutral two-qubit superconducting transmon prototype  
 Hardware ownership: not required for design and pre-foundry software validation  
@@ -139,6 +139,12 @@ The export is returned as an in-memory byte bundle with a provenance manifest; p
 A separate module, `src/idiot/quenting/gdsii_validation.py`, now parses the supported GDSII record subset independently of the writer code. It checks record lengths and framing, library and structure boundaries, layer/datatype records, PATH widths, XY coordinate payloads, closed BOUNDARY polygons, units and element counts. `verify_chip_gdsii_export()` additionally binds the read-back byte digest, cell name and geometry count to the exact export bundle and source layout artifact.
 
 This is an in-process parser, not a separate EDA implementation. Independent KLayout read-back remains a required next gate. The first CI run found and exposed the writer digest newline mismatch and an incorrectly placed test expectation; both were corrected. The latest full CI rerun is pending.
+
+## External KLayout adapter implemented
+
+`src/idiot/quenting/klayout_validation.py` adds an optional host-tool integration that invokes the KLayout executable in batch mode, reads the exact generated GDSII bytes, and checks the top-cell identity, cell count, per-layer shape counts, layer/datatype pairs and database-unit grid against the source layout and the in-process reader. It uses the KLayout CLI and does not import or bundle KLayout's Python package.
+
+The adapter and its orchestration are covered with mocked executable responses in unit tests. **No real KLayout executable has been run in this environment yet.** The next acceptance evidence must come from a host with KLayout installed, followed by a real process kit and rule deck. The synthetic test PDK is not an actual fabrication process.
 
 ## Current verified starting point
 

@@ -23,6 +23,8 @@ from .gdsii_writer import (
 )
 from .gdsii_validation import verify_chip_gdsii_export
 import base64
+import hashlib
+import json
 
 
 class QuentingIntakeStore:
@@ -307,6 +309,12 @@ class QuentingIntakeStore:
             },
         )
 
+    def list_klayout_readbacks(self, project_id):
+        return {
+            "project_id": project_id,
+            "klayout_readbacks": self._list_latest(project_id, "klayout_readback"),
+        }
+
     def inspect_gdsii_export_with_klayout(self, project_id, export_artifact_id):
         from .klayout_validation import inspect_gdsii_with_klayout
 
@@ -352,8 +360,26 @@ class QuentingIntakeStore:
         except FileNotFoundError as exc:
             return {"status": "not_available", "message": str(exc)}
         except (RuntimeError, ValueError) as exc:
-            return {"status": "failed", "message": str(exc)}
-        return {"status": "passed", "report": report.as_dict()}
+            report_document = {"status": "failed", "message": str(exc)}
+            status = "failed"
+        else:
+            report_document = report.as_dict()
+            status = "passed"
+
+        report_digest = hashlib.sha256(json.dumps(
+            report_document, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        ).encode("utf-8")).hexdigest()[:10]
+        record_id = "{}-klayout-{}".format(data["record_id"], report_digest)
+        saved = self._persist(
+            project_id,
+            "klayout_readback",
+            record_id,
+            data["revision"],
+            report_document,
+            parent_artifact_id=export_artifact_id,
+            extra_data={"readback_status": status},
+        )
+        return {"status": status, "report": report_document, "artifact": saved}
 
     def list_physical_layouts(self, project_id):
         return {

@@ -21,6 +21,11 @@ case = quenting.case(
 profiles = quenting.available_reference_design_profiles()
 
 # Select the reference profile explicitly.
+# Capture discovery answers explicitly. Repeated answers are revisioned.
+case.answer_discovery_question(
+    "users_and_context", "Laboratory researchers and chip designers."
+)
+
 proposal = case.propose_reference_design(
     "two_qubit_transmon_reference"
 )
@@ -73,8 +78,8 @@ These are design-intent candidates for this reference profile. They are not proc
 
 `to_approved_specification()` produces a digest-bound, JSON-compatible approved requirements document. It does not generate a `ChipSpecification`, circuit, netlist, layout, GDSII, simulation result or fabrication package. Those are downstream Q15.3–Q15.7 stages.
 
-The current API is the domain model for a future Studio Yes/No interface. It does not yet render or persist a Studio form. Persistence, project revision linkage and the requirements-to-chip-specification bridge are subsequent milestones.
+The current API is the domain model for a future Studio Yes/No interface. Discovery answers are captured only when the caller explicitly invokes `answer_discovery_question()`; they are revisioned and do not automatically create requirements. The API does not yet render or persist a Studio form. Project persistence/linkage and the requirements-to-chip-specification bridge are subsequent milestones.
 
 ## Acceptance tests
 
-Focused tests cover explicit profile selection, pending defaults, required name and decisions, accept/reject behavior, blocking on rejected required requirements, append-only decision history, digest changes, serialization round-trip and rejection of unknown inputs.
+Focused tests cover explicit profile selection, discovery answer capture/history, pending defaults, required name and decisions, accept/reject behavior, blocking on rejected required requirements, append-only decision history, digest changes, serialization round-trip and rejection of unknown inputs.

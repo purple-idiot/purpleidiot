@@ -12,6 +12,7 @@
     gdsiiExports: [],
     klayoutReadbacks: [],
     drcRuns: [],
+    preFoundryPackages: [],
     physicsAnalyses: [],
     physicsOptimizations: [],
     currentLayout: null,
@@ -92,6 +93,7 @@
       state.gdsiiExports = [];
       state.klayoutReadbacks = [];
       state.drcRuns = [];
+      state.preFoundryPackages = [];
       state.physicsAnalyses = [];
       state.physicsOptimizations = [];
       state.currentLayout = null;
@@ -103,11 +105,12 @@
       renderPdkManifests();
       renderGdsiiExports();
       renderDrcRuns();
+      renderPreFoundryPackages();
       renderPhysicsAnalyses();
       renderPhysicsOptimizations();
       return;
     }
-    const [cases, proposals, specifications, layouts, pdkManifests, gdsiiExports, klayoutReadbacks, drcRuns, physicsAnalyses, physicsOptimizations] = await Promise.all([
+    const [cases, proposals, specifications, layouts, pdkManifests, gdsiiExports, klayoutReadbacks, drcRuns, preFoundryPackages, physicsAnalyses, physicsOptimizations] = await Promise.all([
       request(projectUrl("/engineering-cases")),
       request(projectUrl("/engineering-proposals")),
       request(projectUrl("/chip-specifications")),
@@ -116,6 +119,7 @@
       request(projectUrl("/gdsii-exports")),
       request(projectUrl("/klayout-readbacks")),
       request(projectUrl("/drc-runs")),
+      request(projectUrl("/pre-foundry-packages")),
       request(projectUrl("/physics-analyses")),
       request(projectUrl("/physics-optimizations")),
     ]);
@@ -127,6 +131,7 @@
     state.gdsiiExports = gdsiiExports.gdsii_exports || [];
     state.klayoutReadbacks = klayoutReadbacks.klayout_readbacks || [];
     state.drcRuns = drcRuns.drc_runs || [];
+    state.preFoundryPackages = preFoundryPackages.pre_foundry_packages || [];
     state.physicsAnalyses = physicsAnalyses.physics_analyses || [];
     state.physicsOptimizations = physicsOptimizations.physics_optimizations || [];
     renderCases();
@@ -136,6 +141,7 @@
     renderPdkManifests();
     renderGdsiiExports();
     renderDrcRuns();
+    renderPreFoundryPackages();
     renderPhysicsAnalyses();
     renderPhysicsOptimizations();
   }
@@ -538,10 +544,64 @@
       const drc = node("button", "secondary", "Run configured DRC");
       drc.type = "button";
       drc.addEventListener("click", () => runConfiguredDrc(item, drc));
-      actions.append(download, readback, drc);
+      const packageButton = node("button", "secondary", "Build pre-foundry handoff");
+      packageButton.type = "button";
+      packageButton.addEventListener("click", () => buildPreFoundryPackage(item, packageButton));
+      actions.append(download, readback, drc, packageButton);
       card.append(actions);
       root.append(card);
     });
+  }
+
+  function renderPreFoundryPackages() {
+    const root = $("pre-foundry-package-list");
+    root.replaceChildren();
+    state.preFoundryPackages.forEach(item => {
+      const card = node("article", "item");
+      card.append(
+        node("h3", "", item.document.release_id),
+        node("p", "muted", "Decision: " + item.release_decision),
+        node("p", "muted", "Archive: " + item.package_bytes + " bytes · SHA-256 " + item.package_sha256),
+        node("p", "muted", "Evidence gate: " + item.release_gate_report.decision),
+        node("p", "muted", "Missing evidence categories: " + item.release_gate_report.missing_evidence_kinds.join(", "))
+      );
+      const download = node("button", "secondary", "Download engineering handoff ZIP");
+      download.type = "button";
+      download.addEventListener("click", () => downloadBase64Artifact(
+        {content_base64:item.package_zip_base64},
+        "quenting-pre-foundry-" + item.document.release_id + ".zip",
+        "application/zip"
+      ));
+      card.append(download);
+      const detail = node("button", "secondary", "View blockers");
+      detail.type = "button";
+      detail.addEventListener("click", () => {
+        $("gdsii-status").textContent = item.blockers.join("\\n");
+      });
+      card.append(detail);
+      root.append(card);
+    });
+  }
+
+  async function buildPreFoundryPackage(item, button) {
+    button.disabled = true;
+    try {
+      const result = await request(
+        projectUrl("/gdsii-exports/" + encodeURIComponent(item.artifact_id) + "/pre-foundry-package"),
+        {method:"POST"}
+      );
+      await loadProjectRecords();
+      setStatus(
+        "gdsii-status",
+        "Reproducible engineering handoff built. Release decision: " + result.release_decision +
+        ". Missing evidence and blockers are retained in the package manifest.",
+        result.release_decision === "blocked" ? "error" : "success"
+      );
+    } catch (error) {
+      setStatus("gdsii-status", error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
   }
 
   function renderDrcRuns() {

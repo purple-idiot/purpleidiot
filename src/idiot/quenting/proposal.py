@@ -358,6 +358,81 @@ def available_reference_design_profiles():
     )
 
 
+def validate_approved_specification(value):
+    """Validate digest, profile membership and decision-history consistency."""
+    if not isinstance(value, dict):
+        raise TypeError("approved requirements must be a dictionary")
+    if value.get("schema_version") != ENGINEERING_PROPOSAL_SCHEMA_VERSION:
+        raise ValueError("unsupported approved requirements schema version")
+    document = dict(value)
+    supplied_digest = document.pop("specification_digest", None)
+    if not isinstance(supplied_digest, str) or _canonical_digest(document) != supplied_digest:
+        raise ValueError("approved requirements digest mismatch")
+    profile_id = _text(value.get("profile_id"), "profile_id")
+    if profile_id not in _REFERENCE_PROFILES:
+        raise ValueError("unsupported approved reference profile")
+    for field_name in ("proposal_id", "case_id", "design_name", "profile_name"):
+        _text(value.get(field_name), field_name)
+    revision = value.get("proposal_revision")
+    if not isinstance(revision, int) or revision < 1:
+        raise ValueError("proposal_revision must be a positive integer")
+
+    profile = _REFERENCE_PROFILES[profile_id]
+    catalog = {item.requirement_id: item.as_dict() for item in profile["requirements"]}
+    accepted_items = value.get("accepted_requirements")
+    rejected_items = value.get("rejected_requirements")
+    if not isinstance(accepted_items, list) or not isinstance(rejected_items, list):
+        raise ValueError("accepted and rejected requirements must be lists")
+    accepted_ids = set()
+    rejected_ids = set()
+    for items, target in ((accepted_items, accepted_ids), (rejected_items, rejected_ids)):
+        for item in items:
+            if not isinstance(item, dict):
+                raise ValueError("requirement entries must be dictionaries")
+            requirement_id = item.get("requirement_id")
+            if requirement_id not in catalog or item != catalog[requirement_id]:
+                raise ValueError("approved requirement does not match the selected profile")
+            if requirement_id in target:
+                raise ValueError("duplicate requirement decision")
+            target.add(requirement_id)
+    if accepted_ids & rejected_ids:
+        raise ValueError("a requirement cannot be both accepted and rejected")
+    if accepted_ids | rejected_ids != set(catalog):
+        raise ValueError("every reference-profile requirement must be decided")
+    required_ids = {
+        item.requirement_id for item in profile["requirements"] if item.required
+    }
+    if not required_ids.issubset(accepted_ids):
+        raise ValueError("all required reference-profile requirements must be accepted")
+
+    history = value.get("decision_history")
+    if not isinstance(history, list):
+        raise ValueError("decision_history must be a list")
+    latest = {}
+    previous_revision = 1
+    seen_decisions = set()
+    for record in history:
+        if not isinstance(record, dict):
+            raise ValueError("decision history entries must be dictionaries")
+        decision = RequirementDecision(**record)
+        if decision.requirement_id not in catalog:
+            raise ValueError("decision history references an unknown requirement")
+        if decision.revision <= previous_revision or decision.revision > revision:
+            raise ValueError("decision history revisions are not ordered")
+        if decision.decision_id in seen_decisions:
+            raise ValueError("decision history contains duplicate decision IDs")
+        seen_decisions.add(decision.decision_id)
+        previous_revision = decision.revision
+        latest[decision.requirement_id] = decision.decision
+    if set(latest) != set(catalog):
+        raise ValueError("decision history does not resolve every requirement")
+    if {key for key, decision in latest.items() if decision == "accepted"} != accepted_ids:
+        raise ValueError("accepted requirements do not match decision history")
+    if {key for key, decision in latest.items() if decision == "rejected"} != rejected_ids:
+        raise ValueError("rejected requirements do not match decision history")
+    return dict(value)
+
+
 def build_reference_design_proposal(case_id, objective, profile_id):
     """Create pending proposals for an explicitly selected supported reference profile."""
     case_id = _text(case_id, "case_id")
@@ -384,4 +459,5 @@ __all__ = [
     "EngineeringProposal",
     "build_reference_design_proposal",
     "available_reference_design_profiles",
+    "validate_approved_specification",
 ]

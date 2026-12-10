@@ -5,6 +5,8 @@ quantum-state analysis and repetition-code examples; platform parameter schemas;
 and explicit layout, fabrication, laboratory and production-evidence workflows.
 Physical-device and foundry workflows are not claims of hardware validation.
 """
+from .layout_engine import (LAYOUT_COMPILER_SCHEMA_VERSION, LayoutIssue, PhysicalLayoutArtifact, PhysicalLayoutReport, compile_physical_layout, validate_physical_geometry)
+
 from .chip_spec import (CHIP_SPEC_SCHEMA_VERSION, ChipComponent, ChipNet, ChipSpecification, PhysicalPrimitive, build_two_qubit_transmon_reference)
 
 from .circuit import Circuit, GateOperation, OptimizationReport, OptimizationResult
@@ -144,6 +146,7 @@ __all__ = [
     "REFERENCE_REVIEW_SCHEMA_VERSION", "REQUIRED_REVIEW_CHECKS", "ReviewFinding", "ReferenceIndependentReview", "ReferenceIndependentReviewReport", "build_reference_independent_review", "verify_reference_independent_review",
     "TransmonDriveCalibration", "calibrate_transmon_drive"
     "CHIP_SPEC_SCHEMA_VERSION", "ChipComponent", "ChipNet", "ChipSpecification", "PhysicalPrimitive", "build_two_qubit_transmon_reference",
+    "LAYOUT_COMPILER_SCHEMA_VERSION", "LayoutIssue", "PhysicalLayoutArtifact", "PhysicalLayoutReport", "compile_physical_layout", "validate_physical_geometry",
 ]
 from .characterization_templates import (CHARACTERIZATION_TEMPLATE_SCHEMA_VERSION, CharacterizationTemplate, CharacterizationTemplateCatalog, standard_characterization_templates)
 from .statistical_analysis import (STATISTICAL_ANALYSIS_SCHEMA_VERSION, ExponentialDecayStatisticalFit, LinearFit, LinearModelSelection, StatisticalCharacterizationAnalyzer)

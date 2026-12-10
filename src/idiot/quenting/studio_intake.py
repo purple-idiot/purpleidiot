@@ -3,8 +3,8 @@
 Every edit is stored as a new immutable result artifact. Earlier case/proposal
 revisions remain available through the existing Quenting results workspace.
 """
-from ..quenting.case import Case
-from ..quenting.proposal import (
+from .case import Case
+from .proposal import (
     EngineeringProposal,
     available_reference_design_profiles,
 )
@@ -117,10 +117,12 @@ class QuentingIntakeStore:
         if not isinstance(objective, str):
             raise TypeError("objective must be a string")
         case = Case(objective=objective)
-        return self._persist(
+        result = self._persist(
             project_id, "engineering_case", case.case_id, case.revision,
             case.as_dict(),
         )
+        result["discovery_questions"] = case.discovery_questions()
+        return result
 
     def answer_case(self, project_id, artifact_id, question_id, answer, actor="user"):
         parent, data = self._load(project_id, artifact_id, "engineering_case")

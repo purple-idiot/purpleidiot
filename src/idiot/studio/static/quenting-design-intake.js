@@ -171,6 +171,7 @@
 
   async function renderProposals() {
     const root = $("proposal-list");
+    $("proposal-history-panel").hidden = !state.proposals.length;
     root.replaceChildren();
     if (!state.proposals.length) {
       root.append(node("div", "empty", "No saved design proposals yet."));

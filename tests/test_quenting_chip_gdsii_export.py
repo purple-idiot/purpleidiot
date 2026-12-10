@@ -1,6 +1,6 @@
 import unittest
 
-from idiot.quenting.chip_spec import build_two_qubit_transmon_reference
+from idiot.quenting.chip_spec import (\n    ChipComponent, ChipSpecification, PhysicalPrimitive, build_two_qubit_transmon_reference,\n)
 from idiot.quenting.layout_engine import compile_physical_layout
 from idiot.quenting.pdk import PDKManifest, TechnologyLayer
 from idiot.quenting.gdsii_writer import (
@@ -53,6 +53,23 @@ class ChipSpecGDSIIExportTests(unittest.TestCase):
         self.assertEqual(exported.specification_digest, spec.digest())
         self.assertEqual(exported.pdk_digest, _pdk().digest())
         self.assertEqual(len(exported.byte_digest), 64)
+
+    def test_exports_polygon_and_circle_primitives(self):
+        spec = ChipSpecification(
+            "primitive-fixture", "r1", "primitive export fixture", 100, 100,
+            (ChipComponent("SHAPES", "other", (
+                PhysicalPrimitive("triangle", "polygon", "metal",
+                                  ((10, 10), (30, 10), (20, 30))),
+                PhysicalPrimitive("round", "circle", "metal",
+                                  ((60, 60),), radius_um=5),
+            )),),
+            (),
+        )
+        layout = compile_physical_layout(spec)
+        exported = build_chip_spec_gdsii_export(
+            layout, _pdk(), (PhysicalLayerBinding("metal", "METAL", "conductor"),)
+        )
+        self.assertEqual(_record_types(exported.content).count(0x08), 2)
 
     def test_requires_explicit_mapping_for_every_used_role(self):
         layout = compile_physical_layout(build_two_qubit_transmon_reference())

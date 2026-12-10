@@ -220,3 +220,7 @@ __all__ += [
     "validate_pdk_manifest",
     "build_synthetic_reference_pdk_manifest",
 ]
+
+
+from .physics_analysis import analyze_reference_transmon_spectrum
+__all__ += ["analyze_reference_transmon_spectrum"]

@@ -67,13 +67,12 @@ class ChipSpecificationTests(unittest.TestCase):
             ChipSpecification.from_dict(spec)
 
     def test_rejects_nonfinite_parameters(self):
-        component = ChipComponent(
-            "Q0", "transmon",
-            (PhysicalPrimitive("island", "circle", "metal", ((20, 20),), radius_um=5),),
-            parameters={"frequency": float("nan")},
-        )
         with self.assertRaisesRegex(ValueError, "finite JSON"):
-            ChipSpecification("d", "r1", "bad", 100, 60, (component,), ())
+            ChipComponent(
+                "Q0", "transmon",
+                (PhysicalPrimitive("island", "circle", "metal", ((20, 20),), radius_um=5),),
+                parameters={"frequency": float("nan")},
+            )
 
 
 if __name__ == "__main__":

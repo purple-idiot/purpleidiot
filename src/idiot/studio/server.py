@@ -489,6 +489,14 @@ def create_app(
             project_id, artifact_id, payload.get("profile_id"),
         )
 
+    @app.get("/api/quenting/projects/{project_id}/physical-layouts")
+    async def list_quenting_physical_layouts(project_id: str):
+        return quenting_intake.list_physical_layouts(project_id)
+
+    @app.post("/api/quenting/projects/{project_id}/chip-specifications/{artifact_id}/physical-layout")
+    async def generate_quenting_physical_layout(project_id: str, artifact_id: str):
+        return quenting_intake.generate_physical_layout(project_id, artifact_id)
+
     @app.get("/api/quenting/projects/{project_id}/chip-specifications")
     async def list_quenting_chip_specifications(project_id: str):
         return quenting_intake.list_chip_specifications(project_id)

@@ -157,6 +157,12 @@ The adapter and its orchestration are covered with mocked executable responses i
 
 **Model boundary:** this is a circuit-level ideal transmon model. EJ/EC are explicit model inputs; the software does not extract them from layout geometry, simulate electromagnetic fields, infer junction parameters from a process, or predict fabricated-device performance. Those require a validated process stack, EM solver and measured calibration data.
 
+## QPDK integration implemented
+
+Quenting now declares a pinned optional `quantum-layout` extra for QPDK v0.4.4, restricted to Python 3.12–3.13 so the base Python compatibility range is unchanged. The lazy adapter in `src/idiot/quenting/qpdk_adapter.py` exposes the upstream transmon, resonator, interdigital capacitor and composite transmon/readout cells, can build a two-transmon shared-readout test vehicle, and can export a gdsfactory component to GDSII with package and file digests.
+
+The generated QPDK vehicle is explicitly a **readout-layout test vehicle**: it does not contain a dedicated qubit-qubit entangling coupler. It also uses QPDK's generic process stack, not TII QFoundry's aluminum process. This adapter is optional and has not yet been executed on a host with QPDK installed; its current CI test verifies graceful behavior when the extra is absent.
+
 ## Current verified starting point
 
 The repository already contains device parameter schemas, a two-qubit transmon software reference case, logical netlist and layout bindings, generic layout validation, PDK and rule-deck metadata contracts, DRC/LVS adapter contracts, a multiphysics adapter contract, and physical-design evidence gates. These are useful foundations, but they do not themselves create a complete mask layout, run a physics solver, or perform physical DRC/LVS.

@@ -1,6 +1,6 @@
 # Q13 — Autonomous Quantum Chip Design and Pre-Foundry Engineering
 
-Status: **Active — architecture and implementation baseline**  
+Status: **Active — Q13.1 specification model implemented on branch; CI verification pending**  
 Branch: `quenting/q13-pre-foundry-chip-design`  
 Reference design: provider-neutral two-qubit superconducting transmon prototype  
 Hardware ownership: not required for design and pre-foundry software validation  
@@ -113,6 +113,10 @@ Exit: a third-party engineer can reproduce the package checks and review the exa
 - A suitable electromagnetic solver and material/process data.
 - Host-installed toolchain and reproducible execution environment.
 - Foundry or qualified engineering review before any fabrication claim.
+
+## Q13.1 implementation delivered on branch
+
+A first versioned, process-neutral chip specification model is implemented in `src/idiot/quenting/chip_spec.py`. It defines physical primitives (polygon, path, circle and rectangle), physical components, explicit terminal/net connectivity, die-bound validation, finite JSON parameter/provenance records, canonical serialization and a SHA-256 design digest. The model is exported from the public Quenting namespace. Focused tests cover round-trip determinism, unknown terminals, die-bound violations, duplicate net assignments and non-finite parameters. This is a software design-intent model; it does not yet generate richer component geometry, run solvers or claim PDK/foundry validity.
 
 ## Current verified starting point
 

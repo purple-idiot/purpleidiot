@@ -11,6 +11,7 @@
     pdkManifests: [],
     gdsiiExports: [],
     klayoutReadbacks: [],
+    physicsAnalyses: [],
     currentLayout: null,
     currentPdkManifestId: "",
     profiles: [],
@@ -88,6 +89,7 @@
       state.pdkManifests = [];
       state.gdsiiExports = [];
       state.klayoutReadbacks = [];
+      state.physicsAnalyses = [];
       state.currentLayout = null;
       state.currentPdkManifestId = "";
       renderCases();
@@ -98,7 +100,7 @@
       renderGdsiiExports();
       return;
     }
-    const [cases, proposals, specifications, layouts, pdkManifests, gdsiiExports, klayoutReadbacks] = await Promise.all([
+    const [cases, proposals, specifications, layouts, pdkManifests, gdsiiExports, klayoutReadbacks, physicsAnalyses] = await Promise.all([
       request(projectUrl("/engineering-cases")),
       request(projectUrl("/engineering-proposals")),
       request(projectUrl("/chip-specifications")),
@@ -106,6 +108,7 @@
       request(projectUrl("/pdk-manifests")),
       request(projectUrl("/gdsii-exports")),
       request(projectUrl("/klayout-readbacks")),
+      request(projectUrl("/physics-analyses")),
     ]);
     state.cases = cases.cases || [];
     state.proposals = proposals.proposals || [];
@@ -114,12 +117,14 @@
     state.pdkManifests = pdkManifests.pdk_manifests || [];
     state.gdsiiExports = gdsiiExports.gdsii_exports || [];
     state.klayoutReadbacks = klayoutReadbacks.klayout_readbacks || [];
+    state.physicsAnalyses = physicsAnalyses.physics_analyses || [];
     renderCases();
     renderProposals();
     renderChipSpecifications();
     renderPhysicalLayouts();
     renderPdkManifests();
     renderGdsiiExports();
+    renderPhysicsAnalyses();
   }
 
   function renderCases() {
@@ -314,7 +319,17 @@
           compilePhysicalLayout(item, layoutButton);
         }
       });
-      card.append(view, layoutButton);
+      const existingAnalysis = state.physicsAnalyses.find(analysis => analysis.parent_artifact_id === item.artifact_id);
+      const physicsButton = node("button", "secondary", existingAnalysis ? "View ideal spectrum analysis" : "Run ideal transmon spectrum model");
+      physicsButton.type = "button";
+      physicsButton.addEventListener("click", () => {
+        if (existingAnalysis) {
+          showPhysicsAnalysis(existingAnalysis);
+        } else {
+          runPhysicsAnalysis(item, physicsButton);
+        }
+      });
+      card.append(view, layoutButton, physicsButton);
       root.append(card);
     });
   }
@@ -353,6 +368,59 @@
       boundary: "Structural geometry validation only; no PDK DRC/LVS, clearance, impedance, EM, thermal or fabrication checks.",
     }, null, 2);
     $("physical-layout-preview-panel").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+
+  function renderPhysicsAnalyses() {
+    const panel = $("physics-analysis-history-panel");
+    const root = $("physics-analysis-list");
+    root.replaceChildren();
+    panel.hidden = !state.physicsAnalyses.length;
+    state.physicsAnalyses.forEach(item => {
+      const card = node("article", "item");
+      const results = item.document.results || [];
+      const summary = results.map(result =>
+        result.component_id + ": " + result.predicted_frequency_GHz.toFixed(4) +
+        " GHz, alpha " + result.predicted_anharmonicity_MHz.toFixed(2) + " MHz"
+      ).join(" · ");
+      card.append(
+        node("h3", "", item.document.design_name),
+        node("p", "muted", "Solver: " + item.solver_status),
+        node("p", "muted", summary)
+      );
+      const view = node("button", "secondary", "View model report");
+      view.type = "button";
+      view.addEventListener("click", () => showPhysicsAnalysis(item));
+      card.append(view);
+      root.append(card);
+    });
+  }
+
+  function showPhysicsAnalysis(item) {
+    $("physics-analysis-history-panel").hidden = false;
+    $("physics-analysis-detail").hidden = false;
+    $("physics-analysis-detail").textContent = JSON.stringify({
+      analysis: item.document,
+      analysis_digest: item.analysis_digest,
+      parent_specification_artifact: item.parent_artifact_id,
+    }, null, 2);
+    $("physics-analysis-history-panel").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+
+  async function runPhysicsAnalysis(specification, button) {
+    button.disabled = true;
+    try {
+      const result = await request(
+        projectUrl("/chip-specifications/" + encodeURIComponent(specification.artifact_id) + "/ideal-transmon-analysis"),
+        {method:"POST"}
+      );
+      await loadProjectRecords();
+      showPhysicsAnalysis(result);
+      setStatus("specification-status", "Ideal single-transmon spectrum analysis saved. Target residuals are reported; no coupled-chip or EM simulation was run.", "success");
+    } catch (error) {
+      setStatus("specification-status", error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
   }
 
   function renderPdkManifests() {
@@ -609,6 +677,8 @@
     $("chip-specification-detail").textContent = "";
     $("physical-layout-preview-panel").hidden = true;
     $("pdk-gdsii-panel").hidden = true;
+    $("physics-analysis-detail").hidden = true;
+    $("physics-analysis-detail").textContent = "";
     $("physical-layout-frame").srcdoc = "";
     $("discovery-panel").hidden = true;
     $("profile-panel").hidden = true;

@@ -871,6 +871,7 @@ class QuentingIntakeStore:
             export, layout, manifest, deck_path, executable, output_root,
         )
         provider_metadata = dict(result.provider_metadata)
+        report_artifacts = provider_metadata.pop("report_artifacts", [])
         document = {
             "schema_version": 1,
             "status": result.status,
@@ -882,6 +883,10 @@ class QuentingIntakeStore:
             "tool_name": result.tool_name,
             "tool_version": result.tool_version,
             "provider_metadata": provider_metadata,
+            "report_artifacts": [
+                {key: item[key] for key in ("artifact_id", "media_type", "sha256", "size_bytes")}
+                for item in report_artifacts
+            ],
             "source_gdsii_artifact_id": export_artifact_id,
             "source_layout_artifact_id": layout_artifact_id,
             "source_pdk_manifest_artifact_id": pdk_artifact_id,
@@ -903,7 +908,7 @@ class QuentingIntakeStore:
             extra_data={
                 "drc_status": result.status,
                 "drc_deck_sha256": provider_metadata.get("drc_deck_sha256"),
-                "report_artifacts": provider_metadata.get("report_artifacts", []),
+                "report_artifacts": report_artifacts,
                 "provider_metadata": provider_metadata,
                 "error_code": result.error_code,
             },

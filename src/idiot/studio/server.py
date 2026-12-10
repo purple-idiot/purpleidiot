@@ -489,6 +489,35 @@ def create_app(
             project_id, artifact_id, payload.get("profile_id"),
         )
 
+    @app.get("/api/quenting/projects/{project_id}/pdk-manifests")
+    async def list_quenting_pdk_manifests(project_id: str):
+        return quenting_intake.list_pdk_manifests(project_id)
+
+    @app.post("/api/quenting/projects/{project_id}/pdk-manifests")
+    async def import_quenting_pdk_manifest(project_id: str, payload: dict):
+        return quenting_intake.import_project_pdk_manifest(
+            project_id, payload.get("manifest", payload),
+        )
+
+    @app.post("/api/quenting/projects/{project_id}/pdk-manifests/synthetic-reference")
+    async def create_quenting_synthetic_pdk_manifest(project_id: str):
+        return quenting_intake.create_synthetic_reference_pdk_manifest(project_id)
+
+    @app.get("/api/quenting/projects/{project_id}/gdsii-exports")
+    async def list_quenting_gdsii_exports(project_id: str):
+        return quenting_intake.list_gdsii_exports(project_id)
+
+    @app.post("/api/quenting/projects/{project_id}/physical-layouts/{artifact_id}/gdsii-exports")
+    async def generate_quenting_gdsii_export(project_id: str, artifact_id: str, payload: dict):
+        return quenting_intake.generate_gdsii_export(
+            project_id, artifact_id, payload.get("pdk_manifest_artifact_id"),
+            payload.get("layer_bindings"), payload.get("cell_name", "QUENTING_CHIP"),
+        )
+
+    @app.post("/api/quenting/projects/{project_id}/gdsii-exports/{artifact_id}/klayout-readback")
+    async def inspect_quenting_gdsii_with_klayout(project_id: str, artifact_id: str):
+        return quenting_intake.inspect_gdsii_export_with_klayout(project_id, artifact_id)
+
     @app.get("/api/quenting/projects/{project_id}/physical-layouts")
     async def list_quenting_physical_layouts(project_id: str):
         return quenting_intake.list_physical_layouts(project_id)

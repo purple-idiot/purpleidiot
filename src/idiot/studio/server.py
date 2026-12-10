@@ -530,6 +530,14 @@ def create_app(
             payload.get("layer_bindings"), payload.get("cell_name", "QUENTING_CHIP"),
         )
 
+    @app.get("/api/quenting/projects/{project_id}/pre-foundry-packages")
+    async def list_quenting_pre_foundry_packages(project_id: str):
+        return quenting_intake.list_pre_foundry_packages(project_id)
+
+    @app.post("/api/quenting/projects/{project_id}/gdsii-exports/{artifact_id}/pre-foundry-package")
+    async def build_quenting_pre_foundry_package(project_id: str, artifact_id: str):
+        return quenting_intake.build_pre_foundry_package(project_id, artifact_id)
+
     @app.get("/api/quenting/projects/{project_id}/drc-runs")
     async def list_quenting_drc_runs(project_id: str):
         return quenting_intake.list_drc_runs(project_id)

@@ -90,6 +90,7 @@ jobs:
               "idiot/quenting/physics_analysis.py",
               "idiot/quenting/physics_optimization.py",
               "idiot/quenting/pdk.py",
+              "idiot/quenting/studio_intake.py",
               "idiot/quenting/models.py",
               "idiot/quenting/circuit.py",
               "idiot/quenting/simulator.py",

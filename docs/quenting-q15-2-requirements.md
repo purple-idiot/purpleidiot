@@ -1,6 +1,6 @@
 # Q15.2 — Approved engineering requirements
 
-Status: **Studio and API implementation on `quenting/q15-quantum-lifecycle-closure`; CI acceptance pending**
+Status: **Studio and API implementation CI-verified — workflow #48540913351 passed 10/10 jobs**
 
 ## Purpose
 

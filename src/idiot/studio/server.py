@@ -530,6 +530,14 @@ def create_app(
             payload.get("layer_bindings"), payload.get("cell_name", "QUENTING_CHIP"),
         )
 
+    @app.get("/api/quenting/projects/{project_id}/drc-runs")
+    async def list_quenting_drc_runs(project_id: str):
+        return quenting_intake.list_drc_runs(project_id)
+
+    @app.post("/api/quenting/projects/{project_id}/gdsii-exports/{artifact_id}/drc")
+    async def run_quenting_drc(project_id: str, artifact_id: str):
+        return quenting_intake.run_project_klayout_drc(project_id, artifact_id)
+
     @app.get("/api/quenting/projects/{project_id}/klayout-readbacks")
     async def list_quenting_klayout_readbacks(project_id: str):
         return quenting_intake.list_klayout_readbacks(project_id)

@@ -1,6 +1,6 @@
 # Q15.3 — Approved requirements to reference chip specification
 
-Status: **Implementation on `quenting/q15-quantum-lifecycle-closure`; CI acceptance pending**
+Status: **CI-verified — workflow #48542116016 passed all 10 jobs**
 
 ## Purpose
 

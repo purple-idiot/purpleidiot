@@ -29,6 +29,7 @@ from .eda import (
 )
 from ..quenting.studio_projects import QuentingProjectNotFoundError, QuentingProjectStore
 from ..quenting.studio_results import QuentingResultNotFoundError, QuentingResultStore
+from ..quenting.studio_intake import QuentingIntakeStore, available_reference_design_profiles
 from ..quenting.studio_jobs import QuentingJobNotFoundError, QuentingJobStore
 from ..quenting.studio_adapters import QuentingAdapterNotFoundError, QuentingAdapterStore
 from ..creative import CharacterNotFoundError, CharacterRuntimeError
@@ -87,6 +88,8 @@ def create_app(
     app.state.quenting_projects = quenting_projects
     quenting_results = QuentingResultStore(root / "quenting-results", quenting_projects)
     app.state.quenting_results = quenting_results
+    quenting_intake = QuentingIntakeStore(quenting_results)
+    app.state.quenting_intake = quenting_intake
     quenting_jobs = QuentingJobStore(root / "quenting-jobs", quenting_projects)
     app.state.quenting_jobs = quenting_jobs
     quenting_adapters = QuentingAdapterStore(root / "quenting-adapters")
@@ -437,6 +440,10 @@ def create_app(
     async def quenting_release_gate():
         return quenting_adapters.release_gate()
 
+    @app.get("/quenting/design-intake", include_in_schema=False)
+    async def quenting_design_intake_index():
+        return FileResponse(_STATIC_DIR / "quenting-design-intake.html")
+
     @app.get("/quenting/adapters", include_in_schema=False)
     async def quenting_adapters_index():
         return FileResponse(_STATIC_DIR / "quenting-adapters.html")
@@ -457,6 +464,49 @@ def create_app(
     async def quenting_index():
         return FileResponse(_STATIC_DIR / "quenting.html")
 
+    @app.get("/api/quenting/reference-design-profiles")
+    async def quenting_reference_design_profiles():
+        return {"profiles": list(available_reference_design_profiles())}
+
+    @app.get("/api/quenting/projects/{project_id}/engineering-cases")
+    async def list_quenting_engineering_cases(project_id: str):
+        return quenting_intake.list_cases(project_id)
+
+    @app.post("/api/quenting/projects/{project_id}/engineering-cases")
+    async def create_quenting_engineering_case(project_id: str, payload: dict):
+        return quenting_intake.create_case(project_id, payload.get("objective", ""))
+
+    @app.post("/api/quenting/projects/{project_id}/engineering-cases/{artifact_id}/answers")
+    async def answer_quenting_engineering_case(project_id: str, artifact_id: str, payload: dict):
+        return quenting_intake.answer_case(
+            project_id, artifact_id, payload.get("question_id"),
+            payload.get("answer"), actor=payload.get("actor", "user"),
+        )
+
+    @app.post("/api/quenting/projects/{project_id}/engineering-cases/{artifact_id}/proposals")
+    async def create_quenting_design_proposal(project_id: str, artifact_id: str, payload: dict):
+        return quenting_intake.create_proposal(
+            project_id, artifact_id, payload.get("profile_id"),
+        )
+
+    @app.get("/api/quenting/projects/{project_id}/engineering-proposals")
+    async def list_quenting_design_proposals(project_id: str):
+        return quenting_intake.list_proposals(project_id)
+
+    @app.patch("/api/quenting/projects/{project_id}/engineering-proposals/{artifact_id}/name")
+    async def name_quenting_design_proposal(project_id: str, artifact_id: str, payload: dict):
+        return quenting_intake.set_design_name(
+            project_id, artifact_id, payload.get("name"),
+        )
+
+    @app.post("/api/quenting/projects/{project_id}/engineering-proposals/{artifact_id}/decisions")
+    async def decide_quenting_design_requirement(project_id: str, artifact_id: str, payload: dict):
+        return quenting_intake.decide_requirement(
+            project_id, artifact_id, payload.get("requirement_id"),
+            payload.get("decision"), actor=payload.get("actor", "user"),
+            rationale=payload.get("rationale", ""),
+        )
+
     @app.get("/api/quenting/platforms")
     async def quenting_platforms():
         from ..quenting import SUPPORTED_PLATFORMS
@@ -466,6 +516,15 @@ def create_app(
     async def quenting_studio_workspaces():
         return {
             "workspaces": [
+                {
+                    "id": "design_intake",
+                    "name": "Design intake & requirements",
+                    "status": "interactive",
+                    "execution": "local_project_records",
+                    "module": "idiot.quenting.case",
+                    "summary": "Capture the engineering objective, answer discovery prompts, name a design and explicitly accept or reject proposed reference requirements.",
+                    "href": "/quenting/design-intake",
+                },
                 {
                     "id": "circuit",
                     "name": "Circuit & simulation",

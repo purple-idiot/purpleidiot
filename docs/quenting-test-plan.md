@@ -716,3 +716,18 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - PDK manifest/layer mapping, PDK-bound design-rule deck, GDSII/OASIS writer, physical DRC, LVS and foundry sign-off must remain visibly blocked when not selected and executed. No synthetic pass or fabrication-ready claim is permitted.
 - Focused tests cover matching/mismatched workflow identity, workflow digest tampering, explicit binding completeness/uniqueness, deterministic artifact and handoff digests, stage ordering, and blocked external dependencies.
 - Acceptance requires focused Q12.3 tests, full Python 3.9–3.13 CI, all five MPS optional-extra jobs, wheel/sdist audits, latest-head PR CI, merge, post-merge main CI and tracker deployment.
+
+
+## Q15.2 — Engineering intake and approved requirements
+
+- Case creation preserves the exact objective and begins with no inferred requirements.
+- Discovery answers are explicit, timestamped, actor-labelled and revisioned; repeated answers append history.
+- Reference-profile discovery does not select a default. Unsupported or omitted profile IDs fail closed.
+- Every proposal begins pending. Design name and explicit decisions are required before an approved requirements document is emitted.
+- Rejecting a required reference-profile item blocks approval; optional rejected proposals are excluded from the approved set.
+- Decision history is append-only, revision ordered, timezone-aware and preserved by serialization/reconstruction.
+- Approved requirements documents have a SHA-256 content digest and remain distinct from chip specifications, physical layouts and solver results.
+- Studio persistence writes every case/proposal mutation as a new project-scoped result artifact with parent linkage; cross-project artifact use is rejected.
+- Studio API tests cover objective intake, answer capture, profile selection, name save, Yes/No decisions, approval, listing, restart persistence and invalid inputs.
+- Studio page and JavaScript asset are served from the packaged local Studio application.
+- External hardware, PDK, DRC/LVS, EM, QPU, fabrication and qualification stages remain unclaimed until real external execution evidence exists.

@@ -28,6 +28,8 @@ python .\tools\engineering-portal\bridge.py --repo $Repo
 
 Keep that window open. Open <http://127.0.0.1:8765/>. The UI will report when remote sync is offline and continues to serve the local cache. State is stored under `%LOCALAPPDATA%\PurpleIdiot\EngineeringPortal`. Press Ctrl+C to stop. Change the listening port with `--port 8766`; the host is intentionally fixed to loopback.
 
+If Windows rejects port 8765 with `WinError 10013`, start with `--port 18765`, open <http://127.0.0.1:18765/>, and pass `--port 18765` to `report_event.py`. This alternate port was verified on the implementation machine.
+
 ## Report an explicit event
 
 In another PowerShell window (from the same repository root):

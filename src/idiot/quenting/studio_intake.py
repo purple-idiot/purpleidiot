@@ -543,7 +543,7 @@ class QuentingIntakeStore:
             if readback.get("parent_artifact_id") == export_artifact_id:
                 artifact = self.result_store.get_artifact(readback["artifact_id"])
                 source_artifacts.append(artifact)
-                files["verification/klayout_readback.json"] = json.dumps(
+                files["verification/klayout_readback_{}.json".format(readback["artifact_id"])] = json.dumps(
                     artifact["data"]["document"], sort_keys=True, indent=2,
                     ensure_ascii=False, allow_nan=False,
                 ).encode("utf-8")
@@ -566,12 +566,12 @@ class QuentingIntakeStore:
                     }
                     for item in reports
                 ]
-                files["verification/drc_execution.json"] = json.dumps(
+                files["verification/drc_execution_{}.json".format(drc["artifact_id"])] = json.dumps(
                     drc_document, sort_keys=True, indent=2,
                     ensure_ascii=False, allow_nan=False,
                 ).encode("utf-8")
                 if reports:
-                    files["verification/drc.lyrdb"] = base64.b64decode(
+                    files["verification/drc_{}.lyrdb".format(reports[0]["artifact_id"])] = base64.b64decode(
                         reports[0]["content_base64"], validate=True
                     )
         for record_type, directory, filename in (

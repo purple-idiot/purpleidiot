@@ -80,6 +80,13 @@ class QuentingIntakeStore:
         data = artifact["data"]
         if data.get("record_type") != expected_type:
             raise ValueError("engineering artifact record type mismatch")
+        latest = self._list_latest(project_id, expected_type)
+        current = next(
+            (item for item in latest if item["record_id"] == data["record_id"]),
+            None,
+        )
+        if current is not None and current["artifact_id"] != artifact_id:
+            raise ValueError("stale engineering artifact revision; reload the latest snapshot")
         return artifact, data
 
     def _list_latest(self, project_id, record_type):

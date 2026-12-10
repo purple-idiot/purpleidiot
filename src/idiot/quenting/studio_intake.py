@@ -370,6 +370,9 @@ class QuentingIntakeStore:
             report_document, sort_keys=True, separators=(",", ":"), ensure_ascii=False
         ).encode("utf-8")).hexdigest()[:10]
         record_id = "{}-klayout-{}".format(data["record_id"], report_digest)
+        for existing in self._list_latest(project_id, "klayout_readback"):
+            if existing["record_id"] == record_id:
+                return {"status": status, "report": report_document, "artifact": existing}
         saved = self._persist(
             project_id,
             "klayout_readback",

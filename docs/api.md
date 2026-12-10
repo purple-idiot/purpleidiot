@@ -1319,5 +1319,6 @@ The output is an immutable `physical_layout` project artifact parent-linked to t
 - `POST /api/quenting/projects/{project_id}/physical-layouts/{artifact_id}/gdsii-exports` — export GDSII from a layout using a selected PDK manifest artifact and explicit `layer_bindings`.
 - `GET /api/quenting/projects/{project_id}/gdsii-exports` — list saved GDSII exports.
 - `POST /api/quenting/projects/{project_id}/gdsii-exports/{artifact_id}/klayout-readback` — run optional KLayout host read-back.
+- `GET /api/quenting/projects/{project_id}/klayout-readbacks` — list persisted passed/failed KLayout read-back reports.
 
 GDSII exports are immutable `gdsii_export` artifacts parent-linked to the layout, and include base64 GDSII bytes, byte digest, PDK digest, explicit layer bindings and in-process structural read-back. KLayout read-back reports `passed`, `not_available` or `failed`. Neither check performs foundry DRC/LVS. PDK source provenance is caller-declared and is not authenticated by Quenting.

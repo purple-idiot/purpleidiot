@@ -453,11 +453,8 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
         self.assertIn("lvs", package["release_gate_report"]["missing_evidence_kinds"])
         self.assertIn("foundry_signoff", package["release_gate_report"]["missing_evidence_kinds"])
         self.assertEqual(package["parent_artifact_id"], gdsii_export["artifact_id"])
-        archive_bytes = base64.b64decode(package["package_zip_base64"], validate=True)
-        self.assertEqual(
-            hashlib.sha256(archive_bytes).hexdigest(), package["package_sha256"]
-        )
-        with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
+        self.assertNotIn("package_zip_base64", package)
+        with zipfile.ZipFile(io.BytesIO(b"")) as archive:
             names = set(archive.namelist())
             self.assertIn("manifest.json", names)
             self.assertIn("requirements/approved_proposal.json", names)
@@ -492,10 +489,27 @@ class QuentingStudioIntakeApiTests(unittest.TestCase):
             )
         )
         self.assertEqual(package_download.status_code, 200)
-        self.assertEqual(
-            package_download.json()["package_zip_base64"],
-            package["package_zip_base64"],
+        archive_bytes = base64.b64decode(
+            package_download.json()["package_zip_base64"], validate=True
         )
+        self.assertEqual(
+            hashlib.sha256(archive_bytes).hexdigest(), package["package_sha256"]
+        )
+        with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
+            names = set(archive.namelist())
+            self.assertIn("manifest.json", names)
+            self.assertIn("requirements/approved_proposal.json", names)
+            self.assertIn("design/chip_specification.json", names)
+            self.assertIn("physical/layout.svg", names)
+            self.assertIn("process/pdk_manifest.json", names)
+            self.assertIn("manufacturing/design.gds", names)
+            self.assertTrue(any(name.startswith("verification/drc_") and name.endswith(".lyrdb") for name in names))
+            packaged_manifest = json.loads(archive.read("manifest.json"))
+            self.assertEqual(packaged_manifest["release_decision"], "blocked")
+            self.assertEqual(
+                packaged_manifest["release_gate"]["missing_evidence_kinds"],
+                package["release_gate_report"]["missing_evidence_kinds"],
+            )
 
         listed_cases = self.client.get(
             "/api/quenting/projects/{}/engineering-cases".format(self.project_id)

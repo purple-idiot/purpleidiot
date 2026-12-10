@@ -1,6 +1,6 @@
 # Q15.4 — Project-backed physical layout preview
 
-Status: **Implementation on `quenting/q15-quantum-lifecycle-closure`; CI acceptance pending**
+Status: **CI-verified — workflow #48545574703 passed all 10 jobs**
 
 ## Purpose
 

@@ -19,7 +19,7 @@ A QPU execution pilot validates Quenting's software-to-hardware workflow. It doe
 | Platform | Real hardware and architecture | Access and cost | Assessment |
 |---|---|---|---|
 | IBM Quantum | Superconducting quantum-computer fleet; use a selected backend and record its current calibration snapshot. | Open Plan: free, up to 10 minutes of runtime per month. Pay-as-you-go starts at $96/minute. | Best zero-cost first smoke test. Monthly runtime is limited; do not use paid minutes until the pilot is stable. |
-| IQM Garnet via AWS Braket | 20-qubit superconducting transmons, square lattice, tunable couplers; native PRX and CZ gates. Device region: `eu-north-1`. | $0.30 per task + $0.00145 per shot. 1,000 shots in one task is approximately $1.75, excluding S3 and other AWS charges. | Recommended paid reference target: compact transmon device, direct match to the two-qubit circuit pilot, on-demand access. |
+| IQM Garnet via AWS Braket | 20-qubit superconducting transmons, square lattice, tunable couplers; native PRX and CZ gates. Device region: `eu-north-1`. The Braket SDK can submit to a QPU in any supported device region from a different working region; it automatically creates a session in the target device region. | $0.30 per task + $0.00145 per shot. 1,000 shots in one task is approximately $1.75, excluding S3 and other AWS charges. | Recommended paid reference target: compact transmon device, direct match to the two-qubit circuit pilot, on-demand access. |
 | Rigetti Cepheus-1-108Q via AWS Braket | 108 superconducting transmons across twelve 9-qubit chiplets, with tunable and intermodule couplers; native RX/RZ/CZ. Device region: `us-west-1`. Pulse-level control is available. | $0.30 per task + $0.000425 per shot. 1,000 shots in one task is approximately $0.725, excluding other AWS charges. | Strong low-cost alternative, but the multi-chip architecture is more complex than needed for the first two-qubit test. |
 | TII in-house QPUs | TII announced systems in the 5–25-qubit range based on its own superconducting devices and fabrication capability. | Cloud service launched in February 2026; initial access was for TII partners. No public self-service price or open registration was confirmed. | Regional collaboration opportunity, not a dependable self-service pilot until TII confirms partner eligibility. |
 
@@ -54,7 +54,7 @@ The public TII QFoundry PDK repository identifies:
 - KLayout/KQCircuits workflow; stated KQCircuits compatibility v4.7+.
 - A single-layer superconducting aluminum process on float-zone intrinsic silicon, with a separate high-resolution Josephson-junction lithography step.
 - Process parameters for junction modeling, substrate properties, CPW geometry and fabrication.
-- KLayout DRC macros, including a QFoundry-specific deck.
+- KLayout DRC macros, including a QFoundry-specific deck. The documented flow uses negative cells for superconducting metal/etch geometry and requires QFoundry-specific layer, floor-plan, write-field and junction conventions; Quenting's generic positive-geometry GDS export cannot be submitted unchanged.
 
 This is materially closer to a real process than generic QPDK. It is MIT-licensed and publicly inspectable, but **that does not establish a right to submit a design for fabrication**.
 
@@ -115,6 +115,7 @@ Acceptance: a real process-specific DRC report and written process-owner accepta
 Quenting cannot inspect the user's Windows machine through the repository connection. The following host checks must be run locally before declaring the host ready.
 
 - [ ] Windows 11: confirm Python 3.12 or 3.13 is installed for the optional QPDK environment.
+- [ ] Run `python -m idiot.quenting.host_preflight` from the Quenting project environment and retain the JSON output.
 - [ ] Create a separate virtual environment for QPDK/gdsfactory; do not change Quenting's base dependency set.
 - [ ] Install KLayout and verify the executable can be called from a terminal.
 - [ ] Install QPDK v0.4.4 and its KLayout technology; verify the package version and layer map.

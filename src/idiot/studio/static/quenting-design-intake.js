@@ -585,7 +585,12 @@
         return;
       }
       await loadProjectRecords();
-      setStatus("gdsii-status", "DRC execution record saved with deck and input digests. Inspect its report for violations; no pass/fail sign-off is inferred.", "success");
+      const executionStatus = result.drc_status || result.document?.status || "unknown";
+      if (executionStatus === "failed") {
+        setStatus("gdsii-status", "DRC process failed. Any retained report is available for inspection; no sign-off is inferred.", "error");
+      } else {
+        setStatus("gdsii-status", "DRC deck execution completed. Inspect its report for violations; execution completion is not a zero-violation result or sign-off.", "success");
+      }
     } catch (error) {
       setStatus("gdsii-status", error.message, "error");
     } finally {

@@ -1441,4 +1441,4 @@ Q11 is bounded to exactly Q11.1–Q11.5. Q11.1–Q11.5 are verified and Q11 is c
 - Added Studio controls for importing/selecting a PDK manifest, mapping roles, exporting/downloading GDSII and requesting KLayout read-back.
 - Synthetic PDK metadata is marked not-for-fabrication; caller-declared PDK provenance is not authenticated.
 - No trusted foundry DRC/LVS deck is available or assumed. Process-specific DRC/LVS, EM, thermal and fabrication sign-off remain blocked pending real process resources.
-- Focused PDK/GDSII/Studio tests are authored; CI verification is pending.
+- Focused PDK/GDSII/Studio tests passed in workflow #48545574703 (10/10 jobs).

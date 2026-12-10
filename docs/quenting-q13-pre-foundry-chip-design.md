@@ -12,6 +12,10 @@ Turn Quenting from a collection of quantum simulation, geometry, EDA and evidenc
 
 The work must produce real engineering artifacts and invoke real tools where available. A passing schema, synthetic fixture, adapter declaration or evidence checklist is not a substitute for tool execution or physical validation.
 
+## Platform and process selection
+
+The research-backed platform comparison and recommended pilot sequence are maintained in [Q13 Platform and Process Selection Report](quenting-q13-platform-selection.md). No QPU provider or foundry is locked. IBM Open Plan is the zero-cost first QPU smoke test; IQM Garnet via AWS Braket is the recommended paid hardware pilot; QPDK is the optional open component/simulation foundation; TII QFoundry is a process-specific candidate pending external access confirmation.
+
 ## Product boundary
 
 Q13 targets a **complete reference chip design**, not merely a circuit or circular qubit placement. The reference design is expected to describe:

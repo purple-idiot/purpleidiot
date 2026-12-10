@@ -6,6 +6,7 @@
     projectId: "",
     cases: [],
     proposals: [],
+    specifications: [],
     profiles: [],
     currentCase: null,
     currentProposal: null,
@@ -80,14 +81,17 @@
       renderProposals();
       return;
     }
-    const [cases, proposals] = await Promise.all([
+    const [cases, proposals, specifications] = await Promise.all([
       request(projectUrl("/engineering-cases")),
       request(projectUrl("/engineering-proposals")),
+      request(projectUrl("/chip-specifications")),
     ]);
     state.cases = cases.cases || [];
     state.proposals = proposals.proposals || [];
+    state.specifications = specifications.chip_specifications || [];
     renderCases();
     renderProposals();
+    renderChipSpecifications();
   }
 
   function renderCases() {
@@ -193,6 +197,8 @@
     state.currentProposal = item;
     $("proposal-panel").hidden = false;
     $("design-name").value = item.document.design_name || "";
+    $("approve-synthetic-values").checked = false;
+    $("specification-output").hidden = true;
     renderProposal();
   }
 
@@ -236,6 +242,7 @@
 
     const approved = item.approved_specification;
     $("approved-output").hidden = !approved;
+    $("specification-generation").hidden = !approved;
     if (approved) {
       $("approved-digest").textContent =
         "Approved requirements digest: " + approved.specification_digest +
@@ -244,6 +251,66 @@
         "\nNext stage: Q15.3 requirements-to-architecture and chip specification.";
     }
   }
+
+  function renderChipSpecifications() {
+    const panel = $("chip-specification-history-panel");
+    const root = $("chip-specification-list");
+    root.replaceChildren();
+    panel.hidden = !state.specifications.length;
+    state.specifications.forEach(item => {
+      const card = node("article", "item");
+      card.append(
+        node("h3", "", item.document.name),
+        node("p", "muted", "Revision " + item.document.revision + " · synthetic reference targets"),
+        node("p", "muted", "Digest " + item.specification_digest)
+      );
+      const view = node("button", "secondary", "View specification");
+      view.type = "button";
+      view.addEventListener("click", () => {
+        $("chip-specification-detail").hidden = false;
+        $("chip-specification-detail").textContent = JSON.stringify({
+          specification: item.document,
+          specification_digest: item.specification_digest,
+          parameter_source: item.parameter_source,
+          source_artifact: item.parent_artifact_id,
+        }, null, 2);
+      });
+      card.append(view);
+      root.append(card);
+    });
+  }
+
+  $("approve-synthetic-values").addEventListener("change", event => {
+    $("generate-chip-spec").disabled = !event.target.checked;
+  });
+
+  $("generate-chip-spec").addEventListener("click", async () => {
+    if (!state.currentProposal || !$("approve-synthetic-values").checked) return;
+    const button = $("generate-chip-spec");
+    button.disabled = true;
+    try {
+      const created = await request(
+        projectUrl("/engineering-proposals/" + encodeURIComponent(state.currentProposal.artifact_id) + "/chip-specification"),
+        {
+          method: "POST",
+          body: JSON.stringify({parameter_source: "synthetic_reference"}),
+        }
+      );
+      $("specification-output").hidden = false;
+      $("specification-output").textContent = JSON.stringify({
+        specification: created.document,
+        specification_digest: created.specification_digest,
+        parameter_source: created.parameter_source,
+        artifact_id: created.artifact_id,
+      }, null, 2);
+      await loadProjectRecords();
+      setStatus("specification-status", "Synthetic reference chip specification saved as a project artifact. It is not process-qualified.", "success");
+    } catch (error) {
+      setStatus("specification-status", error.message, "error");
+    } finally {
+      button.disabled = !$("approve-synthetic-values").checked;
+    }
+  });
 
   async function decide(requirementId, decision, button) {
     const item = state.currentProposal;

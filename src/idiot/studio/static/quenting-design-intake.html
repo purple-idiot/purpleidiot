@@ -79,12 +79,16 @@
     <p id="profile-status" class="status" role="status" aria-live="polite"></p>
   </section>
 
+  <section class="panel" id="proposal-history-panel" hidden>
+    <p class="eyebrow">SAVED PROPOSALS</p><h2>Design proposals in this project</h2>
+    <div id="proposal-list" class="grid"></div>
+  </section>
+
   <section class="panel" id="proposal-panel" hidden>
     <p class="eyebrow">04 / DESIGN PROPOSAL</p><h2>Review proposed requirements</h2>
     <label for="design-name">DESIGN NAME</label><input id="design-name" maxlength="120" placeholder="Enter a name for this chip design">
     <div class="actions"><button id="save-name" class="secondary">Save design name</button></div>
     <p id="proposal-status" class="status" role="status" aria-live="polite"></p>
-    <div id="proposal-list" class="grid"></div>
     <div id="requirement-list" class="grid"></div>
     <div id="approved-output" hidden>
       <div class="notice success">All required proposals are accepted. The approved requirements record is ready for the next engineering stage.</div>

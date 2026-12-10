@@ -118,6 +118,24 @@ class Case:
             profile_id=profile_id,
         )
 
+    @classmethod
+    def from_dict(cls, value):
+        """Restore a case snapshot while preserving its identity and answer history."""
+        if not isinstance(value, dict):
+            raise TypeError("case document must be a dictionary")
+        if value.get("schema_version") != 1:
+            raise ValueError("unsupported engineering case schema version")
+        return cls(
+            case_id=value["case_id"],
+            status=value.get("status", "draft"),
+            objective=value.get("objective", ""),
+            requirements=list(value.get("requirements", ())),
+            constraints=list(value.get("constraints", ())),
+            acceptance_criteria=list(value.get("acceptance_criteria", ())),
+            discovery_answers=list(value.get("discovery_answers", ())),
+            revision=value.get("revision", 1),
+        )
+
     def as_dict(self):
         """Return the current case definition without adding inferred values."""
         return {

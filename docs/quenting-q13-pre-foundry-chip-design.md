@@ -167,6 +167,12 @@ The generated QPDK vehicle is explicitly a **readout-layout test vehicle**: it d
 
 A read-only host probe is available as `python -m idiot.quenting.host_preflight`. It reports Python compatibility, installed QPDK/gdsfactory/Braket/Qiskit packages and PATH-visible KLayout/ngspice/OpenROAD/KiCad/Gmsh executables. It does not read credential values, contact cloud services or submit jobs. The command must be run on the user's Windows host; no local machine inventory is claimed by this repository-only session.
 
+## Process-specific DRC execution adapter implemented
+
+`src/idiot/quenting/klayout_drc.py` now connects a validated Quenting GDSII export to UEIF's existing host-configured KLayout batch adapter. It requires the exact PDK manifest that was bound into the export, a trusted local DRC deck path and a host-installed KLayout executable. It stages the exact GDSII bytes, invokes `layout.drc`, and binds the result to the source layout, GDSII byte digest, PDK ID/revision/digest and DRC deck SHA-256.
+
+A successful process status means the DRC deck executed and produced a report; it does **not** mean there were zero violations. The report must be inspected and its results classified. Tests mock the KLayout process and validate provenance/adapter orchestration only. No real QFoundry DRC deck has yet been run.
+
 ## Current verified starting point
 
 The repository already contains device parameter schemas, a two-qubit transmon software reference case, logical netlist and layout bindings, generic layout validation, PDK and rule-deck metadata contracts, DRC/LVS adapter contracts, a multiphysics adapter contract, and physical-design evidence gates. These are useful foundations, but they do not themselves create a complete mask layout, run a physics solver, or perform physical DRC/LVS.

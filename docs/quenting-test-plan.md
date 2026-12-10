@@ -745,3 +745,15 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - Persist the chip specification as an immutable project artifact parent-linked to the exact approved proposal.
 - Repeated generation for the same proposal artifact and parameter source is idempotent.
 - Studio requires an unchecked explicit consent control before using synthetic values and displays the values before generation.
+
+
+## Q15.4 — Structural physical layout integration
+
+- Reconstruct the chip specification from the exact project artifact and reject stale/cross-project source artifacts.
+- Run structural geometry validation before compilation; do not persist a layout if validation fails.
+- Verify deterministic canonical JSON/SVG output and source specification digest.
+- Persist the physical layout as a parent-linked immutable project artifact.
+- Verify repeat compilation for the same specification artifact is idempotent.
+- Verify saved layout metadata and SVG survive Studio restart.
+- Verify the Studio preview is sandboxed and displays the structural validation warnings.
+- Preserve the explicit boundary that structural validation is not PDK DRC/LVS, spacing/overlap, impedance, EM, thermal, mask or fabrication validation.

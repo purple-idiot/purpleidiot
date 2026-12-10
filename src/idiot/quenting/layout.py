@@ -112,7 +112,7 @@ class QuantumChipLayout:
 
     def check(self):
         violations = []
-        for identifier, site in self.qubits.items():
+        for identifier, site in sorted(self.qubits.items()):
             radius = site.diameter_um / 2.0
             if (site.x_um - radius < 0 or site.y_um - radius < 0 or
                     site.x_um + radius > self.width_um or
@@ -120,7 +120,7 @@ class QuantumChipLayout:
                 violations.append(LayoutViolation(
                     "OUT_OF_BOUNDS", "qubit footprint exceeds chip outline", (identifier,)
                 ))
-        placements = tuple(self.qubits.values())
+        placements = tuple(self.qubits[key] for key in sorted(self.qubits))
         for index, first in enumerate(placements):
             for second in placements[index + 1:]:
                 distance = math.hypot(first.x_um - second.x_um, first.y_um - second.y_um)
@@ -130,10 +130,47 @@ class QuantumChipLayout:
                         "MIN_SPACING", "qubit footprints violate declared minimum spacing",
                         (first.identifier, second.identifier),
                     ))
+        # Centerline crossings are a generic connectivity warning/error: they
+        # are independent of layer rules, but a straight-line preview cannot
+        # silently imply a routable path when two unrelated links intersect.
+        links = tuple(self.couplers[key] for key in sorted(self.couplers))
+        for index, first in enumerate(links):
+            a = self.qubits[first.source]
+            b = self.qubits[first.target]
+            for second in links[index + 1:]:
+                if {first.source, first.target} & {second.source, second.target}:
+                    # A shared logical endpoint is an intentional junction.
+                    continue
+                c = self.qubits[second.source]
+                d = self.qubits[second.target]
+                if self._properly_intersects(a, b, c, d):
+                    violations.append(LayoutViolation(
+                        "COUPLER_CROSSING",
+                        "unrelated straight coupler centerlines cross",
+                        (first.identifier, second.identifier),
+                    ))
+        violations.sort(key=lambda item: (item.code, item.objects, item.message))
         return LayoutReport(
             not violations, len(self.qubits), len(self.couplers), tuple(violations),
             ("Geometric checks use circular footprints and a generic spacing rule; no PDK rules are loaded.",),
         )
+
+    @staticmethod
+    def _properly_intersects(a, b, c, d):
+        """Return whether two segments cross at an interior point.
+
+        Endpoint touches and collinear overlap are deliberately not treated as
+        crossings here. This is a coarse logical-preview check, not a routing
+        or width-aware clearance calculation.
+        """
+        def orientation(p, q, r):
+            return ((q.x_um - p.x_um) * (r.y_um - p.y_um)
+                    - (q.y_um - p.y_um) * (r.x_um - p.x_um))
+
+        first_c, first_d = orientation(a, b, c), orientation(a, b, d)
+        second_a, second_b = orientation(c, d, a), orientation(c, d, b)
+        return ((first_c < 0 < first_d or first_d < 0 < first_c)
+                and (second_a < 0 < second_b or second_b < 0 < second_a))
 
     def as_dict(self):
         return {

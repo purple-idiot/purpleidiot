@@ -79,6 +79,7 @@ jobs:
               "idiot/quenting/layout_engine.py",
               "idiot/quenting/gdsii_writer.py",
               "idiot/quenting/gdsii_validation.py",
+              "idiot/quenting/klayout_validation.py",
               "idiot/quenting/models.py",
               "idiot/quenting/circuit.py",
               "idiot/quenting/simulator.py",

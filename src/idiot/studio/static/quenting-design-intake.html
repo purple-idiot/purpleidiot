@@ -143,6 +143,9 @@
     <div class="actions"><button id="generate-gdsii" disabled>Generate GDSII export</button></div>
     <p id="gdsii-status" class="status" role="status" aria-live="polite"></p>
     <div id="gdsii-export-list" class="grid"></div>
+    <h3>Process verification</h3>
+    <p class="muted">DRC runs only when the Studio host has an explicitly configured KLayout executable, trusted DRC deck, output directory and exact approved PDK digest. A completed run is not automatically a zero-violation result.</p>
+    <div id="drc-run-list" class="grid"></div>
     <div class="notice">The GDSII writer and in-process record read-back validate file structure and declared layer bindings. They do not validate the real foundry process, DRC/LVS, minimum spacing, EM, mask rules or fabrication readiness. KLayout read-back is optional and runs only if KLayout is installed on the Studio host. No DRC deck is assumed.</div>
   </section>
   <div class="notice">Current boundary: after explicit approval of illustrative synthetic targets, Quenting generates a process-neutral ChipSpecification and can compile a structural JSON/SVG layout preview. That preview does not establish spacing, overlap, impedance, PDK DRC/LVS, EM, thermal behavior, mask readiness or fabrication approval. Substrate, junction process and PDK remain unselected. A real solver, QPU and foundry are never assumed.</div>

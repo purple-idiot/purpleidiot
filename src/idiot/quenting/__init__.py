@@ -138,7 +138,8 @@ __all__ = [
     "STATISTICAL_ANALYSIS_SCHEMA_VERSION", "ExponentialDecayStatisticalFit", "LinearFit", "LinearModelSelection", "StatisticalCharacterizationAnalyzer",
     "DEFECT_ANALYSIS_SCHEMA_VERSION", "DefectCategory", "NonconformanceRecord", "FailureAnalysisObservation", "ContainmentAction", "CorrectiveActionReference", "DefectAnalysisReport", "DefectAnalysisLedger",
     "PROCESS_ANALYTICS_SCHEMA_VERSION", "ProcessMeasurement", "DieYieldObservation", "ControlSignal", "ProcessControlReport", "ProcessCapabilityReport", "YieldSummary", "ManufacturingProcessAnalytics",    "RELIABILITY_QUALIFICATION_SCHEMA_VERSION", "ReliabilityTestPlan", "ReliabilityExposure", "ReliabilitySummary", "QualificationRequirement", "QualificationPlan", "QualificationEvidence", "QualificationReport", "AdapterCapabilities", "AdapterRequest", "AdapterResult", "AdapterValidationReport", "ReliabilityQualificationLedger", "validate_adapter_exchange",
-    "REFERENCE_REVIEW_SCHEMA_VERSION", "REQUIRED_REVIEW_CHECKS", "ReviewFinding", "ReferenceIndependentReview", "ReferenceIndependentReviewReport", "build_reference_independent_review", "verify_reference_independent_review"
+    "REFERENCE_REVIEW_SCHEMA_VERSION", "REQUIRED_REVIEW_CHECKS", "ReviewFinding", "ReferenceIndependentReview", "ReferenceIndependentReviewReport", "build_reference_independent_review", "verify_reference_independent_review",
+    "TransmonDriveCalibration", "calibrate_transmon_drive"
 ]
 from .characterization_templates import (CHARACTERIZATION_TEMPLATE_SCHEMA_VERSION, CharacterizationTemplate, CharacterizationTemplateCatalog, standard_characterization_templates)
 from .statistical_analysis import (STATISTICAL_ANALYSIS_SCHEMA_VERSION, ExponentialDecayStatisticalFit, LinearFit, LinearModelSelection, StatisticalCharacterizationAnalyzer)
@@ -153,3 +154,5 @@ from .manufacturing_reliability_qualification import (RELIABILITY_QUALIFICATION_
 
 
 from .reference_independent_review import (REFERENCE_REVIEW_SCHEMA_VERSION, REQUIRED_REVIEW_CHECKS, ReviewFinding, ReferenceIndependentReview, ReferenceIndependentReviewReport, build_reference_independent_review, verify_reference_independent_review)
+
+from .transmon_control import TransmonDriveCalibration, calibrate_transmon_drive

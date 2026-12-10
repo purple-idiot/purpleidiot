@@ -67,6 +67,20 @@ class Case:
             },
         ]
 
+    def propose_reference_design(self, profile_id):
+        """Create pending feature proposals for an explicitly selected profile.
+
+        The profile is never selected implicitly. Every proposal starts pending;
+        the caller must record an accept/reject decision before approval.
+        """
+        from .proposal import build_reference_design_proposal
+
+        return build_reference_design_proposal(
+            case_id=self.case_id,
+            objective=self.objective,
+            profile_id=profile_id,
+        )
+
     def as_dict(self):
         """Return the current case definition without adding inferred values."""
         return {

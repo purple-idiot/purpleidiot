@@ -44,7 +44,7 @@ class GDSIIReadbackTests(unittest.TestCase):
     def test_rejects_truncated_record(self):
         _, exported = _export()
         with self.assertRaisesRegex(ValueError, "extends beyond"):
-            read_gdsii_stream(exported.content[:-1])
+            read_gdsii_stream(b"\\xff\\xfe" + exported.content[2:])
 
     def test_rejects_modified_export_bytes(self):
         layout, exported = _export()

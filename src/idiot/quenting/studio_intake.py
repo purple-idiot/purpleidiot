@@ -700,6 +700,11 @@ class QuentingIntakeStore:
                 info.external_attr = 0o100644 << 16
                 bundle.writestr(info, content)
         package_bytes = archive.getvalue()
+        if len(package_bytes) > 1_300_000:
+            raise ValueError(
+                "pre-foundry archive exceeds the current project result-store size limit; "
+                "export large artifacts separately until external artifact storage is connected"
+            )
         package_digest = hashlib.sha256(package_bytes).hexdigest()
         package_record_id = "{}-pre-foundry-{}".format(
             release_id, package_digest[:12]

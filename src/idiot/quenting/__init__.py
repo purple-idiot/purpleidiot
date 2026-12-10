@@ -5,9 +5,11 @@ quantum-state analysis and repetition-code examples; platform parameter schemas;
 and explicit layout, fabrication, laboratory and production-evidence workflows.
 Physical-device and foundry workflows are not claims of hardware validation.
 """
-from .layout_engine import (LAYOUT_COMPILER_SCHEMA_VERSION, LayoutIssue, PhysicalLayoutArtifact, PhysicalLayoutReport, compile_physical_layout, validate_physical_geometry)
 
 from .chip_spec import (CHIP_SPEC_SCHEMA_VERSION, ChipComponent, ChipNet, ChipSpecification, PhysicalPrimitive, build_two_qubit_transmon_reference)
+
+from .layout_engine import (LAYOUT_COMPILER_SCHEMA_VERSION, LayoutIssue, PhysicalLayoutArtifact, PhysicalLayoutReport, compile_physical_layout, validate_physical_geometry)
+
 
 from .circuit import Circuit, GateOperation, OptimizationReport, OptimizationResult
 from .target import (TARGET_PROFILE_SCHEMA_VERSION, TargetCompatibilityIssue, TargetCompatibilityReport, TargetProfile, validate_circuit_for_target)

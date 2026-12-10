@@ -275,8 +275,8 @@ class QuentingIntakeStore:
             layout, manifest, bindings, cell_name=cell_name
         )
         readback = verify_chip_gdsii_export(export, layout)
-        record_id = "{}-gds-{}".format(
-            layout.design_id, export.byte_digest[:12]
+        record_id = "{}-gds-{}-{}".format(
+            layout.design_id, manifest.digest()[:8], export.byte_digest[:8]
         )
         for existing in self._list_latest(project_id, "gdsii_export"):
             if (

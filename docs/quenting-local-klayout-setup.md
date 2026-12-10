@@ -1,5 +1,11 @@
 # Project-local KLayout setup (Windows)
 
+KLayout is an optional external tool. Quenting does not install or update it automatically.
+
+**Official download page:** https://www.klayout.de/build.html
+
+Choose the Windows 64-bit ZIP archive (`klayout-0.30.13-win64.zip`), not the installer. The official page lists 0.30.14 as unavailable for Windows and publishes the ZIP checksum for 0.30.13. The ZIP contains the executable and required DLLs and can be run after extraction without a system installation.
+
 Quenting uses a portable KLayout ZIP under `.tools/klayout/`. It does not run the KLayout installer, write to Program Files, modify the machine PATH, or require administrator privileges.
 
 ## Provision KLayout in this checkout
@@ -20,7 +26,7 @@ The script:
 4. probes `klayout_app.exe -v`;
 5. sets process-local `QUENTING_KLAYOUT_EXECUTABLE` and PATH values.
 
-The official download page currently lists 0.30.14 as unavailable for Windows and 0.30.13 as the newest Windows ZIP. The script pins that available Windows archive rather than assuming the Linux/macOS version is also available for Windows.
+The setup is deliberately pinned to the Windows package available on the official page. When a newer Windows ZIP becomes available, update the pinned version and checksum after reviewing the release page.
 
 ## Verify
 
@@ -30,7 +36,7 @@ $env:QUENTING_KLAYOUT_EXECUTABLE
 python -m idiot.quenting.host_preflight
 ```
 
-The `.tools/` directory is Git-ignored. Do not commit downloaded binaries or extracted tool files.
+The `.tools/` directory is Git-ignored. Do not commit downloaded binaries or extracted tool files. To download manually, use the official page above; Quenting's setup script performs the same project-local extraction and checksum verification.
 
 ## DRC is a separate configuration
 

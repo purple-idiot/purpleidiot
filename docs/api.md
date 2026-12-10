@@ -1343,7 +1343,8 @@ The optimizer uses finite-difference Newton updates with backtracking and positi
 ### Quenting Q15.6 — Host-configured DRC execution
 
 - `POST /api/quenting/projects/{project_id}/gdsii-exports/{artifact_id}/drc` — request execution of the host-configured KLayout DRC deck against the exact saved GDSII export.
-- `GET /api/quenting/projects/{project_id}/drc-runs` — list immutable DRC execution records and retained report artifacts.
+- `GET /api/quenting/projects/{project_id}/drc-runs` — list immutable DRC execution records and report metadata without transferring report bytes.
+- `GET /api/quenting/projects/{project_id}/drc-runs/{artifact_id}` — retrieve one exact DRC record and retained report bytes.
 
 The host must configure `QUENTING_KLAYOUT_EXECUTABLE`, `QUENTING_DRC_DECK_PATH`, `QUENTING_DRC_OUTPUT_ROOT` and `QUENTING_DRC_PDK_DIGEST`. The last value must exactly match the selected PDK manifest digest; otherwise execution is blocked. Clients cannot submit executable paths or deck scripts. A completed deck execution is not a zero-violation result; the saved `.lyrdb` report must be reviewed. No LVS or fabrication sign-off is inferred.
 

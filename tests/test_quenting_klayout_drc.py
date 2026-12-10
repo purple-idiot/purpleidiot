@@ -74,6 +74,7 @@ class KLayoutDRCExecutionTests(unittest.TestCase):
                 export, layout, pdk, deck, "klayout", output, runner=fake_runner,
             )
             self.assertEqual(result.status, "failed")
+            self.assertEqual(result.error_code, "klayout_drc_nonzero_exit")
             self.assertEqual(result.provider_metadata["exit_code"], 1)
             self.assertEqual(
                 base64.b64decode(result.provider_metadata["report_artifacts"][0]["content_base64"]),

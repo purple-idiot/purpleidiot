@@ -757,3 +757,16 @@ PR #256 is merged. Latest-head PR CI #47845949520 passed all ten jobs. Post-merg
 - Verify saved layout metadata and SVG survive Studio restart.
 - Verify the Studio preview is sandboxed and displays the structural validation warnings.
 - Preserve the explicit boundary that structural validation is not PDK DRC/LVS, spacing/overlap, impedance, EM, thermal, mask or fabrication validation.
+
+
+## Q15.5 — PDK manifest and GDSII handoff
+
+- Validate imported PDK manifest schema, units, layer identities and digest; reject invalid manifests.
+- Mark the built-in reference map as synthetic and not-for-fabrication.
+- Require explicit geometry-role bindings for every used physical layer role.
+- Reject missing roles, duplicate bindings, unknown layer names and purpose mismatches.
+- Generate deterministic GDSII bytes and verify the in-process record structure, cell identity, layer counts and byte digest.
+- Persist the export with exact layout and PDK manifest lineage; repeated identical exports are idempotent.
+- Verify GDSII bytes survive project restart and can be downloaded.
+- KLayout host read-back must report passed/not_available/failed distinctly and must never be confused with DRC/LVS.
+- Do not report process-specific DRC/LVS, EM, thermal or fabrication acceptance without trusted external decks and evidence.

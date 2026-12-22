@@ -21,6 +21,7 @@ from app.customers import authenticate_customer, create_customer, create_site, l
 from app.schemas import DeploymentRequest
 from app.releases import MAX_ARCHIVE_BYTES, list_releases, select_release, store_release
 from app.domains import create_domain, list_domains, list_all_domains, verify_domain
+from app.publishing import enqueue_publication, publication_status, rollback_release
 
 app = FastAPI(
     title="Picho Hosting Control Plane",
@@ -227,7 +228,35 @@ def customer_select_release(
 
 
 
-@app.get("/api/v1/admin/domains", tags=["admin"])
+
+
+@app.get("/api/v1/customer/sites/{site_id}/publications", tags=["customer publishing"])
+def customer_publications(site_id: UUID, identity: dict = Depends(customer_identity)) -> list[dict[str, object]]:
+    return publication_status(identity["tenant_id"], site_id)
+
+
+@app.post("/api/v1/customer/sites/{site_id}/releases/{release_id}/publish", tags=["customer publishing"])
+def customer_publish_release(
+    site_id: UUID, release_id: UUID, identity: dict = Depends(customer_identity)
+) -> dict[str, object]:
+    result = enqueue_publication(identity["tenant_id"], site_id, release_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="release_not_found")
+    return result
+
+
+@app.post("/api/v1/customer/sites/{site_id}/releases/{release_id}/rollback", tags=["customer publishing"])
+def customer_rollback_release(
+    site_id: UUID, release_id: UUID, identity: dict = Depends(customer_identity)
+) -> dict[str, object]:
+    try:
+        result = rollback_release(identity["tenant_id"], site_id, release_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="release_not_found")
+    return result
+\n@app.get("/api/v1/admin/domains", tags=["admin"])
 def admin_domains(identity: dict = Depends(operator_identity)) -> list[dict[str, object]]:
     return list_all_domains()
 

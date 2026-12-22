@@ -50,13 +50,9 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 ### PH-06 — Website release archive registry
 
 - Tenant-scoped ZIP upload, immutable archive storage and SHA-256 integrity metadata.
-- ZIP validation rejects traversal paths, symlinks, encrypted archives, corrupt files and oversized archives.
-- Release history and tenant-scoped release selection (including selecting an earlier release).
-- Persistent archive volume mounted read-only into a dedicated non-root publisher.
-- Customer publication requests are queued and processed by a separate worker with lease fencing.
-- ZIP extraction rejects traversal, symlinks, special files, reserved secrets paths, duplicate paths and file/directory collisions.
-- Files are extracted into immutable tenant/site/release directories with restrictive file permissions.
-- A published-release pointer is switched transactionally only after extraction succeeds; the previous live release remains active on failure.
+- Upload validation rejects traversal paths, symlinks, encrypted archives, corrupt files and oversized archives.
+- Release history and tenant-scoped release selection.
+- Original ZIP files are stored in a persistent artifact volume; the API does not execute customer content.
 
 ### PH-07 — Custom domain ownership verification
 
@@ -64,9 +60,16 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Picho generates a unique TXT challenge under _picho-verification.hostname.
 - Verification checks the DNS TXT record and records verified status.
 - Domain ownership and site association are tenant-scoped.
-- Verified custom hostnames are routed by Nginx to a separate read-only static origin.
-- The origin uses a dedicated PostgreSQL role with SELECT-only access and a read-only site volume.
-- No certificate issuance, HTTPS termination, DNS automation or dynamic workload execution is enabled.
+- Domain verification does not itself activate routing or issue certificates.
+
+### PH-08 — Static website publishing
+
+- Publication requests are queued and processed by a separate non-root worker with lease fencing.
+- Worker validates archive paths and file types, rejects symlinks and special files, and enforces compressed/expanded size and file-count limits.
+- Static content is extracted into immutable tenant/site/release directories; customer files are never executed.
+- The active published-release pointer changes transactionally only after extraction succeeds. A failed publication leaves the previous live release intact.
+- Nginx routes verified custom hostnames to a separate static origin with a read-only site volume and a SELECT-only PostgreSQL identity.
+- Static websites are served over HTTP only. TLS issuance, renewal and dynamic application runtimes are not enabled.
 
 PH-05 through PH-08 are MVP foundations, not a public production launch. Email verification, MFA, password recovery, multi-user invitations, billing, production TLS, mailbox hosting, dynamic workload execution, rate limiting and production backup/restore remain future milestones. Customer registration currently has no email verification or abuse/rate-limit layer and must not be exposed publicly until those controls are implemented.
 

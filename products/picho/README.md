@@ -62,6 +62,14 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Domain ownership and site association are tenant-scoped.
 - Domain verification does not itself activate routing or issue certificates.
 
+### PH-08 — Static website publishing
+
+- Publication requests are queued and processed by a separate non-root worker with lease fencing.
+- Worker validates archive paths and file types, rejects symlinks and special files, and enforces compressed/expanded size and file-count limits.
+- Static content is extracted into immutable tenant/site/release directories; customer files are never executed.
+- The active published-release pointer changes transactionally only after extraction succeeds. A failed publication leaves the previous live release intact.
+- Nginx routes verified custom hostnames to a separate static origin with a read-only site volume and a SELECT-only PostgreSQL identity.
+- Static websites are served over HTTPS through the PH-09 Caddy edge when DNS and public ingress are configured. Dynamic application runtimes remain disabled.
 ### PH-09 — Secure public hosting
 
 - Caddy is the HTTPS edge in front of the existing Nginx router.
@@ -71,16 +79,8 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - The edge binds to loopback by default. Public ingress requires an explicit operator setting plus DNS and firewall configuration.
 - Cloudflare DNS automation and Cloudflare Tunnel are not enabled yet.
 
-### PH-08 — Static website publishing
 
-- Publication requests are queued and processed by a separate non-root worker with lease fencing.
-- Worker validates archive paths and file types, rejects symlinks and special files, and enforces compressed/expanded size and file-count limits.
-- Static content is extracted into immutable tenant/site/release directories; customer files are never executed.
-- The active published-release pointer changes transactionally only after extraction succeeds. A failed publication leaves the previous live release intact.
-- Nginx routes verified custom hostnames to a separate static origin with a read-only site volume and a SELECT-only PostgreSQL identity.
-- Static websites are served over HTTPS through the PH-09 Caddy edge when DNS and public ingress are configured. Dynamic application runtimes remain disabled.
-
-PH-05 through PH-08 are MVP foundations, not a public production launch. Email verification, MFA, password recovery, multi-user invitations, billing, Cloudflare integration, mailbox hosting, dynamic workload execution, rate limiting and production backup/restore remain future milestones. Customer registration currently has no email verification or abuse/rate-limit layer and must not be exposed publicly until those controls are implemented.
+PH-05 through PH-09 are MVP foundations, not a public production launch. Email verification, MFA, password recovery, multi-user invitations, billing, Cloudflare integration, mailbox hosting, dynamic workload execution, rate limiting and production backup/restore remain future milestones. Customer registration currently has no email verification or abuse/rate-limit layer and must not be exposed publicly until those controls are implemented.
 
 ## Quick start
 

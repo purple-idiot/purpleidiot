@@ -84,7 +84,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 
 - New customer registrations create pending accounts and do not issue customer sessions.
 - A cryptographically random, single-use verification token is emailed; only its SHA-256 digest is stored.
-- Verification links expire after 24 hours. Opening a link displays a confirmation form; the token is consumed only when the user submits it, avoiding accidental consumption by link-preview scanners.
+- Verification links expire after 24 hours. The token stays in the URL fragment, is not sent in HTTP requests, and is consumed only when the user submits the confirmation form.
 - Customer login is blocked until the email is verified. Legacy customer tokens without the verified-email claim are rejected after this upgrade.
 - Verification resend uses separate per-IP and per-email hourly limits and returns a generic response to avoid disclosing whether an address is registered.
 - SMTP delivery is configured through environment variables. Registration fails closed if email delivery is not configured or fails; the pending account can request a resend.

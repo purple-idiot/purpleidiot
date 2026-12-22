@@ -20,7 +20,7 @@ from app.deployments import create_deployment, get_deployment, list_deployments,
 from app.customers import authenticate_customer, create_customer, create_site, list_sites, list_customers, list_tenants, list_all_sites
 from app.schemas import DeploymentRequest
 from app.releases import MAX_ARCHIVE_BYTES, list_releases, select_release, store_release
-from app.domains import create_domain, list_domains, verify_domain
+from app.domains import create_domain, list_domains, list_all_domains, verify_domain
 
 app = FastAPI(
     title="Picho Hosting Control Plane",
@@ -211,6 +211,12 @@ def customer_select_release(
     if release is None:
         raise HTTPException(status_code=404, detail="release_not_found")
     return release
+
+
+
+@app.get("/api/v1/admin/domains", tags=["admin"])
+def admin_domains(identity: dict = Depends(operator_identity)) -> list[dict[str, object]]:
+    return list_all_domains()
 
 @app.get("/api/v1/admin/summary", tags=["admin"])
 def admin_summary(identity: dict = Depends(operator_identity)) -> dict[str, int]:

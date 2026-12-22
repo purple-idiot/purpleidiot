@@ -5,7 +5,7 @@ from pathlib import Path
 from uuid import UUID
 
 import psycopg
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -22,6 +22,7 @@ from app.schemas import DeploymentRequest
 from app.releases import MAX_ARCHIVE_BYTES, list_releases, select_release, store_release
 from app.domains import create_domain, list_domains, list_all_domains, verify_domain
 from app.publishing import enqueue_publication, publication_status, rollback_release
+from app.security import enforce_login_rate_limit, enforce_registration_rate_limit
 
 app = FastAPI(
     title="Picho Hosting Control Plane",
@@ -124,8 +125,9 @@ def platform_info() -> dict[str, object]:
 
 
 @app.post("/api/v1/auth/token", tags=["authentication"])
-def create_token(request: TokenRequest) -> dict[str, object]:
+def create_token(request: TokenRequest, http_request: Request) -> dict[str, object]:
     """Exchange the configured bootstrap operator credentials for a short-lived token."""
+    enforce_login_rate_limit(http_request, request.email)
     identity = authenticate_bootstrap_user(request.email, request.password)
     _, _, secret = auth_config()
     token = issue_access_token(identity["sub"], identity["role"], secret)
@@ -294,8 +296,9 @@ def admin_deployments(limit: int = Query(default=100, ge=1, le=500),
     return list_all_deployments(limit)
 
 @app.post("/api/v1/customers/register", status_code=201, tags=["customers"])
-def register_customer(request: CustomerRegistration) -> dict[str, object]:
+def register_customer(request: CustomerRegistration, http_request: Request) -> dict[str, object]:
     """Create a customer identity and its initial owner workspace."""
+    enforce_registration_rate_limit(http_request)
     _, _, secret = auth_config()
     try:
         customer = create_customer(request.email, request.password, request.workspace_name, request.workspace_slug)
@@ -307,8 +310,9 @@ def register_customer(request: CustomerRegistration) -> dict[str, object]:
 
 
 @app.post("/api/v1/customers/token", tags=["customers"])
-def customer_token(request: TokenRequest) -> dict[str, object]:
+def customer_token(request: TokenRequest, http_request: Request) -> dict[str, object]:
     """Exchange customer credentials for a tenant-scoped access token."""
+    enforce_login_rate_limit(http_request, request.email)
     _, _, secret = auth_config()
     customer = authenticate_customer(request.email, request.password)
     if customer is None:

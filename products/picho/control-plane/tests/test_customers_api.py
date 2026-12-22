@@ -88,12 +88,12 @@ class CustomerIdentityTests(unittest.TestCase):
     @patch("app.main.list_customers")
     @patch("app.main.list_tenants")
     @patch("app.main.list_all_sites")
-    @patch("app.main.list_all_deployments")
+    @patch("app.main.count_all_deployments")
     def test_admin_summary_is_operator_only(self, deployments, sites, tenants, customers):
         customers.return_value = [{"id":"c1"}]
         tenants.return_value = [{"id":"t1"}]
         sites.return_value = [{"id":"s1"}]
-        deployments.return_value = [{"id":"d1"}]
+        deployments.return_value = 1
         token = issue_access_token("operator@example.test", "operator",
             "test-only-secret-with-at-least-32-bytes")
         response = self.client.get("/api/v1/admin/summary",

@@ -32,7 +32,16 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Python SDK for the shared control-plane API.
 - Workload execution remains disabled; requests are recorded, not built or deployed.
 
-PH-02 and PH-03 are engineering foundations, not a production-ready customer hosting launch. Customer signup, multi-user organizations, MFA, password recovery, billing, domains, production TLS, mailbox hosting and customer workload provisioning remain future milestones.
+### PH-05 — Customer identity and workspace foundation
+
+- Customer registration and credential exchange with salted PBKDF2-HMAC-SHA256 password hashes.
+- Short-lived signed customer tokens carrying a tenant identifier.
+- Initial owner membership and tenant workspace creation.
+- Tenant-scoped website project records with shared/dedicated plan selection.
+- Customer site endpoints enforce customer-role tokens and tenant scoping.
+- Migration 003 creates customer, tenant, membership and site tables.
+
+PH-05 is an MVP identity and project foundation, not a public production launch. Email verification, MFA, password recovery, multi-user invitations, billing, domains, artifact uploads, production TLS, mailbox hosting and customer workload provisioning remain future milestones. Customer registration currently has no email verification or abuse/rate-limit layer and must not be exposed publicly until those controls are implemented.
 
 ## Quick start
 
@@ -77,15 +86,17 @@ docker compose down
 
 Persistent PostgreSQL data is kept in the named `picho_pgdata` volume. `docker compose down -v` deletes that volume and must not be used where data needs to be retained.
 
-## PH-03 migration
+## Database migrations
 
 Before using deployment endpoints, apply the SQL migration through the controlled operator migration process:
 
 ```bash
-docker compose exec -T db psql -U picho -d picho < ../control-plane/migrations/001_deployments.sql
+for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql; do
+  docker compose exec -T db psql -v ON_ERROR_STOP=1 -U picho -d picho < "$migration"
+done
 ```
 
-Run the command from `products/picho/deploy`. This creates the deployment-intent table and tenant-scoped idempotency constraint. The API does not run schema migrations automatically.
+Run the command from `products/picho/deploy`. These migrations create deployment intent, worker lease, customer identity, tenant, membership and website project tables. The API does not run schema migrations automatically.
 
 ## Deployment boundary
 

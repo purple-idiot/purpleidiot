@@ -55,7 +55,15 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Persistent artifact volume mounted into the non-root API container.
 - Archive selection is metadata only; no build, extraction or public serving is enabled.
 
-PH-05/06 are MVP foundations, not a public production launch. Email verification, MFA, password recovery, multi-user invitations, billing, domain verification, production TLS, mailbox hosting, isolated workload execution and public release serving remain future milestones. Customer registration currently has no email verification or abuse/rate-limit layer and must not be exposed publicly until those controls are implemented.
+### PH-07 — Custom domain ownership verification
+
+- Customer can attach a custom hostname to a website project.
+- Picho generates a unique TXT challenge under _picho-verification.hostname.
+- Verification checks the DNS TXT record and records verified status.
+- Domain ownership and site association are tenant-scoped.
+- No DNS changes, certificate issuance or public routing are automated yet.
+
+PH-05/06/07 are MVP foundations, not a public production launch. Email verification, MFA, password recovery, multi-user invitations, billing, production TLS, mailbox hosting, isolated workload execution and public release serving remain future milestones. Customer registration currently has no email verification or abuse/rate-limit layer and must not be exposed publicly until those controls are implemented.
 
 ## Quick start
 
@@ -105,12 +113,12 @@ Persistent PostgreSQL data is kept in the named `picho_pgdata` volume. `docker c
 Before using deployment endpoints, apply the SQL migration through the controlled operator migration process:
 
 ```bash
-for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql ../control-plane/migrations/004_site_releases.sql; do
+for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql ../control-plane/migrations/004_site_releases.sql ../control-plane/migrations/005_custom_domains.sql; do
   docker compose exec -T db psql -v ON_ERROR_STOP=1 -U picho -d picho < "$migration"
 done
 ```
 
-Run the command from `products/picho/deploy`. These migrations create deployment intent, worker lease, customer identity, tenant, membership, website project and release registry tables. The API does not run schema migrations automatically.
+Run the command from `products/picho/deploy`. These migrations create deployment intent, worker lease, customer identity, tenant, membership, website project, release registry and custom domain tables. The API does not run schema migrations automatically.
 
 ## Deployment boundary
 

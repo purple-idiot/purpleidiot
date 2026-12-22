@@ -9,9 +9,17 @@ ALTER TABLE picho_deployments
     ADD COLUMN IF NOT EXISTS started_at TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS finished_at TIMESTAMPTZ;
 
-ALTER TABLE picho_deployments
-    ADD CONSTRAINT picho_deployments_attempt_count_check CHECK (attempt_count >= 0),
-    ADD CONSTRAINT picho_deployments_max_attempts_check CHECK (max_attempts BETWEEN 1 AND 10);
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'picho_deployments_attempt_count_check') THEN
+        ALTER TABLE picho_deployments
+            ADD CONSTRAINT picho_deployments_attempt_count_check CHECK (attempt_count >= 0);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'picho_deployments_max_attempts_check') THEN
+        ALTER TABLE picho_deployments
+            ADD CONSTRAINT picho_deployments_max_attempts_check CHECK (max_attempts BETWEEN 1 AND 10);
+    END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS picho_deployments_worker_queue_idx
     ON picho_deployments (created_at ASC)

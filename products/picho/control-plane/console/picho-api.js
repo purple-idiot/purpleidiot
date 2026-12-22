@@ -178,6 +178,8 @@
     if(state.mode==="customer"&&state.page==="sites")customerSitesView();
     else if(state.mode==="customer"&&state.page==="overview")customerOverviewView();
     else if(state.page==="deployments")deploymentView();
+    else if(state.mode==="admin"&&state.page==="overview")adminOverviewView();
+    else if(state.mode==="admin"&&["customers","tenants","projects"].includes(state.page))adminCollectionView(state.page);
   };
   function enterSession(accessToken, accountRole) {
     sessionStorage.setItem(tokenKey,accessToken);

@@ -16,13 +16,13 @@ from app.auth import (
     current_identity,
     issue_access_token,
 )
-from app.deployments import create_deployment, get_deployment, list_deployments
-from app.customers import authenticate_customer, create_customer, create_site, list_sites
+from app.deployments import create_deployment, get_deployment, list_deployments, list_all_deployments
+from app.customers import authenticate_customer, create_customer, create_site, list_sites, list_customers, list_tenants, list_all_sites
 from app.schemas import DeploymentRequest
 
 app = FastAPI(
     title="Picho Hosting Control Plane",
-    version="0.3.1",
+    version="0.4.0",
     description=(
         "Picho infrastructure control plane. Deployment intents can be recorded; "
         "customer workload provisioning is not enabled."
@@ -54,7 +54,14 @@ def customer_identity(identity: dict = Depends(current_identity)) -> dict:
     return identity
 
 
-def database_is_ready() -> bool:
+
+
+
+def operator_identity(identity: dict = Depends(current_identity)) -> dict:
+    if identity.get("role") != "operator":
+        raise HTTPException(status_code=403, detail="operator_account_required")
+    return identity
+\n\ndef database_is_ready() -> bool:
     """Return whether PostgreSQL accepts a simple query."""
     try:
         with psycopg.connect(
@@ -90,7 +97,7 @@ def platform_info() -> dict[str, object]:
     """Describe the current product boundary without exposing infrastructure secrets."""
     return {
         "product": "Picho Hosting",
-        "phase": "PH-03",
+        "phase": "PH-05",
         "hosting_modes": ["shared", "dedicated"],
         "customer_provisioning_enabled": False,
         "deployment_intents_enabled": True,
@@ -123,7 +130,38 @@ def read_current_identity(identity: dict = Depends(current_identity)) -> dict[st
 
 
 
-@app.post("/api/v1/customers/register", status_code=201, tags=["customers"])
+
+
+@app.get("/api/v1/admin/summary", tags=["admin"])
+def admin_summary(identity: dict = Depends(operator_identity)) -> dict[str, int]:
+    customers = list_customers()
+    tenants = list_tenants()
+    sites = list_all_sites()
+    deployments = list_all_deployments(100)
+    return {"customers": len(customers), "tenants": len(tenants), "sites": len(sites),
+            "deployments": len(deployments)}
+
+
+@app.get("/api/v1/admin/customers", tags=["admin"])
+def admin_customers(identity: dict = Depends(operator_identity)) -> list[dict[str, object]]:
+    return list_customers()
+
+
+@app.get("/api/v1/admin/tenants", tags=["admin"])
+def admin_tenants(identity: dict = Depends(operator_identity)) -> list[dict[str, object]]:
+    return list_tenants()
+
+
+@app.get("/api/v1/admin/sites", tags=["admin"])
+def admin_sites(identity: dict = Depends(operator_identity)) -> list[dict[str, object]]:
+    return list_all_sites()
+
+
+@app.get("/api/v1/admin/deployments", tags=["admin"])
+def admin_deployments(limit: int = Query(default=100, ge=1, le=500),
+                      identity: dict = Depends(operator_identity)) -> list[dict[str, object]]:
+    return list_all_deployments(limit)
+\n@app.post("/api/v1/customers/register", status_code=201, tags=["customers"])
 def register_customer(request: CustomerRegistration) -> dict[str, object]:
     """Create a customer identity and its initial owner workspace."""
     _, _, secret = auth_config()

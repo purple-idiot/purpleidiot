@@ -228,6 +228,7 @@
     }
   });
   document.addEventListener("click",event=>{
+    if(event.target.closest("#picho-logout")){event.preventDefault();sessionStorage.removeItem(tokenKey);sessionStorage.removeItem(roleKey);state.mode="admin";state.page="overview";document.getElementById("picho-logout")?.remove();loginView();return;}
     if(event.target.closest("#picho-refresh-deployments"))loadDeployments();
     const mode=event.target.closest("[data-mode]");
     if(!mode)return;

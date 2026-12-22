@@ -181,6 +181,13 @@
     else if(state.mode==="admin"&&state.page==="overview")adminOverviewView();
     else if(state.mode==="admin"&&["customers","tenants","projects"].includes(state.page))adminCollectionView(state.page);
   };
+  function addSessionControls() {
+    const actions=document.querySelector(".top-actions");
+    if(!actions||document.getElementById("picho-logout"))return;
+    const button=document.createElement("button");
+    button.id="picho-logout";button.type="button";button.className="btn";button.textContent="Sign out";
+    actions.appendChild(button);
+  }
   function enterSession(accessToken, accountRole) {
     sessionStorage.setItem(tokenKey,accessToken);
     sessionStorage.setItem(roleKey,accountRole);
@@ -231,7 +238,7 @@
     else message("Operator access is required for platform administration.",true);
   },true);
   if(token()){
-    api("/api/v1/auth/me").then(identity=>{sessionStorage.setItem(roleKey,identity.role);state.mode=identity.role==="customer"?"customer":"admin";window.renderPage();})
+    api("/api/v1/auth/me").then(identity=>{sessionStorage.setItem(roleKey,identity.role);state.mode=identity.role==="customer"?"customer":"admin";addSessionControls();document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("selected",b.dataset.mode===state.mode));window.renderPage();})
       .catch(()=>{sessionStorage.removeItem(tokenKey);sessionStorage.removeItem(roleKey);loginView();});
   }else loginView();
 })();

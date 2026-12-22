@@ -25,10 +25,10 @@ from app.publishing import enqueue_publication, publication_status, rollback_rel
 
 app = FastAPI(
     title="Picho Hosting Control Plane",
-    version="0.4.0",
+    version="0.5.0",
     description=(
-        "Picho infrastructure control plane. Deployment intents can be recorded; "
-        "customer workload provisioning is not enabled."
+        "Picho control plane for customer workspaces, static release publication and verified custom domains. "
+        "Customer code execution and dynamic runtimes are not enabled."
     ),
 )
 
@@ -107,7 +107,7 @@ def platform_info() -> dict[str, object]:
     """Describe the current product boundary without exposing infrastructure secrets."""
     return {
         "product": "Picho Hosting",
-        "phase": "PH-07",
+        "phase": "PH-08",
         "hosting_modes": ["shared", "dedicated"],
         "customer_provisioning_enabled": False,
         "deployment_intents_enabled": True,
@@ -117,7 +117,8 @@ def platform_info() -> dict[str, object]:
         "customer_workspaces_enabled": True,
         "release_archive_registry_enabled": True,
         "domain_ownership_verification_enabled": True,
-        "public_website_serving_enabled": False,
+        "static_website_publication_enabled": True,
+        "dynamic_workload_execution_enabled": False,
     }
 
 

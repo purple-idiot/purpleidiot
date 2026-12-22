@@ -185,7 +185,7 @@
       '<div class="field"><label for="release-archive">ZIP archive</label><input id="release-archive" type="file" accept=".zip,application/zip" required></div>'+
       '<button class="btn primary" type="submit">Upload archive</button><p id="picho-release-feedback" style="grid-column:1/-1" role="status"></p></form></div>'+
       '<div class="panel"><div class="panel-head"><div><div class="panel-title">Release history</div><div class="panel-sub">Select a previously uploaded release version.</div></div></div><div id="picho-release-list" style="padding:0 20px 20px">Choose a website to view releases.</div></div>'+
-      '<div class="notice">Selecting a release updates the website's selected release metadata. It does not yet publish files to a public hosting origin.</div>';
+      '<div class="notice">Selecting a release updates the selected release metadata for this website. It does not yet publish files to a public hosting origin.</div>';
     const select=document.getElementById("release-site");
     try {
       const sites=await api("/api/v1/customer/sites");

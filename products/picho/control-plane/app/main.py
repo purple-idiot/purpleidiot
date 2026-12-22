@@ -27,7 +27,7 @@ app = FastAPI(
     title="Picho Hosting Control Plane",
     version="0.5.0",
     description=(
-        "Picho control plane for customer workspaces, static release publication and verified custom domains. "
+        "Picho control plane for customer workspaces, static release publication, verified domains and managed TLS. "
         "Customer code execution and dynamic runtimes are not enabled."
     ),
 )
@@ -107,11 +107,12 @@ def platform_info() -> dict[str, object]:
     """Describe the current product boundary without exposing infrastructure secrets."""
     return {
         "product": "Picho Hosting",
-        "phase": "PH-08",
+        "phase": "PH-09",
         "hosting_modes": ["shared", "dedicated"],
         "customer_provisioning_enabled": False,
         "deployment_intents_enabled": True,
         "cloudflare_integration": "planned",
+        "tls_edge": "caddy_on_demand",
         "mail_hosting": "planned",
         "authentication": "operator_and_customer",
         "customer_workspaces_enabled": True,

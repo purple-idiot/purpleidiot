@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from app.auth import (
     TOKEN_TTL_SECONDS,
-    _auth_config,
+    auth_config,
     authenticate_bootstrap_user,
     current_identity,
     issue_access_token,
@@ -19,7 +19,7 @@ from app.schemas import DeploymentRequest
 
 app = FastAPI(
     title="Picho Hosting Control Plane",
-    version="0.3.0",
+    version="0.3.1",
     description=(
         "Picho infrastructure control plane. Deployment intents can be recorded; "
         "customer workload provisioning is not enabled."
@@ -82,7 +82,7 @@ def platform_info() -> dict[str, object]:
 def create_token(request: TokenRequest) -> dict[str, object]:
     """Exchange the configured bootstrap operator credentials for a short-lived token."""
     identity = authenticate_bootstrap_user(request.email, request.password)
-    _, _, secret = _auth_config()
+    _, _, secret = auth_config()
     token = issue_access_token(identity["sub"], identity["role"], secret)
     return {
         "access_token": token,

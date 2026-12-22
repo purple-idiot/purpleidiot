@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 import smtplib
 from email.message import EmailMessage
-from urllib.parse import urlencode
+from urllib.parse import quote
 
 
 def send_verification_email(recipient: str, token: str) -> None:
@@ -22,8 +22,8 @@ def send_verification_email(recipient: str, token: str) -> None:
     use_starttls = os.getenv("PICHO_EMAIL_SMTP_STARTTLS", "true").lower() == "true"
     timeout = 10
 
-    query = urlencode({"token": token})
-    link = f"{base_url}/api/v1/customers/verify-email?{query}"
+    # Keep the bearer-like token in the URL fragment so it is not sent in HTTP requests or access logs.
+    link = f"{base_url}/api/v1/customers/verify-email#token={quote(token)}"
     message = EmailMessage()
     message["Subject"] = "Verify your Picho Hosting email address"
     message["From"] = sender

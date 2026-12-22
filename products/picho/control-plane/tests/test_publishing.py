@@ -111,7 +111,8 @@ class StaticOriginTests(unittest.TestCase):
             self.assertIn("Live", response.text)
             self.assertEqual(response.headers["x-content-type-options"], "nosniff")
             client.close()
-\n    def test_public_origin_requires_verified_hostname_mapping(self):
+
+    def test_public_origin_requires_verified_hostname_mapping(self):
         client = TestClient(origin_app)
         with patch("app.origin_server.resolve_site", return_value=None):
             response = client.get("/", headers={"host":"unverified.example.com"})

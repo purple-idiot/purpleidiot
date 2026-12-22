@@ -181,7 +181,7 @@ services:
       - picho_caddy_data:/data
       - picho_caddy_config:/config
     networks:
-      - picho_edge
+      - picho_front
       - picho_origin
     read_only: true
     tmpfs:
@@ -195,6 +195,8 @@ services:
 
 networks:
   picho_edge:
+    driver: bridge
+  picho_front:
     driver: bridge
   picho_data:
     driver: bridge

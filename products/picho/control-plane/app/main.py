@@ -108,7 +108,7 @@ def platform_info() -> dict[str, object]:
     """Describe the current product boundary without exposing infrastructure secrets."""
     return {
         "product": "Picho Hosting",
-        "phase": "PH-09",
+        "phase": "PH-10.1",
         "hosting_modes": ["shared", "dedicated"],
         "customer_provisioning_enabled": False,
         "deployment_intents_enabled": True,
@@ -116,6 +116,9 @@ def platform_info() -> dict[str, object]:
         "tls_edge": "caddy_on_demand",
         "mail_hosting": "planned",
         "authentication": "operator_and_customer",
+        "authentication_rate_limiting": "enabled",
+        "customer_email_verification": "not_enabled",
+        "mfa": "not_enabled",
         "customer_workspaces_enabled": True,
         "release_archive_registry_enabled": True,
         "domain_ownership_verification_enabled": True,

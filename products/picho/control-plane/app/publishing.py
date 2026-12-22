@@ -167,13 +167,20 @@ def enqueue_publication(tenant_id: str, site_id: UUID, release_id: UUID) -> dict
                 cursor.execute("""UPDATE picho_sites SET published_release_id=%s,status='active'
                     WHERE id=%s AND tenant_id=%s""", (str(release_id), str(site_id), tenant_id))
                 return {"release_id": str(release_id), "status": "published", "activated": True}
-            cursor.execute("""INSERT INTO picho_publication_jobs
-                (id,tenant_id,site_id,release_id,status,attempts,lease_expires_at,error_code)
-                VALUES (%s,%s,%s,%s,'queued',0,NULL,NULL)
-                ON CONFLICT (release_id) DO UPDATE SET status='queued',attempts=0,
-                    lease_expires_at=NULL,error_code=NULL,updated_at=NOW()
-                WHERE picho_publication_jobs.status IN ('failed','queued')""",
-                (str(uuid4()), tenant_id, str(site_id), str(release_id)))
+            cursor.execute("""SELECT id,status FROM picho_publication_jobs WHERE release_id=%s""",
+                (str(release_id),))
+            existing_job = cursor.fetchone()
+            if existing_job and existing_job["status"] in {"queued", "processing"}:
+                return {"release_id": str(release_id), "status": existing_job["status"], "activated": False}
+            if existing_job:
+                cursor.execute("""UPDATE picho_publication_jobs SET status='queued',attempts=0,
+                    lease_expires_at=NULL,error_code=NULL,updated_at=NOW() WHERE id=%s""",
+                    (str(existing_job["id"]),))
+            else:
+                cursor.execute("""INSERT INTO picho_publication_jobs
+                    (id,tenant_id,site_id,release_id,status,attempts,lease_expires_at,error_code)
+                    VALUES (%s,%s,%s,%s,'queued',0,NULL,NULL)""",
+                    (str(uuid4()), tenant_id, str(site_id), str(release_id)))
             cursor.execute("""UPDATE picho_site_releases SET publish_status='queued',publish_error_code=NULL
                 WHERE id=%s AND tenant_id=%s""", (str(release_id), tenant_id))
             return {"release_id": str(release_id), "status": "queued", "activated": False}

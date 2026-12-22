@@ -146,6 +146,26 @@ class StaticOriginTests(unittest.TestCase):
             self.assertEqual(response.headers["x-content-type-options"], "nosniff")
             client.close()
 
+    def test_tls_authorization_allows_only_published_verified_domains(self):
+        client = TestClient(origin_app)
+        with patch("app.origin_server.resolve_site", return_value={"hostname":"www.example.com"}):
+            response = client.get("/internal/tls/authorize?domain=WWW.Example.com.")
+        self.assertEqual(response.status_code, 204)
+        client.close()
+
+    def test_tls_authorization_rejects_unverified_or_unpublished_domains(self):
+        client = TestClient(origin_app)
+        with patch("app.origin_server.resolve_site", return_value=None):
+            response = client.get("/internal/tls/authorize?domain=unverified.example.com")
+        self.assertEqual(response.status_code, 404)
+        client.close()
+
+    def test_tls_authorization_rejects_invalid_domain(self):
+        client = TestClient(origin_app)
+        response = client.get("/internal/tls/authorize?domain=localhost")
+        self.assertEqual(response.status_code, 404)
+        client.close()
+
     def test_public_origin_requires_verified_hostname_mapping(self):
         client = TestClient(origin_app)
         with patch("app.origin_server.resolve_site", return_value=None):

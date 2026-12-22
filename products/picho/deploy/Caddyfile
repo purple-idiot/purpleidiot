@@ -6,7 +6,7 @@
 }
 
 :80 {
-    redir https://{host}{uri} permanent
+    reverse_proxy nginx:80
 }
 
 https:// {

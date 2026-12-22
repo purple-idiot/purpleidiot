@@ -80,6 +80,16 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Forwarded client-IP headers are not trusted until trusted proxy ranges are explicitly configured.
 - Migration 008 adds rate-limit storage. Expired-row cleanup is an outstanding operational task.
 
+### PH-10.2 — Customer email verification
+
+- New customer registrations create pending accounts and do not issue customer sessions.
+- A cryptographically random, single-use verification token is emailed; only its SHA-256 digest is stored.
+- Verification links expire after 24 hours. Opening a link displays a confirmation form; the token is consumed only when the user submits it, avoiding accidental consumption by link-preview scanners.
+- Customer login is blocked until the email is verified. Legacy customer tokens without the verified-email claim are rejected after this upgrade.
+- Verification resend uses separate per-IP and per-email hourly limits and returns a generic response to avoid disclosing whether an address is registered.
+- SMTP delivery is configured through environment variables. Registration fails closed if email delivery is not configured or fails; the pending account can request a resend.
+- Migration 009 adds the verification state and token table.
+
 ### PH-09 — Secure public hosting
 
 - Caddy is the HTTPS edge in front of the existing Nginx router.
@@ -90,7 +100,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Cloudflare DNS automation and Cloudflare Tunnel are not enabled yet.
 
 
-PH-05 through PH-10.1 are MVP foundations, not a public production launch. Authentication throttling is implemented, but customer registration still has no email verification. MFA, password recovery, account suspension and token revocation, multi-user invitations, billing, Cloudflare integration, mailbox hosting, dynamic workload execution, rate-limit retention cleanup, resource quotas, abuse controls, monitoring and production backup/restore remain future milestones. Do not expose unrestricted public registration until these controls are implemented.
+PH-05 through PH-10.1 are MVP foundations, not a public production launch. Authentication throttling is implemented, but customer email verification is implemented but requires a configured, tested SMTP relay before registration is enabled publicly. MFA, password recovery, account suspension and token revocation, multi-user invitations, billing, Cloudflare integration, mailbox hosting, dynamic workload execution, rate-limit retention cleanup, resource quotas, abuse controls, monitoring and production backup/restore remain future milestones. Do not expose unrestricted public registration until these controls are implemented.
 
 ## Quick start
 
@@ -146,7 +156,7 @@ done
 docker compose exec -T db sh -c 'psql -v origin_password="$PICHO_ORIGIN_DB_PASSWORD" -v ON_ERROR_STOP=1 -U picho -d picho' < ../control-plane/migrations/007_origin_readonly_role.sql
 ```
 
-Run the command from `products/picho/deploy`. These migrations create deployment intent, worker lease, customer identity, tenant, membership, website project, release registry, custom domain and publication job tables, plus a read-only database identity for the static origin and persistent authentication rate-limit counters. The API does not run schema migrations automatically.
+Run the command from `products/picho/deploy`. These migrations create deployment intent, worker lease, customer identity, tenant, membership, website project, release registry, custom domain and publication job tables, plus a read-only database identity for the static origin, persistent authentication rate-limit counters, and customer email-verification state/tokens. The API does not run schema migrations automatically.
 
 ## Deployment boundary
 

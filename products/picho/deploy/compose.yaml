@@ -29,6 +29,7 @@ services:
       PGDATABASE: picho
       PGUSER: picho
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+      PICHO_ARTIFACT_ROOT: /var/lib/picho/artifacts
       PICHO_BOOTSTRAP_EMAIL: ${PICHO_BOOTSTRAP_EMAIL:?Set PICHO_BOOTSTRAP_EMAIL in deploy/.env}
       PICHO_BOOTSTRAP_PASSWORD: ${PICHO_BOOTSTRAP_PASSWORD:?Set PICHO_BOOTSTRAP_PASSWORD in deploy/.env}
       PICHO_AUTH_SECRET: ${PICHO_AUTH_SECRET:?Set PICHO_AUTH_SECRET in deploy/.env}
@@ -39,6 +40,8 @@ services:
       - picho_edge
       - picho_data
     read_only: true
+    volumes:
+      - picho_artifacts:/var/lib/picho/artifacts
     tmpfs:
       - /tmp
     cap_drop:
@@ -94,4 +97,5 @@ networks:
     internal: true
 
 volumes:
+  picho_artifacts:
   picho_pgdata:

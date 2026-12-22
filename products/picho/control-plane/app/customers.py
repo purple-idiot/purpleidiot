@@ -69,3 +69,32 @@ def create_site(tenant_id: str, name: str, slug: str, plan: str) -> dict[str, An
             cursor.execute("""INSERT INTO picho_sites (id,tenant_id,name,slug,plan) VALUES (%s,%s,%s,%s,%s)
                 RETURNING id,name,slug,plan,status,created_at""", (str(uuid4()),tenant_id,name.strip(),slug,plan))
             return cursor.fetchone()
+
+
+def list_customers() -> list[dict[str, Any]]:
+    with _connect() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""SELECT c.id,c.email,c.created_at,COUNT(DISTINCT m.tenant_id) AS tenant_count
+                FROM picho_customers c LEFT JOIN picho_tenant_memberships m ON m.customer_id=c.id
+                GROUP BY c.id ORDER BY c.created_at DESC""")
+            return list(cursor.fetchall())
+
+
+def list_tenants() -> list[dict[str, Any]]:
+    with _connect() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""SELECT t.id,t.name,t.slug,t.created_at,
+                COUNT(DISTINCT m.customer_id) AS customer_count,COUNT(DISTINCT s.id) AS site_count
+                FROM picho_tenants t LEFT JOIN picho_tenant_memberships m ON m.tenant_id=t.id
+                LEFT JOIN picho_sites s ON s.tenant_id=t.id
+                GROUP BY t.id ORDER BY t.created_at DESC""")
+            return list(cursor.fetchall())
+
+
+def list_all_sites() -> list[dict[str, Any]]:
+    with _connect() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""SELECT s.id,s.name,s.slug,s.plan,s.status,s.created_at,t.name AS tenant_name,t.slug AS tenant_slug
+                FROM picho_sites s JOIN picho_tenants t ON t.id=s.tenant_id
+                ORDER BY s.created_at DESC""")
+            return list(cursor.fetchall())

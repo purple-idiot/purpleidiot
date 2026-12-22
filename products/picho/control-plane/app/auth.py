@@ -54,6 +54,7 @@ def issue_access_token(subject: str, role: str, secret: str, now: int | None = N
     }
     if tenant_id is not None:
         payload["tenant_id"] = tenant_id
+        payload["email_verified"] = True
     body = _b64encode(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8"))
     signature = hmac.new(secret.encode("utf-8"), body.encode("ascii"), hashlib.sha256).digest()
     return body + "." + _b64encode(signature)
@@ -81,8 +82,12 @@ def verify_access_token(token: str, secret: str, now: int | None = None) -> dict
             raise ValueError("issued_at")
         if payload.get("role") not in {"operator", "customer"}:
             raise ValueError("role")
-        if payload.get("role") == "customer" and not isinstance(payload.get("tenant_id"), str):
-            raise ValueError("tenant")
+        if payload.get("role") == "customer":
+            if not isinstance(payload.get("tenant_id"), str):
+                raise ValueError("tenant")
+            # Tokens minted before PH-10.2 lack this claim and are rejected on upgrade.
+            if payload.get("email_verified") is not True:
+                raise ValueError("email_verification")
         return payload
     except (ValueError, TypeError, KeyError, json.JSONDecodeError, UnicodeDecodeError, binascii.Error) as exc:
         raise HTTPException(

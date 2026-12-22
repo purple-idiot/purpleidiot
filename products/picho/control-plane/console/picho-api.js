@@ -335,11 +335,11 @@
       catch(error){showError(out,error);}
     }
     if(event.target.id==="picho-customer-register"){
-      event.preventDefault();const out=document.getElementById("customer-register-error");out.textContent="Creating workspace and sending verification email…";
-      try{await api("/api/v1/customers/register",{method:"POST",body:JSON.stringify({email:document.getElementById("register-email").value,password:document.getElementById("register-password").value,workspace_name:document.getElementById("workspace-name").value,workspace_slug:document.getElementById("workspace-slug").value})});
+      event.preventDefault();const out=document.getElementById("customer-register-error");const email=document.getElementById("register-email").value;out.textContent="Creating workspace and sending verification email…";
+      try{await api("/api/v1/customers/register",{method:"POST",body:JSON.stringify({email:email,password:document.getElementById("register-password").value,workspace_name:document.getElementById("workspace-name").value,workspace_slug:document.getElementById("workspace-slug").value})});
         out.textContent="Workspace created. Check your inbox and confirm your email before signing in.";
         document.getElementById("picho-customer-register").reset();
-        document.getElementById("resend-email").value=document.getElementById("register-email").value;
+        document.getElementById("resend-email").value=email;
       }catch(error){showError(out,error);}
     }
     if(event.target.id==="picho-resend-verification"){

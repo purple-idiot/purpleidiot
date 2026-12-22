@@ -106,7 +106,8 @@ class StaticPublisherExtractionTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "reserved_archive_path"):
                     extract_release(storage_key, str(uuid4()), str(uuid4()), str(uuid4()),
                                     hashlib.sha256(data).hexdigest())
-\n    def test_rejects_archive_hash_mismatch(self):
+
+    def test_rejects_archive_hash_mismatch(self):
         with tempfile.TemporaryDirectory() as temp:
             artifact_root = Path(temp) / "archives"
             artifact_root.mkdir()

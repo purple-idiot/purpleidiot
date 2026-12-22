@@ -47,7 +47,7 @@
     if (!host) return;
     host.innerHTML = '<p class="panel-sub">Loading deployments…</p>';
     try {
-      const rows = await api("/api/v1/deployments?limit=100");
+      const rows = await api(role()==="operator" ? "/api/v1/admin/deployments?limit=100" : "/api/v1/deployments?limit=100");
       if (!rows.length) { host.innerHTML = '<div class="empty"><h3>No deployment intents yet</h3><p>Submit an intent below. It is recorded as queued; no code is built or published.</p></div>'; return; }
       host.innerHTML = '<div class="table-wrap"><table><thead><tr><th>PROJECT</th><th>RUNTIME</th><th>PLAN</th><th>STATUS</th><th>CREATED</th><th>ID</th></tr></thead><tbody>' +
         rows.map(row => { const req=row.request||{}; return '<tr><td>'+esc(req.name)+'</td><td>'+esc(req.runtime)+'</td><td>'+esc(req.plan)+'</td><td>'+esc(row.status)+'</td><td>'+esc(row.created_at?new Date(row.created_at).toLocaleString():"—")+'</td><td>'+esc(String(row.id||"").slice(0,8))+'</td></tr>'; }).join("") +
@@ -130,6 +130,46 @@
       const host=document.getElementById("customer-overview-sites");
       if(host)host.innerHTML='<p class="notice api-error">'+esc(error.message)+'</p>';
     }
+  }
+  async function adminOverviewView() {
+    document.getElementById("eyebrow").textContent="PLATFORM OPERATIONS";
+    document.getElementById("page-title").textContent="Overview";
+    document.getElementById("page-description").textContent="Live customer, tenant, website and deployment records.";
+    document.getElementById("navigation").innerHTML=navMarkup();
+    document.getElementById("page-content").innerHTML=
+      '<div class="grid">'+
+      '<div class="stat"><div class="stat-head"><span>CUSTOMERS</span><span class="stat-icon">♙</span></div><div class="stat-value" id="admin-customer-count">—</div><div class="stat-note">Registered customer accounts</div></div>'+
+      '<div class="stat"><div class="stat-head"><span>TENANTS</span><span class="stat-icon">▦</span></div><div class="stat-value" id="admin-tenant-count">—</div><div class="stat-note">Customer workspaces</div></div>'+
+      '<div class="stat"><div class="stat-head"><span>WEBSITES</span><span class="stat-icon">▣</span></div><div class="stat-value" id="admin-site-count">—</div><div class="stat-note">Website project records</div></div>'+
+      '<div class="stat"><div class="stat-head"><span>DEPLOYMENTS</span><span class="stat-icon">↗</span></div><div class="stat-value" id="admin-deployment-count">—</div><div class="stat-note">Recorded deployment intents</div></div></div>'+
+      '<div class="two-col"><div class="panel"><div class="panel-head"><div><div class="panel-title">Recent customers</div><div class="panel-sub">New customer accounts</div></div><button class="btn" data-page="customers">View all</button></div><div id="admin-recent-customers" style="padding:0 20px 20px">Loading…</div></div>'+
+      '<div class="panel"><div class="panel-head"><div><div class="panel-title">Recent deployments</div><div class="panel-sub">Recorded deployment intents</div></div><button class="btn" data-page="deployments">View all</button></div><div id="admin-recent-deployments" style="padding:0 20px 20px">Loading…</div></div></div>'+
+      '<div class="notice">Platform operations data is live. Workload provisioning, DNS/domain operations and release delivery are not yet enabled.</div>';
+    try {
+      const [summary,customers,deployments]=await Promise.all([api("/api/v1/admin/summary"),api("/api/v1/admin/customers"),api("/api/v1/admin/deployments?limit=5")]);
+      [["admin-customer-count",summary.customers],["admin-tenant-count",summary.tenants],["admin-site-count",summary.sites],["admin-deployment-count",summary.deployments]].forEach(([id,value])=>{const n=document.getElementById(id);if(n)n.textContent=String(value);});
+      const ch=document.getElementById("admin-recent-customers");
+      if(ch)ch.innerHTML=customers.length?'<div class="table-wrap"><table><thead><tr><th>EMAIL</th><th>WORKSPACES</th></tr></thead><tbody>'+customers.slice(0,5).map(x=>'<tr><td>'+esc(x.email)+'</td><td>'+esc(x.tenant_count)+'</td></tr>').join("")+'</tbody></table></div>':'<p class="panel-sub">No customer accounts yet.</p>';
+      const dh=document.getElementById("admin-recent-deployments");
+      if(dh)dh.innerHTML=deployments.length?'<div class="table-wrap"><table><thead><tr><th>PROJECT</th><th>STATUS</th></tr></thead><tbody>'+deployments.map(x=>'<tr><td>'+esc((x.request||{}).name)+'</td><td>'+esc(x.status)+'</td></tr>').join("")+'</tbody></table></div>':'<p class="panel-sub">No deployment intents yet.</p>';
+    } catch(error) { const n=document.getElementById("page-content");n.insertAdjacentHTML("beforeend",'<p class="notice api-error">'+esc(error.message)+'</p>'); }
+  }
+  async function adminCollectionView(page) {
+    const config={
+      customers:{title:"Customers",desc:"Registered customer identities and workspace counts.",url:"/api/v1/admin/customers",heads:["EMAIL","WORKSPACES","CREATED"],cells:x=>[x.email,x.tenant_count,x.created_at]},
+      tenants:{title:"Tenants",desc:"Customer workspaces and owned website project counts.",url:"/api/v1/admin/tenants",heads:["WORKSPACE","SLUG","CUSTOMERS","WEBSITES","CREATED"],cells:x=>[x.name,x.slug,x.customer_count,x.site_count,x.created_at]},
+      projects:{title:"Projects",desc:"Website projects across customer workspaces.",url:"/api/v1/admin/sites",heads:["WEBSITE","SLUG","WORKSPACE","PLAN","STATUS"],cells:x=>[x.name,x.slug,x.tenant_name,x.plan,x.status]}
+    }[page];
+    if(!config)return;
+    document.getElementById("eyebrow").textContent="PLATFORM MANAGEMENT";
+    document.getElementById("page-title").textContent=config.title;
+    document.getElementById("page-description").textContent=config.desc;
+    document.getElementById("navigation").innerHTML=navMarkup();
+    document.getElementById("heading-actions").innerHTML='<button class="btn" id="picho-admin-refresh">Refresh</button>';
+    document.getElementById("page-content").innerHTML='<div class="panel"><div class="panel-head"><div><div class="panel-title">'+config.title+'</div><div class="panel-sub">Live records from the operator API.</div></div></div><div id="picho-admin-list" style="padding:0 20px 20px">Loading…</div></div>';
+    async function load(){const host=document.getElementById("picho-admin-list");try{const rows=await api(config.url);host.innerHTML=rows.length?'<div class="table-wrap"><table><thead><tr>'+config.heads.map(h=>'<th>'+h+'</th>').join("")+'</tr></thead><tbody>'+rows.map(x=>'<tr>'+config.cells(x).map(v=>'<td>'+esc(v??"—")+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>':'<div class="empty"><h3>No '+config.title.toLowerCase()+' yet</h3><p>New records will appear here when created.</p></div>';}catch(error){host.innerHTML='<p class="notice api-error">'+esc(error.message)+'</p>';}}
+    await load();
+    const refresh=document.getElementById("picho-admin-refresh");if(refresh)refresh.onclick=load;
   }
   const originalRenderPage=window.renderPage;
   window.renderPage=function(){

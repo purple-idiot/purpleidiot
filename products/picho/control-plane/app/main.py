@@ -16,7 +16,7 @@ from app.auth import (
     current_identity,
     issue_access_token,
 )
-from app.deployments import create_deployment, get_deployment, list_deployments, list_all_deployments
+from app.deployments import create_deployment, get_deployment, list_deployments, list_all_deployments, count_all_deployments
 from app.customers import authenticate_customer, create_customer, create_site, list_sites, list_customers, list_tenants, list_all_sites
 from app.schemas import DeploymentRequest
 from app.releases import MAX_ARCHIVE_BYTES, list_releases, select_release, store_release
@@ -227,9 +227,9 @@ def admin_summary(identity: dict = Depends(operator_identity)) -> dict[str, int]
     customers = list_customers()
     tenants = list_tenants()
     sites = list_all_sites()
-    deployments = list_all_deployments(100)
+    deployments = count_all_deployments()
     return {"customers": len(customers), "tenants": len(tenants), "sites": len(sites),
-            "deployments": len(deployments)}
+            "deployments": deployments}
 
 
 @app.get("/api/v1/admin/customers", tags=["admin"])

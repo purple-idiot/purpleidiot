@@ -2,11 +2,11 @@
 
 Picho is the web-hosting and business-email brand being developed by Purple Idiot Technologies.
 
-The initial product is **Picho Hosting**. Business email is a later product milestone and is intentionally not part of PH-01.
+The initial product is **Picho Hosting**. Business email is a later product milestone.
 
-## PH-01 status
+## Current implementation
 
-PH-01 establishes a secure, repeatable VPS deployment foundation:
+### PH-01 — VPS foundation
 
 - FastAPI control-plane skeleton with liveness and database-readiness endpoints.
 - PostgreSQL service on a private Docker network.
@@ -14,9 +14,16 @@ PH-01 establishes a secure, repeatable VPS deployment foundation:
 - Docker Compose deployment for a single VPS.
 - Non-root, read-only control-plane container.
 - Loopback-only HTTP binding for the initial environment.
-- Separate CI validation for the Picho service and Compose configuration.
 
-This is an infrastructure foundation, not yet a customer-ready hosting service. It does not provision customer sites, execute customer workloads, manage domains, issue production certificates, or provide mailbox hosting.
+### PH-02 — Operator authentication baseline
+
+- Bootstrap operator credential exchange.
+- Short-lived HMAC-SHA256 signed bearer tokens.
+- Protected operator identity endpoint.
+- Fail-closed behavior when authentication secrets are not configured.
+- Automated authentication tests.
+
+PH-02 is an engineering baseline, not a production-ready customer identity platform. It does not include customer signup, multi-user organizations, MFA, password recovery, billing, or customer workload provisioning.
 
 ## Quick start
 
@@ -33,7 +40,11 @@ cd products/picho/deploy
 cp .env.example .env
 ```
 
-Edit `.env` and replace `POSTGRES_PASSWORD` with a long random secret. Do not commit `.env`.
+Edit `.env` and set strong unique values for every placeholder. Generate the authentication signing secret with:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
 
 Start the environment:
 
@@ -42,7 +53,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Verify the local health endpoint:
+Verify the local endpoints:
 
 ```bash
 curl --fail http://127.0.0.1:8080/health/live
@@ -59,7 +70,7 @@ Persistent PostgreSQL data is kept in the named `picho_pgdata` volume. `docker c
 
 ## Deployment boundary
 
-The HTTP listener binds to `127.0.0.1` by default. Do not expose the control-plane API or database directly to the public internet. Cloudflare Tunnel, DNS automation, customer-domain routing and origin policy are planned for PH-02 after the VPS baseline is reviewed.
+The HTTP listener binds to `127.0.0.1` by default. Do not expose the control-plane API or database directly to the public internet. Cloudflare Tunnel, DNS automation, customer-domain routing and origin policy remain planned work.
 
 Never mount `/var/run/docker.sock` into the control-plane API. Future workload provisioning must be performed by a separately isolated, narrowly permissioned worker with explicit authorization and resource limits.
 
@@ -70,4 +81,4 @@ The product architecture supports two future service modes:
 - **Shared:** customer sites run in separately identified and resource-limited workloads on shared host capacity. Shared does not mean sharing a writable filesystem or process namespace.
 - **Dedicated:** a customer receives a separately allocated workload boundary and dedicated resource allocation. The exact isolation level (container, VM, or dedicated VPS) will be stated in the plan and enforced by the provisioner.
 
-Neither customer workload mode is enabled by PH-01.
+Neither customer workload mode is enabled by PH-01 or PH-02.

@@ -29,6 +29,9 @@ services:
       PGDATABASE: picho
       PGUSER: picho
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+      PICHO_BOOTSTRAP_EMAIL: ${PICHO_BOOTSTRAP_EMAIL:?Set PICHO_BOOTSTRAP_EMAIL in deploy/.env}
+      PICHO_BOOTSTRAP_PASSWORD: ${PICHO_BOOTSTRAP_PASSWORD:?Set PICHO_BOOTSTRAP_PASSWORD in deploy/.env}
+      PICHO_AUTH_SECRET: ${PICHO_AUTH_SECRET:?Set PICHO_AUTH_SECRET in deploy/.env}
     depends_on:
       db:
         condition: service_healthy

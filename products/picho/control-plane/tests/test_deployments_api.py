@@ -19,6 +19,8 @@ class PichoDeploymentApiTests(unittest.TestCase):
             },
         )
         self.environment.start()
+        self.rate_limit = patch("app.main.enforce_login_rate_limit")
+        self.rate_limit.start()
         self.client = TestClient(app)
         login = self.client.post(
             "/api/v1/auth/token",
@@ -38,6 +40,7 @@ class PichoDeploymentApiTests(unittest.TestCase):
 
     def tearDown(self):
         self.client.close()
+        self.rate_limit.stop()
         self.environment.stop()
 
     @patch("app.main.create_deployment")

@@ -8,7 +8,7 @@
   async function api(path, options = {}) {
     const headers = new Headers(options.headers || {});
     if (token()) headers.set("Authorization", "Bearer " + token());
-    if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+    if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
     const response = await fetch(path, {...options, headers});
     const data = response.status === 204 ? null : await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data?.detail || ("Request failed (" + response.status + ")"));
@@ -171,12 +171,48 @@
     await load();
     const refresh=document.getElementById("picho-admin-refresh");if(refresh)refresh.onclick=load;
   }
+  async function customerReleasesView() {
+    document.getElementById("crumb").textContent="Releases";
+    document.getElementById("page-title").textContent="Releases";
+    document.getElementById("page-description").textContent="Upload ZIP archives and select a release version for a website project.";
+    document.getElementById("eyebrow").textContent="CUSTOMER WORKSPACE";
+    document.getElementById("navigation").innerHTML=navMarkup();
+    document.getElementById("heading-actions").innerHTML="";
+    document.getElementById("page-content").innerHTML=
+      '<div class="panel"><div class="panel-head"><div><div class="panel-title">Upload a release archive</div><div class="panel-sub">ZIP only · maximum 50 MB · archives are validated and stored without execution.</div></div></div>'+
+      '<form id="picho-release-form" class="form-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;padding:22px">'+
+      '<div class="field"><label for="release-site">Website</label><select id="release-site" required><option value="">Loading websites…</option></select></div>'+
+      '<div class="field"><label for="release-archive">ZIP archive</label><input id="release-archive" type="file" accept=".zip,application/zip" required></div>'+
+      '<button class="btn primary" type="submit">Upload archive</button><p id="picho-release-feedback" style="grid-column:1/-1" role="status"></p></form></div>'+
+      '<div class="panel"><div class="panel-head"><div><div class="panel-title">Release history</div><div class="panel-sub">Select a previously uploaded release version.</div></div></div><div id="picho-release-list" style="padding:0 20px 20px">Choose a website to view releases.</div></div>'+
+      '<div class="notice">Selecting a release updates the site's selected release metadata. It does not yet publish files to a public hosting origin.</div>';
+    const select=document.getElementById("release-site");
+    try {
+      const sites=await api("/api/v1/customer/sites");
+      select.innerHTML='<option value="">Select website</option>'+sites.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+' ('+esc(s.slug)+')</option>').join("");
+      if(sites.length===1){select.value=sites[0].id;await loadReleaseRows(sites[0].id);}
+    } catch(error) { select.innerHTML='<option value="">Unable to load websites</option>'; }
+    select.addEventListener("change",()=>loadReleaseRows(select.value));
+  }
+  async function loadReleaseRows(siteId) {
+    const host=document.getElementById("picho-release-list");
+    if(!host)return;
+    if(!siteId){host.textContent="Choose a website to view releases.";return;}
+    host.textContent="Loading releases…";
+    try {
+      const rows=await api("/api/v1/customer/sites/"+encodeURIComponent(siteId)+"/releases");
+      host.innerHTML=rows.length?'<div class="table-wrap"><table><thead><tr><th>ARCHIVE</th><th>SIZE</th><th>SHA-256</th><th>STATUS</th><th>UPLOADED</th><th></th></tr></thead><tbody>'+
+        rows.map(r=>'<tr><td>'+esc(r.original_filename)+'</td><td>'+esc((Number(r.size_bytes)/1024/1024).toFixed(2))+' MB</td><td title="'+esc(r.sha256)+'">'+esc(String(r.sha256).slice(0,12))+'…</td><td>'+esc(r.status)+'</td><td>'+esc(r.created_at?new Date(r.created_at).toLocaleString():"—")+'</td><td>'+(r.status==="selected"?'Selected':'<button class="btn" data-select-release="'+esc(r.id)+'">Select</button>')+'</td></tr>').join("")+
+        '</tbody></table></div>':'<div class="empty"><h3>No releases uploaded</h3><p>Upload a ZIP archive to create the first release record.</p></div>';
+    }catch(error){host.innerHTML='<p class="notice api-error">'+esc(error.message)+'</p>';}
+  }
   const originalRenderPage=window.renderPage;
   window.renderPage=function(){
     if(!token())return loginView();
     originalRenderPage();
     if(state.mode==="customer"&&state.page==="sites")customerSitesView();
     else if(state.mode==="customer"&&state.page==="overview")customerOverviewView();
+    else if(state.mode==="customer"&&state.page==="releases")customerReleasesView();
     else if(state.page==="deployments")deploymentView();
     else if(state.mode==="admin"&&state.page==="overview")adminOverviewView();
     else if(state.mode==="admin"&&["customers","tenants","projects"].includes(state.page))adminCollectionView(state.page);
@@ -214,6 +250,13 @@
       try{const r=await api("/api/v1/customers/register",{method:"POST",body:JSON.stringify({email:document.getElementById("register-email").value,password:document.getElementById("register-password").value,workspace_name:document.getElementById("workspace-name").value,workspace_slug:document.getElementById("workspace-slug").value})});enterSession(r.access_token,"customer");}
       catch(error){showError(out,error);}
     }
+    if(event.target.id==="picho-release-form"){
+      event.preventDefault();const out=document.getElementById("picho-release-feedback");const file=document.getElementById("release-archive").files[0];const siteId=document.getElementById("release-site").value;
+      if(!file||!siteId){out.textContent="Choose a website and ZIP archive.";return;}
+      out.textContent="Uploading and validating archive…";
+      try{const form=new FormData();form.append("file",file);const result=await api("/api/v1/customer/sites/"+encodeURIComponent(siteId)+"/releases",{method:"POST",body:form});out.textContent="Archive stored. SHA-256: "+result.sha256;await loadReleaseRows(siteId);}
+      catch(error){showError(out,error);}
+    }
     if(event.target.id==="picho-site-form"){
       event.preventDefault();const out=document.getElementById("picho-site-feedback");out.textContent="Creating website…";
       try{await api("/api/v1/customer/sites",{method:"POST",body:JSON.stringify({name:document.getElementById("site-name").value,slug:document.getElementById("site-slug").value,plan:document.getElementById("site-plan").value})});event.target.reset();out.textContent="Website project created.";await loadSites();}
@@ -230,6 +273,8 @@
   document.addEventListener("click",event=>{
     if(event.target.closest("#picho-logout")){event.preventDefault();sessionStorage.removeItem(tokenKey);sessionStorage.removeItem(roleKey);state.mode="admin";state.page="overview";document.getElementById("picho-logout")?.remove();loginView();return;}
     if(event.target.closest("#picho-refresh-deployments"))loadDeployments();
+    const selectRelease=event.target.closest("[data-select-release]");
+    if(selectRelease){const siteId=document.getElementById("release-site")?.value;const releaseId=selectRelease.dataset.selectRelease;if(siteId&&releaseId){api("/api/v1/customer/sites/"+encodeURIComponent(siteId)+"/releases/"+encodeURIComponent(releaseId)+"/select",{method:"POST"}).then(()=>loadReleaseRows(siteId)).catch(error=>alert(error.message));}}
     const mode=event.target.closest("[data-mode]");
     if(!mode)return;
     event.preventDefault();event.stopImmediatePropagation();

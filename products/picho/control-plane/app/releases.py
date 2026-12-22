@@ -68,7 +68,8 @@ def store_release(tenant_id: str, site_id: UUID, filename: str, data: bytes) -> 
             if cursor.fetchone() is None:
                 raise LookupError("site_not_found")
     root = Path(os.getenv("PICHO_ARTIFACT_ROOT","/var/lib/picho/artifacts")).resolve()
-    root.mkdir(parents=True,exist_ok=True)
+    root.mkdir(parents=True,exist_ok=True,mode=0o700)
+    os.chmod(root,0o700)
     release_id = str(uuid4())
     storage_key = release_id + ".zip"
     target = root / storage_key
@@ -79,6 +80,7 @@ def store_release(tenant_id: str, site_id: UUID, filename: str, data: bytes) -> 
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temporary,target)
+        os.chmod(target,0o600)
         with _connect() as connection:
             with connection.cursor() as cursor:
                 cursor.execute("""INSERT INTO picho_site_releases

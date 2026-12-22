@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS picho_publication_jobs (
         CHECK (status IN ('queued', 'processing', 'published', 'failed')),
     attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
     lease_expires_at TIMESTAMPTZ,
+    lease_token UUID,
     error_code TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

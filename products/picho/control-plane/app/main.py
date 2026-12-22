@@ -116,7 +116,10 @@ def create_token(request: TokenRequest) -> dict[str, object]:
 @app.get("/api/v1/auth/me", tags=["authentication"])
 def read_current_identity(identity: dict = Depends(current_identity)) -> dict[str, str]:
     """Return the authenticated operator identity."""
-    result = {"email": identity["sub"], "role": identity["role"]}\n    if identity.get("tenant_id"):\n        result["tenant_id"] = identity["tenant_id"]\n    return result
+    result = {"email": identity["sub"], "role": identity["role"]}
+    if identity.get("tenant_id"):
+        result["tenant_id"] = identity["tenant_id"]
+    return result
 
 
 

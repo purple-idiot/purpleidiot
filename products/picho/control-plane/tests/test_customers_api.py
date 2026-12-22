@@ -96,7 +96,8 @@ class CustomerIdentityTests(unittest.TestCase):
         response = self.client.get("/api/v1/admin/customers",
             headers={"Authorization":"Bearer "+token})
         self.assertEqual(response.status_code, 403)
-\n    def test_operator_cannot_use_customer_site_endpoint(self):
+
+    def test_operator_cannot_use_customer_site_endpoint(self):
         token = issue_access_token("operator@example.test", "operator",
             "test-only-secret-with-at-least-32-bytes")
         response = self.client.get("/api/v1/customer/sites",

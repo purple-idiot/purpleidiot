@@ -42,6 +42,10 @@ class TokenRequest(BaseModel):
     password: str = Field(min_length=1, max_length=1024)
 
 
+class CustomerEmailRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+
 class CustomerRegistration(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=12, max_length=256)
@@ -342,7 +346,7 @@ def verify_email(token: str = Form(..., min_length=20, max_length=256)) -> str:
 
 
 @app.post("/api/v1/customers/resend-verification", status_code=202, tags=["customers"])
-def resend_customer_verification(request: TokenRequest, http_request: Request) -> dict[str, str]:
+def resend_customer_verification(request: CustomerEmailRequest, http_request: Request) -> dict[str, str]:
     """Resend a verification email without disclosing whether an address is registered."""
     enforce_verification_resend_rate_limit(http_request, request.email)
     pending = create_pending_customer_verification_for_email(request.email)

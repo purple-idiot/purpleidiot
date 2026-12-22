@@ -87,6 +87,18 @@ def store_release(tenant_id: str, site_id: UUID, filename: str, data: bytes) -> 
                     RETURNING id,tenant_id,site_id,original_filename,sha256,size_bytes,status,created_at""",
                     (release_id,tenant_id,str(site_id),filename.replace(chr(92),"/").split("/")[-1],storage_key,digest,len(data)))
                 return cursor.fetchone()
+    except psycopg.errors.UniqueViolation:
+        temporary.unlink(missing_ok=True)
+        target.unlink(missing_ok=True)
+        with _connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""SELECT id,tenant_id,site_id,original_filename,sha256,size_bytes,status,created_at
+                    FROM picho_site_releases WHERE tenant_id=%s AND site_id=%s AND sha256=%s""",
+                    (tenant_id,str(site_id),digest))
+                existing = cursor.fetchone()
+                if existing:
+                    return existing
+        raise
     except Exception:
         temporary.unlink(missing_ok=True)
         target.unlink(missing_ok=True)

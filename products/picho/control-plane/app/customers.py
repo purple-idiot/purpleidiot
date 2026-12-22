@@ -98,3 +98,10 @@ def list_all_sites() -> list[dict[str, Any]]:
                 FROM picho_sites s JOIN picho_tenants t ON t.id=s.tenant_id
                 ORDER BY s.created_at DESC""")
             return list(cursor.fetchall())
+
+
+def get_workspace(tenant_id: str) -> dict[str, Any] | None:
+    with _connect() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""SELECT id,name,slug,created_at FROM picho_tenants WHERE id=%s""",(tenant_id,))
+            return cursor.fetchone()

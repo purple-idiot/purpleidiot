@@ -5,7 +5,7 @@ from pathlib import Path
 from uuid import UUID
 
 import psycopg
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -19,6 +19,7 @@ from app.auth import (
 from app.deployments import create_deployment, get_deployment, list_deployments, list_all_deployments
 from app.customers import authenticate_customer, create_customer, create_site, list_sites, list_customers, list_tenants, list_all_sites
 from app.schemas import DeploymentRequest
+from app.releases import MAX_ARCHIVE_BYTES, list_releases, select_release, store_release
 
 app = FastAPI(
     title="Picho Hosting Control Plane",
@@ -134,7 +135,51 @@ def read_current_identity(identity: dict = Depends(current_identity)) -> dict[st
 
 
 
-@app.get("/api/v1/admin/summary", tags=["admin"])
+
+
+@app.post("/api/v1/customer/sites/{site_id}/releases", status_code=201, tags=["customer releases"])
+async def customer_upload_release(
+    site_id: UUID,
+    file: UploadFile = File(...),
+    identity: dict = Depends(customer_identity),
+) -> dict[str, object]:
+    if not file.filename or not file.filename.lower().endswith(".zip"):
+        raise HTTPException(status_code=422, detail="zip_archive_required")
+    chunks = []
+    total = 0
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > MAX_ARCHIVE_BYTES:
+            raise HTTPException(status_code=413, detail="archive_too_large")
+        chunks.append(chunk)
+    try:
+        release = store_release(identity["tenant_id"], site_id, file.filename, b"".join(chunks))
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail="site_not_found") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    finally:
+        await file.close()
+    return release
+
+
+@app.get("/api/v1/customer/sites/{site_id}/releases", tags=["customer releases"])
+def customer_list_releases(site_id: UUID, identity: dict = Depends(customer_identity)) -> list[dict[str, object]]:
+    return list_releases(identity["tenant_id"], site_id)
+
+
+@app.post("/api/v1/customer/sites/{site_id}/releases/{release_id}/select", tags=["customer releases"])
+def customer_select_release(
+    site_id: UUID, release_id: UUID, identity: dict = Depends(customer_identity)
+) -> dict[str, object]:
+    release = select_release(identity["tenant_id"], site_id, release_id)
+    if release is None:
+        raise HTTPException(status_code=404, detail="release_not_found")
+    return release
+\n@app.get("/api/v1/admin/summary", tags=["admin"])
 def admin_summary(identity: dict = Depends(operator_identity)) -> dict[str, int]:
     customers = list_customers()
     tenants = list_tenants()

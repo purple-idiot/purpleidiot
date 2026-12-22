@@ -61,7 +61,9 @@ def operator_identity(identity: dict = Depends(current_identity)) -> dict:
     if identity.get("role") != "operator":
         raise HTTPException(status_code=403, detail="operator_account_required")
     return identity
-\n\ndef database_is_ready() -> bool:
+
+
+def database_is_ready() -> bool:
     """Return whether PostgreSQL accepts a simple query."""
     try:
         with psycopg.connect(
@@ -161,7 +163,8 @@ def admin_sites(identity: dict = Depends(operator_identity)) -> list[dict[str, o
 def admin_deployments(limit: int = Query(default=100, ge=1, le=500),
                       identity: dict = Depends(operator_identity)) -> list[dict[str, object]]:
     return list_all_deployments(limit)
-\n@app.post("/api/v1/customers/register", status_code=201, tags=["customers"])
+
+@app.post("/api/v1/customers/register", status_code=201, tags=["customers"])
 def register_customer(request: CustomerRegistration) -> dict[str, object]:
     """Create a customer identity and its initial owner workspace."""
     _, _, secret = auth_config()

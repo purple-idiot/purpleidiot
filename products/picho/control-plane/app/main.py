@@ -1,9 +1,10 @@
-"""Picho Hosting control-plane service for PH-01 and PH-02."""
+"""Picho Hosting control-plane service for PH-01, PH-02 and PH-03."""
 
 import os
+from uuid import UUID
 
 import psycopg
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app.auth import (
@@ -13,11 +14,16 @@ from app.auth import (
     current_identity,
     issue_access_token,
 )
+from app.deployments import create_deployment, get_deployment, list_deployments
+from app.schemas import DeploymentRequest
 
 app = FastAPI(
     title="Picho Hosting Control Plane",
-    version="0.2.0",
-    description="Picho infrastructure control plane. Customer workload provisioning is not enabled.",
+    version="0.3.0",
+    description=(
+        "Picho infrastructure control plane. Deployment intents can be recorded; "
+        "customer workload provisioning is not enabled."
+    ),
 )
 
 
@@ -62,9 +68,10 @@ def platform_info() -> dict[str, object]:
     """Describe the current product boundary without exposing infrastructure secrets."""
     return {
         "product": "Picho Hosting",
-        "phase": "PH-02",
+        "phase": "PH-03",
         "hosting_modes": ["shared", "dedicated"],
         "customer_provisioning_enabled": False,
+        "deployment_intents_enabled": True,
         "cloudflare_integration": "planned",
         "mail_hosting": "planned",
         "authentication": "operator_bootstrap",
@@ -88,6 +95,56 @@ def create_token(request: TokenRequest) -> dict[str, object]:
 def read_current_identity(identity: dict = Depends(current_identity)) -> dict[str, str]:
     """Return the authenticated operator identity."""
     return {"email": identity["sub"], "role": identity["role"]}
+
+
+@app.post("/api/v1/deployments", status_code=202, tags=["deployments"])
+def submit_deployment(
+    request: DeploymentRequest,
+    idempotency_key: str = Header(
+        alias="Idempotency-Key",
+        min_length=8,
+        max_length=128,
+        pattern=r"^[A-Za-z0-9._:-]+$",
+    ),
+    identity: dict = Depends(current_identity),
+) -> dict[str, object]:
+    """Persist a deployment intent. This endpoint never provisions a workload."""
+    try:
+        record, created = create_deployment(identity["sub"], idempotency_key, request)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {
+        "deployment_id": str(record["id"]),
+        "status": record.get("status", "queued"),
+        "provisioning_enabled": False,
+        "created": created,
+        "message": (
+            "Deployment intent recorded; workload execution is not enabled."
+            if created
+            else "Matching deployment intent already exists."
+        ),
+    }
+
+
+@app.get("/api/v1/deployments", tags=["deployments"])
+def read_deployments(
+    limit: int = Query(default=50, ge=1, le=100),
+    identity: dict = Depends(current_identity),
+) -> list[dict[str, object]]:
+    """List only deployments owned by the authenticated principal."""
+    return list_deployments(identity["sub"], limit)
+
+
+@app.get("/api/v1/deployments/{deployment_id}", tags=["deployments"])
+def read_deployment(
+    deployment_id: UUID,
+    identity: dict = Depends(current_identity),
+) -> dict[str, object]:
+    """Read one deployment only when it belongs to the authenticated principal."""
+    record = get_deployment(identity["sub"], deployment_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="deployment_not_found")
+    return record
 
 
 if __name__ == "__main__":

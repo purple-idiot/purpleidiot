@@ -1,0 +1,57 @@
+import unittest
+from uuid import uuid4
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+from app.auth import issue_access_token
+from app.domains import normalize_domain
+from app.main import app
+
+
+class DomainValidationTests(unittest.TestCase):
+    def test_normalizes_case_and_trailing_dot(self):
+        self.assertEqual(normalize_domain("WWW.Example.COM."), "www.example.com")
+
+    def test_rejects_invalid_domain(self):
+        for value in ("localhost", "-bad.example", "bad..example", "https://example.com"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    normalize_domain(value)
+
+
+class CustomerDomainApiTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(app)
+        tenant_id = str(uuid4())
+        token = issue_access_token("customer@example.test", "customer",
+            "test-only-secret-with-at-least-32-bytes", tenant_id=tenant_id)
+        self.tenant_id = tenant_id
+        self.headers = {"Authorization":"Bearer "+token}
+
+    def tearDown(self):
+        self.client.close()
+
+    @patch("app.main.create_domain")
+    def test_create_domain_is_tenant_scoped(self, create):
+        site_id = uuid4()
+        create.return_value = {"id":str(uuid4()),"site_id":str(site_id),"hostname":"www.example.com","status":"pending"}
+        response = self.client.post("/api/v1/customer/domains",headers=self.headers,
+            json={"site_id":str(site_id),"hostname":"WWW.Example.com."})
+        self.assertEqual(response.status_code,201)
+        create.assert_called_once_with(self.tenant_id,site_id,"WWW.Example.com.")
+
+    @patch("app.main.verify_domain")
+    def test_domain_verification_uses_authenticated_tenant(self, verify):
+        domain_id=uuid4()
+        verify.return_value={"id":str(domain_id),"hostname":"www.example.com","status":"pending","verified":False}
+        response=self.client.post(f"/api/v1/customer/domains/{domain_id}/verify",headers=self.headers)
+        self.assertEqual(response.status_code,200)
+        verify.assert_called_once_with(self.tenant_id,domain_id)
+
+    def test_domain_routes_require_customer_identity(self):
+        response=self.client.get("/api/v1/customer/domains")
+        self.assertEqual(response.status_code,401)
+
+
+if __name__ == "__main__":
+    unittest.main()

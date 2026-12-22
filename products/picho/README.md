@@ -140,7 +140,7 @@ Run the command from `products/picho/deploy`. These migrations create deployment
 
 ## Deployment boundary
 
-The HTTP listener binds to `127.0.0.1` by default. Do not expose the control-plane API or database directly to the public internet. Cloudflare Tunnel, DNS automation and TLS remain planned. Verified customer domains are routed to the isolated static origin; unverified domains are not served.
+The Caddy edge binds to `127.0.0.1` by default. Set `PICHO_PUBLIC_HTTP_BIND=0.0.0.0` only after DNS, firewall and TLS preflight. Do not expose the control-plane API or database directly to the public internet. Verified customer domains with an active published release can obtain certificates through the private Caddy authorization check. Cloudflare Tunnel and DNS automation remain planned.
 
 Never mount `/var/run/docker.sock` into the control-plane API. Future workload provisioning must be performed by a separately isolated, narrowly permissioned worker with explicit authorization and resource limits.
 

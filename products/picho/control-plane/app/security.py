@@ -88,7 +88,7 @@ def enforce_login_rate_limit(request: Request, email: str) -> None:
 def enforce_registration_rate_limit(request: Request) -> None:
     attempts, reset_at = consume_rate_limit("registration_ip", _client_ip(request), 3, 3600)
     if attempts > 3:
-        retry_after = max(1, int((reset_at.timestamp() - __import__("time").time()) + 0.999))
+        retry_after = max(1, int((reset_at.timestamp() - time.time()) + 0.999))
         raise HTTPException(
             status_code=429,
             detail="too_many_registration_attempts",

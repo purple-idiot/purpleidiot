@@ -27,6 +27,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 
 - Authenticated deployment-intent submission and status lookup.
 - Tenant-scoped persistence and idempotency keys.
+- Transactional deployment-intent audit events.
 - Strict runtime and repository URL validation.
 - Python SDK for the shared control-plane API.
 - Workload execution remains disabled; requests are recorded, not built or deployed.

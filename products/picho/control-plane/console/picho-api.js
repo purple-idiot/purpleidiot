@@ -104,6 +104,33 @@
       '<div class="notice">Website project records are live. ZIP uploads, domain attachment and publishing are not yet enabled.</div>';
     loadSites();
   }
+  async function customerOverviewView() {
+    document.getElementById("eyebrow").textContent="CUSTOMER WORKSPACE";
+    document.getElementById("page-title").textContent="Your workspace";
+    document.getElementById("page-description").textContent="Manage your Picho website projects and deployment requests.";
+    document.getElementById("navigation").innerHTML=navMarkup();
+    document.getElementById("page-content").innerHTML=
+      '<div class="grid"><div class="stat"><div class="stat-head"><span>WEBSITES</span><span class="stat-icon">▣</span></div><div class="stat-value" id="customer-site-count">—</div><div class="stat-note">Projects in your workspace</div></div>'+
+      '<div class="stat"><div class="stat-head"><span>HOSTING</span><span class="stat-icon">◉</span></div><div class="stat-value">Setup</div><div class="stat-note">Publishing not enabled</div></div>'+
+      '<div class="stat"><div class="stat-head"><span>DOMAINS</span><span class="stat-icon">◎</span></div><div class="stat-value">—</div><div class="stat-note">Domain service is upcoming</div></div>'+
+      '<div class="stat"><div class="stat-head"><span>RELEASES</span><span class="stat-icon">⇧</span></div><div class="stat-value">—</div><div class="stat-note">Artifact uploads are upcoming</div></div></div>'+
+      '<div class="two-col"><div class="panel"><div class="panel-head"><div><div class="panel-title">Your websites</div><div class="panel-sub">Tenant-owned website projects</div></div><button class="btn primary" data-page="sites">Create website</button></div><div id="customer-overview-sites" style="padding:0 20px 20px"><p class="panel-sub">Loading…</p></div></div>'+
+      '<div class="panel"><div class="panel-head"><div><div class="panel-title">Quick actions</div><div class="panel-sub">Available workspace tasks</div></div></div><div class="quick-list">'+
+      '<button class="quick-row" data-page="sites"><div class="quick-icon">＋</div><div><b>Create a website</b><small>Start a project in your workspace</small></div><span class="arrow">→</span></button>'+
+      '<button class="quick-row" data-page="deployments"><div class="quick-icon">↗</div><div><b>Deployment intents</b><small>Submit and inspect a repository deployment request</small></div><span class="arrow">→</span></button>'+
+      '</div></div></div>'+
+      '<div class="notice">Website project management is available. Website publishing, domains, ZIP releases and rollback are not yet enabled.</div>';
+    try {
+      const rows=await api("/api/v1/customer/sites");
+      const count=document.getElementById("customer-site-count");
+      const host=document.getElementById("customer-overview-sites");
+      if(count)count.textContent=String(rows.length);
+      if(host)host.innerHTML=rows.length?'<div class="table-wrap"><table><thead><tr><th>WEBSITE</th><th>SLUG</th><th>STATUS</th></tr></thead><tbody>'+rows.slice(0,5).map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.slug)+'</td><td>'+esc(x.status)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><h3>No websites yet</h3><p>Create your first website project to get started.</p></div>';
+    } catch(error) {
+      const host=document.getElementById("customer-overview-sites");
+      if(host)host.innerHTML='<p class="notice api-error">'+esc(error.message)+'</p>';
+    }
+  }
   const originalRenderPage=window.renderPage;
   window.renderPage=function(){
     if(!token())return loginView();

@@ -53,14 +53,15 @@ def _archive_entries(archive: zipfile.ZipFile):
     entries = archive.infolist()
     if not entries or len(entries) > MAX_FILES:
         raise ValueError("archive_file_count_out_of_range")
-    seen: set[str] = set()
+    seen: dict[str, bool] = {}
+    normalized_entries = []
     total_declared = 0
     for entry in entries:
         normalized, is_dir = _safe_member(entry.filename)
         key = normalized.casefold()
         if key in seen:
             raise ValueError("duplicate_archive_path")
-        seen.add(key)
+        seen[key] = is_dir
         mode = (entry.external_attr >> 16) & 0xFFFF
         kind = stat.S_IFMT(mode)
         if kind not in (0, stat.S_IFREG, stat.S_IFDIR):
@@ -76,7 +77,18 @@ def _archive_entries(archive: zipfile.ZipFile):
         total_declared += entry.file_size
         if total_declared > MAX_UNPACKED_BYTES:
             raise ValueError("archive_unpacked_size_too_large")
-        yield entry, normalized, is_dir
+        normalized_entries.append((entry, normalized, is_dir))
+    for _, normalized, is_dir in normalized_entries:
+        parts = normalized.split("/")
+        for index in range(1, len(parts)):
+            parent = "/".join(parts[:index]).casefold()
+            if parent in seen and not seen[parent]:
+                raise ValueError("archive_path_type_collision")
+        if not is_dir:
+            prefix = normalized.casefold() + "/"
+            if any(path.startswith(prefix) for path in seen):
+                raise ValueError("archive_path_type_collision")
+    yield from normalized_entries
 
 
 def extract_release(storage_key: str, tenant_id: str, site_id: str, release_id: str, expected_sha256: str) -> Path:
@@ -89,7 +101,8 @@ def extract_release(storage_key: str, tenant_id: str, site_id: str, release_id: 
         raise ValueError("release_archive_missing")
     if archive_path.stat().st_size > MAX_ARCHIVE_BYTES:
         raise ValueError("archive_size_out_of_range")
-    digest = hashlib.sha256(archive_path.read_bytes()).hexdigest()
+    with archive_path.open("rb") as archive_stream:
+        digest = hashlib.file_digest(archive_stream, "sha256").hexdigest()
     if digest != expected_sha256:
         raise ValueError("release_archive_integrity_mismatch")
 

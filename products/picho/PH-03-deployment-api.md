@@ -39,7 +39,7 @@ Creation returns HTTP 202 and a deployment ID with status `queued`. This means t
 
 Migration `001_deployments.sql` creates a tenant-scoped unique idempotency key and stores a SHA-256 fingerprint of the canonical request. Repeating a matching request returns the existing record. Reusing a key for a different request returns HTTP 409.
 
-The API stores the intent and status only. Status transitions are not exposed to customers in this milestone; a future provisioner worker will own validated state transitions and append-only audit events.
+The API stores the intent and status and writes a deployment-intent-created event to the separate event table in the same database transaction. The event records the actor, tenant, event type and request fingerprint. Status transitions are not exposed to customers in this milestone; a future provisioner worker will own validated state transitions and append-only lifecycle events.
 
 ## Safety and trust boundaries
 
@@ -47,6 +47,6 @@ The API stores the intent and status only. Status transitions are not exposed to
 - The API accepts only a constrained runtime enum and repository metadata.
 - Tenant scoping is enforced in every read query.
 - The API does not accept customer-provided secret values.
-- The migration must be applied by a controlled operator before deployment endpoints are used.
+- The migration must be applied by a controlled operator before deployment endpoints are used. It creates a separate deployment event table; the application writes events but exposes no customer event-mutation endpoint.
 - The current bootstrap operator identity is a single operator principal, not multi-tenant customer identity. A production customer account and organization model is required before external customer access.
 - The next milestone is the isolated provisioner contract and audit/event model, followed by a sandboxed worker. No workload should be started by the API process.

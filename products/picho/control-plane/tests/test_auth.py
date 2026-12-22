@@ -19,10 +19,13 @@ class PichoAuthenticationTests(unittest.TestCase):
             },
         )
         self.environment.start()
+        self.rate_limit = patch("app.main.enforce_login_rate_limit")
+        self.rate_limit.start()
         self.client = TestClient(app)
 
     def tearDown(self):
         self.client.close()
+        self.rate_limit.stop()
         self.environment.stop()
 
     def test_login_returns_short_lived_bearer_token(self):

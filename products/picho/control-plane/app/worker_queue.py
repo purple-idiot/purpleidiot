@@ -3,14 +3,15 @@ from __future__ import annotations
 
 import os
 import re
-from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID, uuid4
 
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 _WORKER_ID = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,62}$")
+_ERROR_CODE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 _ALLOWED_TRANSITIONS = {
     "accepted": {"building", "failed"},
     "building": {"ready", "failed"},
@@ -19,6 +20,11 @@ _ALLOWED_TRANSITIONS = {
 
 class LeaseLost(RuntimeError):
     """Raised when a worker no longer owns the deployment lease."""
+
+
+def validate_transition(current_status: str, new_status: str) -> bool:
+    """Pure lifecycle guard used by the worker and unit tests."""
+    return new_status in _ALLOWED_TRANSITIONS.get(current_status, set())
 
 
 def _connect():
@@ -34,7 +40,7 @@ def _connect():
 
 
 def claim_next(worker_id: str, lease_seconds: int = 60) -> dict[str, Any] | None:
-    """Atomically lease one queued job using SKIP LOCKED."""
+    """Atomically lease one queued or expired job using SKIP LOCKED."""
     if not _WORKER_ID.fullmatch(worker_id):
         raise ValueError("invalid_worker_id")
     if not 15 <= lease_seconds <= 600:
@@ -46,10 +52,14 @@ def claim_next(worker_id: str, lease_seconds: int = 60) -> dict[str, Any] | None
                 """
                 SELECT id, tenant_id, request, attempt_count, max_attempts
                 FROM picho_deployments
-                WHERE status = 'queued' AND attempt_count < max_attempts
+                WHERE (
+                    status = 'queued'
+                    OR (status IN ('accepted', 'building') AND lease_expires_at <= NOW())
+                )
+                  AND attempt_count < max_attempts
                 ORDER BY created_at ASC
-                FOR UPDATE SKIP LOCKED
                 LIMIT 1
+                FOR UPDATE SKIP LOCKED
                 """
             )
             job = cursor.fetchone()
@@ -79,7 +89,7 @@ def claim_next(worker_id: str, lease_seconds: int = 60) -> dict[str, Any] | None
                 VALUES (%s, %s, %s, 'deployment.worker.claimed', %s, %s::jsonb)
                 """,
                 (str(uuid4()), job["id"], job["tenant_id"], worker_id,
-                 psycopg.types.json.Jsonb({"attempt": claimed["attempt_count"]})),
+                 Jsonb({"attempt": claimed["attempt_count"]})),
             )
             return claimed
 
@@ -113,6 +123,8 @@ def transition(
     """Perform a token-fenced lifecycle transition and append its audit event."""
     if new_status not in {"building", "ready", "failed"}:
         raise ValueError("unsupported_worker_status")
+    if error_code is not None and not _ERROR_CODE.fullmatch(error_code):
+        raise ValueError("invalid_error_code")
     with _connect() as connection:
         with connection.cursor() as cursor:
             cursor.execute(
@@ -125,7 +137,7 @@ def transition(
                 (str(deployment_id), str(lease_token)),
             )
             current = cursor.fetchone()
-            if current is None or new_status not in _ALLOWED_TRANSITIONS.get(current["status"], set()):
+            if current is None or not validate_transition(current["status"], new_status):
                 raise LeaseLost("lease_missing_expired_or_transition_invalid")
             cursor.execute(
                 """
@@ -152,6 +164,6 @@ def transition(
                 """,
                 (str(uuid4()), deployment_id, current["tenant_id"],
                  "deployment.status." + new_status, current["lease_owner"],
-                 psycopg.types.json.Jsonb({"error_code": error_code})),
+                 Jsonb({"error_code": error_code})),
             )
             return result

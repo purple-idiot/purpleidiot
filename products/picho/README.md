@@ -75,7 +75,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Caddy is the HTTPS edge in front of the existing Nginx router.
 - On-Demand TLS is restricted by a private authorization check: only verified custom domains with an active published release may obtain certificates.
 - Caddy persists certificates and renews them automatically; customer-domain HTTP is redirected to HTTPS.
-- Nginx and the static origin no longer publish host ports. Only Caddy publishes 80/443 (TCP and optional HTTP/3 UDP).
+- Only Caddy publishes public ports 80/443 (TCP and optional HTTP/3 UDP). Nginx exposes the operator control plane separately on host loopback 127.0.0.1:8080; its public port-80 default host returns 404.
 - The edge binds to loopback by default. Public ingress requires an explicit operator setting plus DNS and firewall configuration.
 - Cloudflare DNS automation and Cloudflare Tunnel are not enabled yet.
 
@@ -113,8 +113,8 @@ docker compose ps
 Verify the local endpoints:
 
 ```bash
-curl --fail http://127.0.0.1/health/live
-curl --fail http://127.0.0.1/health/ready
+curl --fail http://127.0.0.1:8080/health/live
+curl --fail http://127.0.0.1:8080/health/ready
 ```
 
 Stop the environment:
@@ -140,7 +140,7 @@ Run the command from `products/picho/deploy`. These migrations create deployment
 
 ## Deployment boundary
 
-The Caddy edge binds to `127.0.0.1` by default. Set `PICHO_PUBLIC_HTTP_BIND=0.0.0.0` only after DNS, firewall and TLS preflight. Do not expose the control-plane API or database directly to the public internet. Verified customer domains with an active published release can obtain certificates through the private Caddy authorization check. Cloudflare Tunnel and DNS automation remain planned.
+The Caddy edge binds to `127.0.0.1` by default. Set `PICHO_PUBLIC_HTTP_BIND=0.0.0.0` only after DNS, firewall and TLS preflight. The public Nginx default host returns 404; the control plane is available only through host loopback at 127.0.0.1:8080. Do not expose the control-plane API or database directly to the public internet. Verified customer domains with an active published release can obtain certificates through the private Caddy authorization check. Cloudflare Tunnel and DNS automation remain planned.
 
 Never mount `/var/run/docker.sock` into the control-plane API. Future workload provisioning must be performed by a separately isolated, narrowly permissioned worker with explicit authorization and resource limits.
 

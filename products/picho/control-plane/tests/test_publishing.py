@@ -1,6 +1,7 @@
 import hashlib
 import io
 import os
+import stat
 import tempfile
 import unittest
 import zipfile
@@ -73,7 +74,39 @@ class StaticPublisherExtractionTests(unittest.TestCase):
                     extract_release(storage_key, str(uuid4()), str(uuid4()), str(uuid4()),
                                     hashlib.sha256(data).hexdigest())
 
-    def test_rejects_archive_hash_mismatch(self):
+
+    def test_rejects_symlink_entries(self):
+        with tempfile.TemporaryDirectory() as temp:
+            artifact_root = Path(temp) / "archives"
+            artifact_root.mkdir()
+            stream = io.BytesIO()
+            with zipfile.ZipFile(stream, "w") as archive:
+                info = zipfile.ZipInfo("link")
+                info.create_system = 3
+                info.external_attr = (stat.S_IFLNK | 0o777) << 16
+                archive.writestr(info, "../../outside")
+            data = stream.getvalue()
+            storage_key = str(uuid4()) + ".zip"
+            (artifact_root / storage_key).write_bytes(data)
+            with patch.dict(os.environ, {"PICHO_ARTIFACT_ROOT":str(artifact_root),
+                                         "PICHO_SITE_ROOT":str(Path(temp) / "sites")}):
+                with self.assertRaisesRegex(ValueError, "archive_special_file_not_supported"):
+                    extract_release(storage_key, str(uuid4()), str(uuid4()), str(uuid4()),
+                                    hashlib.sha256(data).hexdigest())
+
+    def test_rejects_reserved_environment_files(self):
+        with tempfile.TemporaryDirectory() as temp:
+            artifact_root = Path(temp) / "archives"
+            artifact_root.mkdir()
+            data = make_zip([(".env.production", b"SECRET=value")])
+            storage_key = str(uuid4()) + ".zip"
+            (artifact_root / storage_key).write_bytes(data)
+            with patch.dict(os.environ, {"PICHO_ARTIFACT_ROOT":str(artifact_root),
+                                         "PICHO_SITE_ROOT":str(Path(temp) / "sites")}):
+                with self.assertRaisesRegex(ValueError, "reserved_archive_path"):
+                    extract_release(storage_key, str(uuid4()), str(uuid4()), str(uuid4()),
+                                    hashlib.sha256(data).hexdigest())
+\n    def test_rejects_archive_hash_mismatch(self):
         with tempfile.TemporaryDirectory() as temp:
             artifact_root = Path(temp) / "archives"
             artifact_root.mkdir()

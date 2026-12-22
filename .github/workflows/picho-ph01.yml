@@ -32,6 +32,8 @@ jobs:
       - name: Install Picho test dependencies
         working-directory: products/picho/control-plane
         run: python -m pip install -r test-requirements.txt
+      - name: Check console JavaScript syntax
+        run: node --check products/picho/control-plane/console/app.js && node --check products/picho/control-plane/console/picho-api.js
       - name: Run control-plane tests
         working-directory: products/picho/control-plane
         env:

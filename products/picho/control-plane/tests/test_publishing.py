@@ -98,7 +98,20 @@ class StaticOriginTests(unittest.TestCase):
                 with self.assertRaises(PermissionError):
                     resolve_static_file(site, "../secret.txt")
 
-    def test_public_origin_requires_verified_hostname_mapping(self):
+
+    def test_origin_serves_only_the_resolved_published_release(self):
+        with tempfile.TemporaryDirectory() as temp:
+            page = Path(temp) / "index.html"
+            page.write_text("<h1>Live</h1>", encoding="utf-8")
+            client = TestClient(origin_app)
+            with patch("app.origin_server.resolve_site", return_value={"hostname":"www.example.com"}), \
+                 patch("app.origin_server.resolve_static_file", return_value=page):
+                response = client.get("/", headers={"host":"www.example.com"})
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("Live", response.text)
+            self.assertEqual(response.headers["x-content-type-options"], "nosniff")
+            client.close()
+\n    def test_public_origin_requires_verified_hostname_mapping(self):
         client = TestClient(origin_app)
         with patch("app.origin_server.resolve_site", return_value=None):
             response = client.get("/", headers={"host":"unverified.example.com"})

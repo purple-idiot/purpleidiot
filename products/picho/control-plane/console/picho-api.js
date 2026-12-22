@@ -263,6 +263,24 @@
     await refresh();
     document.getElementById("picho-refresh-platform")?.addEventListener("click",refresh);
   }
+  async function customerSettingsView() {
+    document.getElementById("crumb").textContent="Settings";
+    document.getElementById("page-title").textContent="Workspace settings";
+    document.getElementById("page-description").textContent="Review your account and workspace details.";
+    document.getElementById("eyebrow").textContent="CUSTOMER WORKSPACE";
+    document.getElementById("navigation").innerHTML=navMarkup();
+    document.getElementById("page-content").innerHTML='<div class="panel"><div class="panel-head"><div><div class="panel-title">Account and workspace</div><div class="panel-sub">Current identity and tenant information.</div></div></div><div id="picho-workspace-settings" style="padding:22px">Loading…</div></div>'+
+      '<div class="notice">Password changes, recovery, MFA, team invitations and billing settings are not yet available.</div>';
+    try{
+      const [identity,workspace]=await Promise.all([api("/api/v1/auth/me"),api("/api/v1/customer/workspace")]);
+      document.getElementById("picho-workspace-settings").innerHTML=
+        '<div class="quick-list"><div class="quick-row"><div><b>Account email</b><small>'+esc(identity.email)+'</small></div></div>'+
+        '<div class="quick-row"><div><b>Workspace name</b><small>'+esc(workspace.name)+'</small></div></div>'+
+        '<div class="quick-row"><div><b>Workspace slug</b><small>'+esc(workspace.slug)+'</small></div></div>'+
+        '<div class="quick-row"><div><b>Workspace ID</b><small>'+esc(workspace.id)+'</small></div></div>'+
+        '<div class="quick-row"><div><b>Account role</b><small>Customer workspace owner</small></div></div></div>';
+    }catch(error){document.getElementById("picho-workspace-settings").textContent=error.message;}
+  }
   const originalRenderPage=window.renderPage;
   window.renderPage=function(){
     if(!token())return loginView();
@@ -271,6 +289,7 @@
     else if(state.mode==="customer"&&state.page==="overview")customerOverviewView();
     else if(state.mode==="customer"&&state.page==="releases")customerReleasesView();
     else if(state.mode==="customer"&&state.page==="domains")customerDomainsView();
+    else if(state.mode==="customer"&&state.page==="settings")customerSettingsView();
     else if(state.page==="deployments")deploymentView();
     else if(state.mode==="admin"&&state.page==="overview")adminOverviewView();
     else if(state.mode==="admin"&&state.page==="platform")adminPlatformView();

@@ -135,4 +135,4 @@ The product architecture supports two future service modes:
 - **Shared:** customer sites run in separately identified and resource-limited workloads on shared host capacity. Shared does not mean sharing a writable filesystem or process namespace.
 - **Dedicated:** a customer receives a separately allocated workload boundary and dedicated resource allocation. The exact isolation level (container, VM, or dedicated VPS) will be stated in the plan and enforced by the provisioner.
 
-Neither customer workload mode is enabled by PH-01, PH-02 or PH-03.
+Neither customer workload mode is enabled by the current implementation. Shared/dedicated labels are recorded as plan metadata only; no workload is provisioned.

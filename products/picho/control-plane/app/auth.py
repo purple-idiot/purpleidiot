@@ -43,7 +43,7 @@ def auth_config() -> tuple[str, str, str]:
     return email, password, secret
 
 
-def issue_access_token(subject: str, role: str, secret: str, now: int | None = None) -> str:
+def issue_access_token(subject: str, role: str, secret: str, now: int | None = None, tenant_id: str | None = None) -> str:
     issued_at = int(time.time()) if now is None else now
     payload = {
         "iss": ISSUER,
@@ -52,7 +52,7 @@ def issue_access_token(subject: str, role: str, secret: str, now: int | None = N
         "iat": issued_at,
         "exp": issued_at + TOKEN_TTL_SECONDS,
     }
-    body = _b64encode(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8"))
+    if tenant_id is not None:\n        payload["tenant_id"] = tenant_id\n    body = _b64encode(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8"))
     signature = hmac.new(secret.encode("utf-8"), body.encode("ascii"), hashlib.sha256).digest()
     return body + "." + _b64encode(signature)
 

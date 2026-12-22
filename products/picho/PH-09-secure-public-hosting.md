@@ -16,8 +16,9 @@
 
 ## Network and service boundaries
 
-- Only Caddy publishes host ports 80/TCP, 443/TCP and 443/UDP.
-- Nginx no longer publishes a host port. It is reachable only from Caddy on the internal edge network.
+- Only Caddy publishes public ports 80/TCP, 443/TCP and 443/UDP.
+- Nginx exposes the operator/control-plane listener on host loopback 127.0.0.1:8080 only. Its public port-80 default host returns 404; custom domains are routed to the static origin.
+- Caddy and Nginx share a dedicated front network. Caddy does not share the control-plane API network, so it cannot directly reach the API container.
 - The static origin has no published host port. Caddy reaches its TLS authorization endpoint over the internal origin network.
 - PostgreSQL remains on the internal data network. The origin continues using its restricted read-only database identity and read-only static-site volume.
 - Caddy runs with a read-only container root, dedicated persistent data/config volumes, dropped capabilities except NET_BIND_SERVICE, and no-new-privileges.

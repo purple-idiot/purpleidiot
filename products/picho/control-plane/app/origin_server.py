@@ -6,9 +6,11 @@ from pathlib import Path, PurePosixPath
 from uuid import UUID
 
 import psycopg
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from psycopg.rows import dict_row
+
+from app.domains import normalize_domain
 
 app = FastAPI(title="Picho Static Origin", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -61,6 +63,22 @@ def resolve_static_file(site: dict, request_path: str) -> Path:
     if not candidate.is_file() or not candidate.is_relative_to(root):
         raise FileNotFoundError
     return candidate
+
+
+@app.get("/internal/tls/authorize", include_in_schema=False)
+def authorize_certificate(domain: str = Query(min_length=3, max_length=253)):
+    """Allow Caddy to issue TLS only for a verified domain with a live publication."""
+    try:
+        hostname = normalize_domain(domain)
+    except (UnicodeError, ValueError):
+        raise HTTPException(status_code=404, detail="domain_not_authorized")
+    try:
+        site = resolve_site(hostname)
+    except psycopg.Error:
+        raise HTTPException(status_code=503, detail="authorization_unavailable")
+    if site is None:
+        raise HTTPException(status_code=404, detail="domain_not_authorized")
+    return Response(status_code=204)
 
 
 @app.get("/health")

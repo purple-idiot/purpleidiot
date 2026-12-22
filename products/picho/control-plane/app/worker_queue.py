@@ -50,6 +50,30 @@ def claim_next(worker_id: str, lease_seconds: int = 60) -> dict[str, Any] | None
         with connection.cursor() as cursor:
             cursor.execute(
                 """
+                WITH exhausted AS (
+                    UPDATE picho_deployments
+                    SET status = 'failed',
+                        last_error_code = 'worker_attempts_exhausted',
+                        finished_at = NOW(),
+                        lease_owner = NULL,
+                        lease_token = NULL,
+                        lease_expires_at = NULL,
+                        updated_at = NOW()
+                    WHERE status IN ('accepted', 'building')
+                      AND lease_expires_at <= NOW()
+                      AND attempt_count >= max_attempts
+                    RETURNING id, tenant_id, lease_owner
+                )
+                INSERT INTO picho_deployment_events
+                    (id, deployment_id, tenant_id, event_type, actor, metadata)
+                SELECT gen_random_uuid(), id, tenant_id, 'deployment.status.failed',
+                       COALESCE(lease_owner, 'picho-queue-reaper'),
+                       '{"error_code":"worker_attempts_exhausted"}'::jsonb
+                FROM exhausted
+                """
+            )
+            cursor.execute(
+                """
                 SELECT id, tenant_id, request, attempt_count, max_attempts
                 FROM picho_deployments
                 WHERE (

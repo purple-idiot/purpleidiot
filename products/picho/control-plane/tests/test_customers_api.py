@@ -1,0 +1,85 @@
+import os
+import unittest
+from unittest.mock import patch
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+from app.auth import issue_access_token, verify_access_token
+from app.customers import hash_password, verify_password
+from app.main import app
+
+
+class CustomerIdentityTests(unittest.TestCase):
+    def setUp(self):
+        self.env = patch.dict(os.environ, {
+            "PICHO_BOOTSTRAP_EMAIL":"operator@example.test",
+            "PICHO_BOOTSTRAP_PASSWORD":"operator-test-password",
+            "PICHO_AUTH_SECRET":"test-only-secret-with-at-least-32-bytes",
+        })
+        self.env.start()
+        self.client = TestClient(app)
+
+    def tearDown(self):
+        self.client.close()
+        self.env.stop()
+
+    def test_password_hash_is_salted_and_verifiable(self):
+        first = hash_password("long-customer-password")
+        second = hash_password("long-customer-password")
+        self.assertNotEqual(first, second)
+        self.assertTrue(verify_password("long-customer-password", first))
+        self.assertFalse(verify_password("incorrect-password", first))
+
+    def test_customer_token_requires_tenant_claim(self):
+        token = issue_access_token("customer@example.test", "customer",
+            "test-only-secret-with-at-least-32-bytes", tenant_id=str(uuid4()))
+        payload = verify_access_token(token, "test-only-secret-with-at-least-32-bytes")
+        self.assertEqual(payload["role"], "customer")
+        self.assertTrue(payload["tenant_id"])
+
+    @patch("app.main.create_customer")
+    def test_registration_returns_customer_session(self, create):
+        tenant_id = str(uuid4())
+        create.return_value = {"customer_id":str(uuid4()), "email":"customer@example.test",
+            "tenant_id":tenant_id, "tenant_name":"Acme Workspace", "tenant_slug":"acme",
+            "role":"customer"}
+        response = self.client.post("/api/v1/customers/register", json={
+            "email":"customer@example.test", "password":"long-customer-password",
+            "workspace_name":"Acme Workspace", "workspace_slug":"acme"
+        })
+        self.assertEqual(response.status_code, 201)
+        payload = verify_access_token(response.json()["access_token"],
+            "test-only-secret-with-at-least-32-bytes")
+        self.assertEqual(payload["tenant_id"], tenant_id)
+        self.assertEqual(payload["role"], "customer")
+
+    def test_customer_registration_rejects_short_password(self):
+        response = self.client.post("/api/v1/customers/register", json={
+            "email":"customer@example.test", "password":"short",
+            "workspace_name":"Acme Workspace", "workspace_slug":"acme"
+        })
+        self.assertEqual(response.status_code, 422)
+
+    @patch("app.main.create_site")
+    def test_customer_can_create_site_in_own_tenant(self, create):
+        tenant_id = str(uuid4())
+        create.return_value = {"id":str(uuid4()), "name":"Marketing site", "slug":"marketing",
+            "plan":"shared", "status":"created"}
+        token = issue_access_token("customer@example.test", "customer",
+            "test-only-secret-with-at-least-32-bytes", tenant_id=tenant_id)
+        response = self.client.post("/api/v1/customer/sites",
+            headers={"Authorization":"Bearer "+token},
+            json={"name":"Marketing site","slug":"marketing","plan":"shared"})
+        self.assertEqual(response.status_code, 201)
+        create.assert_called_once_with(tenant_id, "Marketing site", "marketing", "shared")
+
+    def test_operator_cannot_use_customer_site_endpoint(self):
+        token = issue_access_token("operator@example.test", "operator",
+            "test-only-secret-with-at-least-32-bytes")
+        response = self.client.get("/api/v1/customer/sites",
+            headers={"Authorization":"Bearer "+token})
+        self.assertEqual(response.status_code, 403)
+
+
+if __name__ == "__main__":
+    unittest.main()

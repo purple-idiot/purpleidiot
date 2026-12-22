@@ -168,7 +168,8 @@ def customer_verify_domain(domain_id: UUID, identity: dict = Depends(customer_id
     if result is None:
         raise HTTPException(status_code=404, detail="domain_not_found")
     return result
-\n@app.post("/api/v1/customer/sites/{site_id}/releases", status_code=201, tags=["customer releases"])
+
+@app.post("/api/v1/customer/sites/{site_id}/releases", status_code=201, tags=["customer releases"])
 async def customer_upload_release(
     site_id: UUID,
     file: UploadFile = File(...),

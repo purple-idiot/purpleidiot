@@ -206,6 +206,36 @@
         '</tbody></table></div>':'<div class="empty"><h3>No releases uploaded</h3><p>Upload a ZIP archive to create the first release record.</p></div>';
     }catch(error){host.innerHTML='<p class="notice api-error">'+esc(error.message)+'</p>';}
   }
+  async function customerDomainsView() {
+    document.getElementById("crumb").textContent="Domains";
+    document.getElementById("page-title").textContent="Domains";
+    document.getElementById("page-description").textContent="Connect a custom hostname to one of your Picho website projects.";
+    document.getElementById("eyebrow").textContent="CUSTOMER WORKSPACE";
+    document.getElementById("navigation").innerHTML=navMarkup();
+    document.getElementById("heading-actions").innerHTML="";
+    document.getElementById("page-content").innerHTML=
+      '<div class="panel"><div class="panel-head"><div><div class="panel-title">Add a custom domain</div><div class="panel-sub">Picho will provide a DNS TXT challenge to verify ownership.</div></div></div>'+
+      '<form id="picho-domain-form" class="form-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;padding:22px">'+
+      '<div class="field"><label for="domain-site">Website</label><select id="domain-site" required><option value="">Loading websites…</option></select></div>'+
+      '<div class="field"><label for="domain-hostname">Domain name</label><input id="domain-hostname" placeholder="www.example.com" required></div>'+
+      '<button class="btn primary" type="submit">Add domain</button><p id="picho-domain-feedback" style="grid-column:1/-1" role="status"></p></form></div>'+
+      '<div class="panel"><div class="panel-head"><div><div class="panel-title">Your domains</div><div class="panel-sub">DNS ownership status for your workspace.</div></div></div><div id="picho-domain-list" style="padding:0 20px 20px">Loading…</div></div>'+
+      '<div class="notice">DNS ownership verification does not yet activate routing or issue TLS certificates. Verified domains are not live website addresses until the hosting origin is implemented.</div>';
+    try {
+      const sites=await api("/api/v1/customer/sites");
+      document.getElementById("domain-site").innerHTML='<option value="">Select website</option>'+sites.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("");
+      await loadCustomerDomains();
+    }catch(error){document.getElementById("picho-domain-list").textContent=error.message;}
+  }
+  async function loadCustomerDomains(){
+    const host=document.getElementById("picho-domain-list");if(!host)return;
+    try{
+      const rows=await api("/api/v1/customer/domains");
+      host.innerHTML=rows.length?'<div class="table-wrap"><table><thead><tr><th>DOMAIN</th><th>WEBSITE</th><th>STATUS</th><th>DNS TXT RECORD</th><th></th></tr></thead><tbody>'+
+        rows.map(d=>'<tr><td>'+esc(d.hostname)+'</td><td>'+esc(d.site_name)+'</td><td>'+esc(d.status)+'</td><td><small>_picho-verification.'+esc(d.hostname)+'</small><br><code>'+esc(d.verification_token)+'</code></td><td>'+(d.status==="verified"?"Verified":'<button class="btn" data-verify-domain="'+esc(d.id)+'">Verify DNS</button>')+'</td></tr>').join("")+
+        '</tbody></table></div>':'<div class="empty"><h3>No domains connected</h3><p>Add a custom hostname to receive a DNS verification challenge.</p></div>';
+    }catch(error){host.innerHTML='<p class="notice api-error">'+esc(error.message)+'</p>';}
+  }
   const originalRenderPage=window.renderPage;
   window.renderPage=function(){
     if(!token())return loginView();
@@ -213,6 +243,7 @@
     if(state.mode==="customer"&&state.page==="sites")customerSitesView();
     else if(state.mode==="customer"&&state.page==="overview")customerOverviewView();
     else if(state.mode==="customer"&&state.page==="releases")customerReleasesView();
+    else if(state.mode==="customer"&&state.page==="domains")customerDomainsView();
     else if(state.page==="deployments")deploymentView();
     else if(state.mode==="admin"&&state.page==="overview")adminOverviewView();
     else if(state.mode==="admin"&&["customers","tenants","projects"].includes(state.page))adminCollectionView(state.page);
@@ -250,6 +281,11 @@
       try{const r=await api("/api/v1/customers/register",{method:"POST",body:JSON.stringify({email:document.getElementById("register-email").value,password:document.getElementById("register-password").value,workspace_name:document.getElementById("workspace-name").value,workspace_slug:document.getElementById("workspace-slug").value})});enterSession(r.access_token,"customer");}
       catch(error){showError(out,error);}
     }
+    if(event.target.id==="picho-domain-form"){
+      event.preventDefault();const out=document.getElementById("picho-domain-feedback");out.textContent="Creating DNS challenge…";
+      try{const result=await api("/api/v1/customer/domains",{method:"POST",body:JSON.stringify({site_id:document.getElementById("domain-site").value,hostname:document.getElementById("domain-hostname").value})});out.textContent="Domain added. Create TXT record _picho-verification."+result.hostname+" with value "+result.verification_token;event.target.reset();await loadCustomerDomains();}
+      catch(error){showError(out,error);}
+    }
     if(event.target.id==="picho-release-form"){
       event.preventDefault();const out=document.getElementById("picho-release-feedback");const file=document.getElementById("release-archive").files[0];const siteId=document.getElementById("release-site").value;
       if(!file||!siteId){out.textContent="Choose a website and ZIP archive.";return;}
@@ -273,6 +309,8 @@
   document.addEventListener("click",event=>{
     if(event.target.closest("#picho-logout")){event.preventDefault();sessionStorage.removeItem(tokenKey);sessionStorage.removeItem(roleKey);state.mode="admin";state.page="overview";document.getElementById("picho-logout")?.remove();loginView();return;}
     if(event.target.closest("#picho-refresh-deployments"))loadDeployments();
+    const verifyDomain=event.target.closest("[data-verify-domain]");
+    if(verifyDomain){api("/api/v1/customer/domains/"+encodeURIComponent(verifyDomain.dataset.verifyDomain)+"/verify",{method:"POST"}).then(result=>{if(result.status==="verified")message("Domain ownership verified.");else message("TXT challenge not found yet. Check your DNS record and try again.",true);loadCustomerDomains();}).catch(error=>message(error.message,true));}
     const selectRelease=event.target.closest("[data-select-release]");
     if(selectRelease){const siteId=document.getElementById("release-site")?.value;const releaseId=selectRelease.dataset.selectRelease;if(siteId&&releaseId){api("/api/v1/customer/sites/"+encodeURIComponent(siteId)+"/releases/"+encodeURIComponent(releaseId)+"/select",{method:"POST"}).then(()=>loadReleaseRows(siteId)).catch(error=>alert(error.message));}}
     const mode=event.target.closest("[data-mode]");

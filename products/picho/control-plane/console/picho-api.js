@@ -201,9 +201,17 @@
     if(!siteId){host.textContent="Choose a website to view releases.";return;}
     host.textContent="Loading releases…";
     try {
-      const rows=await api("/api/v1/customer/sites/"+encodeURIComponent(siteId)+"/releases");
-      host.innerHTML=rows.length?'<div class="table-wrap"><table><thead><tr><th>ARCHIVE</th><th>SIZE</th><th>SHA-256</th><th>STATUS</th><th>UPLOADED</th><th></th></tr></thead><tbody>'+
-        rows.map(r=>'<tr><td>'+esc(r.original_filename)+'</td><td>'+esc((Number(r.size_bytes)/1024/1024).toFixed(2))+' MB</td><td title="'+esc(r.sha256)+'">'+esc(String(r.sha256).slice(0,12))+'…</td><td>'+esc(r.status)+'</td><td>'+esc(r.created_at?new Date(r.created_at).toLocaleString():"—")+'</td><td>'+(r.status==="selected"?'Selected':'<button class="btn" data-select-release="'+esc(r.id)+'">Select</button>')+'</td></tr>').join("")+
+      const [rows,publications]=await Promise.all([
+        api("/api/v1/customer/sites/"+encodeURIComponent(siteId)+"/releases"),
+        api("/api/v1/customer/sites/"+encodeURIComponent(siteId)+"/publications")
+      ]);
+      const states=new Map(publications.map(p=>[p.id,p]));
+      host.innerHTML=rows.length?'<div class="table-wrap"><table><thead><tr><th>ARCHIVE</th><th>SIZE</th><th>RELEASE</th><th>PUBLISH STATUS</th><th>UPLOADED</th><th>ACTIONS</th></tr></thead><tbody>'+
+        rows.map(r=>{
+          const p=states.get(r.id)||{};
+          const action=p.is_live?'<span>Live</span>':p.publish_status==="published"?'<button class="btn" data-rollback-release="'+esc(r.id)+'">Roll back to this</button>':["queued","processing"].includes(p.publish_status)?'<span>'+esc(p.publish_status)+'</span>':'<button class="btn primary" data-publish-release="'+esc(r.id)+'">Publish</button>';
+          return '<tr><td>'+esc(r.original_filename)+'</td><td>'+esc((Number(r.size_bytes)/1024/1024).toFixed(2))+' MB</td><td>'+esc(r.status)+'</td><td>'+esc(p.publish_status||"not published")+(p.publish_error_code?' · '+esc(p.publish_error_code):'')+'</td><td>'+esc(r.created_at?new Date(r.created_at).toLocaleString():"—")+'</td><td>'+action+'</td></tr>';
+        }).join("")+
         '</tbody></table></div>':'<div class="empty"><h3>No releases uploaded</h3><p>Upload a ZIP archive to create the first release record.</p></div>';
     }catch(error){host.innerHTML='<p class="notice api-error">'+esc(error.message)+'</p>';}
   }
@@ -358,6 +366,10 @@
     if(event.target.closest("#picho-refresh-deployments"))loadDeployments();
     const verifyDomain=event.target.closest("[data-verify-domain]");
     if(verifyDomain){api("/api/v1/customer/domains/"+encodeURIComponent(verifyDomain.dataset.verifyDomain)+"/verify",{method:"POST"}).then(result=>{if(result.status==="verified")message("Domain ownership verified.");else message("TXT challenge not found yet. Check your DNS record and try again.",true);loadCustomerDomains();}).catch(error=>message(error.message,true));}
+    const publishRelease=event.target.closest("[data-publish-release]");
+    if(publishRelease){const siteId=document.getElementById("release-site")?.value;const releaseId=publishRelease.dataset.publishRelease;if(siteId&&releaseId){publishRelease.disabled=true;api("/api/v1/customer/sites/"+encodeURIComponent(siteId)+"/releases/"+encodeURIComponent(releaseId)+"/publish",{method:"POST"}).then(result=>{message(result.status==="queued"?"Publication queued. Your current live release remains active until publishing succeeds.":"Release activated.");loadReleaseRows(siteId);}).catch(error=>message(error.message,true));}}
+    const rollbackRelease=event.target.closest("[data-rollback-release]");
+    if(rollbackRelease){const siteId=document.getElementById("release-site")?.value;const releaseId=rollbackRelease.dataset.rollbackRelease;if(siteId&&releaseId){rollbackRelease.disabled=true;api("/api/v1/customer/sites/"+encodeURIComponent(siteId)+"/releases/"+encodeURIComponent(releaseId)+"/rollback",{method:"POST"}).then(()=>{message("Previous release restored.");loadReleaseRows(siteId);}).catch(error=>message(error.message,true));}}
     const selectRelease=event.target.closest("[data-select-release]");
     if(selectRelease){const siteId=document.getElementById("release-site")?.value;const releaseId=selectRelease.dataset.selectRelease;if(siteId&&releaseId){api("/api/v1/customer/sites/"+encodeURIComponent(siteId)+"/releases/"+encodeURIComponent(releaseId)+"/select",{method:"POST"}).then(()=>loadReleaseRows(siteId)).catch(error=>alert(error.message));}}
     const mode=event.target.closest("[data-mode]");

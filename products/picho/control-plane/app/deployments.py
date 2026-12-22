@@ -116,3 +116,14 @@ def list_deployments(tenant_id: str, limit: int = 50) -> list[dict[str, Any]]:
                 (tenant_id, limit),
             )
             return list(cursor.fetchall())
+
+
+def list_all_deployments(limit: int = 100) -> list[dict[str, Any]]:
+    """Operator-only cross-tenant deployment listing."""
+    with _connect() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """SELECT id,tenant_id,request,status,created_at,updated_at
+                   FROM picho_deployments ORDER BY created_at DESC LIMIT %s""", (limit,)
+            )
+            return list(cursor.fetchall())

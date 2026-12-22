@@ -17,7 +17,7 @@ from app.auth import (
     issue_access_token,
 )
 from app.deployments import create_deployment, get_deployment, list_deployments, list_all_deployments, count_all_deployments
-from app.customers import authenticate_customer, create_customer, create_site, list_sites, list_customers, list_tenants, list_all_sites
+from app.customers import authenticate_customer, create_customer, create_site, list_sites, list_customers, list_tenants, list_all_sites, get_workspace
 from app.schemas import DeploymentRequest
 from app.releases import MAX_ARCHIVE_BYTES, list_releases, select_release, store_release
 from app.domains import create_domain, list_domains, list_all_domains, verify_domain
@@ -148,6 +148,15 @@ def read_current_identity(identity: dict = Depends(current_identity)) -> dict[st
 
 
 
+
+
+
+@app.get("/api/v1/customer/workspace", tags=["customer workspace"])
+def customer_workspace(identity: dict = Depends(customer_identity)) -> dict[str, object]:
+    workspace = get_workspace(identity["tenant_id"])
+    if workspace is None:
+        raise HTTPException(status_code=404, detail="workspace_not_found")
+    return workspace
 
 @app.post("/api/v1/customer/domains", status_code=201, tags=["customer domains"])
 def customer_add_domain(request: DomainRequest, identity: dict = Depends(customer_identity)) -> dict[str, object]:

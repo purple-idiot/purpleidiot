@@ -254,13 +254,13 @@
       '<div class="grid"><div class="stat"><div class="stat-head"><span>CONTROL PLANE</span><span class="stat-icon">⌘</span></div><div class="stat-value" id="picho-live-status">Checking</div><div class="stat-note">Process liveness</div></div>'+
       '<div class="stat"><div class="stat-head"><span>DATABASE</span><span class="stat-icon">▤</span></div><div class="stat-value" id="picho-ready-status">Checking</div><div class="stat-note">PostgreSQL readiness</div></div>'+
       '<div class="stat"><div class="stat-head"><span>PROVISIONING</span><span class="stat-icon">⚙</span></div><div class="stat-value">Disabled</div><div class="stat-note">No customer workloads executed</div></div>'+
-      '<div class="stat"><div class="stat-head"><span>DOMAIN ROUTING</span><span class="stat-icon">◎</span></div><div class="stat-value">Not enabled</div><div class="stat-note">DNS ownership verification only</div></div></div>'+
+      '<div class="stat"><div class="stat-head"><span>DOMAIN ROUTING</span><span class="stat-icon">◎</span></div><div class="stat-value">HTTP active</div><div class="stat-note">Verified domains with published releases</div></div></div>'+
       '<div class="panel"><div class="panel-head"><div><div class="panel-title">Platform capability boundary</div><div class="panel-sub">Implemented service capabilities and remaining work.</div></div><button class="btn" id="picho-refresh-platform">Refresh</button></div>'+
       '<div class="quick-list"><div class="quick-row"><div class="quick-icon">✓</div><div><b>Operator/customer authentication</b><small>Role and tenant scoped API access</small></div></div>'+
       '<div class="quick-row"><div class="quick-icon">✓</div><div><b>Customer website records</b><small>Tenant-owned website projects</small></div></div>'+
       '<div class="quick-row"><div class="quick-icon">✓</div><div><b>Release archive registry</b><small>Validated ZIP archives and SHA-256 metadata</small></div></div>'+
       '<div class="quick-row"><div class="quick-icon">✓</div><div><b>Domain ownership checks</b><small>DNS TXT verification only</small></div></div>'+
-      '<div class="quick-row"><div class="quick-icon">—</div><div><b>Public website serving</b><small>Origin routing and TLS remain future work</small></div></div></div></div>';
+      '<div class="quick-row"><div class="quick-icon">—</div><div><b>Static website origin</b><small>Verified custom domains route to published static releases; TLS remains future work</small></div></div></div></div>';
     async function refresh(){
       const live=document.getElementById("picho-live-status"),ready=document.getElementById("picho-ready-status");
       if(live)live.textContent="Checking";

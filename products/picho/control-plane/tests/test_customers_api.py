@@ -20,14 +20,17 @@ class CustomerIdentityTests(unittest.TestCase):
         self.env.start()
         self.login_limit = patch("app.main.enforce_login_rate_limit")
         self.registration_limit = patch("app.main.enforce_registration_rate_limit")
+        self.resend_limit = patch("app.main.enforce_verification_resend_rate_limit")
         self.login_limit.start()
         self.registration_limit.start()
+        self.resend_limit.start()
         self.client = TestClient(app)
 
     def tearDown(self):
         self.client.close()
         self.login_limit.stop()
         self.registration_limit.stop()
+        self.resend_limit.stop()
         self.env.stop()
 
     def test_password_hash_is_salted_and_verifiable(self):

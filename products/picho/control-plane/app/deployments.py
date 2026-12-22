@@ -127,3 +127,10 @@ def list_all_deployments(limit: int = 100) -> list[dict[str, Any]]:
                    FROM picho_deployments ORDER BY created_at DESC LIMIT %s""", (limit,)
             )
             return list(cursor.fetchall())
+
+
+def count_all_deployments() -> int:
+    with _connect() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT COUNT(*) AS total FROM picho_deployments")
+            return int(cursor.fetchone()["total"])

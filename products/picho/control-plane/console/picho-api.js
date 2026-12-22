@@ -136,6 +136,7 @@
     if(!token())return loginView();
     originalRenderPage();
     if(state.mode==="customer"&&state.page==="sites")customerSitesView();
+    else if(state.mode==="customer"&&state.page==="overview")customerOverviewView();
     else if(state.page==="deployments")deploymentView();
   };
   function enterSession(accessToken, accountRole) {

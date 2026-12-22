@@ -36,8 +36,8 @@ This milestone is not a public production signup system. It does not yet impleme
 
 The current token is a bearer token held in browser session storage. It expires after one hour. There is no refresh-token or server-side revocation mechanism yet.
 
-A created website is a project record only. ZIP artifact upload, domain verification, DNS automation, build execution, static release serving and rollback are not implemented by PH-05. A deployment intent marked queued is not a live website.
+A created website is a project record. PH-06 adds tenant-scoped ZIP archive storage and release selection, but does not extract or serve archives. Domain verification, DNS automation, build execution, static release serving and rollback to a live origin remain future work. A deployment intent marked queued is not a live website.
 
 ## Verification
 
-CI validates migrations 001–003 against PostgreSQL, runs the control-plane tests, checks console JavaScript syntax and validates Docker Compose. No production deployment or main-branch merge is part of this milestone.
+CI validates migrations 001–004 against PostgreSQL, runs the control-plane tests, checks console JavaScript syntax and validates Docker Compose. No production deployment or main-branch merge is part of this milestone.

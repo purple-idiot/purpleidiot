@@ -134,6 +134,8 @@ services:
   nginx:
     image: nginx:1.28-alpine
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
     depends_on:
       api:
         condition: service_healthy
@@ -157,7 +159,7 @@ services:
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/health/live || exit 1"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/health/live || exit 1"]
       interval: 30s
       timeout: 3s
       retries: 3

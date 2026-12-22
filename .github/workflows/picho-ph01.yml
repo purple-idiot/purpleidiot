@@ -1,4 +1,4 @@
-name: Picho Hosting — PH-01 to PH-04
+name: Picho Hosting — PH-01 to PH-05
 
 on:
   push:
@@ -80,7 +80,7 @@ jobs:
         run: |
           container_id="$(docker ps --filter 'ancestor=postgres:16-alpine' --format '{{.ID}}' | head -n 1)"
           test -n "$container_id"
-          for migration in products/picho/control-plane/migrations/001_deployments.sql products/picho/control-plane/migrations/002_provisioner_leases.sql; do
+          for migration in products/picho/control-plane/migrations/001_deployments.sql products/picho/control-plane/migrations/002_provisioner_leases.sql products/picho/control-plane/migrations/003_customer_tenants_sites.sql; do
             echo "Applying $migration"
             docker exec -i "$container_id" psql -v ON_ERROR_STOP=1 -U picho -d picho < "$migration"
           done

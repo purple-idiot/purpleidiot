@@ -32,6 +32,12 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Python SDK for the shared control-plane API.
 - Workload execution remains disabled; requests are recorded, not built or deployed.
 
+### PH-04 — Durable worker queue foundation
+
+- PostgreSQL-backed deployment queue primitives with exclusive leases, lease expiry and retry recovery.
+- Worker state transition contract and migration 002.
+- No customer code executor is enabled.
+
 ### PH-05 — Customer identity and workspace foundation
 
 - Customer registration and credential exchange with salted PBKDF2-HMAC-SHA256 password hashes.
@@ -41,7 +47,15 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Customer site endpoints enforce customer-role tokens and tenant scoping.
 - Migration 003 creates customer, tenant, membership and site tables.
 
-PH-05 is an MVP identity and project foundation, not a public production launch. Email verification, MFA, password recovery, multi-user invitations, billing, domains, artifact uploads, production TLS, mailbox hosting and customer workload provisioning remain future milestones. Customer registration currently has no email verification or abuse/rate-limit layer and must not be exposed publicly until those controls are implemented.
+### PH-06 — Website release archive registry
+
+- Tenant-scoped ZIP upload, immutable archive storage and SHA-256 integrity metadata.
+- ZIP validation rejects traversal paths, symlinks, encrypted archives, corrupt files and oversized archives.
+- Release history and tenant-scoped release selection (including selecting an earlier release).
+- Persistent artifact volume mounted into the non-root API container.
+- Archive selection is metadata only; no build, extraction or public serving is enabled.
+
+PH-05/06 are MVP foundations, not a public production launch. Email verification, MFA, password recovery, multi-user invitations, billing, domain verification, production TLS, mailbox hosting, isolated workload execution and public release serving remain future milestones. Customer registration currently has no email verification or abuse/rate-limit layer and must not be exposed publicly until those controls are implemented.
 
 ## Quick start
 
@@ -91,12 +105,12 @@ Persistent PostgreSQL data is kept in the named `picho_pgdata` volume. `docker c
 Before using deployment endpoints, apply the SQL migration through the controlled operator migration process:
 
 ```bash
-for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql; do
+for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql ../control-plane/migrations/004_site_releases.sql; do
   docker compose exec -T db psql -v ON_ERROR_STOP=1 -U picho -d picho < "$migration"
 done
 ```
 
-Run the command from `products/picho/deploy`. These migrations create deployment intent, worker lease, customer identity, tenant, membership and website project tables. The API does not run schema migrations automatically.
+Run the command from `products/picho/deploy`. These migrations create deployment intent, worker lease, customer identity, tenant, membership, website project and release registry tables. The API does not run schema migrations automatically.
 
 ## Deployment boundary
 

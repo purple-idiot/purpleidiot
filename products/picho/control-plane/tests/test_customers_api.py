@@ -73,7 +73,30 @@ class CustomerIdentityTests(unittest.TestCase):
         self.assertEqual(response.status_code, 201)
         create.assert_called_once_with(tenant_id, "Marketing site", "marketing", "shared")
 
-    def test_operator_cannot_use_customer_site_endpoint(self):
+
+    @patch("app.main.list_customers")
+    @patch("app.main.list_tenants")
+    @patch("app.main.list_all_sites")
+    @patch("app.main.list_all_deployments")
+    def test_admin_summary_is_operator_only(self, deployments, sites, tenants, customers):
+        customers.return_value = [{"id":"c1"}]
+        tenants.return_value = [{"id":"t1"}]
+        sites.return_value = [{"id":"s1"}]
+        deployments.return_value = [{"id":"d1"}]
+        token = issue_access_token("operator@example.test", "operator",
+            "test-only-secret-with-at-least-32-bytes")
+        response = self.client.get("/api/v1/admin/summary",
+            headers={"Authorization":"Bearer "+token})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"customers":1,"tenants":1,"sites":1,"deployments":1})
+
+    def test_customer_cannot_access_admin_collections(self):
+        token = issue_access_token("customer@example.test", "customer",
+            "test-only-secret-with-at-least-32-bytes", tenant_id=str(uuid4()))
+        response = self.client.get("/api/v1/admin/customers",
+            headers={"Authorization":"Bearer "+token})
+        self.assertEqual(response.status_code, 403)
+\n    def test_operator_cannot_use_customer_site_endpoint(self):
         token = issue_access_token("operator@example.test", "operator",
             "test-only-secret-with-at-least-32-bytes")
         response = self.client.get("/api/v1/customer/sites",

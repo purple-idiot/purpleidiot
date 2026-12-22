@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import fcntl
 import os
 import re
 import shutil
@@ -91,7 +92,7 @@ def _archive_entries(archive: zipfile.ZipFile):
     yield from normalized_entries
 
 
-def extract_release(storage_key: str, tenant_id: str, site_id: str, release_id: str, expected_sha256: str) -> Path:
+def _extract_release_unlocked(storage_key: str, tenant_id: str, site_id: str, release_id: str, expected_sha256: str) -> Path:
     if not _STORAGE_KEY.fullmatch(storage_key):
         raise ValueError("invalid_storage_key")
     artifact_root = Path(os.getenv("PICHO_ARTIFACT_ROOT", "/var/lib/picho/artifacts")).resolve()
@@ -151,6 +152,22 @@ def extract_release(storage_key: str, tenant_id: str, site_id: str, release_id: 
     except Exception:
         shutil.rmtree(temp_dir, ignore_errors=True)
         raise
+
+
+def extract_release(storage_key: str, tenant_id: str, site_id: str, release_id: str, expected_sha256: str) -> Path:
+    tenant = str(UUID(tenant_id))
+    site = str(UUID(site_id))
+    release = str(UUID(release_id))
+    site_root = Path(os.getenv("PICHO_SITE_ROOT", "/var/lib/picho/sites")).resolve()
+    parent = site_root / tenant / site
+    parent.mkdir(parents=True, exist_ok=True, mode=0o755)
+    lock_path = parent / (release + ".lock")
+    with lock_path.open("a+b") as lock_stream:
+        fcntl.flock(lock_stream.fileno(), fcntl.LOCK_EX)
+        try:
+            return _extract_release_unlocked(storage_key, tenant, site, release, expected_sha256)
+        finally:
+            fcntl.flock(lock_stream.fileno(), fcntl.LOCK_UN)
 
 
 def enqueue_publication(tenant_id: str, site_id: UUID, release_id: UUID) -> dict[str, Any] | None:
@@ -213,9 +230,18 @@ def publication_status(tenant_id: str, site_id: UUID) -> list[dict[str, Any]]:
             return list(cursor.fetchall())
 
 
-def claim_publication(worker_id: str = "picho-static-publisher", lease_seconds: int = 180) -> dict[str, Any] | None:
+def claim_publication(worker_id: str = "picho-static-publisher", lease_seconds: int = 600) -> dict[str, Any] | None:
     with _connect() as connection:
         with connection.cursor() as cursor:
+            cursor.execute("""WITH exhausted AS (
+                    UPDATE picho_publication_jobs SET status='failed',error_code='publisher_attempts_exhausted',
+                        lease_expires_at=NULL,lease_token=NULL,updated_at=NOW()
+                    WHERE status='processing' AND lease_expires_at < NOW() AND attempts >= 3
+                    RETURNING release_id,tenant_id
+                )
+                UPDATE picho_site_releases r SET publish_status='failed',
+                    publish_error_code='publisher_attempts_exhausted'
+                FROM exhausted e WHERE r.id=e.release_id AND r.tenant_id=e.tenant_id""")
             cursor.execute("""SELECT id,tenant_id,site_id,release_id,attempts
                 FROM picho_publication_jobs
                 WHERE (status='queued' OR (status='processing' AND lease_expires_at < NOW()))
@@ -224,12 +250,14 @@ def claim_publication(worker_id: str = "picho-static-publisher", lease_seconds: 
             job = cursor.fetchone()
             if job is None:
                 return None
+            lease_token = str(uuid4())
             cursor.execute("""UPDATE picho_publication_jobs SET status='processing',
                 attempts=attempts+1,lease_expires_at=NOW()+(%s * INTERVAL '1 second'),
-                updated_at=NOW() WHERE id=%s""", (lease_seconds, str(job["id"])))
+                lease_token=%s,updated_at=NOW() WHERE id=%s""",
+                (lease_seconds, lease_token, str(job["id"])))
             cursor.execute("""UPDATE picho_site_releases SET publish_status='processing'
                 WHERE id=%s AND tenant_id=%s""", (str(job["release_id"]), str(job["tenant_id"])))
-            cursor.execute("""SELECT j.id,j.tenant_id,j.site_id,j.release_id,j.attempts,
+            cursor.execute("""SELECT j.id,j.tenant_id,j.site_id,j.release_id,j.attempts,j.lease_token,
                 r.storage_key,r.sha256 FROM picho_publication_jobs j
                 JOIN picho_site_releases r ON r.id=j.release_id WHERE j.id=%s""",
                 (str(job["id"]),))
@@ -239,15 +267,18 @@ def claim_publication(worker_id: str = "picho-static-publisher", lease_seconds: 
 def complete_publication(job: dict[str, Any]) -> None:
     with _connect() as connection:
         with connection.cursor() as cursor:
+            cursor.execute("""UPDATE picho_publication_jobs SET status='published',
+                lease_expires_at=NULL,lease_token=NULL,error_code=NULL,updated_at=NOW()
+                WHERE id=%s AND lease_token=%s AND status='processing'""",
+                (str(job["id"]), str(job["lease_token"])))
+            if cursor.rowcount != 1:
+                return
             cursor.execute("""UPDATE picho_site_releases SET publish_status='published',
                 published_at=NOW(),publish_error_code=NULL WHERE id=%s AND tenant_id=%s""",
                 (str(job["release_id"]), str(job["tenant_id"])))
             cursor.execute("""UPDATE picho_sites SET published_release_id=%s,status='active'
                 WHERE id=%s AND tenant_id=%s""",
                 (str(job["release_id"]), str(job["site_id"]), str(job["tenant_id"])))
-            cursor.execute("""UPDATE picho_publication_jobs SET status='published',
-                lease_expires_at=NULL,error_code=NULL,updated_at=NOW() WHERE id=%s""",
-                (str(job["id"]),))
 
 
 def fail_publication(job: dict[str, Any], error_code: str) -> None:
@@ -256,8 +287,11 @@ def fail_publication(job: dict[str, Any], error_code: str) -> None:
     with _connect() as connection:
         with connection.cursor() as cursor:
             cursor.execute("""UPDATE picho_publication_jobs SET status=%s,lease_expires_at=NULL,
-                error_code=%s,updated_at=NOW() WHERE id=%s""",
-                (next_status, error_code[:64], str(job["id"])))
+                lease_token=NULL,error_code=%s,updated_at=NOW()
+                WHERE id=%s AND lease_token=%s AND status='processing'""",
+                (next_status, error_code[:64], str(job["id"]), str(job["lease_token"])))
+            if cursor.rowcount != 1:
+                return
             cursor.execute("""UPDATE picho_site_releases SET publish_status=%s,publish_error_code=%s
                 WHERE id=%s AND tenant_id=%s""",
                 ("queued" if retry else "failed", error_code[:64], str(job["release_id"]), str(job["tenant_id"])))

@@ -94,3 +94,20 @@ def enforce_registration_rate_limit(request: Request) -> None:
             detail="too_many_registration_attempts",
             headers={"Retry-After": str(retry_after)},
         )
+
+
+def enforce_verification_resend_rate_limit(request: Request, email: str) -> None:
+    """Limit verification resend abuse by client IP and normalized email."""
+    checks = (
+        ("verification_resend_ip", _client_ip(request), 5, 3600),
+        ("verification_resend_email", email.strip().lower(), 3, 3600),
+    )
+    for scope, identity, limit, window in checks:
+        attempts, reset_at = consume_rate_limit(scope, identity, limit, window)
+        if attempts > limit:
+            retry_after = max(1, int((reset_at.timestamp() - time.time()) + 0.999))
+            raise HTTPException(
+                status_code=429,
+                detail="too_many_verification_resend_attempts",
+                headers={"Retry-After": str(retry_after)},
+            )

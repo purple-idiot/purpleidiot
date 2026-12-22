@@ -44,21 +44,54 @@ class CustomerIdentityTests(unittest.TestCase):
         self.assertEqual(payload["role"], "customer")
         self.assertTrue(payload["tenant_id"])
 
-    @patch("app.main.create_customer")
-    def test_registration_returns_customer_session(self, create):
+    @patch("app.main.send_verification_email")
+    @patch("app.main.create_customer_pending_verification")
+    def test_registration_creates_pending_account_without_session(self, create, send_email):
         tenant_id = str(uuid4())
-        create.return_value = {"customer_id":str(uuid4()), "email":"customer@example.test",
+        create.return_value = ({"customer_id":str(uuid4()), "email":"customer@example.test",
             "tenant_id":tenant_id, "tenant_name":"Acme Workspace", "tenant_slug":"acme",
-            "role":"customer"}
+            "role":"customer"}, "one-time-test-token-value")
         response = self.client.post("/api/v1/customers/register", json={
             "email":"customer@example.test", "password":"long-customer-password",
             "workspace_name":"Acme Workspace", "workspace_slug":"acme"
         })
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.json()["status"], "verification_required")
+        self.assertNotIn("access_token", response.json())
+        send_email.assert_called_once_with("customer@example.test", "one-time-test-token-value")
+
+    @patch("app.main.verify_customer_email_token", return_value=True)
+    def test_verification_consumes_token_and_confirms_email(self, verify):
+        response = self.client.post("/api/v1/customers/verify-email",
+            data={"token":"a-valid-test-verification-token"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Email verified", response.text)
+        verify.assert_called_once_with("a-valid-test-verification-token")
+
+    @patch("app.main.authenticate_customer", return_value={
+        "sub":"customer@example.test","tenant_id":str(uuid4()),"email_verified":False})
+    def test_customer_login_is_blocked_until_email_verified(self, authenticate):
+        response = self.client.post("/api/v1/customers/token", json={
+            "email":"customer@example.test","password":"long-customer-password"})
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["detail"], "customer_email_verification_required")
+
+    @patch("app.main.authenticate_customer", return_value={
+        "sub":"customer@example.test","tenant_id":str(uuid4()),"email_verified":True})
+    def test_verified_customer_can_login(self, authenticate):
+        response = self.client.post("/api/v1/customers/token", json={
+            "email":"customer@example.test","password":"long-customer-password"})
+        self.assertEqual(response.status_code, 200)
         payload = verify_access_token(response.json()["access_token"],
             "test-only-secret-with-at-least-32-bytes")
-        self.assertEqual(payload["tenant_id"], tenant_id)
-        self.assertEqual(payload["role"], "customer")
+        self.assertTrue(payload["email_verified"])
+
+    @patch("app.main.create_pending_customer_verification_for_email", return_value=None)
+    def test_resend_verification_does_not_disclose_unknown_email(self, create_token):
+        response = self.client.post("/api/v1/customers/resend-verification",
+            json={"email":"unknown@example.test"})
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.json()["status"], "accepted")
 
     @patch("app.main.enforce_registration_rate_limit", side_effect=HTTPException(
         status_code=429, detail="too_many_registration_attempts",

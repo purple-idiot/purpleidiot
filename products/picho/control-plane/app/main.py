@@ -17,6 +17,7 @@ from app.auth import (
     issue_access_token,
 )
 from app.deployments import create_deployment, get_deployment, list_deployments
+from app.customers import authenticate_customer, create_customer, create_site, list_sites
 from app.schemas import DeploymentRequest
 
 app = FastAPI(
@@ -32,6 +33,25 @@ app = FastAPI(
 class TokenRequest(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=1, max_length=1024)
+
+
+class CustomerRegistration(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=12, max_length=256)
+    workspace_name: str = Field(min_length=2, max_length=100)
+    workspace_slug: str = Field(min_length=2, max_length=48, pattern=r"^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$")
+
+
+class SiteRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    slug: str = Field(min_length=2, max_length=48, pattern=r"^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$")
+    plan: str = Field(default="shared", pattern=r"^(shared|dedicated)$")
+
+
+def customer_identity(identity: dict = Depends(current_identity)) -> dict:
+    if identity.get("role") != "customer" or not identity.get("tenant_id"):
+        raise HTTPException(status_code=403, detail="customer_account_required")
+    return identity
 
 
 def database_is_ready() -> bool:
@@ -96,8 +116,46 @@ def create_token(request: TokenRequest) -> dict[str, object]:
 @app.get("/api/v1/auth/me", tags=["authentication"])
 def read_current_identity(identity: dict = Depends(current_identity)) -> dict[str, str]:
     """Return the authenticated operator identity."""
-    return {"email": identity["sub"], "role": identity["role"]}
+    result = {"email": identity["sub"], "role": identity["role"]}\n    if identity.get("tenant_id"):\n        result["tenant_id"] = identity["tenant_id"]\n    return result
 
+
+
+@app.post("/api/v1/customers/register", status_code=201, tags=["customers"])
+def register_customer(request: CustomerRegistration) -> dict[str, object]:
+    """Create a customer identity and its initial owner workspace."""
+    _, _, secret = auth_config()
+    try:
+        customer = create_customer(request.email, request.password, request.workspace_name, request.workspace_slug)
+    except psycopg.errors.UniqueViolation as exc:
+        raise HTTPException(status_code=409, detail="email_or_workspace_slug_already_exists") from exc
+    token = issue_access_token(customer["email"], "customer", secret, tenant_id=customer["tenant_id"])
+    return {"access_token": token, "token_type": "bearer", "expires_in": TOKEN_TTL_SECONDS,
+            "customer": {k: customer[k] for k in ("email", "tenant_id", "tenant_name", "tenant_slug", "role")}}
+
+
+@app.post("/api/v1/customers/token", tags=["customers"])
+def customer_token(request: TokenRequest) -> dict[str, object]:
+    """Exchange customer credentials for a tenant-scoped access token."""
+    _, _, secret = auth_config()
+    customer = authenticate_customer(request.email, request.password)
+    if customer is None:
+        raise HTTPException(status_code=401, detail="invalid_credentials",
+                            headers={"WWW-Authenticate": "Bearer"})
+    token = issue_access_token(customer["sub"], "customer", secret, tenant_id=customer["tenant_id"])
+    return {"access_token": token, "token_type": "bearer", "expires_in": TOKEN_TTL_SECONDS}
+
+
+@app.get("/api/v1/customer/sites", tags=["customer sites"])
+def customer_sites(identity: dict = Depends(customer_identity)) -> list[dict[str, object]]:
+    return list_sites(identity["tenant_id"])
+
+
+@app.post("/api/v1/customer/sites", status_code=201, tags=["customer sites"])
+def customer_create_site(request: SiteRequest, identity: dict = Depends(customer_identity)) -> dict[str, object]:
+    try:
+        return create_site(identity["tenant_id"], request.name, request.slug, request.plan)
+    except psycopg.errors.UniqueViolation as exc:
+        raise HTTPException(status_code=409, detail="site_slug_already_exists") from exc
 
 @app.post("/api/v1/deployments", status_code=202, tags=["deployments"])
 def submit_deployment(
@@ -112,7 +170,7 @@ def submit_deployment(
 ) -> dict[str, object]:
     """Persist a deployment intent. This endpoint never provisions a workload."""
     try:
-        record, created = create_deployment(identity["sub"], idempotency_key, request)
+        record, created = create_deployment(identity.get("tenant_id", identity["sub"]), idempotency_key, request)
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return {
@@ -134,7 +192,7 @@ def read_deployments(
     identity: dict = Depends(current_identity),
 ) -> list[dict[str, object]]:
     """List only deployments owned by the authenticated principal."""
-    return list_deployments(identity["sub"], limit)
+    return list_deployments(identity.get("tenant_id", identity["sub"]), limit)
 
 
 @app.get("/api/v1/deployments/{deployment_id}", tags=["deployments"])
@@ -143,7 +201,7 @@ def read_deployment(
     identity: dict = Depends(current_identity),
 ) -> dict[str, object]:
     """Read one deployment only when it belongs to the authenticated principal."""
-    record = get_deployment(identity["sub"], deployment_id)
+    record = get_deployment(identity.get("tenant_id", identity["sub"]), deployment_id)
     if record is None:
         raise HTTPException(status_code=404, detail="deployment_not_found")
     return record

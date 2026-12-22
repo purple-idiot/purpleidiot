@@ -1,8 +1,10 @@
-/* Picho console API integration: operator authentication and deployment intents. */
+/* Picho console integration for operator and customer APIs. */
 (() => {
   const tokenKey = "picho.operator.token";
+  const roleKey = "picho.session.role";
   const token = () => sessionStorage.getItem(tokenKey);
-  const esc = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const role = () => sessionStorage.getItem(roleKey) || "operator";
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   async function api(path, options = {}) {
     const headers = new Headers(options.headers || {});
     if (token()) headers.set("Authorization", "Bearer " + token());
@@ -12,28 +14,33 @@
     if (!response.ok) throw new Error(data?.detail || ("Request failed (" + response.status + ")"));
     return data;
   }
-  function message(text, error = false) {
-    const node = document.getElementById("picho-api-message");
-    if (!node) return;
-    node.textContent = text;
-    node.className = error ? "notice api-error" : "notice";
-    node.hidden = false;
-  }
+  function showError(node, error) { if (node) node.textContent = error.message || String(error); }
   function loginView() {
     document.getElementById("crumb").textContent = "Sign in";
-    document.getElementById("page-title").textContent = "Picho Admin";
-    document.getElementById("page-description").textContent = "Sign in with the configured operator account to access live control-plane data.";
-    document.getElementById("eyebrow").textContent = "OPERATOR AUTHENTICATION";
+    document.getElementById("page-title").textContent = "Welcome to Picho";
+    document.getElementById("page-description").textContent = "Sign in to manage the hosting platform or create your customer workspace.";
+    document.getElementById("eyebrow").textContent = "SECURE ACCESS";
     document.getElementById("navigation").innerHTML = "";
     document.getElementById("heading-actions").innerHTML = "";
-    document.getElementById("page-content").innerHTML = `
-      <div class="panel" style="max-width:520px"><div class="panel-head"><div><div class="panel-title">Operator sign in</div><div class="panel-sub">Uses the control-plane bootstrap credentials configured by the operator.</div></div></div>
-      <form id="picho-login-form" class="form-row" style="display:grid;grid-template-columns:1fr;gap:14px;padding:22px">
-        <div class="field"><label for="picho-email">Email</label><input id="picho-email" type="email" autocomplete="username" required></div>
-        <div class="field"><label for="picho-password">Password</label><input id="picho-password" type="password" autocomplete="current-password" required></div>
-        <button class="btn primary" type="submit">Sign in</button><p id="picho-login-error" role="alert"></p>
-      </form></div>
-      <div class="notice">Customer sign-in is not enabled yet. The current backend supports one operator identity only.</div>`;
+    document.getElementById("page-content").innerHTML =
+      '<div class="two-col">' +
+      '<div class="panel"><div class="panel-head"><div><div class="panel-title">Operator sign in</div><div class="panel-sub">Platform administration account.</div></div></div>' +
+      '<form id="picho-login-form" class="form-row" style="display:grid;grid-template-columns:1fr;gap:14px;padding:22px">' +
+      '<div class="field"><label for="picho-email">Email</label><input id="picho-email" type="email" autocomplete="username" required></div>' +
+      '<div class="field"><label for="picho-password">Password</label><input id="picho-password" type="password" autocomplete="current-password" required></div>' +
+      '<button class="btn primary" type="submit">Operator sign in</button><p id="picho-login-error" role="alert"></p></form></div>' +
+      '<div class="panel"><div class="panel-head"><div><div class="panel-title">Customer workspace</div><div class="panel-sub">Create a workspace or sign in to an existing account.</div></div></div>' +
+      '<form id="picho-customer-login" class="form-row" style="display:grid;grid-template-columns:1fr;gap:12px;padding:22px">' +
+      '<b>Customer sign in</b><div class="field"><label for="customer-email">Email</label><input id="customer-email" type="email" required></div>' +
+      '<div class="field"><label for="customer-password">Password</label><input id="customer-password" type="password" required></div>' +
+      '<button class="btn primary" type="submit">Sign in to workspace</button><p id="customer-login-error" role="alert"></p></form>' +
+      '<div class="divider"></div><form id="picho-customer-register" class="form-row" style="display:grid;grid-template-columns:1fr;gap:12px;padding:22px">' +
+      '<b>Create customer account</b><div class="field"><label for="register-email">Email</label><input id="register-email" type="email" required></div>' +
+      '<div class="field"><label for="register-password">Password (12+ characters)</label><input id="register-password" type="password" minlength="12" required></div>' +
+      '<div class="field"><label for="workspace-name">Workspace name</label><input id="workspace-name" required minlength="2"></div>' +
+      '<div class="field"><label for="workspace-slug">Workspace URL slug</label><input id="workspace-slug" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required></div>' +
+      '<button class="btn primary" type="submit">Create workspace</button><p id="customer-register-error" role="alert"></p></form></div></div>' +
+      '<div class="notice">Customer registration is an early-access foundation. Email verification, MFA and abuse protection are not yet implemented; do not expose public registration until those controls are added.</div>';
   }
   async function loadDeployments() {
     const host = document.getElementById("picho-deployment-list");
@@ -41,110 +48,120 @@
     host.innerHTML = '<p class="panel-sub">Loading deployments…</p>';
     try {
       const rows = await api("/api/v1/deployments?limit=100");
-      if (!rows.length) {
-        host.innerHTML = '<div class="empty"><div class="empty-icon">↗</div><h3>No deployment intents yet</h3><p>Create a deployment intent below. It will be recorded as queued; no customer code is built or published at this stage.</p></div>';
-        return;
-      }
+      if (!rows.length) { host.innerHTML = '<div class="empty"><h3>No deployment intents yet</h3><p>Submit an intent below. It is recorded as queued; no code is built or published.</p></div>'; return; }
       host.innerHTML = '<div class="table-wrap"><table><thead><tr><th>PROJECT</th><th>RUNTIME</th><th>PLAN</th><th>STATUS</th><th>CREATED</th><th>ID</th></tr></thead><tbody>' +
-        rows.map(row => {
-          const req = row.request || {};
-          const created = row.created_at ? new Date(row.created_at).toLocaleString() : "—";
-          return '<tr><td>' + esc(req.name || "—") + '</td><td>' + esc(req.runtime || "—") + '</td><td>' + esc(req.plan || "—") + '</td><td>' + esc(row.status || "—") + '</td><td>' + esc(created) + '</td><td title="' + esc(row.id) + '">' + esc(String(row.id || "").slice(0,8)) + '</td></tr>';
-        }).join("") + '</tbody></table></div>';
-    } catch (error) {
-      host.innerHTML = '<p class="notice api-error">' + esc(error.message) + '</p>';
-    }
+        rows.map(row => { const req=row.request||{}; return '<tr><td>'+esc(req.name)+'</td><td>'+esc(req.runtime)+'</td><td>'+esc(req.plan)+'</td><td>'+esc(row.status)+'</td><td>'+esc(row.created_at?new Date(row.created_at).toLocaleString():"—")+'</td><td>'+esc(String(row.id||"").slice(0,8))+'</td></tr>'; }).join("") +
+        '</tbody></table></div>';
+    } catch(error) { host.innerHTML='<p class="notice api-error">'+esc(error.message)+'</p>'; }
   }
   function deploymentView() {
-    const m = meta.deployments;
-    document.getElementById("crumb").textContent = m[0];
-    document.getElementById("page-title").textContent = m[0];
-    document.getElementById("page-description").textContent = "Submit and inspect deployment intents recorded by the control plane.";
-    document.getElementById("eyebrow").textContent = "PLATFORM OPERATIONS";
-    document.getElementById("navigation").innerHTML = navMarkup();
-    document.getElementById("heading-actions").innerHTML = '<button class="btn" id="picho-refresh-deployments" type="button">Refresh</button>';
-    document.getElementById("page-content").innerHTML = `
-      <div class="panel"><div class="panel-head"><div><div class="panel-title">New deployment intent</div><div class="panel-sub">Allowed runtimes: static, Python and Node. Public GitHub/GitLab HTTPS repository required.</div></div></div>
-      <form id="picho-deployment-form" class="form-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;padding:22px">
-        <div class="field"><label for="picho-project-name">Project name</label><input id="picho-project-name" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="48" placeholder="my-website" required></div>
-        <div class="field" style="grid-column:span 2"><label for="picho-repository">Repository URL</label><input id="picho-repository" type="url" placeholder="https://github.com/org/repository" required></div>
-        <div class="field"><label for="picho-branch">Branch</label><input id="picho-branch" value="main" required></div>
-        <div class="field"><label for="picho-runtime">Runtime</label><select id="picho-runtime"><option value="static">Static</option><option value="python">Python</option><option value="node">Node</option></select></div>
-        <div class="field"><label for="picho-plan">Plan</label><select id="picho-plan"><option value="shared">Shared</option><option value="dedicated">Dedicated</option></select></div>
-        <button class="btn primary" type="submit">Record deployment intent</button><p id="picho-deployment-feedback" style="grid-column:1/-1" role="status"></p>
-      </form></div>
-      <div class="panel"><div class="panel-head"><div><div class="panel-title">Deployment history</div><div class="panel-sub">Live records returned by the authenticated deployment API.</div></div></div><div id="picho-deployment-list" style="padding:0 20px 20px"></div></div>
-      <div class="notice"><b>Current product boundary:</b> a queued record confirms that the intent was saved. Build execution, artifact publishing, domains and rollback are not enabled yet.</div>`;
+    document.getElementById("crumb").textContent="Deployments";
+    document.getElementById("page-title").textContent="Deployments";
+    document.getElementById("page-description").textContent="Deployment intents recorded by the Picho control plane.";
+    document.getElementById("eyebrow").textContent=role()==="operator"?"PLATFORM OPERATIONS":"CUSTOMER WORKSPACE";
+    document.getElementById("navigation").innerHTML=navMarkup();
+    document.getElementById("heading-actions").innerHTML='<button class="btn" id="picho-refresh-deployments" type="button">Refresh</button>';
+    document.getElementById("page-content").innerHTML =
+      '<div class="panel"><div class="panel-head"><div><div class="panel-title">New deployment intent</div><div class="panel-sub">Public HTTPS GitHub/GitLab repository; static, Python or Node runtime.</div></div></div>' +
+      '<form id="picho-deployment-form" class="form-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;padding:22px">' +
+      '<div class="field"><label for="picho-project-name">Project name</label><input id="picho-project-name" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="48" required></div>' +
+      '<div class="field" style="grid-column:span 2"><label for="picho-repository">Repository URL</label><input id="picho-repository" type="url" required></div>' +
+      '<div class="field"><label for="picho-branch">Branch</label><input id="picho-branch" value="main" required></div>' +
+      '<div class="field"><label for="picho-runtime">Runtime</label><select id="picho-runtime"><option value="static">Static</option><option value="python">Python</option><option value="node">Node</option></select></div>' +
+      '<div class="field"><label for="picho-plan">Plan</label><select id="picho-plan"><option value="shared">Shared</option><option value="dedicated">Dedicated</option></select></div>' +
+      '<button class="btn primary" type="submit">Record deployment intent</button><p id="picho-deployment-feedback" style="grid-column:1/-1" role="status"></p></form></div>' +
+      '<div class="panel"><div class="panel-head"><div><div class="panel-title">Deployment history</div><div class="panel-sub">Tenant-scoped live records.</div></div></div><div id="picho-deployment-list" style="padding:0 20px 20px"></div></div>' +
+      '<div class="notice">Queued means the intent was saved. Build execution and website publishing are not enabled yet.</div>';
     loadDeployments();
   }
-  const originalRenderPage = window.renderPage;
-  window.renderPage = function() {
-    if (!token()) return loginView();
+  async function loadSites() {
+    const host=document.getElementById("picho-sites-list");
+    if(!host)return;
+    host.innerHTML='<p class="panel-sub">Loading websites…</p>';
+    try {
+      const rows=await api("/api/v1/customer/sites");
+      if(!rows.length){host.innerHTML='<div class="empty"><h3>No websites yet</h3><p>Create your first website project above. Publishing is a later milestone.</p></div>';return;}
+      host.innerHTML='<div class="table-wrap"><table><thead><tr><th>WEBSITE</th><th>SLUG</th><th>PLAN</th><th>STATUS</th><th>CREATED</th></tr></thead><tbody>'+
+        rows.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.slug)+'</td><td>'+esc(x.plan)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.created_at?new Date(x.created_at).toLocaleString():"—")+'</td></tr>').join("")+
+        '</tbody></table></div>';
+    }catch(error){host.innerHTML='<p class="notice api-error">'+esc(error.message)+'</p>';}
+  }
+  function customerSitesView() {
+    document.getElementById("crumb").textContent="Websites";
+    document.getElementById("page-title").textContent="Websites";
+    document.getElementById("page-description").textContent="Create and manage website projects in your workspace.";
+    document.getElementById("eyebrow").textContent="CUSTOMER WORKSPACE";
+    document.getElementById("navigation").innerHTML=navMarkup();
+    document.getElementById("heading-actions").innerHTML="";
+    document.getElementById("page-content").innerHTML=
+      '<div class="panel"><div class="panel-head"><div><div class="panel-title">Create a website</div><div class="panel-sub">Create a project record. Build and publish support is not active yet.</div></div></div>'+
+      '<form id="picho-site-form" class="form-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;padding:22px">'+
+      '<div class="field"><label for="site-name">Website name</label><input id="site-name" minlength="2" required></div>'+
+      '<div class="field"><label for="site-slug">Project slug</label><input id="site-slug" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required></div>'+
+      '<div class="field"><label for="site-plan">Hosting plan</label><select id="site-plan"><option value="shared">Shared</option><option value="dedicated">Dedicated</option></select></div>'+
+      '<button class="btn primary" type="submit">Create website</button><p id="picho-site-feedback" style="grid-column:1/-1" role="status"></p></form></div>'+
+      '<div class="panel"><div class="panel-head"><div><div class="panel-title">Your websites</div><div class="panel-sub">Projects belonging to this tenant.</div></div></div><div id="picho-sites-list" style="padding:0 20px 20px"></div></div>'+
+      '<div class="notice">Website project records are live. ZIP uploads, domain attachment and publishing are not yet enabled.</div>';
+    loadSites();
+  }
+  const originalRenderPage=window.renderPage;
+  window.renderPage=function(){
+    if(!token())return loginView();
     originalRenderPage();
-    if (state.page === "deployments" && state.mode === "admin") deploymentView();
+    if(state.mode==="customer"&&state.page==="sites")customerSitesView();
+    else if(state.page==="deployments")deploymentView();
   };
-  document.addEventListener("submit", async event => {
-    if (event.target.id === "picho-login-form") {
-      event.preventDefault();
-      const errorNode = document.getElementById("picho-login-error");
-      errorNode.textContent = "Signing in…";
-      try {
-        const result = await api("/api/v1/auth/token", {method:"POST", body:JSON.stringify({
-          email:document.getElementById("picho-email").value,
-          password:document.getElementById("picho-password").value
-        })});
-        sessionStorage.setItem(tokenKey, result.access_token);
-        const identity = await api("/api/v1/auth/me");
-        if (identity.role !== "operator") throw new Error("This console requires an operator account.");
-        window.renderPage();
-      } catch (error) {
-        sessionStorage.removeItem(tokenKey);
-        errorNode.textContent = error.message;
-      }
+  function enterSession(accessToken, accountRole) {
+    sessionStorage.setItem(tokenKey,accessToken);
+    sessionStorage.setItem(roleKey,accountRole);
+    state.mode=accountRole==="customer"?"customer":"admin";
+    state.page="overview";
+    document.getElementById("workspace-name").textContent=accountRole==="customer"?"My workspace":"Platform operations";
+    document.getElementById("workspace-subtitle").textContent=accountRole==="customer"?"Customer workspace":"Admin workspace";
+    document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("selected",b.dataset.mode===state.mode));
+    window.renderPage();
+  }
+  document.addEventListener("submit",async event=>{
+    if(event.target.id==="picho-login-form"){
+      event.preventDefault();const out=document.getElementById("picho-login-error");out.textContent="Signing in…";
+      try{const r=await api("/api/v1/auth/token",{method:"POST",body:JSON.stringify({email:document.getElementById("picho-email").value,password:document.getElementById("picho-password").value})});enterSession(r.access_token,"operator");}
+      catch(error){showError(out,error);}
     }
-    if (event.target.id === "picho-deployment-form") {
-      event.preventDefault();
-      const feedback = document.getElementById("picho-deployment-feedback");
-      feedback.textContent = "Recording deployment intent…";
-      try {
-        const key = (crypto.randomUUID ? crypto.randomUUID() : "picho-" + Date.now() + "-" + Math.random().toString(16).slice(2));
-        const result = await api("/api/v1/deployments", {method:"POST", headers:{"Idempotency-Key":key}, body:JSON.stringify({
-          name:document.getElementById("picho-project-name").value,
-          repository_url:document.getElementById("picho-repository").value,
-          branch:document.getElementById("picho-branch").value,
-          runtime:document.getElementById("picho-runtime").value,
-          plan:document.getElementById("picho-plan").value
-        })});
-        feedback.textContent = "Intent " + result.deployment_id + " recorded (" + result.status + "). Workload execution is not enabled.";
-        event.target.reset();
-        document.getElementById("picho-branch").value = "main";
-        await loadDeployments();
-      } catch (error) { feedback.textContent = error.message; }
+    if(event.target.id==="picho-customer-login"){
+      event.preventDefault();const out=document.getElementById("customer-login-error");out.textContent="Signing in…";
+      try{const r=await api("/api/v1/customers/token",{method:"POST",body:JSON.stringify({email:document.getElementById("customer-email").value,password:document.getElementById("customer-password").value})});enterSession(r.access_token,"customer");}
+      catch(error){showError(out,error);}
+    }
+    if(event.target.id==="picho-customer-register"){
+      event.preventDefault();const out=document.getElementById("customer-register-error");out.textContent="Creating workspace…";
+      try{const r=await api("/api/v1/customers/register",{method:"POST",body:JSON.stringify({email:document.getElementById("register-email").value,password:document.getElementById("register-password").value,workspace_name:document.getElementById("workspace-name").value,workspace_slug:document.getElementById("workspace-slug").value})});enterSession(r.access_token,"customer");}
+      catch(error){showError(out,error);}
+    }
+    if(event.target.id==="picho-site-form"){
+      event.preventDefault();const out=document.getElementById("picho-site-feedback");out.textContent="Creating website…";
+      try{await api("/api/v1/customer/sites",{method:"POST",body:JSON.stringify({name:document.getElementById("site-name").value,slug:document.getElementById("site-slug").value,plan:document.getElementById("site-plan").value})});event.target.reset();out.textContent="Website project created.";await loadSites();}
+      catch(error){showError(out,error);}
+    }
+    if(event.target.id==="picho-deployment-form"){
+      event.preventDefault();const out=document.getElementById("picho-deployment-feedback");out.textContent="Recording deployment intent…";
+      try{const key=crypto.randomUUID?crypto.randomUUID():"picho-"+Date.now()+"-"+Math.random().toString(16).slice(2);
+        const r=await api("/api/v1/deployments",{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({name:document.getElementById("picho-project-name").value,repository_url:document.getElementById("picho-repository").value,branch:document.getElementById("picho-branch").value,runtime:document.getElementById("picho-runtime").value,plan:document.getElementById("picho-plan").value})});
+        out.textContent="Intent "+r.deployment_id+" recorded ("+r.status+"). Workload execution is not enabled.";event.target.reset();document.getElementById("picho-branch").value="main";await loadDeployments();
+      }catch(error){showError(out,error);}
     }
   });
-  document.addEventListener("click", event => {
-    if (event.target.closest("#picho-refresh-deployments")) loadDeployments();
-    const mode = event.target.closest("[data-mode='customer']");
-    if (mode) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      message("Customer accounts and customer authentication are not implemented yet. This session is operator-only.", true);
-    }
-    if (event.target.closest("[data-mode='admin']") && token()) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      state.mode = "admin"; state.page = "overview"; window.renderPage();
-    }
-  }, true);
-  const originalSetMode = window.setMode;
-  window.setMode = function(mode) {
-    if (mode === "customer") { message("Customer accounts and customer authentication are not implemented yet.", true); return; }
-    originalSetMode(mode);
-  };
-  if (token()) {
-    api("/api/v1/auth/me").then(identity => {
-      if (identity.role !== "operator") throw new Error("Not an operator");
-      window.renderPage();
-    }).catch(() => { sessionStorage.removeItem(tokenKey); loginView(); });
-  } else loginView();
+  document.addEventListener("click",event=>{
+    if(event.target.closest("#picho-refresh-deployments"))loadDeployments();
+    const mode=event.target.closest("[data-mode]");
+    if(!mode)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    if(mode.dataset.mode==="customer"&&role()==="customer"){state.mode="customer";state.page="overview";window.renderPage();}
+    else if(mode.dataset.mode==="admin"&&role()==="operator"){state.mode="admin";state.page="overview";window.renderPage();}
+    else if(mode.dataset.mode==="customer")message("Sign in with a customer account to open a customer workspace.",true);
+    else message("Operator access is required for platform administration.",true);
+  },true);
+  if(token()){
+    api("/api/v1/auth/me").then(identity=>{sessionStorage.setItem(roleKey,identity.role);state.mode=identity.role==="customer"?"customer":"admin";window.renderPage();})
+      .catch(()=>{sessionStorage.removeItem(tokenKey);sessionStorage.removeItem(roleKey);loginView();});
+  }else loginView();
 })();

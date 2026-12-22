@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from app.auth import issue_access_token, verify_access_token
 from app.customers import hash_password, verify_password
@@ -17,10 +18,16 @@ class CustomerIdentityTests(unittest.TestCase):
             "PICHO_AUTH_SECRET":"test-only-secret-with-at-least-32-bytes",
         })
         self.env.start()
+        self.login_limit = patch("app.main.enforce_login_rate_limit")
+        self.registration_limit = patch("app.main.enforce_registration_rate_limit")
+        self.login_limit.start()
+        self.registration_limit.start()
         self.client = TestClient(app)
 
     def tearDown(self):
         self.client.close()
+        self.login_limit.stop()
+        self.registration_limit.stop()
         self.env.stop()
 
     def test_password_hash_is_salted_and_verifiable(self):
@@ -52,6 +59,27 @@ class CustomerIdentityTests(unittest.TestCase):
             "test-only-secret-with-at-least-32-bytes")
         self.assertEqual(payload["tenant_id"], tenant_id)
         self.assertEqual(payload["role"], "customer")
+
+    @patch("app.main.enforce_registration_rate_limit", side_effect=HTTPException(
+        status_code=429, detail="too_many_registration_attempts",
+        headers={"Retry-After":"120"}))
+    def test_registration_rate_limit_returns_retry_after(self, rate_limit):
+        response = self.client.post("/api/v1/customers/register", json={
+            "email":"customer@example.test", "password":"long-customer-password",
+            "workspace_name":"Acme Workspace", "workspace_slug":"acme"
+        })
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.headers["retry-after"], "120")
+
+    @patch("app.main.enforce_login_rate_limit", side_effect=HTTPException(
+        status_code=429, detail="too_many_authentication_attempts",
+        headers={"Retry-After":"60"}))
+    def test_customer_login_rate_limit_returns_retry_after(self, rate_limit):
+        response = self.client.post("/api/v1/customers/token", json={
+            "email":"customer@example.test", "password":"long-customer-password"
+        })
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.headers["retry-after"], "60")
 
     def test_customer_registration_rejects_short_password(self):
         response = self.client.post("/api/v1/customers/register", json={

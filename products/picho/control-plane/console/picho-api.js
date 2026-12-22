@@ -34,13 +34,16 @@
       '<b>Customer sign in</b><div class="field"><label for="customer-email">Email</label><input id="customer-email" type="email" required></div>' +
       '<div class="field"><label for="customer-password">Password</label><input id="customer-password" type="password" required></div>' +
       '<button class="btn primary" type="submit">Sign in to workspace</button><p id="customer-login-error" role="alert"></p></form>' +
+      '<form id="picho-resend-verification" class="form-row" style="display:grid;grid-template-columns:1fr auto;gap:10px;padding:0 22px 18px">' +
+      '<div class="field"><label for="resend-email">Email verification resend</label><input id="resend-email" type="email" required placeholder="you@example.com"></div>' +
+      '<button class="btn" type="submit" style="align-self:end">Resend link</button><p id="resend-feedback" role="status" style="grid-column:1/-1"></p></form>' +
       '<div class="divider"></div><form id="picho-customer-register" class="form-row" style="display:grid;grid-template-columns:1fr;gap:12px;padding:22px">' +
       '<b>Create customer account</b><div class="field"><label for="register-email">Email</label><input id="register-email" type="email" required></div>' +
       '<div class="field"><label for="register-password">Password (12+ characters)</label><input id="register-password" type="password" minlength="12" required></div>' +
       '<div class="field"><label for="workspace-name">Workspace name</label><input id="workspace-name" required minlength="2"></div>' +
       '<div class="field"><label for="workspace-slug">Workspace URL slug</label><input id="workspace-slug" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required></div>' +
       '<button class="btn primary" type="submit">Create workspace</button><p id="customer-register-error" role="alert"></p></form></div></div>' +
-      '<div class="notice">Customer registration is an early-access foundation. Email verification, MFA and abuse protection are not yet implemented; do not expose public registration until those controls are added.</div>';
+      '<div class="notice">Email verification is required before a customer can sign in. MFA, password recovery and additional account protections remain under development.</div>';
   }
   async function loadDeployments() {
     const host = document.getElementById("picho-deployment-list");
@@ -332,9 +335,18 @@
       catch(error){showError(out,error);}
     }
     if(event.target.id==="picho-customer-register"){
-      event.preventDefault();const out=document.getElementById("customer-register-error");out.textContent="Creating workspace…";
-      try{const r=await api("/api/v1/customers/register",{method:"POST",body:JSON.stringify({email:document.getElementById("register-email").value,password:document.getElementById("register-password").value,workspace_name:document.getElementById("workspace-name").value,workspace_slug:document.getElementById("workspace-slug").value})});enterSession(r.access_token,"customer");}
-      catch(error){showError(out,error);}
+      event.preventDefault();const out=document.getElementById("customer-register-error");out.textContent="Creating workspace and sending verification email…";
+      try{await api("/api/v1/customers/register",{method:"POST",body:JSON.stringify({email:document.getElementById("register-email").value,password:document.getElementById("register-password").value,workspace_name:document.getElementById("workspace-name").value,workspace_slug:document.getElementById("workspace-slug").value})});
+        out.textContent="Workspace created. Check your inbox and confirm your email before signing in.";
+        document.getElementById("picho-customer-register").reset();
+        document.getElementById("resend-email").value=document.getElementById("register-email").value;
+      }catch(error){showError(out,error);}
+    }
+    if(event.target.id==="picho-resend-verification"){
+      event.preventDefault();const out=document.getElementById("resend-feedback");out.textContent="Requesting a verification email…";
+      try{const r=await api("/api/v1/customers/resend-verification",{method:"POST",body:JSON.stringify({email:document.getElementById("resend-email").value})});
+        out.textContent=r.message||"If the account needs verification, an email will be sent.";
+      }catch(error){showError(out,error);}
     }
     if(event.target.id==="picho-domain-form"){
       event.preventDefault();const out=document.getElementById("picho-domain-feedback");out.textContent="Creating DNS challenge…";

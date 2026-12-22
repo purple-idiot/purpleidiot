@@ -12,7 +12,7 @@ COPY app ./app
 COPY console ./console
 
 RUN useradd --system --uid 10001 --no-create-home picho \
-    && mkdir -p /var/lib/picho/artifacts \
+    && mkdir -p /var/lib/picho/artifacts /var/lib/picho/sites \
     && chown -R 10001:10001 /var/lib/picho
 USER 10001:10001
 

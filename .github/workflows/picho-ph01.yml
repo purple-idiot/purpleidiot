@@ -1,4 +1,4 @@
-name: Picho Hosting PH-01, PH-02 and PH-03
+name: Picho Hosting — PH-01 to PH-04
 
 on:
   push:
@@ -53,6 +53,37 @@ jobs:
           PICHO_BOOTSTRAP_PASSWORD: test-only-password
           PICHO_AUTH_SECRET: test-only-secret-with-at-least-32-bytes
         run: docker compose -f products/picho/deploy/compose.yaml config --quiet
+
+
+  provisioner-migration-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: picho
+          POSTGRES_USER: picho
+          POSTGRES_PASSWORD: picho-ci-validation-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U picho -d picho"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Apply Picho database migrations
+        shell: bash
+        run: |
+          container_id="$(docker ps --filter 'ancestor=postgres:16-alpine' --format '{{.ID}}' | head -n 1)"
+          test -n "$container_id"
+          for migration in products/picho/control-plane/migrations/001_deployments.sql products/picho/control-plane/migrations/002_provisioner_leases.sql; do
+            echo "Applying $migration"
+            docker exec -i "$container_id" psql -v ON_ERROR_STOP=1 -U picho -d picho < "$migration"
+          done
 
   sdk-import:
     runs-on: ubuntu-24.04

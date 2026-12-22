@@ -237,6 +237,32 @@
         '</tbody></table></div>':'<div class="empty"><h3>No domains connected</h3><p>Add a custom hostname to receive a DNS verification challenge.</p></div>';
     }catch(error){host.innerHTML='<p class="notice api-error">'+esc(error.message)+'</p>';}
   }
+  async function adminPlatformView() {
+    document.getElementById("eyebrow").textContent="PLATFORM OPERATIONS";
+    document.getElementById("page-title").textContent="Platform status";
+    document.getElementById("page-description").textContent="Live control-plane and database readiness checks.";
+    document.getElementById("navigation").innerHTML=navMarkup();
+    document.getElementById("page-content").innerHTML=
+      '<div class="grid"><div class="stat"><div class="stat-head"><span>CONTROL PLANE</span><span class="stat-icon">⌘</span></div><div class="stat-value" id="picho-live-status">Checking</div><div class="stat-note">Process liveness</div></div>'+
+      '<div class="stat"><div class="stat-head"><span>DATABASE</span><span class="stat-icon">▤</span></div><div class="stat-value" id="picho-ready-status">Checking</div><div class="stat-note">PostgreSQL readiness</div></div>'+
+      '<div class="stat"><div class="stat-head"><span>PROVISIONING</span><span class="stat-icon">⚙</span></div><div class="stat-value">Disabled</div><div class="stat-note">No customer workloads executed</div></div>'+
+      '<div class="stat"><div class="stat-head"><span>DOMAIN ROUTING</span><span class="stat-icon">◎</span></div><div class="stat-value">Not enabled</div><div class="stat-note">DNS ownership verification only</div></div></div>'+
+      '<div class="panel"><div class="panel-head"><div><div class="panel-title">Platform capability boundary</div><div class="panel-sub">Implemented service capabilities and remaining work.</div></div><button class="btn" id="picho-refresh-platform">Refresh</button></div>'+
+      '<div class="quick-list"><div class="quick-row"><div class="quick-icon">✓</div><div><b>Operator/customer authentication</b><small>Role and tenant scoped API access</small></div></div>'+
+      '<div class="quick-row"><div class="quick-icon">✓</div><div><b>Customer website records</b><small>Tenant-owned website projects</small></div></div>'+
+      '<div class="quick-row"><div class="quick-icon">✓</div><div><b>Release archive registry</b><small>Validated ZIP archives and SHA-256 metadata</small></div></div>'+
+      '<div class="quick-row"><div class="quick-icon">✓</div><div><b>Domain ownership checks</b><small>DNS TXT verification only</small></div></div>'+
+      '<div class="quick-row"><div class="quick-icon">—</div><div><b>Public website serving</b><small>Origin routing and TLS remain future work</small></div></div></div></div>';
+    async function refresh(){
+      const live=document.getElementById("picho-live-status"),ready=document.getElementById("picho-ready-status");
+      if(live)live.textContent="Checking";
+      if(ready)ready.textContent="Checking";
+      try{await api("/health/live");if(live)live.textContent="Healthy";}catch(error){if(live)live.textContent="Unavailable";}
+      try{await api("/health/ready");if(ready)ready.textContent="Ready";}catch(error){if(ready)ready.textContent="Unavailable";}
+    }
+    await refresh();
+    document.getElementById("picho-refresh-platform")?.addEventListener("click",refresh);
+  }
   const originalRenderPage=window.renderPage;
   window.renderPage=function(){
     if(!token())return loginView();
@@ -247,6 +273,7 @@
     else if(state.mode==="customer"&&state.page==="domains")customerDomainsView();
     else if(state.page==="deployments")deploymentView();
     else if(state.mode==="admin"&&state.page==="overview")adminOverviewView();
+    else if(state.mode==="admin"&&state.page==="platform")adminPlatformView();
     else if(state.mode==="admin"&&["customers","tenants","projects","domains"].includes(state.page))adminCollectionView(state.page);
   };
   function addSessionControls() {

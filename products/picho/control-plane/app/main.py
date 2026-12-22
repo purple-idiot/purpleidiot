@@ -325,15 +325,20 @@ def register_customer(request: CustomerRegistration, http_request: Request) -> d
 
 
 @app.get("/api/v1/customers/verify-email", response_class=HTMLResponse, tags=["customers"])
-def verification_confirmation_page(token: str = Query(min_length=20, max_length=256)) -> str:
-    """Show a confirmation form; scanners that only fetch links cannot consume tokens."""
-    safe_token = token.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+def verification_confirmation_page() -> str:
+    """Show a confirmation form; link scanners cannot consume or transmit the token."""
     return ("<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
             "<title>Verify Picho email</title></head><body style='font-family:system-ui;max-width:34rem;margin:4rem auto;padding:1rem'>"
             "<h1>Verify your Picho email</h1><p>Confirm to activate your customer account.</p>"
             "<form method='post' action='/api/v1/customers/verify-email'>"
-            f"<input type='hidden' name='token' value='{safe_token}'>"
-            "<button type='submit'>Verify email address</button></form></body></html>")
+            "<input id='verification-token' type='hidden' name='token' value=''>"
+            "<button id='verify-button' type='submit' disabled>Verify email address</button></form>"
+            "<p id='verification-error' role='alert'></p>"
+            "<script>const token=new URLSearchParams(location.hash.slice(1)).get('token');"
+            "if(token){document.getElementById('verification-token').value=token;"
+            "document.getElementById('verify-button').disabled=false;}else{"
+            "document.getElementById('verification-error').textContent='Verification token missing. Request a new email.';}"
+            "</script></body></html>")
 
 
 @app.post("/api/v1/customers/verify-email", response_class=HTMLResponse, tags=["customers"])

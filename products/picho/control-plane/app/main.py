@@ -256,7 +256,8 @@ def customer_rollback_release(
     if result is None:
         raise HTTPException(status_code=404, detail="release_not_found")
     return result
-\n@app.get("/api/v1/admin/domains", tags=["admin"])
+
+@app.get("/api/v1/admin/domains", tags=["admin"])
 def admin_domains(identity: dict = Depends(operator_identity)) -> list[dict[str, object]]:
     return list_all_domains()
 

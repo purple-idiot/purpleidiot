@@ -52,8 +52,11 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Tenant-scoped ZIP upload, immutable archive storage and SHA-256 integrity metadata.
 - ZIP validation rejects traversal paths, symlinks, encrypted archives, corrupt files and oversized archives.
 - Release history and tenant-scoped release selection (including selecting an earlier release).
-- Persistent artifact volume mounted into the non-root API container.
-- Archive selection is metadata only; no build, extraction or public serving is enabled.
+- Persistent archive volume mounted read-only into a dedicated non-root publisher.
+- Customer publication requests are queued and processed by a separate worker with lease fencing.
+- ZIP extraction rejects traversal, symlinks, special files, reserved secrets paths, duplicate paths and file/directory collisions.
+- Files are extracted into immutable tenant/site/release directories with restrictive file permissions.
+- A published-release pointer is switched transactionally only after extraction succeeds; the previous live release remains active on failure.
 
 ### PH-07 — Custom domain ownership verification
 
@@ -61,9 +64,11 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Picho generates a unique TXT challenge under _picho-verification.hostname.
 - Verification checks the DNS TXT record and records verified status.
 - Domain ownership and site association are tenant-scoped.
-- No DNS changes, certificate issuance or public routing are automated yet.
+- Verified custom hostnames are routed by Nginx to a separate read-only static origin.
+- The origin uses a dedicated PostgreSQL role with SELECT-only access and a read-only site volume.
+- No certificate issuance, HTTPS termination, DNS automation or dynamic workload execution is enabled.
 
-PH-05/06/07 are MVP foundations, not a public production launch. Email verification, MFA, password recovery, multi-user invitations, billing, production TLS, mailbox hosting, isolated workload execution and public release serving remain future milestones. Customer registration currently has no email verification or abuse/rate-limit layer and must not be exposed publicly until those controls are implemented.
+PH-05 through PH-08 are MVP foundations, not a public production launch. Email verification, MFA, password recovery, multi-user invitations, billing, production TLS, mailbox hosting, dynamic workload execution, rate limiting and production backup/restore remain future milestones. Customer registration currently has no email verification or abuse/rate-limit layer and must not be exposed publicly until those controls are implemented.
 
 ## Quick start
 
@@ -113,20 +118,21 @@ Persistent PostgreSQL data is kept in the named `picho_pgdata` volume. `docker c
 Before using deployment endpoints, apply the SQL migration through the controlled operator migration process:
 
 ```bash
-for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql ../control-plane/migrations/004_site_releases.sql ../control-plane/migrations/005_custom_domains.sql; do
+for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql ../control-plane/migrations/004_site_releases.sql ../control-plane/migrations/005_custom_domains.sql ../control-plane/migrations/006_static_publication.sql; do
   docker compose exec -T db psql -v ON_ERROR_STOP=1 -U picho -d picho < "$migration"
 done
+docker compose exec -T db sh -c 'psql -v origin_password="$PICHO_ORIGIN_DB_PASSWORD" -v ON_ERROR_STOP=1 -U picho -d picho' < ../control-plane/migrations/007_origin_readonly_role.sql
 ```
 
-Run the command from `products/picho/deploy`. These migrations create deployment intent, worker lease, customer identity, tenant, membership, website project, release registry and custom domain tables. The API does not run schema migrations automatically.
+Run the command from `products/picho/deploy`. These migrations create deployment intent, worker lease, customer identity, tenant, membership, website project, release registry, custom domain and publication job tables, plus a read-only database identity for the static origin. The API does not run schema migrations automatically.
 
 ## Deployment boundary
 
-The HTTP listener binds to `127.0.0.1` by default. Do not expose the control-plane API or database directly to the public internet. Cloudflare Tunnel, DNS automation, customer-domain routing and origin policy remain planned work.
+The HTTP listener binds to `127.0.0.1` by default. Do not expose the control-plane API or database directly to the public internet. Cloudflare Tunnel, DNS automation and TLS remain planned. Verified customer domains are routed to the isolated static origin; unverified domains are not served.
 
 Never mount `/var/run/docker.sock` into the control-plane API. Future workload provisioning must be performed by a separately isolated, narrowly permissioned worker with explicit authorization and resource limits.
 
-The deployment API accepts repository metadata and a constrained runtime selection only. It does not accept shell commands, Docker arguments, secret values or arbitrary environment injection. A queued deployment means the intent was recorded; it does not mean a build started or a website is live.
+The deployment API accepts repository metadata and a constrained runtime selection only. It does not accept shell commands, Docker arguments, secret values or arbitrary environment injection. A queued deployment means the intent was recorded; it does not mean a dynamic application build started. Static website ZIP releases can be published by the isolated static publisher after a customer requests publication.
 
 ## Hosting modes
 
@@ -135,4 +141,4 @@ The product architecture supports two future service modes:
 - **Shared:** customer sites run in separately identified and resource-limited workloads on shared host capacity. Shared does not mean sharing a writable filesystem or process namespace.
 - **Dedicated:** a customer receives a separately allocated workload boundary and dedicated resource allocation. The exact isolation level (container, VM, or dedicated VPS) will be stated in the plan and enforced by the provisioner.
 
-Neither customer workload mode is enabled by the current implementation. Shared/dedicated labels are recorded as plan metadata only; no workload is provisioned.
+Neither dynamic customer workload mode is enabled by the current implementation. Shared/dedicated labels are recorded as plan metadata only; no application runtime is provisioned. Static HTML, CSS, JavaScript and assets can be served from verified custom domains.

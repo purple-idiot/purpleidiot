@@ -34,7 +34,7 @@ def validate_archive(data: bytes) -> None:
                 raise ValueError("archive_file_count_out_of_range")
             total = 0
             for entry in entries:
-                name = entry.filename.replace("\\\\", "/")
+                name = entry.filename.replace(chr(92), "/")
                 parts = name.split("/")
                 if name.startswith("/") or re.match(r"^[A-Za-z]:", name) or "\x00" in name or any(part in {"..", ""} for part in parts[:-1]):
                     raise ValueError("unsafe_archive_path")
@@ -85,7 +85,7 @@ def store_release(tenant_id: str, site_id: UUID, filename: str, data: bytes) -> 
                     (id,tenant_id,site_id,original_filename,storage_key,sha256,size_bytes)
                     VALUES (%s,%s,%s,%s,%s,%s,%s)
                     RETURNING id,tenant_id,site_id,original_filename,sha256,size_bytes,status,created_at""",
-                    (release_id,tenant_id,str(site_id),filename.replace("\\\\","/").split("/")[-1],storage_key,digest,len(data)))
+                    (release_id,tenant_id,str(site_id),filename.replace(chr(92),"/").split("/")[-1],storage_key,digest,len(data)))
                 return cursor.fetchone()
     except Exception:
         temporary.unlink(missing_ok=True)

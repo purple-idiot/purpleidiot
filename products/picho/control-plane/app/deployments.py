@@ -56,6 +56,20 @@ def create_deployment(
             )
             record = cursor.fetchone()
             if record is not None:
+                cursor.execute(
+                    """
+                    INSERT INTO picho_deployment_events
+                        (id, deployment_id, tenant_id, event_type, actor, metadata)
+                    VALUES (%s, %s, %s, 'deployment.intent.created', %s, %s::jsonb)
+                    """,
+                    (
+                        str(uuid4()),
+                        record["id"],
+                        tenant_id,
+                        tenant_id,
+                        json.dumps({"request_hash": fingerprint}),
+                    ),
+                )
                 return record, True
             cursor.execute(
                 """

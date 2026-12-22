@@ -50,7 +50,7 @@ def resolve_static_file(site: dict, request_path: str) -> Path:
     parts = raw.split("/")
     if any(part in {"..", "."} or "\x00" in part for part in parts):
         raise PermissionError
-    if any(part.lower() in {".git", ".env", ".htaccess", ".htpasswd", ".picho"} for part in parts):
+    if any(part.lower() in {".git", ".env", ".htaccess", ".htpasswd", ".picho", ".ssh", ".aws", ".npmrc", ".netrc"} or part.lower().startswith((".env", ".git")) for part in parts):
         raise PermissionError
     relative = PurePosixPath(*[part for part in parts if part])
     candidate = (root / Path(*relative.parts)).resolve()

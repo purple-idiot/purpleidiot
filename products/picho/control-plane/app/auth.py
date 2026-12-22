@@ -52,7 +52,9 @@ def issue_access_token(subject: str, role: str, secret: str, now: int | None = N
         "iat": issued_at,
         "exp": issued_at + TOKEN_TTL_SECONDS,
     }
-    if tenant_id is not None:\n        payload["tenant_id"] = tenant_id\n    body = _b64encode(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8"))
+    if tenant_id is not None:
+        payload["tenant_id"] = tenant_id
+    body = _b64encode(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8"))
     signature = hmac.new(secret.encode("utf-8"), body.encode("ascii"), hashlib.sha256).digest()
     return body + "." + _b64encode(signature)
 
@@ -77,8 +79,10 @@ def verify_access_token(token: str, secret: str, now: int | None = None) -> dict
             raise ValueError("expiry")
         if not isinstance(payload.get("iat"), int) or payload["iat"] > current_time + 60:
             raise ValueError("issued_at")
-        if payload.get("role") not in {"operator"}:
+        if payload.get("role") not in {"operator", "customer"}:
             raise ValueError("role")
+        if payload.get("role") == "customer" and not isinstance(payload.get("tenant_id"), str):
+            raise ValueError("tenant")
         return payload
     except (ValueError, TypeError, KeyError, json.JSONDecodeError, UnicodeDecodeError, binascii.Error) as exc:
         raise HTTPException(

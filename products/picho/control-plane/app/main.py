@@ -179,7 +179,8 @@ def customer_select_release(
     if release is None:
         raise HTTPException(status_code=404, detail="release_not_found")
     return release
-\n@app.get("/api/v1/admin/summary", tags=["admin"])
+
+@app.get("/api/v1/admin/summary", tags=["admin"])
 def admin_summary(identity: dict = Depends(operator_identity)) -> dict[str, int]:
     customers = list_customers()
     tenants = list_tenants()

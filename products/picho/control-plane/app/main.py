@@ -1,11 +1,13 @@
 """Picho Hosting control-plane service for PH-01, PH-02 and PH-03."""
 
 import os
+import smtplib
 from pathlib import Path
 from uuid import UUID
 
 import psycopg
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -17,12 +19,13 @@ from app.auth import (
     issue_access_token,
 )
 from app.deployments import create_deployment, get_deployment, list_deployments, list_all_deployments, count_all_deployments
-from app.customers import authenticate_customer, create_customer, create_site, list_sites, list_customers, list_tenants, list_all_sites, get_workspace
+from app.customers import (authenticate_customer, create_customer, create_customer_pending_verification, create_pending_customer_verification_for_email, verify_customer_email_token, create_site, list_sites, list_customers, list_tenants, list_all_sites, get_workspace)
 from app.schemas import DeploymentRequest
 from app.releases import MAX_ARCHIVE_BYTES, list_releases, select_release, store_release
 from app.domains import create_domain, list_domains, list_all_domains, verify_domain
 from app.publishing import enqueue_publication, publication_status, rollback_release
-from app.security import enforce_login_rate_limit, enforce_registration_rate_limit
+from app.security import enforce_login_rate_limit, enforce_registration_rate_limit, enforce_verification_resend_rate_limit
+from app.email_delivery import send_verification_email
 
 app = FastAPI(
     title="Picho Hosting Control Plane",
@@ -108,7 +111,7 @@ def platform_info() -> dict[str, object]:
     """Describe the current product boundary without exposing infrastructure secrets."""
     return {
         "product": "Picho Hosting",
-        "phase": "PH-10.1",
+        "phase": "PH-10.2",
         "hosting_modes": ["shared", "dedicated"],
         "customer_provisioning_enabled": False,
         "deployment_intents_enabled": True,
@@ -117,7 +120,7 @@ def platform_info() -> dict[str, object]:
         "mail_hosting": "planned",
         "authentication": "operator_and_customer",
         "authentication_rate_limiting": "enabled",
-        "customer_email_verification": "not_enabled",
+        "customer_email_verification": "required_before_customer_session",
         "mfa": "not_enabled",
         "customer_workspaces_enabled": True,
         "release_archive_registry_enabled": True,
@@ -298,29 +301,71 @@ def admin_deployments(limit: int = Query(default=100, ge=1, le=500),
                       identity: dict = Depends(operator_identity)) -> list[dict[str, object]]:
     return list_all_deployments(limit)
 
-@app.post("/api/v1/customers/register", status_code=201, tags=["customers"])
+@app.post("/api/v1/customers/register", status_code=202, tags=["customers"])
 def register_customer(request: CustomerRegistration, http_request: Request) -> dict[str, object]:
-    """Create a customer identity and its initial owner workspace."""
+    """Create a pending customer and send a one-time email verification link."""
     enforce_registration_rate_limit(http_request)
-    _, _, secret = auth_config()
     try:
-        customer = create_customer(request.email, request.password, request.workspace_name, request.workspace_slug)
+        customer, verification_token = create_customer_pending_verification(
+            request.email, request.password, request.workspace_name, request.workspace_slug
+        )
     except psycopg.errors.UniqueViolation as exc:
         raise HTTPException(status_code=409, detail="email_or_workspace_slug_already_exists") from exc
-    token = issue_access_token(customer["email"], "customer", secret, tenant_id=customer["tenant_id"])
-    return {"access_token": token, "token_type": "bearer", "expires_in": TOKEN_TTL_SECONDS,
+    try:
+        send_verification_email(customer["email"], verification_token)
+    except (OSError, RuntimeError, smtplib.SMTPException, ValueError) as exc:
+        # The pending account and token remain available for a later resend.
+        raise HTTPException(status_code=503, detail="verification_email_delivery_unavailable") from exc
+    return {"status": "verification_required", "message": "Check your email for a verification link.",
             "customer": {k: customer[k] for k in ("email", "tenant_id", "tenant_name", "tenant_slug", "role")}}
+
+
+@app.get("/api/v1/customers/verify-email", response_class=HTMLResponse, tags=["customers"])
+def verification_confirmation_page(token: str = Query(min_length=20, max_length=256)) -> str:
+    """Show a confirmation form; scanners that only fetch links cannot consume tokens."""
+    safe_token = token.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+    return ("<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<title>Verify Picho email</title></head><body style='font-family:system-ui;max-width:34rem;margin:4rem auto;padding:1rem'>"
+            "<h1>Verify your Picho email</h1><p>Confirm to activate your customer account.</p>"
+            "<form method='post' action='/api/v1/customers/verify-email'>"
+            f"<input type='hidden' name='token' value='{safe_token}'>"
+            "<button type='submit'>Verify email address</button></form></body></html>")
+
+
+@app.post("/api/v1/customers/verify-email", response_class=HTMLResponse, tags=["customers"])
+def verify_email(token: str = Form(..., min_length=20, max_length=256)) -> str:
+    if not verify_customer_email_token(token):
+        raise HTTPException(status_code=400, detail="verification_link_invalid_or_expired")
+    return ("<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<title>Email verified</title></head><body style='font-family:system-ui;max-width:34rem;margin:4rem auto;padding:1rem'>"
+            "<h1>Email verified</h1><p>Your Picho account is active. You can now sign in.</p></body></html>")
+
+
+@app.post("/api/v1/customers/resend-verification", status_code=202, tags=["customers"])
+def resend_customer_verification(request: TokenRequest, http_request: Request) -> dict[str, str]:
+    """Resend a verification email without disclosing whether an address is registered."""
+    enforce_verification_resend_rate_limit(http_request, request.email)
+    pending = create_pending_customer_verification_for_email(request.email)
+    if pending is not None:
+        recipient, verification_token = pending
+        try:
+            send_verification_email(recipient, verification_token)
+        except (OSError, RuntimeError, smtplib.SMTPException, ValueError) as exc:
+            raise HTTPException(status_code=503, detail="verification_email_delivery_unavailable") from exc
+    return {"status": "accepted", "message": "If the account needs verification, an email will be sent."}
 
 
 @app.post("/api/v1/customers/token", tags=["customers"])
 def customer_token(request: TokenRequest, http_request: Request) -> dict[str, object]:
-    """Exchange customer credentials for a tenant-scoped access token."""
+    """Exchange verified customer credentials for a tenant-scoped access token."""
     enforce_login_rate_limit(http_request, request.email)
     _, _, secret = auth_config()
     customer = authenticate_customer(request.email, request.password)
     if customer is None:
         raise HTTPException(status_code=401, detail="invalid_credentials",
                             headers={"WWW-Authenticate": "Bearer"})
+    if not customer.get("email_verified"):
+        raise HTTPException(status_code=403, detail="customer_email_verification_required")
     token = issue_access_token(customer["sub"], "customer", secret, tenant_id=customer["tenant_id"])
     return {"access_token": token, "token_type": "bearer", "expires_in": TOKEN_TTL_SECONDS}
 

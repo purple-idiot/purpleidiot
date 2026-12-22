@@ -83,3 +83,13 @@ def verify_domain(tenant_id: str, domain_id: UUID) -> dict[str, Any] | None:
                 WHERE tenant_id=%s AND id=%s
                 RETURNING id,hostname,status,verified_at""",(tenant_id,str(domain_id)))
             return cursor.fetchone()
+
+
+def list_all_domains() -> list[dict[str, Any]]:
+    with _connect() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""SELECT d.id,d.hostname,d.status,d.created_at,d.verified_at,
+                s.name AS site_name,t.name AS tenant_name FROM picho_domains d
+                JOIN picho_sites s ON s.id=d.site_id JOIN picho_tenants t ON t.id=d.tenant_id
+                ORDER BY d.created_at DESC""")
+            return list(cursor.fetchall())

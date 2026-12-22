@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
+import time
 
 import psycopg
 from fastapi import HTTPException, Request
@@ -76,7 +77,7 @@ def enforce_login_rate_limit(request: Request, email: str) -> None:
     for scope, identity, limit, window in checks:
         attempts, reset_at = consume_rate_limit(scope, identity, limit, window)
         if attempts > limit:
-            retry_after = max(1, int((reset_at.timestamp() - __import__("time").time()) + 0.999))
+            retry_after = max(1, int((reset_at.timestamp() - time.time()) + 0.999))
             raise HTTPException(
                 status_code=429,
                 detail="too_many_authentication_attempts",

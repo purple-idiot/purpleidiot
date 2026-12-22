@@ -63,6 +63,11 @@ def resolve_static_file(site: dict, request_path: str) -> Path:
     return candidate
 
 
+@app.get("/health")
+def health():
+    return {"status": "ok", "service": "picho-static-origin"}
+
+
 @app.get("/{requested_path:path}")
 def serve_site(request: Request, requested_path: str = ""):
     hostname = (request.headers.get("host") or "").split(":", 1)[0].rstrip(".").lower()

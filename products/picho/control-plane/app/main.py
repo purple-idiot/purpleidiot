@@ -1,10 +1,12 @@
 """Picho Hosting control-plane service for PH-01, PH-02 and PH-03."""
 
 import os
+from pathlib import Path
 from uuid import UUID
 
 import psycopg
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.auth import (
@@ -145,6 +147,9 @@ def read_deployment(
     if record is None:
         raise HTTPException(status_code=404, detail="deployment_not_found")
     return record
+
+
+app.mount("/", StaticFiles(directory=Path(__file__).resolve().parent.parent / "console", html=True), name="picho-console")
 
 
 if __name__ == "__main__":

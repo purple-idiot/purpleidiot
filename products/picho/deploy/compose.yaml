@@ -137,6 +137,8 @@ services:
     depends_on:
       api:
         condition: service_healthy
+      origin:
+        condition: service_healthy
     ports:
       - "${PICHO_HTTP_BIND:-127.0.0.1}:${PICHO_HTTP_PORT:-8080}:80"
     volumes:

@@ -20,6 +20,7 @@ from app.deployments import create_deployment, get_deployment, list_deployments,
 from app.customers import authenticate_customer, create_customer, create_site, list_sites, list_customers, list_tenants, list_all_sites
 from app.schemas import DeploymentRequest
 from app.releases import MAX_ARCHIVE_BYTES, list_releases, select_release, store_release
+from app.domains import create_domain, list_domains, verify_domain
 
 app = FastAPI(
     title="Picho Hosting Control Plane",
@@ -41,6 +42,11 @@ class CustomerRegistration(BaseModel):
     password: str = Field(min_length=12, max_length=256)
     workspace_name: str = Field(min_length=2, max_length=100)
     workspace_slug: str = Field(min_length=2, max_length=48, pattern=r"^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$")
+
+
+class DomainRequest(BaseModel):
+    site_id: UUID
+    hostname: str = Field(min_length=3, max_length=253)
 
 
 class SiteRequest(BaseModel):
@@ -137,7 +143,32 @@ def read_current_identity(identity: dict = Depends(current_identity)) -> dict[st
 
 
 
-@app.post("/api/v1/customer/sites/{site_id}/releases", status_code=201, tags=["customer releases"])
+
+
+@app.post("/api/v1/customer/domains", status_code=201, tags=["customer domains"])
+def customer_add_domain(request: DomainRequest, identity: dict = Depends(customer_identity)) -> dict[str, object]:
+    try:
+        return create_domain(identity["tenant_id"], request.site_id, request.hostname)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail="site_not_found") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except psycopg.errors.UniqueViolation as exc:
+        raise HTTPException(status_code=409, detail="domain_already_registered") from exc
+
+
+@app.get("/api/v1/customer/domains", tags=["customer domains"])
+def customer_list_domains(identity: dict = Depends(customer_identity)) -> list[dict[str, object]]:
+    return list_domains(identity["tenant_id"])
+
+
+@app.post("/api/v1/customer/domains/{domain_id}/verify", tags=["customer domains"])
+def customer_verify_domain(domain_id: UUID, identity: dict = Depends(customer_identity)) -> dict[str, object]:
+    result = verify_domain(identity["tenant_id"], domain_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="domain_not_found")
+    return result
+\n@app.post("/api/v1/customer/sites/{site_id}/releases", status_code=201, tags=["customer releases"])
 async def customer_upload_release(
     site_id: UUID,
     file: UploadFile = File(...),

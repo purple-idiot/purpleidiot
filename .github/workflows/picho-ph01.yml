@@ -1,4 +1,4 @@
-name: Picho Hosting — PH-01 to PH-10.1
+name: Picho Hosting — PH-01 to PH-10.2
 
 on:
   push:
@@ -92,7 +92,7 @@ jobs:
         run: |
           container_id="$(docker ps --filter 'ancestor=postgres:16-alpine' --format '{{.ID}}' | head -n 1)"
           test -n "$container_id"
-          for migration in products/picho/control-plane/migrations/001_deployments.sql products/picho/control-plane/migrations/002_provisioner_leases.sql products/picho/control-plane/migrations/003_customer_tenants_sites.sql products/picho/control-plane/migrations/004_site_releases.sql products/picho/control-plane/migrations/005_custom_domains.sql products/picho/control-plane/migrations/006_static_publication.sql products/picho/control-plane/migrations/007_origin_readonly_role.sql products/picho/control-plane/migrations/008_auth_rate_limits.sql; do
+          for migration in products/picho/control-plane/migrations/001_deployments.sql products/picho/control-plane/migrations/002_provisioner_leases.sql products/picho/control-plane/migrations/003_customer_tenants_sites.sql products/picho/control-plane/migrations/004_site_releases.sql products/picho/control-plane/migrations/005_custom_domains.sql products/picho/control-plane/migrations/006_static_publication.sql products/picho/control-plane/migrations/007_origin_readonly_role.sql products/picho/control-plane/migrations/008_auth_rate_limits.sql products/picho/control-plane/migrations/009_customer_email_verification.sql; do
             echo "Applying $migration"
             if [[ "$migration" == *007_origin_readonly_role.sql ]]; then
               docker exec -i -e PICHO_ORIGIN_DB_PASSWORD="$PICHO_ORIGIN_DB_PASSWORD" "$container_id" sh -c 'psql -v origin_password="$PICHO_ORIGIN_DB_PASSWORD" -v ON_ERROR_STOP=1 -U picho -d picho' < "$migration"

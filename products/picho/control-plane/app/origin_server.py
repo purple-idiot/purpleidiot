@@ -88,5 +88,5 @@ def serve_site(request: Request, requested_path: str = ""):
     response = FileResponse(file_path)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Cache-Control"] = "no-cache" if file_path.name in {"index.html", "404.html"} else "public, max-age=31536000, immutable"
+    response.headers["Cache-Control"] = "no-cache" if file_path.name in {"index.html", "404.html"} else "public, max-age=300"
     return response

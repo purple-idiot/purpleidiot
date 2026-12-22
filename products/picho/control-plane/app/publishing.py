@@ -44,7 +44,7 @@ def _safe_member(raw_name: str) -> tuple[str, bool]:
     parts = name.rstrip("/").split("/")
     if not parts or any(part in {"", ".", ".."} for part in parts):
         raise ValueError("unsafe_archive_path")
-    if any(part.lower() in _RESERVED for part in parts):
+    if any(part.lower() in _RESERVED or part.lower().startswith((".env", ".git")) or part.lower() in {".ssh", ".aws", ".npmrc", ".netrc"} for part in parts):
         raise ValueError("reserved_archive_path")
     normalized = str(PurePosixPath(*parts))
     return normalized, is_dir

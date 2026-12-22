@@ -6,6 +6,7 @@ services:
       POSTGRES_DB: picho
       POSTGRES_USER: picho
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+      PICHO_ORIGIN_DB_PASSWORD: ${PICHO_ORIGIN_DB_PASSWORD:?Set PICHO_ORIGIN_DB_PASSWORD in deploy/.env}
     volumes:
       - picho_pgdata:/var/lib/postgresql/data
     networks:
@@ -59,6 +60,77 @@ services:
       retries: 3
       start_period: 10s
 
+  publisher:
+    build:
+      context: ../control-plane
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    command: ["python", "-m", "app.publishing"]
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: picho
+      PGUSER: picho
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+      PICHO_ARTIFACT_ROOT: /var/lib/picho/artifacts
+      PICHO_SITE_ROOT: /var/lib/picho/sites
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - picho_data
+    read_only: true
+    volumes:
+      - picho_artifacts:/var/lib/picho/artifacts:ro
+      - picho_sites:/var/lib/picho/sites
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  origin:
+    build:
+      context: ../control-plane
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    command: ["uvicorn", "app.origin_server:app", "--host", "0.0.0.0", "--port", "8081"]
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: picho
+      PGUSER: picho_origin
+      PGPASSWORD: ${PICHO_ORIGIN_DB_PASSWORD:?Set PICHO_ORIGIN_DB_PASSWORD in deploy/.env}
+      PICHO_SITE_ROOT: /var/lib/picho/sites
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - picho_edge
+      - picho_data
+    read_only: true
+    volumes:
+      - picho_sites:/var/lib/picho/sites:ro
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health', timeout=2)"
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
   nginx:
     image: nginx:1.28-alpine
     restart: unless-stopped
@@ -97,5 +169,6 @@ networks:
     internal: true
 
 volumes:
+  picho_sites:
   picho_artifacts:
   picho_pgdata:

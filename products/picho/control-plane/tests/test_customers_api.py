@@ -77,13 +77,14 @@ class CustomerIdentityTests(unittest.TestCase):
 
     @patch("app.main.get_workspace")
     def test_customer_workspace_is_scoped_to_token_tenant(self, workspace):
-        workspace.return_value = {"id":self.tenant_id,"name":"Example","slug":"example"}
+        tenant_id = str(uuid4())
+        workspace.return_value = {"id":tenant_id,"name":"Example","slug":"example"}
         token = issue_access_token("customer@example.test", "customer",
-            "test-only-secret-with-at-least-32-bytes", tenant_id=self.tenant_id)
+            "test-only-secret-with-at-least-32-bytes", tenant_id=tenant_id)
         response = self.client.get("/api/v1/customer/workspace",
             headers={"Authorization":"Bearer "+token})
         self.assertEqual(response.status_code, 200)
-        workspace.assert_called_once_with(self.tenant_id)
+        workspace.assert_called_once_with(tenant_id)
 
     @patch("app.main.list_customers")
     @patch("app.main.list_tenants")

@@ -332,7 +332,7 @@
     if(event.target.id==="picho-customer-login"){
       event.preventDefault();const out=document.getElementById("customer-login-error");out.textContent="Signing in…";
       try{const r=await api("/api/v1/customers/token",{method:"POST",body:JSON.stringify({email:document.getElementById("customer-email").value,password:document.getElementById("customer-password").value})});enterSession(r.access_token,"customer");}
-      catch(error){showError(out,error);}
+      catch(error){out.textContent=error.message==="customer_email_verification_required"?"Verify your email first. Use the resend form below to request another link.":(error.message||String(error));if(error.message==="customer_email_verification_required")document.getElementById("resend-email").value=document.getElementById("customer-email").value;}
     }
     if(event.target.id==="picho-customer-register"){
       event.preventDefault();const out=document.getElementById("customer-register-error");const email=document.getElementById("register-email").value;out.textContent="Creating workspace and sending verification email…";

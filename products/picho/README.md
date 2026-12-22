@@ -70,6 +70,16 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - The active published-release pointer changes transactionally only after extraction succeeds. A failed publication leaves the previous live release intact.
 - Nginx routes verified custom hostnames to a separate static origin with a read-only site volume and a SELECT-only PostgreSQL identity.
 - Static websites are served over HTTPS through the PH-09 Caddy edge when DNS and public ingress are configured. Dynamic application runtimes remain disabled.
+### PH-10.1 — Authentication abuse protection
+
+- Persistent PostgreSQL-backed rate limits protect operator/customer login and customer registration.
+- Login limits: 20 attempts per client IP, 10 per normalized email, and 5 per IP/email pair per 15 minutes.
+- Registration limit: 3 attempts per client IP per hour.
+- Exceeded limits return HTTP 429 with Retry-After.
+- HMAC-SHA256 key digests prevent raw email addresses and IP addresses from being stored in the counter table.
+- Forwarded client-IP headers are not trusted until trusted proxy ranges are explicitly configured.
+- Migration 008 adds rate-limit storage. Expired-row cleanup is an outstanding operational task.
+
 ### PH-09 — Secure public hosting
 
 - Caddy is the HTTPS edge in front of the existing Nginx router.
@@ -80,7 +90,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Cloudflare DNS automation and Cloudflare Tunnel are not enabled yet.
 
 
-PH-05 through PH-09 are MVP foundations, not a public production launch. Email verification, MFA, password recovery, multi-user invitations, billing, Cloudflare integration, mailbox hosting, dynamic workload execution, rate limiting and production backup/restore remain future milestones. Customer registration currently has no email verification or abuse/rate-limit layer and must not be exposed publicly until those controls are implemented.
+PH-05 through PH-10.1 are MVP foundations, not a public production launch. Authentication throttling is implemented, but customer registration still has no email verification. MFA, password recovery, account suspension and token revocation, multi-user invitations, billing, Cloudflare integration, mailbox hosting, dynamic workload execution, rate-limit retention cleanup, resource quotas, abuse controls, monitoring and production backup/restore remain future milestones. Do not expose unrestricted public registration until these controls are implemented.
 
 ## Quick start
 

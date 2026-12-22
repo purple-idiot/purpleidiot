@@ -1,0 +1,43 @@
+"""SMTP delivery for customer email verification."""
+from __future__ import annotations
+
+import os
+import smtplib
+from email.message import EmailMessage
+from urllib.parse import urlencode
+
+
+def send_verification_email(recipient: str, token: str) -> None:
+    """Send a verification link. Missing SMTP configuration fails closed."""
+    host = os.getenv("PICHO_EMAIL_SMTP_HOST", "").strip()
+    sender = os.getenv("PICHO_EMAIL_FROM", "").strip()
+    base_url = os.getenv("PICHO_PUBLIC_BASE_URL", "").strip().rstrip("/")
+    if not host or not sender or not base_url.startswith(("https://", "http://")):
+        raise RuntimeError("customer_email_delivery_not_configured")
+
+    port = int(os.getenv("PICHO_EMAIL_SMTP_PORT", "587"))
+    username = os.getenv("PICHO_EMAIL_SMTP_USERNAME", "")
+    password = os.getenv("PICHO_EMAIL_SMTP_PASSWORD", "")
+    use_ssl = os.getenv("PICHO_EMAIL_SMTP_SSL", "false").lower() == "true"
+    use_starttls = os.getenv("PICHO_EMAIL_SMTP_STARTTLS", "true").lower() == "true"
+    timeout = 10
+
+    query = urlencode({"token": token})
+    link = f"{base_url}/api/v1/customers/verify-email?{query}"
+    message = EmailMessage()
+    message["Subject"] = "Verify your Picho Hosting email address"
+    message["From"] = sender
+    message["To"] = recipient
+    message.set_content(
+        "Welcome to Picho Hosting. Verify your email address using the link below. "
+        "This link expires in 24 hours and can be used once.\n\n"
+        f"{link}\n\nIf you did not create this account, you can ignore this message."
+    )
+
+    client_class = smtplib.SMTP_SSL if use_ssl else smtplib.SMTP
+    with client_class(host, port, timeout=timeout) as client:
+        if not use_ssl and use_starttls:
+            client.starttls()
+        if username:
+            client.login(username, password)
+        client.send_message(message)

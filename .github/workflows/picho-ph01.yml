@@ -61,6 +61,8 @@ jobs:
   provisioner-migration-validation:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    env:
+      PICHO_ORIGIN_DB_PASSWORD: picho-origin-ci-only
     services:
       postgres:
         image: postgres:16-alpine

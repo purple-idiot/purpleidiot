@@ -158,7 +158,7 @@
     const config={
       customers:{title:"Customers",desc:"Registered customer identities and workspace counts.",url:"/api/v1/admin/customers",heads:["EMAIL","WORKSPACES","CREATED"],cells:x=>[x.email,x.tenant_count,x.created_at]},
       tenants:{title:"Tenants",desc:"Customer workspaces and owned website project counts.",url:"/api/v1/admin/tenants",heads:["WORKSPACE","SLUG","CUSTOMERS","WEBSITES","CREATED"],cells:x=>[x.name,x.slug,x.customer_count,x.site_count,x.created_at]},
-      projects:{title:"Projects",desc:"Website projects across customer workspaces.",url:"/api/v1/admin/sites",heads:["WEBSITE","SLUG","WORKSPACE","PLAN","STATUS"],cells:x=>[x.name,x.slug,x.tenant_name,x.plan,x.status]}
+      projects:{title:"Projects",desc:"Website projects across customer workspaces.",url:"/api/v1/admin/sites",heads:["WEBSITE","SLUG","WORKSPACE","PLAN","STATUS"],cells:x=>[x.name,x.slug,x.tenant_name,x.plan,x.status]},\n      domains:{title:"Domains",desc:"Custom domains and DNS ownership verification status.",url:"/api/v1/admin/domains",heads:["DOMAIN","WEBSITE","WORKSPACE","STATUS","CREATED"],cells:x=>[x.hostname,x.site_name,x.tenant_name,x.status,x.created_at]}
     }[page];
     if(!config)return;
     document.getElementById("eyebrow").textContent="PLATFORM MANAGEMENT";
@@ -246,7 +246,7 @@
     else if(state.mode==="customer"&&state.page==="domains")customerDomainsView();
     else if(state.page==="deployments")deploymentView();
     else if(state.mode==="admin"&&state.page==="overview")adminOverviewView();
-    else if(state.mode==="admin"&&["customers","tenants","projects"].includes(state.page))adminCollectionView(state.page);
+    else if(state.mode==="admin"&&["customers","tenants","projects","domains"].includes(state.page))adminCollectionView(state.page);
   };
   function addSessionControls() {
     const actions=document.querySelector(".top-actions");

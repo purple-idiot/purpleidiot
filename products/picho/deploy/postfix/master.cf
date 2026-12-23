@@ -1,7 +1,7 @@
 # SMTP reception. No SASL or relay privilege is enabled on this listener.
 smtp       inet  n       -       n       -       -       smtpd
 
-# Authenticated customer submission. Dovecot provides the private SASL socket.
+# Authenticated customer submission. Dovecot provides an isolated internal SASL listener.
 submission inet  n       -       n       -       -       smtpd
   -o syslog_name=postfix/submission
   -o smtpd_tls_security_level=encrypt

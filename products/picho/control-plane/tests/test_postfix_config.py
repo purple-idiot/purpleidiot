@@ -36,6 +36,7 @@ class PostfixConfigurationTests(unittest.TestCase):
             self.assertTrue((POSTFIX / "maps" / mapping).is_file())
         self.assertIn("virtual_transport = lmtp:inet:dovecot:24", self.main)
         self.assertIn("texthash:/etc/postfix/maps/virtual_domains", self.main)
+        self.assertIn("/etc/postfix/maps/$map", self.entrypoint)
 
     def test_tls_is_required_before_postfix_starts(self):
         self.assertIn("fullchain.pem", self.entrypoint)
@@ -49,6 +50,8 @@ class PostfixConfigurationTests(unittest.TestCase):
         self.assertIn('      - "25"', section)
         self.assertIn('      - "587"', section)
         self.assertNotIn("ports:", section)
+        self.assertIn("picho_mail_maps:/etc/postfix/maps", section)
+        self.assertIn("picho_mail_data:/var/lib/postfix", section)
         self.assertNotIn("/var/run/docker.sock", section)
 
 

@@ -2,7 +2,7 @@ name: Picho Hosting — PH-01 to PH-10.3.5.1
 
 on:
   push:
-    branches: [feature/picho-hosting, feature/picho-ph10-3-4-5-sla-lifecycle, feature/picho-ph10-3-4-6-sla-warnings-escalation, feature/picho-ph10-3-4-7-sla-rule-admin]
+    branches: [feature/picho-hosting, feature/picho-ph10-3-4-5-sla-lifecycle, feature/picho-ph10-3-4-6-sla-warnings-escalation, feature/picho-ph10-3-4-7-sla-rule-admin, feature/picho-ph10-3-5-1-live-chat]
     paths:
       - "products/picho/**"
       - "sdks/python/picho-hosting/**"

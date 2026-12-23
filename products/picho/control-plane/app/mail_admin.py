@@ -180,7 +180,7 @@ def add_alias(domain_id:UUID,req:AliasIn,who=Depends(customer)):
         raise HTTPException(422,"invalid_mail_alias")
     with connect() as db:
         with db.cursor() as c:
-            c.execute("SELECT status FROM picho_mail_domains WHERE id=%s AND tenant_id=%s",(domain_id,who["tenant_id"]))
+            c.execute("SELECT status FROM picho_mail_domains WHERE id=%s AND tenant_id=%s FOR UPDATE",(domain_id,who["tenant_id"]))
             d=c.fetchone()
             if not d: raise HTTPException(404,"mail_domain_not_found")
             if d["status"] not in ("verified","active"): raise HTTPException(409,"mail_domain_not_ready")

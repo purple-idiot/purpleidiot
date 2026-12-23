@@ -210,7 +210,7 @@ def sla_ticket_audit(ticket_id: UUID, limit: int = 100) -> list[dict[str, Any]] 
     with _connect() as connection:
         with connection.cursor() as cursor:
             cursor.execute(
-                "SELECT id FROM picho_support_ticket_sla WHERE ticket_id=%s",
+                "SELECT ticket_id FROM picho_support_ticket_sla WHERE ticket_id=%s",
                 (ticket_id,),
             )
             if cursor.fetchone() is None:

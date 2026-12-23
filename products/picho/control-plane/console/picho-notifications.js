@@ -68,9 +68,8 @@
     if (state.page === "notifications" && state.mode === "admin") renderNotifications();
   };
   addOpsNav();
-  document.addEventListener("click", async event => {
+  document.addEventListener("change", event => {\n    if (event.target.id === "notification-status-filter") { currentStatus = event.target.value; renderNotifications(); }\n  });\n  document.addEventListener("click", async event => {
     if (event.target.closest("#notification-refresh")) renderNotifications();
-    if (event.target.id === "notification-status-filter") { currentStatus = event.target.value; renderNotifications(); }
     const retry = event.target.closest("[data-notification-retry]");
     if (retry) {
       retry.disabled = true;

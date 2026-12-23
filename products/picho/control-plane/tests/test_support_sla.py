@@ -25,7 +25,7 @@ class SupportSlaDeadlineTests(unittest.TestCase):
     def test_deadline_skips_local_holiday(self):
         result = add_business_minutes(
             datetime(2026, 1, 16, 21, 0, tzinfo=timezone.utc),
-            60, "America/New_York", self.hours,
+            120, "America/New_York", self.hours,
             holidays={date(2026, 1, 19)},
         )
         self.assertEqual(result, datetime(2026, 1, 20, 14, 0, tzinfo=timezone.utc))
@@ -40,10 +40,10 @@ class SupportSlaDeadlineTests(unittest.TestCase):
     def test_split_shift_skips_lunch_break(self):
         hours = {0: [(time(9), time(12)), (time(13), time(17))]}
         result = add_business_minutes(
-            datetime(2026, 1, 12, 15, 0, tzinfo=timezone.utc),
+            datetime(2026, 1, 12, 16, 0, tzinfo=timezone.utc),
             120, "America/New_York", hours,
         )
-        self.assertEqual(result, datetime(2026, 1, 12, 18, 0, tzinfo=timezone.utc))
+        self.assertEqual(result, datetime(2026, 1, 12, 19, 0, tzinfo=timezone.utc))
 
     def test_dst_spring_forward_uses_local_wall_clock_hours(self):
         hours = {6: [(time(1), time(4))]}

@@ -4,6 +4,7 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c =>
     ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const date = value => value ? new Date(value).toLocaleString() : "—";
+  let currentStatus = "";
   async function opsApi(path, options = {}) {
     const headers = new Headers(options.headers || {});
     if (opsToken()) headers.set("Authorization", "Bearer " + opsToken());
@@ -31,7 +32,7 @@
     try {
       const [summary, rows] = await Promise.all([
         opsApi("/api/v1/admin/support/notifications/summary"),
-        opsApi("/api/v1/admin/support/notifications?limit=50&offset=0")
+        opsApi("/api/v1/admin/support/notifications?limit=50&offset=0" + (currentStatus ? "&status=" + encodeURIComponent(currentStatus) : ""))
       ]);
       const cards = ["pending","processing","sent","dead"].map(key =>
         '<div class="panel"><div class="panel-sub">' + key.toUpperCase() +
@@ -52,7 +53,10 @@
           '<div class="empty"><h3>No notification events</h3><p>New support email events will appear here.</p></div>';
       host.innerHTML = '<div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">' +
         cards + '</div><div class="panel"><div class="panel-head"><div><div class="panel-title">Recent notification events</div>' +
-        '<div class="panel-sub">Latest 50 events · message content is not displayed</div></div></div>' +
+        '<div class="panel-sub">Latest 50 events · message content is not displayed</div></div>' +
+        '<select id="notification-status-filter" aria-label="Filter notification status">' +
+        ['','pending','processing','sent','dead'].map(x => '<option value="' + x + '"' + (currentStatus === x ? ' selected' : '') + '>' + (x || 'All statuses') + '</option>').join('') +
+        '</select></div>' +
         table + '<p id="notification-feedback" role="status" style="padding:12px"></p></div>';
     } catch (error) {
       host.innerHTML = '<div class="notice api-error">' + esc(error.message) + '</div>';
@@ -66,6 +70,7 @@
   addOpsNav();
   document.addEventListener("click", async event => {
     if (event.target.closest("#notification-refresh")) renderNotifications();
+    if (event.target.id === "notification-status-filter") { currentStatus = event.target.value; renderNotifications(); }
     const retry = event.target.closest("[data-notification-retry]");
     if (retry) {
       retry.disabled = true;

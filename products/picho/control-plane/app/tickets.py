@@ -1,6 +1,7 @@
 """Tenant-scoped customer support ticket persistence for Picho PH-10.3.1."""
 from __future__ import annotations
 
+import json
 import os
 from typing import Any
 from uuid import UUID, uuid4
@@ -45,7 +46,7 @@ def create_ticket(tenant_id: str, email: str, subject: str, category: str,
                    (id,event_key,ticket_id,recipient_kind,event_type,payload)
                    VALUES (%s,%s,%s,'support','ticket_created',%s::jsonb)""",
                 (uuid4(), f"ticket-created:{ticket_id}", ticket_id,
-                 __import__("json").dumps({"subject": ticket["subject"]})),
+                 json.dumps({"subject": ticket["subject"]})),
             )
             cursor.execute(
                 """INSERT INTO picho_support_ticket_replies

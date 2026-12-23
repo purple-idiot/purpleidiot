@@ -53,6 +53,10 @@ jobs:
           docker build -t picho-postfix:ci products/picho/deploy/postfix
           docker run --rm --entrypoint /usr/sbin/postconf picho-postfix:ci -n
           docker run --rm --entrypoint /usr/sbin/postfix picho-postfix:ci check
+      - name: Build and validate isolated Dovecot image
+        run: |
+          docker build -t picho-dovecot:ci products/picho/deploy/dovecot
+          docker run --rm --entrypoint doveconf picho-dovecot:ci -n
       - name: Validate Docker Compose configuration
         env:
           POSTGRES_PASSWORD: picho-ci-validation-only

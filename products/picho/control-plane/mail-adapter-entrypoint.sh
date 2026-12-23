@@ -4,11 +4,11 @@ set -eu
 for directory in /var/lib/picho-mail/maps /var/lib/picho-mail/state /var/lib/picho-mail/dkim; do
   install -d -o 10001 -g 10001 -m 0750 "$directory"
 done
-test -s /run/picho-mail/tls/fullchain.pem || {
+test -s /run/picho-mail/source-tls/fullchain.pem || {
   echo "picho-mail-adapter: missing TLS certificate" >&2
   exit 1
 }
-test -s /run/picho-mail/tls/privkey.pem || {
+test -s /run/picho-mail/source-tls/privkey.pem || {
   echo "picho-mail-adapter: missing TLS private key" >&2
   exit 1
 }
@@ -20,4 +20,7 @@ case "$key_mode" in
     exit 1
     ;;
 esac
+install -d -o 10001 -g 10001 -m 0750 /run/picho-mail/tls
+install -o 10001 -g 10001 -m 0644 /run/picho-mail/source-tls/fullchain.pem /run/picho-mail/tls/fullchain.pem
+install -o 10001 -g 10001 -m 0400 /run/picho-mail/source-tls/privkey.pem /run/picho-mail/tls/privkey.pem
 exec gosu 10001:10001 python -m app.mail_adapter

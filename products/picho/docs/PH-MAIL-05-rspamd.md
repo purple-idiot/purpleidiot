@@ -2,7 +2,7 @@
 
 ## Status
 
-**Integration code and static safety tests added; CI and runtime acceptance pending.** Rspamd is an opt-in private service on the mail bridge. This change does not enable public mail ingress or activate customer mail.
+**Integration code and automated isolated runtime smoke test added; full mail-flow acceptance pending.** Rspamd is an opt-in private service on the mail bridge. This change does not enable public mail ingress or activate customer mail.
 
 ## Runtime topology
 

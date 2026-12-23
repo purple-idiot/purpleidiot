@@ -244,6 +244,11 @@ class SupportTicketPersistenceTests(unittest.TestCase):
                 first_response, state = cursor.fetchone()
                 self.assertIsNotNone(first_response)
                 self.assertEqual(state, "paused")
+        self.assertIn(
+            str(ticket_id),
+            [row["ticket_id"] for row in list_sla_tickets(bucket="paused")],
+        )
+        self.assertGreaterEqual(sla_dashboard_summary()["paused"], 1)
 
         add_ticket_reply(ticket_id, self.tenant_a, "customer@example.test", "customer",
                          "Thanks, here are more details.")

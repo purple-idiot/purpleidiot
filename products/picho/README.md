@@ -80,6 +80,16 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Forwarded client-IP headers are not trusted until trusted proxy ranges are explicitly configured.
 - Migration 008 adds rate-limit storage. Expired-row cleanup is an outstanding operational task.
 
+### PH-10.3.4.1 — Support SLA policy and database foundation
+
+**Qualification: pending** — migration and PostgreSQL integration coverage are included in the PH-10.3.4.1 validation run.
+
+- Platform-default and tenant-specific SLA policies are modeled by priority, with positive response and resolution targets in business minutes.
+- Per-ticket SLA records snapshot the selected priority and targets and reserve fields for deadlines, first response, resolution, pauses and breach timestamps.
+- SLA audit events record policy, deadline, response, resolution and pause/resume transitions with actor attribution.
+- No default target values are seeded; service commitments must be explicitly configured.
+- Calendar-aware deadline calculation, SLA workers, escalations and dashboards are subsequent milestones.
+
 ### PH-10.3.3 — Support notification operations dashboard
 
 **Qualification: passed** — GitHub Actions run #292 passed all four jobs, including 91 control-plane tests and both PostgreSQL integration tests.
@@ -188,7 +198,7 @@ done
 docker compose exec -T db sh -c 'psql -v origin_password="$PICHO_ORIGIN_DB_PASSWORD" -v ON_ERROR_STOP=1 -U picho -d picho' < ../control-plane/migrations/007_origin_readonly_role.sql
 ```
 
-Run the command from `products/picho/deploy`. These migrations create deployment intent, worker lease, customer identity, tenant, membership, website project, release registry, custom domain and publication job tables, plus a read-only database identity for the static origin, persistent authentication rate-limit counters, customer email-verification state/tokens, and customer support ticket/conversation records, and durable support notification outbox records. The API does not run schema migrations automatically.
+Run the command from `products/picho/deploy`. These migrations create deployment intent, worker lease, customer identity, tenant, membership, website project, release registry, custom domain and publication job tables, plus a read-only database identity for the static origin, persistent authentication rate-limit counters, customer email-verification state/tokens, and customer support ticket/conversation records, durable support notification outbox records, and support SLA policies, per-ticket state and audit history. The API does not run schema migrations automatically.
 
 ## Deployment boundary
 

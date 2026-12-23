@@ -223,3 +223,40 @@ def update_live_chat_conversation(
             )
             row = cursor.fetchone()
             return _row(row) if row else None
+
+
+def touch_live_chat_presence(conversation_id: UUID, principal_email: str,
+                             principal_role: str, tenant_id: str | None = None,
+                             typing: bool = False) -> None:
+    """Refresh a short-lived presence lease and optional typing lease."""
+    with _connect() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """INSERT INTO picho_live_chat_presence
+                   (conversation_id,principal_email,principal_role,tenant_id,last_seen_at,typing_until)
+                   SELECT c.id,%s,%s,%s,NOW(),
+                          CASE WHEN %s THEN NOW()+INTERVAL '4 seconds' ELSE NULL END
+                   FROM picho_live_chat_conversations c
+                   WHERE c.id=%s AND (%s IS NULL OR c.tenant_id=%s)
+                     AND c.status <> 'closed'
+                   ON CONFLICT (conversation_id,principal_role,principal_email)
+                   DO UPDATE SET last_seen_at=NOW(),
+                     typing_until=CASE WHEN %s THEN NOW()+INTERVAL '4 seconds' ELSE NULL END""",
+                (principal_email, principal_role, tenant_id, typing, conversation_id,
+                 tenant_id, tenant_id, typing),
+            )
+
+
+def list_live_chat_presence(conversation_id: UUID) -> list[dict[str, Any]]:
+    """Return principals with a live lease; stale leases are excluded."""
+    with _connect() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """SELECT principal_email,principal_role,
+                          (typing_until IS NOT NULL AND typing_until>NOW()) AS typing
+                   FROM picho_live_chat_presence
+                   WHERE conversation_id=%s AND last_seen_at>NOW()-INTERVAL '35 seconds'
+                   ORDER BY principal_role,principal_email""",
+                (conversation_id,),
+            )
+            return [_row(item) for item in cursor.fetchall()]

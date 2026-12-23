@@ -37,7 +37,7 @@ Runtime acceptance must verify signed requests, replay handling, map permissions
 - Dovecot authenticates full mailbox addresses against PostgreSQL using the existing `picho_mailboxes.password_hash` SHA512-CRYPT values. Only active mailboxes on verified/active domains authenticate. It connects as `picho_mail_auth`, a dedicated read-only role with column-scoped SELECT grants; it does not receive the application database password.
 - SQL queries join mailbox and domain on both domain ID and tenant ID, preventing a mailbox from resolving against a domain belonging to another tenant.
 - The Dovecot user query maps each mailbox to UID/GID 5000 and a deterministic Maildir path under `/var/mail/vhosts`; the same persistent volume is mounted by Postfix and Dovecot. Per-mailbox quota is sourced from `quota_bytes`.
-- LMTP listens on TCP/24 and Postfix submission SASL listens on Dovecot TCP/12345, both only on the isolated `picho_mail` bridge. Neither endpoint has a host port mapping.
+- LMTP listens on TCP/24 only on the isolated `picho_mail` bridge. Postfix submission SASL uses a shared Unix socket volume with Dovecot; no network auth listener or host port is exposed.
 - Dovecot joins `picho_data` only to read the mailbox/domain records from PostgreSQL; it does not join the public web edge. Set `PICHO_MAIL_AUTH_DB_PASSWORD` to a unique high-entropy secret and apply migration `022_mail_auth_readonly_role.sql` with `psql -v mail_auth_password="$PICHO_MAIL_AUTH_DB_PASSWORD"`; do not reuse the application or origin database credentials.
 - The service is opt-in under the Compose `mail` profile and requires the same mounted mail TLS certificate/key as Postfix.
 

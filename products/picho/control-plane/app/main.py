@@ -509,7 +509,7 @@ def admin_support_sla_summary(
 
 @app.get("/api/v1/admin/support/sla/tickets", tags=["admin support"])
 def admin_support_sla_tickets(
-    bucket: str = Query(default="all", pattern=r"^(all|breached|approaching|on_track|completed)$"),
+    bucket: str = Query(default="all", pattern=r"^(all|breached|approaching|on_track|completed|paused)$"),
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0, le=100000),
     approaching_minutes: int = Query(default=60, ge=1, le=1440),

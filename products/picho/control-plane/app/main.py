@@ -32,7 +32,7 @@ from app.support_sla_dashboard import sla_dashboard_summary, list_sla_tickets, s
 
 app = FastAPI(
     title="Picho Hosting Control Plane",
-    version="0.5.0",
+    version="0.6.0",
     description=(
         "Picho control plane for customer workspaces, static release publication, verified domains and managed TLS. "
         "Customer code execution and dynamic runtimes are not enabled."
@@ -140,7 +140,7 @@ def platform_info() -> dict[str, object]:
     """Describe the current product boundary without exposing infrastructure secrets."""
     return {
         "product": "Picho Hosting",
-        "phase": "PH-10.3.4.4",
+        "phase": "PH-10.3.4.5",
         "hosting_modes": ["shared", "dedicated"],
         "customer_provisioning_enabled": False,
         "deployment_intents_enabled": True,
@@ -153,6 +153,7 @@ def platform_info() -> dict[str, object]:
         "support_ticketing_enabled": True,
         "support_email_operations_dashboard_enabled": True,
         "support_sla_dashboard_enabled": True,
+        "support_sla_lifecycle_integration_enabled": True,
         "live_support_chat_enabled": False,
         "mfa": "not_enabled",
         "customer_workspaces_enabled": True,
@@ -422,8 +423,11 @@ def customer_create_site(request: SiteRequest, identity: dict = Depends(customer
 
 @app.post("/api/v1/customer/tickets", status_code=201, tags=["customer support"])
 def customer_create_ticket(request: TicketCreateRequest, identity: dict = Depends(customer_identity)) -> dict[str, object]:
-    return create_ticket(identity["tenant_id"], identity["sub"], request.subject,
-                         request.category, request.priority, request.body)
+    try:
+        return create_ticket(identity["tenant_id"], identity["sub"], request.subject,
+                             request.category, request.priority, request.body)
+    except ValueError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @app.get("/api/v1/customer/tickets", tags=["customer support"])
@@ -472,7 +476,8 @@ def admin_update_ticket(ticket_id: UUID, request: TicketUpdateRequest,
                         identity: dict = Depends(operator_identity)) -> dict[str, object]:
     fields = request.model_fields_set
     ticket = update_ticket(ticket_id, status=request.status, priority=request.priority,
-                           assigned_to=request.assigned_to, set_assigned_to="assigned_to" in fields)
+                           assigned_to=request.assigned_to, set_assigned_to="assigned_to" in fields,
+                           actor_role="operator", actor_identifier=identity["sub"])
     if ticket is None:
         raise HTTPException(status_code=404, detail="ticket_not_found")
     return ticket

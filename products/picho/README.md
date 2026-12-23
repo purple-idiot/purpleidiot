@@ -139,6 +139,17 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - No warning thresholds or escalation tiers are seeded. Operators must explicitly configure enabled rows in `picho_support_sla_escalation_rules` for the required priorities and metrics. `trigger_type` is `before_deadline` or `after_breach`; `threshold_business_minutes` is measured against the ticket's business calendar and `escalation_level` identifies the tier.
 - Migration 015 adds the rule table and per-ticket calendar snapshot, and backfills calendar snapshots for existing SLA tickets where a configured default exists.
 
+### PH-10.3.4.7 — SLA escalation rule administration
+
+**Qualification: pending CI.** This milestone makes PH-10.3.4.6 configurable from the operator console rather than requiring direct PostgreSQL edits.
+
+- Operator-only APIs list, create and update SLA warning/escalation rules. Rule priority, metric, trigger type, business-minute threshold and escalation level are validated at the API boundary.
+- The Admin Console provides an SLA rules page to create, edit, enable and disable rules, and shows recent rule-change audit history.
+- Rule changes and their before/after values are written atomically to a dedicated audit table with the operator identity.
+- Duplicate rule definitions return HTTP 409. Rule deletion is intentionally not offered; operators can disable a rule without losing its history.
+- No default thresholds or escalation levels are seeded. Existing rules remain unchanged by the migration.
+- Migration 016 creates the rule-administration audit table. Apply it after migration 015 before using the new APIs or console page.
+
 ### PH-10.3.4.4 — SLA administration and monitoring dashboard
 
 **Qualification: passed** — GitHub Actions run #397 passed all four jobs, including 105 control-plane tests and six PostgreSQL integration tests.
@@ -253,7 +264,7 @@ Persistent PostgreSQL data is kept in the named `picho_pgdata` volume. `docker c
 Before using deployment endpoints, apply the SQL migration through the controlled operator migration process:
 
 ```bash
-for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql ../control-plane/migrations/004_site_releases.sql ../control-plane/migrations/005_custom_domains.sql ../control-plane/migrations/006_static_publication.sql ../control-plane/migrations/008_auth_rate_limits.sql ../control-plane/migrations/009_customer_email_verification.sql ../control-plane/migrations/010_support_tickets.sql ../control-plane/migrations/011_support_notification_outbox.sql ../control-plane/migrations/012_support_sla_foundation.sql ../control-plane/migrations/013_support_business_calendars.sql ../control-plane/migrations/014_support_sla_escalations.sql ../control-plane/migrations/015_support_sla_warning_escalation.sql; do
+for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql ../control-plane/migrations/004_site_releases.sql ../control-plane/migrations/005_custom_domains.sql ../control-plane/migrations/006_static_publication.sql ../control-plane/migrations/008_auth_rate_limits.sql ../control-plane/migrations/009_customer_email_verification.sql ../control-plane/migrations/010_support_tickets.sql ../control-plane/migrations/011_support_notification_outbox.sql ../control-plane/migrations/012_support_sla_foundation.sql ../control-plane/migrations/013_support_business_calendars.sql ../control-plane/migrations/014_support_sla_escalations.sql ../control-plane/migrations/015_support_sla_warning_escalation.sql ../control-plane/migrations/016_support_sla_rule_administration.sql; do
   docker compose exec -T db psql -v ON_ERROR_STOP=1 -U picho -d picho < "$migration"
 done
 docker compose exec -T db sh -c 'psql -v origin_password="$PICHO_ORIGIN_DB_PASSWORD" -v ON_ERROR_STOP=1 -U picho -d picho' < ../control-plane/migrations/007_origin_readonly_role.sql

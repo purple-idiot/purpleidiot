@@ -53,6 +53,10 @@ jobs:
           docker build -t picho-postfix:ci products/picho/deploy/postfix
           docker run --rm --entrypoint /usr/sbin/postconf picho-postfix:ci -n
           docker run --rm --entrypoint /usr/sbin/postfix picho-postfix:ci check
+      - name: Build and validate isolated mail adapter image
+        run: |
+          docker build -f products/picho/control-plane/Dockerfile.mail-adapter -t picho-mail-adapter:ci products/picho/control-plane
+          docker run --rm --entrypoint python picho-mail-adapter:ci -c "from app.mail_adapter import app; print(app.title)"
       - name: Build and validate isolated Dovecot image
         run: |
           docker build -t picho-dovecot:ci products/picho/deploy/dovecot

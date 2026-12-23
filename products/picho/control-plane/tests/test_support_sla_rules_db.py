@@ -25,7 +25,7 @@ class SupportSlaRuleAdminDatabaseTests(unittest.TestCase):
                                     rule_id=UUID(rule_id))
             self.assertFalse(updated["enabled"])
             self.assertTrue(any(rule["id"] == rule_id for rule in list_sla_rules()))
-            events = list_sla_rule_audit(__import__("uuid").UUID(rule_id), limit=10)
+            events = list_sla_rule_audit(UUID(rule_id), limit=10)
             by_action = {event["action"]: event for event in events}
             self.assertEqual(set(by_action), {"created", "disabled"})
             self.assertTrue(by_action["disabled"]["previous_values"]["enabled"])

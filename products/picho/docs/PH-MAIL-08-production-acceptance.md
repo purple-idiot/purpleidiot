@@ -9,13 +9,24 @@ This milestone requires a separately operated mail host or cluster. It is intent
 ## Required architecture
 
 - Postfix provides inbound SMTP and authenticated outbound submission.
-- Dovecot provides IMAP over TLS and SQL-backed mailbox authentication using the stored SHA512-CRYPT (`$6$`) hashes.
+- Dovecot provides IMAP over TLS and SQL-backed mailbox authentication using the stored SHA512-CRYPT (`$6# PH-MAIL-08 — Production acceptance runbook
+
+## Status and scope
+
+**Not production-qualified.** This runbook defines the evidence required before Picho Mail can be enabled for customers. The control-plane mailbox, DNS, DKIM, provisioning queue, and console foundations do not constitute a working mail service. Do not set `PICHO_MAIL_SERVICE_ENABLED=true` or start customer provisioning against an unqualified adapter.
+
+This milestone requires a separately operated mail host or cluster. It is intentionally independent of the Picho Hosting web tier; no mail VPS or public mail ingress is provisioned by this repository change.
+
+## Required architecture
+
+- Postfix provides inbound SMTP and authenticated outbound submission.
+- ) hashes. PH-MAIL-02 supplies the isolated Dovecot service and SQL integration; it is not a live-service qualification.
 - Rspamd provides spam filtering and policy enforcement; DKIM signing must use the domain key installed by the adapter.
 - A separately deployed provisioning adapter implements the PH-MAIL-03 HTTPS API. It is reachable only from the Picho mail-provisioner worker over a restricted network path.
 - Roundcube (or another separately qualified webmail client) is optional and must be deployed behind HTTPS with its own authentication/session security review.
 - PostgreSQL remains the control-plane source of truth. The adapter must be idempotent and reconcile actual mail-server state safely.
 
-## PH-MAIL-01 — Postfix SMTP infrastructure
+## PH-MAIL-02 — Dovecot IMAP, SQL authentication and LMTP\n\n**Implementation status: isolated service and configuration implemented; runtime acceptance pending.**\n\n- IMAPS is exposed internally on TCP/993 only; plaintext IMAP is not enabled and TLS 1.2+ is required.\n- Dovecot authenticates full mailbox addresses against PostgreSQL using the existing `picho_mailboxes.password_hash` SHA512-CRYPT values. Only active mailboxes on verified/active domains authenticate.\n- SQL queries join mailbox and domain on both domain ID and tenant ID, preventing a mailbox from resolving against a domain belonging to another tenant.\n- The Dovecot user query maps each mailbox to UID/GID 5000 and a deterministic Maildir path under `/var/mail/vhosts`; the same persistent volume is mounted by Postfix and Dovecot. Per-mailbox quota is sourced from `quota_bytes`.\n- LMTP listens on TCP/24 and Postfix submission SASL listens on Dovecot TCP/12345, both only on the isolated `picho_mail` bridge. Neither endpoint has a host port mapping.\n- Dovecot joins `picho_data` only to read the mailbox/domain records from PostgreSQL; it does not join the public web edge.\n- The service is opt-in under the Compose `mail` profile and requires the same mounted mail TLS certificate/key as Postfix.\n\nRuntime acceptance still needs a disposable database with seeded tenant/domain/mailbox records, valid TLS material, IMAP login/logout, invalid/suspended mailbox rejection, Postfix SASL authentication, LMTP delivery, quota enforcement, and persistence checks.\n\n## PH-MAIL-01 — Postfix SMTP infrastructure
 
 **Implementation status: configuration and isolated Compose service implemented; live SMTP delivery is not yet qualified.**
 
@@ -24,10 +35,10 @@ The opt-in `postfix` service is built from Debian Bookworm and is attached only 
 ### Listener and relay policy
 
 - TCP/25 accepts inbound SMTP for domains present in the adapter-managed virtual-domain map.
-- TCP/587 is authenticated submission only. It requires TLS encryption and Dovecot SASL over the shared Postfix queue socket at `/var/spool/postfix/private/auth`. The submission listener cannot be used until the Dovecot milestone creates this socket.
+- TCP/587 is authenticated submission only. It requires TLS encryption and Dovecot SASL over the private mail-bridge listener `dovecot:12345`. The listener is reachable only on the isolated mail network.
 - Unauthenticated relay is denied by `reject_unauth_destination`; trusted networks are limited to loopback. The container network is not treated as an authenticated relay.
 - TLS is TLS 1.2 or newer. SMTP reception offers opportunistic TLS; submission requires encryption. The entrypoint refuses to start if the mounted certificate or private key is absent.
-- Mail for virtual domains is handed to Dovecot over LMTP at `dovecot:24`. Until the Dovecot service is integrated, accepted messages remain in the persistent Postfix queue and delivery is not complete.
+- Mail for virtual domains is handed to Dovecot over LMTP at `dovecot:24`. Dovecot stores Maildir data in the shared persistent `picho_mail_vmail` volume.
 - Queue data, virtual-mailbox data, TLS material and adapter-managed maps use separate named volumes. Postfix can initialize and read the map volume; the isolated adapter is the only component authorized to update customer map contents.
 - Postfix logs to container stdout. The service is isolated from PostgreSQL and the Picho control-plane API.
 
@@ -66,7 +77,7 @@ Use safe temporary-file creation and atomic rename when replacing maps. Do not p
 
 ### Current limitations
 
-- Dovecot SASL and LMTP endpoints are intentionally future dependencies; authenticated submission and final mailbox delivery are not yet functional.
+- Dovecot SASL and LMTP endpoints are implemented in PH-MAIL-02. They still require isolated runtime, authentication, IMAP, LMTP, and delivery acceptance before customer use.
 - Rspamd milter integration is not enabled until the Rspamd milestone is installed and qualified.
 - The virtual maps start empty. The provisioning adapter milestone must populate them from the existing durable queue.
 - No public port mapping, DNS change, firewall change, certificate issuance, production deployment or customer mail activation is performed here.

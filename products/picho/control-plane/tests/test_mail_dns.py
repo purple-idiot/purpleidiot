@@ -4,6 +4,7 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 from app.auth import issue_access_token
 from app.main import app
+from app.mail_dns import dkim_txt_matches
 
 SECRET="test-only-secret-with-at-least-32-bytes"
 
@@ -20,6 +21,13 @@ class MailDnsBoundaryTests(unittest.TestCase):
     def tearDown(self):
         self.client.close()
         self.env.stop()
+
+    def test_dkim_dns_must_publish_the_generated_public_key(self):
+        expected="MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A"
+        self.assertTrue(dkim_txt_matches('v=DKIM1; k=rsa; p='+expected,expected))
+        self.assertTrue(dkim_txt_matches('"v=DKIM1; p='+expected+'"',expected))
+        self.assertFalse(dkim_txt_matches('v=DKIM1; p=DIFFERENT',expected))
+        self.assertFalse(dkim_txt_matches('v=DKIM1; p=',expected))
 
     def test_mail_dns_challenge_requires_authentication(self):
         response=self.client.post("/api/v1/customer/mail/domains/"+str(uuid4())+"/dns/challenge")

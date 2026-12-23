@@ -284,6 +284,8 @@ def admin_retry_mail_job(job_id:UUID,who=Depends(operator)):
             if row["action"]=="domain_dkim_configure":
                 cur.execute("UPDATE picho_mail_domains SET dkim_status='queued',updated_at=NOW() WHERE id=%s AND tenant_id=%s",
                     (row["resource_id"],row["tenant_id"]))
+            audit(cur,{"tenant_id":row["tenant_id"],"sub":who["sub"]},
+                "mail_provisioning_retried",row["resource_id"],{"job_id":str(row["id"])})
             return record(row)
 
 @router.get("/api/v1/customer/mail/settings")

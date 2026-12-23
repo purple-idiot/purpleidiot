@@ -3,10 +3,10 @@ $mailHostname = getenv('PICHO_MAIL_HOSTNAME') ?: '';
 $webmailHostname = getenv('PICHO_WEBMAIL_HOSTNAME') ?: '';
 $roundcubeKey = getenv('ROUNDCUBEMAIL_DES_KEY') ?: '';
 
-if (strlen($roundcubeKey) !== 24) {
+if (strlen($roundcubeKey) !== 24 || hash_equals('replace-this-key-24chars', $roundcubeKey)) {
     throw new RuntimeException('ROUNDCUBEMAIL_DES_KEY must contain exactly 24 characters');
 }
-if ($mailHostname === '' || $webmailHostname === '') {
+if ($mailHostname === '' || $webmailHostname === '' || str_ends_with($mailHostname, '.invalid') || str_ends_with($webmailHostname, '.invalid')) {
     throw new RuntimeException('Picho mail and webmail hostnames must be configured');
 }
 

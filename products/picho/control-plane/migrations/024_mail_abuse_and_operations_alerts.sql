@@ -7,8 +7,7 @@ ALTER TABLE picho_mail_audit_events
         'domain_created','domain_suspended','domain_reactivated',
         'mailbox_created','mailbox_password_changed','mailbox_quota_changed',
         'mailbox_suspended','mailbox_reactivated','mailbox_deleted','alias_created',
-        'mail_provisioning_retried','mail_abuse_reported','mail_abuse_report_updated',
-        'mail_operations_alert_acknowledged'
+        'mail_provisioning_retried','mail_abuse_reported','mail_abuse_report_updated'
     ));
 
 CREATE TABLE IF NOT EXISTS picho_mail_abuse_reports (

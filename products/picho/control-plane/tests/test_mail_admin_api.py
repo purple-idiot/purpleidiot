@@ -1,4 +1,6 @@
+import os
 import unittest
+from unittest.mock import patch
 from uuid import uuid4
 from fastapi.testclient import TestClient
 from app.auth import issue_access_token
@@ -8,6 +10,8 @@ SECRET = "test-only-secret-with-at-least-32-bytes"
 
 class MailApiBoundaryTests(unittest.TestCase):
     def setUp(self):
+        self.env = patch.dict(os.environ, {"PICHO_AUTH_SECRET": SECRET})
+        self.env.start()
         self.client = TestClient(app)
         self.tenant = str(uuid4())
         self.customer_headers = {"Authorization":"Bearer " + issue_access_token(
@@ -17,6 +21,7 @@ class MailApiBoundaryTests(unittest.TestCase):
 
     def tearDown(self):
         self.client.close()
+        self.env.stop()
 
     def test_mail_routes_require_authentication(self):
         response = self.client.get("/api/v1/customer/mail/domains")

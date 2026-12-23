@@ -24,7 +24,7 @@ All operator routes require the operator role. Customer-facing routes remain ten
 
 The Postfix authenticated submission service applies initial anvil limits:
 
-- 20 new client connections per rate window.
+- 20 new client connections per 60-second rate window.
 - 10 concurrent client connections.
 - 60 messages per client per rate window.
 - 100 recipients per client per rate window.

@@ -27,7 +27,7 @@ Roundcube uses its own persistent SQLite volume. It receives no Picho PostgreSQL
 2. Configure and qualify adapter, Dovecot, Postfix, Rspamd, DNS and TLS prerequisites in the PH-MAIL-08 runbook.
 3. Set the webmail hostname, matching HTTPS URL and 24-character Roundcube key.
 4. Run `docker compose config --quiet` and `docker compose --profile mail config --quiet`.
-5. On a dedicated isolated qualification host, start mail dependencies and Roundcube. Confirm health and verify Roundcube has no host-published ports.
+5. On a dedicated isolated qualification host, start the complete opt-in mail stack with `docker compose --profile mail up -d`. Confirm Roundcube is healthy and verify it has no host-published ports.
 6. Only after isolated mail services are accepted, set `PICHO_MAIL_SERVICE_ENABLED=true` and test Caddy routing. Do not enable customer mail until PH-MAIL-08 approval.
 
 ## Acceptance checklist

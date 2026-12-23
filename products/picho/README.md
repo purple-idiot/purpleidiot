@@ -312,7 +312,7 @@ DKIM private-key encryption requires a dedicated 32-byte `PICHO_MAIL_DKIM_ENCRYP
 - Caddy routes the exact configured webmail hostname over a private Docker network. On-demand certificate authorization permits that hostname only when mail is enabled and the HTTPS URL matches exactly.
 - Roundcube has no host-published ports, uses a read-only config mount and root filesystem, and receives no Picho PostgreSQL credentials, adapter access or mailbox storage.
 - The customer API publishes a webmail URL only when HTTPS, hostname and URL match. HTTP, mismatched hosts, embedded credentials, paths, query strings and fragments are rejected.
-- Configure `PICHO_WEBMAIL_HOSTNAME`, matching `PICHO_WEBMAIL_URL`, `PICHO_ROUNDCUBE_DES_KEY` (24 random characters), and valid mail TLS. Start only on an isolated qualification host with `docker compose --profile mail up -d roundcube`.
+- Configure `PICHO_WEBMAIL_HOSTNAME`, matching `PICHO_WEBMAIL_URL`, `PICHO_ROUNDCUBE_DES_KEY` (24 random characters), and valid mail TLS. Start the complete opt-in mail stack only on an isolated qualification host with `docker compose --profile mail up -d`.
 - The mail profile remains disabled by default. This does not qualify login, send/receive, attachment handling, session security, backups or production delivery. Complete PH-MAIL-08 before enabling customer mail.
 
 See [PH-MAIL-07 webmail integration](docs/PH-MAIL-07-webmail-integration.md) for configuration and acceptance steps.

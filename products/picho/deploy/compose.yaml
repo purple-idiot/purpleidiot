@@ -177,6 +177,53 @@ services:
       retries: 3
       start_period: 15s
 
+  dovecot:
+    profiles: ["mail"]
+    build:
+      context: ./dovecot
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: picho
+      PGUSER: picho
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+    expose:
+      - "993"
+      - "24"
+      - "12345"
+    volumes:
+      - picho_mail_vmail:/var/mail/vhosts
+      - ${PICHO_MAIL_TLS_DIR:-./mail-tls}:/run/picho-mail/tls:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - picho_mail
+      - picho_data
+    read_only: true
+    tmpfs:
+      - /run
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "doveadm service status >/dev/null 2>&1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
   notification-worker:
     build:
       context: ../control-plane

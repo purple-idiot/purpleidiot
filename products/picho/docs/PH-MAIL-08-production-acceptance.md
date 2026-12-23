@@ -22,7 +22,7 @@ This milestone requires a separately operated mail host or cluster. It is intent
 - Postfix provides inbound SMTP and authenticated outbound submission.
 - ) hashes. PH-MAIL-02 supplies the isolated Dovecot service and SQL integration; it is not a live-service qualification.
 - Rspamd provides spam filtering and policy enforcement; DKIM signing must use the domain key installed by the adapter.
-- A separately deployed provisioning adapter implements the PH-MAIL-03 HTTPS API. It is reachable only from the Picho mail-provisioner worker over a restricted network path.
+- PH-MAIL-03 now includes a private HTTPS adapter service, HMAC-authenticated requests, durable idempotency records, atomic Postfix map updates, and encrypted-DKIM-key installation. It is reachable only from the mail-provisioner worker over the isolated mail bridge; production qualification remains pending.
 - Roundcube (or another separately qualified webmail client) is optional and must be deployed behind HTTPS with its own authentication/session security review.
 - PostgreSQL remains the control-plane source of truth. The adapter must be idempotent and reconcile actual mail-server state safely.
 
@@ -44,7 +44,7 @@ The opt-in `postfix` service is built from Debian Bookworm and is attached only 
 
 ### Mail map contract
 
-The adapter must atomically maintain these files in the `picho_mail_maps` volume:
+The adapter atomically maintains these files in the `picho_mail_maps` volume:
 
 - `virtual_domains`: one verified domain per line, followed by `OK`.
 - `virtual_mailboxes`: full mailbox address followed by a Maildir-relative path under `/var/mail/vhosts`.
@@ -79,7 +79,7 @@ Use safe temporary-file creation and atomic rename when replacing maps. Do not p
 
 - Dovecot SASL and LMTP endpoints are implemented in PH-MAIL-02. They still require isolated runtime, authentication, IMAP, LMTP, and delivery acceptance before customer use.
 - Rspamd milter integration is not enabled until the Rspamd milestone is installed and qualified.
-- The virtual maps start empty. The provisioning adapter milestone must populate them from the existing durable queue.
+- The virtual maps start empty. PH-MAIL-03 populates them from the existing durable queue when configured and started on an isolated host.
 - No public port mapping, DNS change, firewall change, certificate issuance, production deployment or customer mail activation is performed here.
 
 ## Pre-enable configuration checklist

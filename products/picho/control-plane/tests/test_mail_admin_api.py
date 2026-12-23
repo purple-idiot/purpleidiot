@@ -10,7 +10,7 @@ SECRET = "test-only-secret-with-at-least-32-bytes"
 
 class MailApiBoundaryTests(unittest.TestCase):
     def setUp(self):
-        self.env = patch.dict(os.environ, {"PICHO_AUTH_SECRET": SECRET})
+        self.env = patch.dict(os.environ, {"PICHO_AUTH_SECRET": SECRET, "PICHO_BOOTSTRAP_EMAIL": "operator@example.test", "PICHO_BOOTSTRAP_PASSWORD": "test-only-password"})
         self.env.start()
         self.client = TestClient(app)
         self.tenant = str(uuid4())

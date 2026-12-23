@@ -237,12 +237,11 @@ class SupportTicketPersistenceTests(unittest.TestCase):
                     (policy_id, self.tenant_a),
                 )
                 cursor.execute(
-                    """INSERT INTO picho_support_ticket_sla
-                       (ticket_id,policy_id,priority,response_target_minutes,
-                        resolution_target_minutes,first_response_due_at,resolution_due_at)
-                       VALUES (%s,%s,'normal',60,480,NOW()+INTERVAL '1 hour',
-                               NOW()+INTERVAL '8 hours')""",
-                    (ticket_id, policy_id),
+                    """UPDATE picho_support_ticket_sla
+                       SET policy_id=%s,priority='normal',response_target_minutes=60,
+                           resolution_target_minutes=480
+                       WHERE ticket_id=%s""",
+                    (policy_id, ticket_id),
                 )
                 cursor.execute(
                     """INSERT INTO picho_support_sla_audit_events

@@ -146,6 +146,9 @@ services:
     image: rspamd/rspamd:3.11
     restart: unless-stopped
     init: true
+    depends_on:
+      mail-adapter:
+        condition: service_healthy
     expose:
       - "11332"
     volumes:
@@ -180,9 +183,6 @@ services:
     restart: unless-stopped
     init: true
     hostname: ${PICHO_MAIL_HOSTNAME:-mail.example.invalid}
-    depends_on:
-      rspamd:
-        condition: service_healthy
     expose:
       - "25"
       - "587"

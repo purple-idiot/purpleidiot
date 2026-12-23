@@ -19,6 +19,7 @@ class RspamdConfigurationTests(unittest.TestCase):
         self.assertIn("picho_mail_dkim:/var/lib/rspamd/dkim:ro", block)
         self.assertIn('      - "10001"', block)
         self.assertIn("condition: service_healthy", block)
+        self.assertIn("rspamc -h 127.0.0.1:11334 stat", block)
         self.assertNotIn("/var/run/docker.sock", block)
 
     def test_postfix_fails_closed_when_rspamd_milter_is_unavailable(self):

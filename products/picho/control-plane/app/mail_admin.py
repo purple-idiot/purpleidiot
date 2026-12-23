@@ -496,3 +496,22 @@ def acknowledge_mail_operations_alert(alert_id: UUID, who=Depends(operator)):
             # Alert audit records are tenantless operational events; retain them in
             # the alert row instead of fabricating a tenant identity.
             return record(row)
+
+
+@router.post("/api/v1/admin/mail/operations/alerts/{alert_id}/retry-notification")
+def retry_mail_operations_alert_notification(alert_id: UUID, who=Depends(operator)):
+    with connect() as db:
+        with db.cursor() as cur:
+            cur.execute(
+                """UPDATE picho_mail_ops_alerts
+                   SET notification_status='pending',notification_attempts=0,
+                       notification_available_at=NOW(),notification_locked_at=NULL,
+                       last_error_code=NULL,updated_at=NOW()
+                   WHERE id=%s AND notification_status='dead' AND status<>'resolved'
+                   RETURNING id,alert_key,notification_status""",
+                (alert_id,),
+            )
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(409, "mail_alert_notification_not_dead_or_resolved")
+            return record(row)

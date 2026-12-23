@@ -144,7 +144,7 @@ def process_due_events(limit: int = BATCH_SIZE) -> int:
                                 rule["trigger_type"], rule, deadline
                             ))
 
-                    if remaining <= 0 and breached_at is None:
+                    if deadline <= row["checked_at"] and breached_at is None:
                         column = "response_breached_at" if metric == "response" else "resolution_breached_at"
                         cursor.execute(
                             f"""UPDATE picho_support_ticket_sla

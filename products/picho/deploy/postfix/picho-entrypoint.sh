@@ -1,6 +1,11 @@
 #!/bin/sh
 set -eu
 
+install -d -o root -g root -m 0755 /etc/postfix/maps /var/lib/postfix /var/spool/postfix/private
+for map in virtual_domains virtual_mailboxes virtual_aliases; do
+  test -f "/etc/postfix/maps/$map" || : > "/etc/postfix/maps/$map"
+done
+
 # Do not run a mail listener without a mounted certificate and matching private key.
 test -s /run/picho-mail/tls/fullchain.pem || {
   echo "picho-postfix: missing /run/picho-mail/tls/fullchain.pem" >&2

@@ -1,7 +1,7 @@
 """Tenant-scoped mailbox administration foundation for Picho Mail."""
 from __future__ import annotations
 import hashlib, json, os, re, secrets
-from typing import Any, Literal
+from typing import Any, Literal, Optional
 from uuid import UUID, uuid4
 import psycopg
 from passlib.hash import sha512_crypt
@@ -350,18 +350,18 @@ def admin_mail_domain_action(domain_id:UUID,action:str,who=Depends(operator)):
 
 
 class AbuseReportIn(BaseModel):
-    domain_id: UUID | None = None
-    mailbox_id: UUID | None = None
+    domain_id: Optional[UUID] = None
+    mailbox_id: Optional[UUID] = None
     source: Literal["provider_feedback_loop", "customer_report", "operator_report", "external_provider"]
     category: Literal["spam", "phishing", "malware", "spoofing", "abuse", "delivery", "other"]
-    provider_reference: str | None = Field(default=None, min_length=1, max_length=255)
-    recipient_address: str | None = Field(default=None, max_length=254)
+    provider_reference: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    recipient_address: Optional[str] = Field(default=None, max_length=254)
     summary: str = Field(min_length=1, max_length=1000)
 
 
 class AbuseReportUpdate(BaseModel):
     status: Literal["investigating", "actioned", "dismissed"]
-    resolution_note: str | None = Field(default=None, max_length=1000)
+    resolution_note: Optional[str] = Field(default=None, max_length=1000)
 
 
 @router.post("/api/v1/admin/mail/complaints", status_code=201)
@@ -408,7 +408,7 @@ def create_mail_complaint(req: AbuseReportIn, who=Depends(operator)):
 
 
 @router.get("/api/v1/admin/mail/complaints")
-def list_mail_complaints(status: str | None = None, limit: int = 100, who=Depends(operator)):
+def list_mail_complaints(status: Optional[str] = None, limit: int = 100, who=Depends(operator)):
     if not 1 <= limit <= 200:
         raise HTTPException(422, "invalid_limit")
     allowed = {"new", "investigating", "actioned", "dismissed"}

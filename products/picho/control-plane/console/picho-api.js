@@ -58,7 +58,7 @@
       '<div class="divider"></div><form id="picho-customer-register" class="form-row" style="display:grid;grid-template-columns:1fr;gap:12px;padding:22px">' +
       '<b>Create customer account</b><div class="field"><label for="register-email">Email</label><input id="register-email" type="email" required></div>' +
       '<div class="field"><label for="register-password">Password (12+ characters)</label><input id="register-password" type="password" minlength="12" required></div>' +
-      '<div class="field"><label for="workspace-name">Workspace name</label><input id="workspace-name" required minlength="2"></div>' +
+      '<div class="field"><label for="register-workspace-name">Workspace name</label><input id="register-workspace-name" required minlength="2"></div>' +
       '<div class="field"><label for="workspace-slug">Workspace URL slug</label><input id="workspace-slug" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required></div>' +
       '<button class="btn primary" type="submit">Create workspace</button><p id="customer-register-error" role="alert"></p></form></div></div>' +
       '<div class="notice">Email verification is required before a customer can sign in. MFA, password recovery and additional account protections remain under development.</div>';
@@ -363,7 +363,7 @@
     }
     if(event.target.id==="picho-customer-register"){
       event.preventDefault();const out=document.getElementById("customer-register-error");const email=document.getElementById("register-email").value;out.textContent="Creating workspace and sending verification email…";
-      try{await api("/api/v1/customers/register",{method:"POST",body:JSON.stringify({email:email,password:document.getElementById("register-password").value,workspace_name:document.getElementById("workspace-name").value,workspace_slug:document.getElementById("workspace-slug").value})});
+      try{await api("/api/v1/customers/register",{method:"POST",body:JSON.stringify({email:email,password:document.getElementById("register-password").value,workspace_name:document.getElementById("register-workspace-name").value,workspace_slug:document.getElementById("workspace-slug").value})});
         out.textContent="Workspace created. Check your inbox and confirm your email before signing in.";
         document.getElementById("picho-customer-register").reset();
         document.getElementById("resend-email").value=email;

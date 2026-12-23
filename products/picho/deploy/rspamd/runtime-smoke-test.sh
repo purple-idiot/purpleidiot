@@ -26,12 +26,26 @@ printf 'runtime.example.test picho\n' > "$work_dir/dkim/selector.map"
 printf 'runtime.example.test %s\n' '/var/lib/rspamd/dkim/runtime.example.test.picho.key' > "$work_dir/dkim/path.map"
 chmod 0644 "$work_dir/dkim/selector.map" "$work_dir/dkim/path.map"
 
+cat > "$work_dir/message.eml" <<'MAIL'
+From: sender@runtime.example.test
+To: recipient@example.net
+Subject: Picho Rspamd isolated runtime smoke test
+Date: Tue, 23 Dec 2026 00:00:00 +0000
+Message-ID: <picho-rspamd-runtime@example.test>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+This message is a local-only runtime scanner smoke test.
+MAIL
+
+
 docker network create "$network" >/dev/null
 docker run -d --name "$container" --network "$network" --read-only \
   --group-add 10001 \
   --tmpfs /run --tmpfs /tmp --tmpfs /var/log/rspamd \
   --mount "type=bind,src=$config_dir,dst=/etc/rspamd/local.d,readonly" \
   --mount "type=bind,src=$work_dir/dkim,dst=/var/lib/rspamd/dkim,readonly" \
+  --mount "type=bind,src=$work_dir,dst=/tmp/picho-test,readonly" \
   rspamd/rspamd:3.11 >/dev/null
 
 ready=0
@@ -69,20 +83,8 @@ docker exec "$container" sh -ec '
   test -s /var/lib/rspamd/dkim/path.map
 '
 
-cat > "$work_dir/message.eml" <<'MAIL'
-From: sender@runtime.example.test
-To: recipient@example.net
-Subject: Picho Rspamd isolated runtime smoke test
-Date: Tue, 23 Dec 2026 00:00:00 +0000
-Message-ID: <picho-rspamd-runtime@example.test>
-MIME-Version: 1.0
-Content-Type: text/plain; charset=utf-8
 
-This message is a local-only runtime scanner smoke test.
-MAIL
-
-docker cp "$work_dir/message.eml" "$container:/tmp/message.eml"
-# rspamc performs a symbols scan when given a message file; "scan" is not
-# a standalone rspamc subcommand and would be treated as a filename.
-docker exec "$container" rspamc -h 127.0.0.1:11334 /tmp/message.eml
+# rspamc performs a symbols scan when given a message file. The fixture is
+# bind-mounted read-only because the Rspamd container root filesystem is read-only.
+docker exec "$container" rspamc -h 127.0.0.1:11334 /tmp/picho-test/message.eml
 echo "PH-MAIL-05 Rspamd runtime smoke test passed"

@@ -105,11 +105,28 @@ def main() -> int:
                 customer.locator("#register-password").fill("browser-acceptance-password")
                 customer.locator("#picho-customer-register #workspace-name").fill("Browser Acceptance Workspace")
                 customer.locator("#workspace-slug").fill(workspace_slug)
-                customer.locator("#picho-customer-register button[type=submit]").click()
+                with customer.expect_response(
+                    lambda response: response.url.endswith("/api/v1/customers/register") and response.request.method == "POST",
+                    timeout=30000,
+                ) as registration_response_info:
+                    customer.locator("#picho-customer-register button[type=submit]").click()
+                registration_response = registration_response_info.value
+                try:
+                    registration_body = registration_response.json()
+                except Exception:
+                    registration_body = registration_response.text()
+                if registration_response.status != 202:
+                    raise AssertionError(
+                        "Customer registration API rejected request: HTTP "
+                        + str(registration_response.status) + " body=" + str(registration_body)
+                    )
                 customer.wait_for_function("""() => { const node=document.querySelector('#customer-register-error'); return node && node.textContent.trim() && !node.textContent.includes('Creating workspace'); }""", timeout=30000)
                 registration_feedback = customer.locator("#customer-register-error").inner_text()
                 if "Workspace created" not in registration_feedback:
-                    raise AssertionError("Customer registration failed in browser: " + registration_feedback)
+                    raise AssertionError(
+                        "Customer registration UI did not confirm success: "
+                        + registration_feedback + "; API body=" + str(registration_body)
+                    )
 
                 deadline = time.time() + 10
                 while not capture.messages and time.time() < deadline:

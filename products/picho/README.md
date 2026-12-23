@@ -305,7 +305,7 @@ Neither dynamic customer workload mode is enabled by the current implementation.
 
 ### PH-10.3.5.2 — Live chat presence and typing indicators
 
-**Qualification: pending CI.** Extends live support chat with short-lived presence leases and typing feedback.
+**Qualification: passed — GitHub Actions run #517 passed all four jobs**, including control-plane tests, PostgreSQL migration/integration tests, Compose validation and SDK import. Extends live support chat with short-lived presence leases and typing feedback.
 
 - Customer and operator consoles receive a presence snapshot when a WebSocket session connects and updates when the other participant becomes available or expires.
 - Typing events use the authenticated WebSocket channel. A typing lease expires automatically after four seconds, so abandoned tabs cannot leave a permanent indicator.

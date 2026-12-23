@@ -158,7 +158,7 @@ def platform_info() -> dict[str, object]:
     """Describe the current product boundary without exposing infrastructure secrets."""
     return {
         "product": "Picho Hosting",
-        "phase": "PH-10.3.4.7",
+        "phase": "PH-10.3.5.1",
         "hosting_modes": ["shared", "dedicated"],
         "customer_provisioning_enabled": False,
         "deployment_intents_enabled": True,

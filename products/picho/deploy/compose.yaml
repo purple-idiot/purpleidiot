@@ -7,6 +7,7 @@ services:
       POSTGRES_USER: picho
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
       PICHO_ORIGIN_DB_PASSWORD: ${PICHO_ORIGIN_DB_PASSWORD:?Set PICHO_ORIGIN_DB_PASSWORD in deploy/.env}
+      PICHO_MAIL_AUTH_DB_PASSWORD: ${PICHO_MAIL_AUTH_DB_PASSWORD:?Set PICHO_MAIL_AUTH_DB_PASSWORD in deploy/.env}
     volumes:
       - picho_pgdata:/var/lib/postgresql/data
     networks:
@@ -188,8 +189,8 @@ services:
       PGHOST: db
       PGPORT: "5432"
       PGDATABASE: picho
-      PGUSER: picho
-      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+      PGUSER: picho_mail_auth
+      PGPASSWORD: ${PICHO_MAIL_AUTH_DB_PASSWORD:?Set PICHO_MAIL_AUTH_DB_PASSWORD in deploy/.env}
     expose:
       - "993"
       - "24"

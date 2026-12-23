@@ -243,19 +243,22 @@ PH-05 through PH-10.3.4.3 are MVP foundations, not a public production launch. A
 
 Apply migration 018 after migration 017 before using these APIs.
 
-## PH-MAIL-02 — Mailbox management foundation
 
-**Implementation status: API and database foundation added; mail-server provisioning and customer UI are not yet enabled.**
 
-- Migration 018 adds tenant-scoped mail domains, mailbox credential records, quotas, aliases and audit events.
-- Customer APIs support registering/listing mail domains, creating/listing mailboxes, changing mailbox passwords, changing quotas, suspending/reactivating and soft-deleting mailboxes, and creating/listing aliases.
-- Mailbox passwords are stored only as salted PBKDF2-HMAC-SHA256 hashes; plaintext passwords are never returned by APIs.
-- Mailbox/domain operations enforce tenant scope in SQL and customer/operator role boundaries at the API.
-- Operator APIs expose aggregate mailbox counts and lifecycle audit metadata.
-- Mailbox creation is blocked until the mail domain reaches verified/active state. DNS verification and mail-server provisioning are later milestones.
-- This milestone stores control-plane records only. It does not create Postfix/Dovecot users, provision Maildir storage, accept SMTP, or provide IMAP/webmail.
+## PH-MAIL-03 — Provisioning outbox and isolated adapter worker
 
-Apply migration 018 after migration 017 before using these APIs.
+**Implementation status: control-plane adapter integration implemented; external mail server adapter remains to be deployed.**
+
+- Migration 019 adds a durable tenant-scoped provisioning outbox with leases, idempotency keys, bounded retries and dead-letter state.
+- Mailbox and alias lifecycle changes enqueue provisioning jobs transactionally.
+- An opt-in worker sends signed HTTPS requests to a separately operated adapter. It does not mount the Docker socket or execute shell commands.
+- Adapter requests include bearer authentication, timestamped HMAC-SHA256 signatures and stable idempotency keys.
+- Mailbox create/suspend/reactivate/delete states advance only after successful adapter acknowledgement.
+- Operator APIs expose provisioning queue counts and safe job metadata.
+- The worker stays idle until both `PICHO_MAIL_PROVISIONER_URL` and `PICHO_MAIL_PROVISIONER_TOKEN` are configured.
+- Start the opt-in worker with `docker compose --profile mail up -d --build mail-provisioner-worker`.
+
+See [PH-MAIL-03 provisioning contract](docs/PH-MAIL-03-provisioning-contract.md). This milestone does not itself deploy Postfix/Dovecot or enable SMTP/IMAP delivery.
 
 ## Quick start
 
@@ -305,7 +308,7 @@ Persistent PostgreSQL data is kept in the named `picho_pgdata` volume. `docker c
 Before using deployment endpoints, apply the SQL migration through the controlled operator migration process:
 
 ```bash
-for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql ../control-plane/migrations/004_site_releases.sql ../control-plane/migrations/005_custom_domains.sql ../control-plane/migrations/006_static_publication.sql ../control-plane/migrations/008_auth_rate_limits.sql ../control-plane/migrations/009_customer_email_verification.sql ../control-plane/migrations/010_support_tickets.sql ../control-plane/migrations/011_support_notification_outbox.sql ../control-plane/migrations/012_support_sla_foundation.sql ../control-plane/migrations/013_support_business_calendars.sql ../control-plane/migrations/014_support_sla_escalations.sql ../control-plane/migrations/015_support_sla_warning_escalation.sql ../control-plane/migrations/016_support_sla_rule_administration.sql ../control-plane/migrations/017_support_live_chat.sql ../control-plane/migrations/018_mailbox_management.sql; do
+for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql ../control-plane/migrations/004_site_releases.sql ../control-plane/migrations/005_custom_domains.sql ../control-plane/migrations/006_static_publication.sql ../control-plane/migrations/008_auth_rate_limits.sql ../control-plane/migrations/009_customer_email_verification.sql ../control-plane/migrations/010_support_tickets.sql ../control-plane/migrations/011_support_notification_outbox.sql ../control-plane/migrations/012_support_sla_foundation.sql ../control-plane/migrations/013_support_business_calendars.sql ../control-plane/migrations/014_support_sla_escalations.sql ../control-plane/migrations/015_support_sla_warning_escalation.sql ../control-plane/migrations/016_support_sla_rule_administration.sql ../control-plane/migrations/017_support_live_chat.sql ../control-plane/migrations/018_mailbox_management.sql ../control-plane/migrations/019_mail_provisioning_outbox.sql; do
   docker compose exec -T db psql -v ON_ERROR_STOP=1 -U picho -d picho < "$migration"
 done
 docker compose exec -T db sh -c 'psql -v origin_password="$PICHO_ORIGIN_DB_PASSWORD" -v ON_ERROR_STOP=1 -U picho -d picho' < ../control-plane/migrations/007_origin_readonly_role.sql

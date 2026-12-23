@@ -35,6 +35,19 @@ def operator(identity: dict=Depends(current_identity)):
     if identity.get("role")!="operator": raise HTTPException(403,"operator_account_required")
     return identity
 
+def next_domain_name(cur,domain_id):
+    cur.execute("SELECT domain_name FROM picho_mail_domains WHERE id=%s",(domain_id,))
+    row=cur.fetchone()
+    return row["domain_name"] if row else ""
+
+def enqueue_provisioning(cur,tenant_id,action,resource_id,payload):
+    encoded=json.dumps(payload,sort_keys=True,separators=(",",":"))
+    key="picho-mail:"+action+":"+str(resource_id)+":"+hashlib.sha256(encoded.encode()).hexdigest()[:24]
+    cur.execute("""INSERT INTO picho_mail_provisioning_jobs
+        (id,tenant_id,action,resource_id,idempotency_key,payload)
+        VALUES(%s,%s,%s,%s,%s,%s::jsonb) ON CONFLICT(idempotency_key) DO NOTHING""",
+        (uuid4(),tenant_id,action,resource_id,key,encoded))
+
 def audit(cur,identity,action,resource,metadata=None):
     cur.execute("INSERT INTO picho_mail_audit_events(id,tenant_id,actor_identifier,action,resource_id,metadata) VALUES(%s,%s,%s,%s,%s,%s::jsonb)",
         (uuid4(),identity["tenant_id"],identity["sub"],action,resource,json.dumps(metadata or {})))
@@ -82,11 +95,15 @@ def add_mailbox(domain_id:UUID,req:MailboxIn,who=Depends(customer)):
             if not domain: raise HTTPException(404,"mail_domain_not_found")
             if domain["status"] not in ("verified","active"): raise HTTPException(409,"mail_domain_not_ready")
             try:
+                hash_password_value=hash_password(req.password)
                 c.execute("""INSERT INTO picho_mailboxes(id,tenant_id,domain_id,local_part,password_hash,quota_bytes)
                     VALUES(%s,%s,%s,%s,%s,%s) RETURNING id,domain_id,local_part,quota_bytes,status,created_at""",
-                    (uuid4(),who["tenant_id"],domain_id,local,hash_password(req.password),req.quota_bytes))
+                    (uuid4(),who["tenant_id"],domain_id,local,hash_password_value,req.quota_bytes))
             except psycopg.errors.UniqueViolation as e: raise HTTPException(409,"mailbox_already_exists") from e
             row=c.fetchone(); audit(c,who,"mailbox_created",row["id"],{"local_part":local,"quota_bytes":req.quota_bytes})
+            enqueue_provisioning(c,who["tenant_id"],"mailbox_create",row["id"],{
+                "email":local+"@"+next_domain_name(c,domain_id),
+                "password_hash":hash_password_value,"quota_bytes":req.quota_bytes})
             return record(row)
 
 @router.get("/api/v1/customer/mail/mailboxes")
@@ -102,11 +119,13 @@ def mailboxes(who=Depends(customer)):
 def change_password(mailbox_id:UUID,req:PasswordIn,who=Depends(customer)):
     with connect() as db:
         with db.cursor() as c:
+            password_hash=hash_password(req.password)
             c.execute("UPDATE picho_mailboxes SET password_hash=%s,updated_at=NOW() WHERE id=%s AND tenant_id=%s AND status='active' RETURNING id",
-                (hash_password(req.password),mailbox_id,who["tenant_id"]))
+                (password_hash,mailbox_id,who["tenant_id"]))
             row=c.fetchone()
             if not row: raise HTTPException(404,"active_mailbox_not_found")
             audit(c,who,"mailbox_password_changed",row["id"])
+            enqueue_provisioning(c,who["tenant_id"],"mailbox_password_change",row["id"],{"password_hash":password_hash})
     return {"status":"updated"}
 
 @router.patch("/api/v1/customer/mail/mailboxes/{mailbox_id}/quota")
@@ -118,6 +137,7 @@ def change_quota(mailbox_id:UUID,req:QuotaIn,who=Depends(customer)):
             row=c.fetchone()
             if not row: raise HTTPException(404,"mailbox_not_found")
             audit(c,who,"mailbox_quota_changed",row["id"],{"quota_bytes":req.quota_bytes})
+            enqueue_provisioning(c,who["tenant_id"],"mailbox_quota_change",row["id"],{"quota_bytes":req.quota_bytes})
     return {"status":"updated"}
 
 @router.post("/api/v1/customer/mail/mailboxes/{mailbox_id}/{action}")
@@ -132,6 +152,7 @@ def mailbox_action(mailbox_id:UUID,action:str,who=Depends(customer)):
             row=c.fetchone()
             if not row: raise HTTPException(404,"mailbox_not_found")
             audit(c,who,audit_action,row["id"])
+            enqueue_provisioning(c,who["tenant_id"],"mailbox_"+("suspend" if status=="suspended" else "reactivate"),row["id"],{})
     return {"status":status}
 
 @router.delete("/api/v1/customer/mail/mailboxes/{mailbox_id}",status_code=204)
@@ -142,6 +163,7 @@ def delete_mailbox(mailbox_id:UUID,who=Depends(customer)):
             row=c.fetchone()
             if not row: raise HTTPException(404,"mailbox_not_found")
             audit(c,who,"mailbox_deleted",row["id"])
+            enqueue_provisioning(c,who["tenant_id"],"mailbox_delete",row["id"],{})
     return None
 
 @router.post("/api/v1/customer/mail/domains/{domain_id}/aliases",status_code=201)
@@ -156,7 +178,10 @@ def add_alias(domain_id:UUID,req:AliasIn,who=Depends(customer)):
             if d["status"] not in ("verified","active"): raise HTTPException(409,"mail_domain_not_ready")
             c.execute("INSERT INTO picho_mail_aliases(id,tenant_id,domain_id,local_part,destination) VALUES(%s,%s,%s,%s,%s) RETURNING id,domain_id,local_part,destination,status,created_at",
                 (uuid4(),who["tenant_id"],domain_id,local,dest))
-            row=c.fetchone(); audit(c,who,"alias_created",row["id"],{"local_part":local}); return record(row)
+            row=c.fetchone(); audit(c,who,"alias_created",row["id"],{"local_part":local})
+            enqueue_provisioning(c,who["tenant_id"],"alias_create",row["id"],{
+                "address":local+"@"+next_domain_name(c,domain_id),"destination":dest})
+            return record(row)
 
 @router.get("/api/v1/customer/mail/aliases")
 def aliases(who=Depends(customer)):

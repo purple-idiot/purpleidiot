@@ -80,6 +80,15 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Forwarded client-IP headers are not trusted until trusted proxy ranges are explicitly configured.
 - Migration 008 adds rate-limit storage. Expired-row cleanup is an outstanding operational task.
 
+### PH-10.3.4.1 — Support SLA policy and database foundation
+
+**Qualification: passed** — PR validation run #318 passed all four jobs.
+
+- Platform-default and tenant-specific SLA policies are modeled by priority, with positive response and resolution targets in business minutes.
+- Per-ticket SLA records snapshot the selected priority and targets and reserve fields for deadlines, first response, resolution, pauses and breach timestamps.
+- SLA audit events record policy, deadline, response, resolution and pause/resume transitions with actor attribution.
+- No default target values are seeded; service commitments must be explicitly configured.
+
 ### PH-10.3.4.2 — Business-hours SLA deadline calculation
 
 **Qualification: passed** — GitHub Actions run #333 passed all four jobs, including 100 control-plane tests and PostgreSQL business-calendar migration/integration coverage.
@@ -89,7 +98,6 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - SLA policies can reference a business calendar.
 - Deadline calculations add business minutes across working intervals, weekends, holidays and daylight-saving transitions; deadlines are returned as UTC-aware timestamps.
 - Invalid timezones, naive start timestamps, overlapping/empty schedules and unsupported intervals fail explicitly.
-- Calendar administration APIs, automatic ticket SLA initialization and SLA pause/resume remain subsequent milestones.
 
 ### PH-10.3.4.3 — SLA breach monitoring and internal escalation
 
@@ -100,17 +108,19 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Row locking with `SKIP LOCKED`, persisted breach timestamps and unique event keys make concurrent/repeated scans idempotent.
 - Escalation emails are routed only to the configured support inbox; customer recipients are not used.
 - The notification worker formats response and resolution breach alerts without including conversation bodies.
-- Migration 014 adds the internal SLA event types. No approaching-deadline warning is emitted in this milestone; warning thresholds and configurable escalation tiers require a later policy extension.
+- Approaching-deadline warnings and configurable escalation tiers are not included in this milestone.
 
-### PH-10.3.4.1 — Support SLA policy and database foundation
+### PH-10.3.4.4 — SLA administration and monitoring dashboard
 
-**Qualification: pending** — migration and PostgreSQL integration coverage are included in the PH-10.3.4.1 validation run.
+**Implementation:** committed on `feature/picho-hosting`; CI qualification pending.
 
-- Platform-default and tenant-specific SLA policies are modeled by priority, with positive response and resolution targets in business minutes.
-- Per-ticket SLA records snapshot the selected priority and targets and reserve fields for deadlines, first response, resolution, pauses and breach timestamps.
-- SLA audit events record policy, deadline, response, resolution and pause/resume transitions with actor attribution.
-- No default target values are seeded; service commitments must be explicitly configured.
-- Calendar-aware deadline calculation, SLA workers, escalations and dashboards are subsequent milestones.
+- Operator-only dashboard reports active, breached, approaching, on-track and completed SLA records.
+- First-response and resolution compliance percentages include their measured sample counts.
+- Operators can filter the SLA ticket queue and inspect response/resolution deadlines, health, priority, workspace and assignment.
+- Per-ticket SLA audit history shows policy and deadline transitions, response/resolution outcomes and breach events.
+- The approaching window is configurable from 1 to 1,440 wall-clock minutes; the console provides common presets.
+- SLA dashboard APIs require operator authentication and exclude customer email addresses, ticket conversation bodies and notification payloads.
+- Tickets without initialized SLA records are not shown; automatic policy assignment and SLA initialization remain separate work.
 
 ### PH-10.3.3 — Support notification operations dashboard
 

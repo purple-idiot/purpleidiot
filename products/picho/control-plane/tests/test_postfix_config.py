@@ -1,0 +1,56 @@
+"""Static safety and wiring checks for the isolated Postfix milestone."""
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+POSTFIX = ROOT / "deploy" / "postfix"
+COMPOSE = (ROOT / "deploy" / "compose.yaml").read_text(encoding="utf-8")
+
+
+class PostfixConfigurationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.main = (POSTFIX / "main.cf").read_text(encoding="utf-8")
+        cls.master = (POSTFIX / "master.cf").read_text(encoding="utf-8")
+        cls.entrypoint = (POSTFIX / "picho-entrypoint.sh").read_text(encoding="utf-8")
+
+    def test_smtp_listener_does_not_enable_sasl(self):
+        self.assertIn("smtp       inet  n       -       n       -       -       smtpd", self.master)
+        self.assertIn("smtpd_sasl_auth_enable = no", self.main)
+
+    def test_submission_requires_tls_and_dovecot_authentication(self):
+        self.assertIn("submission inet", self.master)
+        self.assertIn("smtpd_tls_security_level=encrypt", self.master)
+        self.assertIn("smtpd_sasl_auth_enable=yes", self.master)
+        self.assertIn("smtpd_sasl_type=dovecot", self.master)
+        self.assertIn("smtpd_sasl_path=private/auth", self.master)
+
+    def test_unauthenticated_relay_is_rejected(self):
+        self.assertIn("reject_unauth_destination", self.main)
+        self.assertIn("smtpd_relay_restrictions=permit_sasl_authenticated,reject", self.master)
+        self.assertIn("mynetworks = 127.0.0.0/8 [::1]/128", self.main)
+
+    def test_virtual_delivery_uses_mailbox_and_alias_maps(self):
+        for mapping in ("virtual_domains", "virtual_mailboxes", "virtual_aliases"):
+            self.assertTrue((POSTFIX / "maps" / mapping).is_file())
+        self.assertIn("virtual_transport = lmtp:inet:dovecot:24", self.main)
+        self.assertIn("texthash:/etc/postfix/maps/virtual_domains", self.main)
+
+    def test_tls_is_required_before_postfix_starts(self):
+        self.assertIn("fullchain.pem", self.entrypoint)
+        self.assertIn("privkey.pem", self.entrypoint)
+        self.assertIn("postfix check", self.entrypoint)
+
+    def test_compose_isolated_opt_in_and_does_not_publish_host_ports(self):
+        section = COMPOSE.split("  postfix:", 1)[1].split("  notification-worker:", 1)[0]
+        self.assertIn('profiles: ["mail"]', section)
+        self.assertIn("- picho_mail", section)
+        self.assertIn('      - "25"', section)
+        self.assertIn('      - "587"', section)
+        self.assertNotIn("ports:", section)
+        self.assertNotIn("/var/run/docker.sock", section)
+
+
+if __name__ == "__main__":
+    unittest.main()

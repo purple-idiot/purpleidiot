@@ -136,6 +136,46 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  postfix:
+    profiles: ["mail"]
+    build:
+      context: ./postfix
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    hostname: ${PICHO_MAIL_HOSTNAME:-mail.example.invalid}
+    expose:
+      - "25"
+      - "587"
+    volumes:
+      - picho_mail_queue:/var/spool/postfix
+      - picho_mail_maps:/etc/postfix/maps:ro
+      - picho_mail_tls:/run/picho-mail/tls:ro
+      - picho_mail_vmail:/var/mail/vhosts
+    networks:
+      - picho_mail
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - SETUID
+      - SETGID
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - KILL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "postfix status >/dev/null 2>&1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
   notification-worker:
     build:
       context: ../control-plane
@@ -323,3 +363,7 @@ volumes:
   picho_pgdata:
   picho_caddy_data:
   picho_caddy_config:
+  picho_mail_queue:
+  picho_mail_maps:
+  picho_mail_tls:
+  picho_mail_vmail:

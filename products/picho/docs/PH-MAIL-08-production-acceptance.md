@@ -15,6 +15,62 @@ This milestone requires a separately operated mail host or cluster. It is intent
 - Roundcube (or another separately qualified webmail client) is optional and must be deployed behind HTTPS with its own authentication/session security review.
 - PostgreSQL remains the control-plane source of truth. The adapter must be idempotent and reconcile actual mail-server state safely.
 
+## PH-MAIL-01 — Postfix SMTP infrastructure
+
+**Implementation status: configuration and isolated Compose service implemented; live SMTP delivery is not yet qualified.**
+
+The opt-in `postfix` service is built from the repository's pinned Debian base family and is attached only to the dedicated `picho_mail` network. It does not publish host ports, join the control-plane/database networks, mount the Docker socket, or execute customer-provided commands.
+
+### Listener and relay policy
+
+- TCP/25 accepts inbound SMTP for domains present in the adapter-managed virtual-domain map.
+- TCP/587 is authenticated submission only. It requires TLS encryption and Dovecot SASL over the shared Postfix queue socket at `/var/spool/postfix/private/auth`. The submission listener cannot be used until the Dovecot milestone creates this socket.
+- Unauthenticated relay is denied by `reject_unauth_destination`; trusted networks are limited to loopback. The container network is not treated as an authenticated relay.
+- TLS is TLS 1.2 or newer. SMTP reception offers opportunistic TLS; submission requires encryption. The entrypoint refuses to start if the mounted certificate or private key is absent.
+- Mail for virtual domains is handed to Dovecot over LMTP at `dovecot:24`. Until the Dovecot service is integrated, accepted messages remain in the persistent Postfix queue and delivery is not complete.
+- Queue data, virtual-mailbox data, TLS material and adapter-managed maps use separate named volumes. The map files are read-only inside Postfix.
+- Postfix logs to container stdout. The service is isolated from PostgreSQL and the Picho control-plane API.
+
+### Mail map contract
+
+The adapter must atomically maintain these files in the `picho_mail_maps` volume:
+
+- `virtual_domains`: one verified domain per line, followed by `OK`.
+- `virtual_mailboxes`: full mailbox address followed by a Maildir-relative path under `/var/mail/vhosts`.
+- `virtual_aliases`: alias address followed by its destination address.
+
+Use safe temporary-file creation and atomic rename when replacing maps. Do not permit path traversal in mailbox paths. Postfix reads the maps using `texthash`; no database credentials or SQL access are provided to Postfix.
+
+### Isolated validation setup
+
+1. Keep `PICHO_MAIL_SERVICE_ENABLED=false`. Do not add host port mappings or change the public firewall.
+2. Create the TLS volume and install the certificate chain as `fullchain.pem` and its matching private key as `privkey.pem`. The certificate must cover `PICHO_MAIL_HOSTNAME`. Never place the private key in the repository or a Compose environment variable.
+3. Build and inspect the opt-in service without starting public ingress:
+
+   ```bash
+   cd products/picho/deploy
+   docker compose build postfix
+   docker compose --profile mail config --quiet
+   docker compose --profile mail run --rm --no-deps postfix postfix -n
+   ```
+
+4. Start Postfix only on an isolated qualification host after the TLS volume has been populated:
+
+   ```bash
+   docker compose --profile mail up -d postfix
+   docker compose --profile mail logs --tail=100 postfix
+   docker compose --profile mail exec postfix postfix status
+   ```
+
+5. Do not expose TCP/25 or TCP/587 publicly as part of this milestone. Public ingress requires a separate operator-approved network/firewall change after Dovecot, Rspamd, adapter and security acceptance.
+
+### Current limitations
+
+- Dovecot SASL and LMTP endpoints are intentionally future dependencies; authenticated submission and final mailbox delivery are not yet functional.
+- Rspamd milter integration is not enabled until the Rspamd milestone is installed and qualified.
+- The virtual maps start empty. The provisioning adapter milestone must populate them from the existing durable queue.
+- No public port mapping, DNS change, firewall change, certificate issuance, production deployment or customer mail activation is performed here.
+
 ## Pre-enable configuration checklist
 
 1. Allocate a stable public mail IP and confirm provider policy permits inbound SMTP and outbound TCP/25. Obtain matching reverse DNS/PTR control.

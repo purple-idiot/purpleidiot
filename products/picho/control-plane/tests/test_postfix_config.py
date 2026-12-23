@@ -46,6 +46,7 @@ class PostfixConfigurationTests(unittest.TestCase):
         self.assertIn("condition: service_healthy", COMPOSE.split("  rspamd:", 1)[1].split("  postfix:", 1)[0])
 
     def test_authenticated_submission_has_connection_message_and_recipient_limits(self):
+        self.assertIn("anvil_rate_time_unit=60s", self.master)
         self.assertIn("smtpd_client_connection_rate_limit=20", self.master)
         self.assertIn("smtpd_client_connection_count_limit=10", self.master)
         self.assertIn("smtpd_client_message_rate_limit=60", self.master)

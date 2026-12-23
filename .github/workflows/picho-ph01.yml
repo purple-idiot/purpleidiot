@@ -69,6 +69,9 @@ jobs:
     timeout-minutes: 20
     env:
       PICHO_ORIGIN_DB_PASSWORD: picho-origin-ci-only
+      PICHO_BOOTSTRAP_EMAIL: operator@example.test
+      PICHO_BOOTSTRAP_PASSWORD: test-only-password
+      PICHO_AUTH_SECRET: test-only-secret-with-at-least-32-bytes
     services:
       postgres:
         image: postgres:16-alpine

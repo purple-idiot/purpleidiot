@@ -1,7 +1,6 @@
 """Durable outbox worker for PH-10.3.2 support-ticket email."""
 from __future__ import annotations
 
-import json
 import os
 import time
 from typing import Any

@@ -9,6 +9,7 @@ This milestone requires a separately operated mail host or cluster. It is intent
 ## Required architecture
 
 - Postfix provides inbound SMTP and authenticated outbound submission.
+- Postfix provides inbound SMTP and authenticated outbound submission.
 - Dovecot provides IMAP over TLS and SQL-backed mailbox authentication using the stored SHA512-CRYPT (`$6# PH-MAIL-08 — Production acceptance runbook
 
 ## Status and scope
@@ -20,7 +21,7 @@ This milestone requires a separately operated mail host or cluster. It is intent
 ## Required architecture
 
 - Postfix provides inbound SMTP and authenticated outbound submission.
-- ) hashes. PH-MAIL-02 supplies the isolated Dovecot service and SQL integration; it is not a live-service qualification.
+) hashes. PH-MAIL-02 supplies the isolated Dovecot service and SQL integration; it is not a live-service qualification.
 - Rspamd provides spam filtering and policy enforcement; DKIM signing must use the domain key installed by the adapter.
 - PH-MAIL-03 now includes a private HTTPS adapter service, HMAC-authenticated requests, durable idempotency records, atomic Postfix map updates, and encrypted-DKIM-key installation. It is reachable only from the mail-provisioner worker over the isolated mail bridge; production qualification remains pending.
 - Roundcube (or another separately qualified webmail client) is optional and must be deployed behind HTTPS with its own authentication/session security review.

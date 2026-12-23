@@ -15,6 +15,10 @@ on:
       - ".github/workflows/picho-ph01.yml"
   workflow_dispatch:
 
+concurrency:
+  group: picho-hosting-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

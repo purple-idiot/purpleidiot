@@ -29,10 +29,11 @@ def sla_dashboard_summary(approaching_minutes: int = DEFAULT_APPROACHING_MINUTES
                        WHERE sla.state='active'
                          AND ticket.status NOT IN ('resolved','closed')
                      ) AS active,
+                     COUNT(*) FILTER (WHERE sla.state='paused') AS paused,
                      COUNT(*) FILTER (
                        WHERE sla.response_breached_at IS NOT NULL
                           OR sla.resolution_breached_at IS NOT NULL
-                          OR (ticket.status NOT IN ('resolved','closed') AND (
+                          OR (sla.state='active' AND ticket.status NOT IN ('resolved','closed') AND (
                             COALESCE((sla.first_responded_at IS NULL
                               AND sla.first_response_due_at <= NOW()), FALSE)
                             OR COALESCE((sla.resolved_at IS NULL
@@ -94,6 +95,7 @@ def sla_dashboard_summary(approaching_minutes: int = DEFAULT_APPROACHING_MINUTES
     resolution_samples = int(row["resolution_samples"] or 0)
     return {
         "active": int(row["active"] or 0),
+        "paused": int(row["paused"] or 0),
         "breached": int(row["breached"] or 0),
         "approaching": int(row["approaching"] or 0),
         "on_track": int(row["on_track"] or 0),
@@ -139,7 +141,7 @@ def list_sla_tickets(
     predicates = {
         "breached": f"""(
             sla.response_breached_at IS NOT NULL OR sla.resolution_breached_at IS NOT NULL
-            OR (ticket.status NOT IN ('resolved','closed') AND {overdue})
+            OR (sla.state='active' AND ticket.status NOT IN ('resolved','closed') AND {overdue})
         )""",
         "approaching": f"""(
             sla.state='active'
@@ -158,6 +160,7 @@ def list_sla_tickets(
             sla.state='completed' OR sla.resolved_at IS NOT NULL
             OR ticket.status IN ('resolved','closed')
         )""",
+        "paused": "sla.state='paused'",
     }
     query = """SELECT sla.ticket_id,ticket.subject,ticket.priority,ticket.status AS ticket_status,
                       ticket.assigned_to,tenant.name AS tenant_name,tenant.slug AS tenant_slug,
@@ -168,6 +171,7 @@ def list_sla_tickets(
                         WHEN sla.response_breached_at IS NOT NULL
                           OR (sla.first_responded_at IS NULL AND sla.first_response_due_at <= NOW())
                           THEN 'breached'
+                        WHEN sla.state='paused' THEN 'paused'
                         WHEN sla.first_responded_at IS NOT NULL THEN 'met'
                         WHEN sla.first_response_due_at IS NULL THEN 'not_scheduled'
                         WHEN sla.first_response_due_at <= NOW() + make_interval(mins => %s)
@@ -178,6 +182,7 @@ def list_sla_tickets(
                         WHEN sla.resolution_breached_at IS NOT NULL
                           OR (sla.resolved_at IS NULL AND sla.resolution_due_at <= NOW())
                           THEN 'breached'
+                        WHEN sla.state='paused' THEN 'paused'
                         WHEN sla.resolved_at IS NOT NULL THEN 'met'
                         WHEN sla.resolution_due_at IS NULL THEN 'not_scheduled'
                         WHEN sla.resolution_due_at <= NOW() + make_interval(mins => %s)

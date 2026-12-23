@@ -56,7 +56,7 @@ def adapter_request(job):
     body=json.dumps(job["payload"],separators=(",",":"),sort_keys=True).encode()
     timestamp=str(int(time.time()))
     signature=hmac.new(token.encode(),timestamp.encode()+b"."+body,hashlib.sha256).hexdigest()
-    request=urllib.request.Request(base+path,data=body if method not in ("GET","DELETE") else None,
+    request=urllib.request.Request(base+path,data=body,
         method=method,headers={"Authorization":"Bearer "+token,
         "Content-Type":"application/json","Idempotency-Key":job["idempotency_key"],
         "X-Picho-Timestamp":timestamp,"X-Picho-Signature":signature})

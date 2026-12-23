@@ -98,6 +98,23 @@ jobs:
           docker run --rm -e ACME_EMAIL=picho-ci@example.test -e PICHO_WEBMAIL_HOSTNAME=webmail.example.test -v "$PWD/products/picho/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.10-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
           docker pull roundcube/roundcubemail:1.7.7-apache
           docker run --rm --entrypoint php -v "$PWD/products/picho/deploy/roundcube/config/picho.inc.php:/tmp/picho.inc.php:ro" roundcube/roundcubemail:1.7.7-apache -l /tmp/picho.inc.php
+          docker run --rm --entrypoint php \
+            -e PICHO_MAIL_HOSTNAME=mail.example.test \
+            -e PICHO_WEBMAIL_HOSTNAME=webmail.example.test \
+            -e ROUNDCUBEMAIL_DES_KEY=0123456789abcdefghijklmn \
+            -v "$PWD/products/picho/deploy/roundcube/config/picho.inc.php:/tmp/picho.inc.php:ro" \
+            roundcube/roundcubemail:1.7.7-apache \
+            -r '$config=[]; require "/tmp/picho.inc.php"; if ($config["default_host"] !== "ssl://dovecot" || $config["smtp_server"] !== "tls://postfix" || !$config["imap_conn_options"]["ssl"]["verify_peer"] || !$config["smtp_conn_options"]["ssl"]["verify_peer"] || $config["des_key"] !== "0123456789abcdefghijklmn") { fwrite(STDERR, "Roundcube runtime config assertion failed\\n"); exit(1); } echo "Roundcube runtime configuration OK\\n";'
+          if docker run --rm --entrypoint php \
+            -e PICHO_MAIL_HOSTNAME=mail.invalid \
+            -e PICHO_WEBMAIL_HOSTNAME=webmail.example.test \
+            -e ROUNDCUBEMAIL_DES_KEY=0123456789abcdefghijklmn \
+            -v "$PWD/products/picho/deploy/roundcube/config/picho.inc.php:/tmp/picho.inc.php:ro" \
+            roundcube/roundcubemail:1.7.7-apache \
+            -r 'require "/tmp/picho.inc.php";' >/dev/null 2>&1; then
+            echo "Roundcube accepted an invalid mail hostname" >&2
+            exit 1
+          fi
 
 
   provisioner-migration-validation:

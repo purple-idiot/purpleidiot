@@ -8,6 +8,8 @@ RUN printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d \
     && apt-get update \
     && apt-get install -y --no-install-recommends postfix ca-certificates \
     && rm -f /usr/sbin/policy-rc.d \
+    && groupadd --gid 5000 vmail \
+    && usermod -a -G vmail postfix \
     && rm -rf /var/lib/apt/lists/*
 
 COPY main.cf /etc/postfix/main.cf

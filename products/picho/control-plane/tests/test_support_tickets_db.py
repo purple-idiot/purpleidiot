@@ -511,6 +511,112 @@ class SupportTicketPersistenceTests(unittest.TestCase):
         ])
 
 
+    def test_sla_warning_and_tiered_escalation_are_business_time_idempotent(self):
+        ticket = create_ticket(
+            self.tenant_a, "sla-tier@example.test", "SLA tier test",
+            "technical", "urgent", "Validate warning and escalation tiers.",
+        )
+        ticket_id = UUID(ticket["id"])
+        calendar_id = uuid4()
+        warning_rule = uuid4()
+        escalation_rule = uuid4()
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """INSERT INTO picho_support_business_calendars
+                       (id,tenant_id,name,timezone,is_default)
+                       VALUES (%s,%s,'SLA tier test','UTC',FALSE)""",
+                    (calendar_id, self.tenant_a),
+                )
+                for weekday in range(7):
+                    cursor.execute(
+                        """INSERT INTO picho_support_business_hours
+                           (id,calendar_id,weekday,opens_at,closes_at)
+                           VALUES (%s,%s,%s,'00:00','23:59')""",
+                        (uuid4(), calendar_id, weekday),
+                    )
+                cursor.execute(
+                    """UPDATE picho_support_ticket_sla
+                       SET business_calendar_id=%s,
+                           first_response_due_at=NOW()+INTERVAL '10 minutes',
+                           resolution_due_at=NOW()+INTERVAL '2 hours'
+                       WHERE ticket_id=%s""",
+                    (calendar_id, ticket_id),
+                )
+                cursor.execute(
+                    """INSERT INTO picho_support_sla_escalation_rules
+                       (id,priority,metric,trigger_type,threshold_business_minutes,escalation_level)
+                       VALUES (%s,'urgent','response','before_deadline',15,1),
+                              (%s,'urgent','response','after_breach',10,2)""",
+                    (warning_rule, escalation_rule),
+                )
+
+        self.assertEqual(process_due_breaches(), 1)
+        self.assertEqual(process_due_breaches(), 0)
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """UPDATE picho_support_ticket_sla
+                       SET first_response_due_at=NOW()-INTERVAL '15 minutes'
+                       WHERE ticket_id=%s""",
+                    (ticket_id,),
+                )
+
+        # The monitor now records the breach and the configured post-breach tier.
+        self.assertEqual(process_due_breaches(), 2)
+        self.assertEqual(process_due_breaches(), 0)
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """SELECT event_type,recipient_kind FROM picho_notification_outbox
+                       WHERE ticket_id=%s AND event_type IN
+                         ('sla_response_warning','sla_response_breached','sla_response_escalated')
+                       ORDER BY event_type""",
+                    (ticket_id,),
+                )
+                events = cursor.fetchall()
+                cursor.execute(
+                    """SELECT event_type FROM picho_support_sla_audit_events
+                       WHERE ticket_id=%s AND event_type IN
+                         ('response_warning','response_breached','response_escalated')
+                       ORDER BY event_type""",
+                    (ticket_id,),
+                )
+                audits = cursor.fetchall()
+                cursor.execute(
+                    "DELETE FROM picho_support_sla_escalation_rules WHERE id IN (%s,%s)",
+                    (warning_rule, escalation_rule),
+                )
+        self.assertEqual(events, [
+            ("sla_response_breached", "support"),
+            ("sla_response_escalated", "support"),
+            ("sla_response_warning", "support"),
+        ])
+        self.assertEqual(audits, [
+            ("response_breached",),
+            ("response_escalated",),
+            ("response_warning",),
+        ])
+
+
     def test_sla_dashboard_buckets_compliance_and_audit_history(self):
         approaching = create_ticket(
             self.tenant_a, "sla-near@example.test", "Approaching SLA",

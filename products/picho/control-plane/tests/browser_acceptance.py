@@ -261,19 +261,34 @@ def main() -> int:
                 operator.locator("#mail-complaint-form button[type=submit]").click()
                 complaint_row = operator.locator("tr").filter(has_text=complaint_summary)
                 complaint_row.wait_for()
-                complaint_row.locator('[data-mail-complaint-status="investigating"]').click()
+                complaint_id = complaint_row.locator('[data-mail-complaint-status="investigating"]').get_attribute("data-id")
+                with operator.expect_response(
+                    lambda response: response.request.method == "PATCH"
+                    and f"/api/v1/admin/mail/complaints/{complaint_id}" in response.url
+                ) as response_info:
+                    complaint_row.locator('[data-mail-complaint-status="investigating"]').click()
+                response = response_info.value
+                if not response.ok or response.json().get("status") != "investigating":
+                    raise AssertionError(f"Complaint investigation update failed: HTTP {response.status}, {response.text()}")
                 operator.wait_for_function(
                     """summary => Array.from(document.querySelectorAll("tr")).some(
-                        row => row.textContent.includes(summary) && row.textContent.includes("investigating")
+                        row => row.textContent.includes(summary) && row.dataset.mailComplaintRowStatus === "investigating"
                     )""",
                     arg=complaint_summary,
                     timeout=30000,
                 )
                 operator.once("dialog", lambda dialog: dialog.accept("Reviewed browser acceptance complaint."))
-                complaint_row.locator('[data-mail-complaint-status="actioned"]').click()
+                with operator.expect_response(
+                    lambda response: response.request.method == "PATCH"
+                    and f"/api/v1/admin/mail/complaints/{complaint_id}" in response.url
+                ) as response_info:
+                    complaint_row.locator('[data-mail-complaint-status="actioned"]').click()
+                response = response_info.value
+                if not response.ok or response.json().get("status") != "actioned":
+                    raise AssertionError(f"Complaint action update failed: HTTP {response.status}, {response.text()}")
                 operator.wait_for_function(
                     """summary => Array.from(document.querySelectorAll("tr")).some(
-                        row => row.textContent.includes(summary) && row.textContent.includes("actioned")
+                        row => row.textContent.includes(summary) && row.dataset.mailComplaintRowStatus === "actioned"
                     )""",
                     arg=complaint_summary,
                     timeout=30000,

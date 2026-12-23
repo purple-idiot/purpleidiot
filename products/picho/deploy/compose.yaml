@@ -50,6 +50,7 @@ services:
       PICHO_MAIL_SPF_RECORD: ${PICHO_MAIL_SPF_RECORD:-v=spf1 mx -all}
       PICHO_MAIL_DMARC_RECORD: ${PICHO_MAIL_DMARC_RECORD:-v=DMARC1; p=none; adkim=r; aspf=r}
       PICHO_WEBMAIL_URL: ${PICHO_WEBMAIL_URL:-}
+      PICHO_WEBMAIL_HOSTNAME: ${PICHO_WEBMAIL_HOSTNAME:-webmail.invalid}
     depends_on:
       db:
         condition: service_healthy
@@ -91,6 +92,9 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
       PICHO_ARTIFACT_ROOT: /var/lib/picho/artifacts
       PICHO_SITE_ROOT: /var/lib/picho/sites
+      PICHO_MAIL_SERVICE_ENABLED: ${PICHO_MAIL_SERVICE_ENABLED:-false}
+      PICHO_WEBMAIL_HOSTNAME: ${PICHO_WEBMAIL_HOSTNAME:-webmail.invalid}
+      PICHO_WEBMAIL_URL: ${PICHO_WEBMAIL_URL:-}
     depends_on:
       db:
         condition: service_healthy
@@ -349,6 +353,50 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  roundcube:
+    profiles: ["mail"]
+    image: roundcube/roundcubemail:1.7.7-apache
+    restart: unless-stopped
+    init: true
+    environment:
+      ROUNDCUBEMAIL_DB_TYPE: sqlite
+      ROUNDCUBEMAIL_DEFAULT_HOST: ssl://dovecot
+      ROUNDCUBEMAIL_DEFAULT_PORT: "993"
+      ROUNDCUBEMAIL_SMTP_SERVER: tls://postfix
+      ROUNDCUBEMAIL_SMTP_PORT: "587"
+      ROUNDCUBEMAIL_DES_KEY: ${PICHO_ROUNDCUBE_DES_KEY:?Set PICHO_ROUNDCUBE_DES_KEY in deploy/.env}
+      PICHO_MAIL_HOSTNAME: ${PICHO_MAIL_HOSTNAME:?Set PICHO_MAIL_HOSTNAME in deploy/.env}
+    expose:
+      - "80"
+    volumes:
+      - ./roundcube/config:/var/roundcube/config:ro
+      - picho_roundcube_db:/var/roundcube/db
+    depends_on:
+      dovecot:
+        condition: service_healthy
+      postfix:
+        condition: service_healthy
+    networks:
+      - picho_mail
+      - picho_webmail
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run/apache2
+      - /var/lock/apache2
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/') === false ? 1 : 0);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
   notification-worker:
     build:
       context: ../control-plane
@@ -495,6 +543,7 @@ services:
         condition: service_healthy
     environment:
       ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in deploy/.env}
+      PICHO_WEBMAIL_HOSTNAME: ${PICHO_WEBMAIL_HOSTNAME:-webmail.invalid}
     ports:
       - "${PICHO_PUBLIC_HTTP_BIND:-0.0.0.0}:80:80"
       - "${PICHO_PUBLIC_HTTP_BIND:-0.0.0.0}:443:443"
@@ -506,6 +555,7 @@ services:
     networks:
       - picho_front
       - picho_origin
+      - picho_webmail
     read_only: true
     tmpfs:
       - /tmp
@@ -529,6 +579,9 @@ networks:
     internal: true
   picho_mail:
     driver: bridge
+  picho_webmail:
+    driver: bridge
+    internal: true
 
 volumes:
   picho_sites:
@@ -543,3 +596,4 @@ volumes:
   picho_mail_adapter_state:
   picho_mail_auth_socket:
   picho_mail_dkim:
+  picho_roundcube_db:

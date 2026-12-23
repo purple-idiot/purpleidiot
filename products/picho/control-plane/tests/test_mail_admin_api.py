@@ -49,6 +49,35 @@ class MailApiBoundaryTests(unittest.TestCase):
         response=self.client.get("/api/v1/customer/mail/settings",headers=self.operator_headers)
         self.assertEqual(response.status_code,403)
 
+    def test_customer_mail_settings_hide_endpoints_when_service_disabled(self):
+        with patch.dict(os.environ, {"PICHO_MAIL_SERVICE_ENABLED":"false",
+                "PICHO_MAIL_HOSTNAME":"mail.example.test",
+                "PICHO_WEBMAIL_HOSTNAME":"webmail.example.test",
+                "PICHO_WEBMAIL_URL":"https://webmail.example.test"}):
+            response=self.client.get("/api/v1/customer/mail/settings",headers=self.customer_headers)
+        self.assertEqual(response.status_code,200)
+        self.assertIsNone(response.json()["imap_host"])
+        self.assertIsNone(response.json()["smtp_host"])
+        self.assertIsNone(response.json()["webmail_url"])
+        self.assertFalse(response.json()["webmail_configured"])
+
+    def test_customer_mail_settings_publish_only_matching_https_webmail_url(self):
+        valid = {"PICHO_MAIL_SERVICE_ENABLED":"true", "PICHO_MAIL_HOSTNAME":"mail.example.test",
+                 "PICHO_WEBMAIL_HOSTNAME":"webmail.example.test",
+                 "PICHO_WEBMAIL_URL":"https://webmail.example.test"}
+        with patch.dict(os.environ, valid):
+            response=self.client.get("/api/v1/customer/mail/settings",headers=self.customer_headers)
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(response.json()["webmail_url"],"https://webmail.example.test")
+        self.assertTrue(response.json()["webmail_configured"])
+        for unsafe_url in ("http://webmail.example.test", "https://attacker.example.test",
+                "https://user@webmail.example.test", "https://webmail.example.test/path",
+                "https://webmail.example.test/?next=https://attacker.example.test"):
+            with self.subTest(url=unsafe_url), patch.dict(os.environ, {**valid, "PICHO_WEBMAIL_URL":unsafe_url}):
+                result=self.client.get("/api/v1/customer/mail/settings",headers=self.customer_headers)
+                self.assertIsNone(result.json()["webmail_url"])
+                self.assertFalse(result.json()["webmail_configured"])
+
     def test_operator_complaint_and_alert_routes_reject_customer(self):
         complaint = self.client.get("/api/v1/admin/mail/complaints",headers=self.customer_headers)
         alerts = self.client.get("/api/v1/admin/mail/operations/alerts",headers=self.customer_headers)

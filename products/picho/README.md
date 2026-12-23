@@ -304,11 +304,18 @@ DKIM private-key encryption requires a dedicated 32-byte `PICHO_MAIL_DKIM_ENCRYP
 
 ## PH-MAIL-07 — Webmail integration
 
-**Implementation status: launch/configuration contract only.**
+**Implementation status: Roundcube deployment and routing integration implemented; isolated runtime and security acceptance remain pending.**
 
-- Customer mail settings API exposes IMAP over TLS, SMTP submission over STARTTLS and an optional webmail launch URL.
-- Client settings and webmail launch remain hidden until `PICHO_MAIL_SERVICE_ENABLED=true`.
-- Roundcube itself is not yet deployed or qualified. The configured URL must point to a separately secured Roundcube deployment connected to the Picho mail host.
+- Official Roundcube 1.7.7 Apache image is available only through the opt-in Compose `mail` profile. Its SQLite state is persisted separately from the Picho control-plane database.
+- Roundcube connects only to internal Dovecot IMAPS and Postfix authenticated submission. Customers cannot choose an arbitrary IMAP host.
+- IMAP and SMTP TLS peer verification uses the configured mail hostname for certificate identity/SNI. Roundcube uses each mailbox's own credentials for both protocols.
+- Caddy routes the exact configured webmail hostname over a private Docker network. On-demand certificate authorization permits that hostname only when mail is enabled and the HTTPS URL matches exactly.
+- Roundcube has no host-published ports, uses a read-only config mount and root filesystem, and receives no Picho PostgreSQL credentials, adapter access or mailbox storage.
+- The customer API publishes a webmail URL only when HTTPS, hostname and URL match. HTTP, mismatched hosts, embedded credentials, paths, query strings and fragments are rejected.
+- Configure `PICHO_WEBMAIL_HOSTNAME`, matching `PICHO_WEBMAIL_URL`, `PICHO_ROUNDCUBE_DES_KEY` (24 random characters), and valid mail TLS. Start only on an isolated qualification host with `docker compose --profile mail up -d roundcube`.
+- The mail profile remains disabled by default. This does not qualify login, send/receive, attachment handling, session security, backups or production delivery. Complete PH-MAIL-08 before enabling customer mail.
+
+See [PH-MAIL-07 webmail integration](docs/PH-MAIL-07-webmail-integration.md) for configuration and acceptance steps.
 
 ## PH-MAIL-08 — Production acceptance
 

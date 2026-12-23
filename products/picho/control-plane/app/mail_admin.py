@@ -1,6 +1,7 @@
 """Tenant-scoped mailbox administration foundation for Picho Mail."""
 from __future__ import annotations
 import hashlib, json, os, re, secrets
+from urllib.parse import urlsplit
 from typing import Any, Literal, Optional
 from uuid import UUID, uuid4
 import psycopg
@@ -298,17 +299,45 @@ def admin_retry_mail_job(job_id:UUID,who=Depends(operator)):
                 "mail_provisioning_retried",row["resource_id"],{"job_id":str(row["id"])})
             return record(row)
 
+def configured_webmail_url() -> str | None:
+    if os.getenv("PICHO_MAIL_SERVICE_ENABLED", "false").lower() != "true":
+        return None
+    hostname = os.getenv("PICHO_WEBMAIL_HOSTNAME", "").strip().lower().rstrip(".")
+    raw_url = os.getenv("PICHO_WEBMAIL_URL", "").strip()
+    try:
+        parsed = urlsplit(raw_url)
+        if (
+            not DOMAIN.fullmatch(hostname)
+            or parsed.scheme != "https"
+            or parsed.hostname != hostname
+            or parsed.port not in (None, 443)
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.path not in ("", "/")
+            or parsed.query
+            or parsed.fragment
+        ):
+            return None
+    except ValueError:
+        return None
+    return "https://" + hostname
+
+
 @router.get("/api/v1/customer/mail/settings")
 def customer_mail_settings(who=Depends(customer)):
+    enabled = os.getenv("PICHO_MAIL_SERVICE_ENABLED", "false").lower() == "true"
+    mail_hostname = os.getenv("PICHO_MAIL_HOSTNAME") if enabled else None
+    webmail_url = configured_webmail_url()
     return {
-        "imap_host":os.getenv("PICHO_MAIL_HOSTNAME") if os.getenv("PICHO_MAIL_SERVICE_ENABLED","false").lower()=="true" else None,
+        "imap_host":mail_hostname,
         "imap_port":993,
         "imap_security":"SSL/TLS",
-        "smtp_host":os.getenv("PICHO_MAIL_HOSTNAME") if os.getenv("PICHO_MAIL_SERVICE_ENABLED","false").lower()=="true" else None,
+        "smtp_host":mail_hostname,
         "smtp_port":587,
         "smtp_security":"STARTTLS",
-        "webmail_url":(os.getenv("PICHO_WEBMAIL_URL") or None) if os.getenv("PICHO_MAIL_SERVICE_ENABLED","false").lower()=="true" else None,
-        "service_configured":os.getenv("PICHO_MAIL_SERVICE_ENABLED","false").lower()=="true" and bool(os.getenv("PICHO_MAIL_HOSTNAME")),
+        "webmail_url":webmail_url,
+        "webmail_configured":webmail_url is not None,
+        "service_configured":enabled and bool(mail_hostname),
     }
 
 @router.post("/api/v1/admin/mail/domains/{domain_id}/{action}")

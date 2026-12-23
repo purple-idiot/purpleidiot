@@ -6,7 +6,13 @@
 }
 
 :80 {
-    reverse_proxy nginx:80
+    @webmail host {$PICHO_WEBMAIL_HOSTNAME}
+    handle @webmail {
+        redir https://{host}{uri} 308
+    }
+    handle {
+        reverse_proxy nginx:80
+    }
 }
 
 https:// {
@@ -14,11 +20,17 @@ https:// {
         on_demand
     }
 
-    reverse_proxy nginx:80
-
     header {
         Strict-Transport-Security "max-age=31536000"
         X-Content-Type-Options "nosniff"
         Referrer-Policy "strict-origin-when-cross-origin"
+    }
+
+    @webmail host {$PICHO_WEBMAIL_HOSTNAME}
+    handle @webmail {
+        reverse_proxy roundcube:80
+    }
+    handle {
+        reverse_proxy nginx:80
     }
 }

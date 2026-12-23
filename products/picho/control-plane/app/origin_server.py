@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from urllib.parse import urlsplit
 from pathlib import Path, PurePosixPath
 from uuid import UUID
 
@@ -72,6 +73,31 @@ def authorize_certificate(domain: str = Query(min_length=3, max_length=253)):
         hostname = normalize_domain(domain)
     except (UnicodeError, ValueError):
         raise HTTPException(status_code=404, detail="domain_not_authorized")
+    configured_webmail_host = os.getenv("PICHO_WEBMAIL_HOSTNAME", "").strip().lower().rstrip(".")
+    try:
+        configured_webmail_host = normalize_domain(configured_webmail_host)
+    except (UnicodeError, ValueError):
+        configured_webmail_host = None
+    if configured_webmail_host and hostname == configured_webmail_host:
+        if os.getenv("PICHO_MAIL_SERVICE_ENABLED", "false").lower() != "true":
+            raise HTTPException(status_code=404, detail="domain_not_authorized")
+        try:
+            webmail_url = urlsplit(os.getenv("PICHO_WEBMAIL_URL", ""))
+            webmail_valid = (
+                webmail_url.scheme == "https"
+                and webmail_url.hostname == configured_webmail_host
+                and webmail_url.port in (None, 443)
+                and webmail_url.username is None
+                and webmail_url.password is None
+                and webmail_url.path in ("", "/")
+                and not webmail_url.query
+                and not webmail_url.fragment
+            )
+        except ValueError:
+            webmail_valid = False
+        if not webmail_valid:
+            raise HTTPException(status_code=404, detail="domain_not_authorized")
+        return Response(status_code=204)
     try:
         site = resolve_site(hostname)
     except psycopg.Error:

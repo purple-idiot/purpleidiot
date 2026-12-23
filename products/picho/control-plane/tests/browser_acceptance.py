@@ -103,7 +103,7 @@ def main() -> int:
 
                 customer.locator("#register-email").fill(email)
                 customer.locator("#register-password").fill("browser-acceptance-password")
-                customer.locator("#workspace-name").fill("Browser Acceptance Workspace")
+                customer.locator("#picho-customer-register #workspace-name").fill("Browser Acceptance Workspace")
                 customer.locator("#workspace-slug").fill(workspace_slug)
                 customer.locator("#picho-customer-register button[type=submit]").click()
                 customer.locator("#customer-register-error").get_by_text("Workspace created").wait_for()

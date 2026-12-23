@@ -104,9 +104,6 @@ def finish_job(job,worker_id,error_code=None):
                         (job["resource_id"],job["tenant_id"]))
             else:
                 dead=int(job["attempts"])>=12
-                if dead and job["action"]=="domain_dkim_configure":
-                    cur.execute("UPDATE picho_mail_domains SET dkim_status='failed',updated_at=NOW() WHERE id=%s AND tenant_id=%s",
-                        (job["resource_id"],job["tenant_id"]))
                 delay=min(3600,30*(2**min(int(job["attempts"])-1,7)))
                 cur.execute("""UPDATE picho_mail_provisioning_jobs
                   SET status=%s,lease_owner=NULL,lease_expires_at=NULL,

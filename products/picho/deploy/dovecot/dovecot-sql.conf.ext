@@ -1,5 +1,5 @@
 driver = pgsql
-connect = host=db port=5432 dbname=picho user=picho password=%{env:PGPASSWORD} connect_timeout=5
+connect = host=db port=5432 dbname=picho user=picho_mail_auth password=%{env:PGPASSWORD} connect_timeout=5
 default_pass_scheme = SHA512-CRYPT
 
 # Only active mailboxes authenticate. Domain and mailbox ownership are joined

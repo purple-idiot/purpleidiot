@@ -82,7 +82,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 
 ### PH-10.3.4.2 — Business-hours SLA deadline calculation
 
-**Qualification: pending** — timezone-aware deadline unit tests and PostgreSQL business-calendar integration coverage are included in CI.
+**Qualification: passed** — GitHub Actions run #333 passed all four jobs, including 100 control-plane tests and PostgreSQL business-calendar migration/integration coverage.
 
 - Business calendars support IANA timezones, tenant scope, platform/tenant default markers and multiple daily work intervals.
 - Holiday dates close the calendar for the corresponding local date.

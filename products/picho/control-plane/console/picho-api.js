@@ -182,15 +182,15 @@
     document.getElementById("page-description").textContent="Upload ZIP archives and select a release version for a website project.";
     document.getElementById("eyebrow").textContent="CUSTOMER WORKSPACE";
     document.getElementById("navigation").innerHTML=navMarkup();
-    document.getElementById("heading-actions").innerHTML="";
+    document.getElementById("heading-actions").innerHTML='<button class="btn" id="picho-refresh-releases" type="button">Refresh history</button>';
     document.getElementById("page-content").innerHTML=
       '<div class="panel"><div class="panel-head"><div><div class="panel-title">Upload a release archive</div><div class="panel-sub">ZIP only · maximum 50 MB · archives are validated and stored without execution.</div></div></div>'+
       '<form id="picho-release-form" class="form-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;padding:22px">'+
       '<div class="field"><label for="release-site">Website</label><select id="release-site" required><option value="">Loading websites…</option></select></div>'+
       '<div class="field"><label for="release-archive">ZIP archive</label><input id="release-archive" type="file" accept=".zip,application/zip" required></div>'+
       '<button class="btn primary" type="submit">Upload archive</button><p id="picho-release-feedback" style="grid-column:1/-1" role="status"></p></form></div>'+
-      '<div class="panel"><div class="panel-head"><div><div class="panel-title">Release history</div><div class="panel-sub">Select a previously uploaded release version.</div></div></div><div id="picho-release-list" style="padding:0 20px 20px">Choose a website to view releases.</div></div>'+
-      '<div class="notice">Selecting a release updates the selected release metadata for this website. It does not yet publish files to a public hosting origin.</div>';
+      '<div class="panel"><div class="panel-head"><div><div class="panel-title">Release history</div><div class="panel-sub">Publication state, current live version and rollback actions.</div></div></div><div id="picho-release-list" style="padding:0 20px 20px">Choose a website to view releases.</div></div>'+
+      '<div class="notice">Publishing extracts a validated static release to the configured Picho site storage. A custom domain is not a public website URL until domain routing and TLS are configured for that tenant.</div>';
     const select=document.getElementById("release-site");
     try {
       const sites=await api("/api/v1/customer/sites");
@@ -198,6 +198,7 @@
       if(sites.length===1){select.value=sites[0].id;await loadReleaseRows(sites[0].id);}
     } catch(error) { select.innerHTML='<option value="">Unable to load websites</option>'; }
     select.addEventListener("change",()=>loadReleaseRows(select.value));
+    document.getElementById("picho-refresh-releases")?.addEventListener("click",()=>loadReleaseRows(select.value));
   }
   async function loadReleaseRows(siteId) {
     const host=document.getElementById("picho-release-list");
@@ -210,13 +211,18 @@
         api("/api/v1/customer/sites/"+encodeURIComponent(siteId)+"/publications")
       ]);
       const states=new Map(publications.map(p=>[p.id,p]));
-      host.innerHTML=rows.length?'<div class="table-wrap"><table><thead><tr><th>ARCHIVE</th><th>SIZE</th><th>RELEASE</th><th>PUBLISH STATUS</th><th>UPLOADED</th><th>ACTIONS</th></tr></thead><tbody>'+
+      const live=publications.find(p=>p.is_live);
+      const liveSummary=live
+        ? '<div class="notice" style="margin-bottom:14px"><b>Currently live:</b> '+esc(live.original_filename||live.id)+' · published '+esc(live.published_at?new Date(live.published_at).toLocaleString():"time unavailable")+'</div>'
+        : '<div class="notice" style="margin-bottom:14px">No release is currently marked live for this website.</div>';
+      host.innerHTML=liveSummary+(rows.length?'<div class="table-wrap"><table><thead><tr><th>ARCHIVE</th><th>SIZE</th><th>RELEASE</th><th>PUBLISH STATUS</th><th>PUBLISHED</th><th>UPLOADED</th><th>ACTIONS</th></tr></thead><tbody>'+
         rows.map(r=>{
           const p=states.get(r.id)||{};
-          const action=p.is_live?'<span>Live</span>':p.publish_status==="published"?'<button class="btn" data-rollback-release="'+esc(r.id)+'">Roll back to this</button>':["queued","processing"].includes(p.publish_status)?'<span>'+esc(p.publish_status)+'</span>':'<button class="btn primary" data-publish-release="'+esc(r.id)+'">Publish</button>';
-          return '<tr><td>'+esc(r.original_filename)+'</td><td>'+esc((Number(r.size_bytes)/1024/1024).toFixed(2))+' MB</td><td>'+esc(r.status)+'</td><td>'+esc(p.publish_status||"not published")+(p.publish_error_code?' · '+esc(p.publish_error_code):'')+'</td><td>'+esc(r.created_at?new Date(r.created_at).toLocaleString():"—")+'</td><td>'+action+'</td></tr>';
+          const pending=["queued","processing"].includes(p.publish_status);
+          const action=p.is_live?'<span class="status">Live</span>':p.publish_status==="published"?'<button class="btn" data-rollback-release="'+esc(r.id)+'">Roll back to this</button>':pending?'<span class="status pending">'+esc(p.publish_status)+'</span>':'<button class="btn primary" data-publish-release="'+esc(r.id)+'">Publish</button>';
+          return '<tr><td><strong>'+esc(r.original_filename)+'</strong><br><small>'+esc(String(r.sha256||"").slice(0,16))+'</small></td><td>'+esc((Number(r.size_bytes)/1024/1024).toFixed(2))+' MB</td><td>'+esc(r.status)+'</td><td>'+esc(p.publish_status||"not published")+(p.publish_error_code?' · '+esc(p.publish_error_code):'')+'</td><td>'+esc(p.published_at?new Date(p.published_at).toLocaleString():"—")+'</td><td>'+esc(r.created_at?new Date(r.created_at).toLocaleString():"—")+'</td><td>'+action+'</td></tr>';
         }).join("")+
-        '</tbody></table></div>':'<div class="empty"><h3>No releases uploaded</h3><p>Upload a ZIP archive to create the first release record.</p></div>';
+        '</tbody></table></div>':'<div class="empty"><h3>No releases uploaded</h3><p>Upload a ZIP archive to create the first release record.</p></div>');
     }catch(error){host.innerHTML='<p class="notice api-error">'+esc(error.message)+'</p>';}
   }
   async function customerDomainsView() {

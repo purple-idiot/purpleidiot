@@ -19,7 +19,7 @@ This milestone requires a separately operated mail host or cluster. It is intent
 
 **Implementation status: adapter code and isolated service implemented; runtime acceptance pending.**
 
-- Worker requests use HTTPS, bearer authentication, HMAC-SHA256 signatures, timestamp freshness checks and idempotency keys.
+- Worker requests use HTTPS, bearer authentication, HMAC-SHA256 signatures bound to the timestamp, HTTP method, request path and body, timestamp freshness checks and idempotency keys.
 - The adapter enforces a 5-minute timestamp window, constant-time comparisons, a 1 MiB request limit and idempotency conflict detection.
 - The adapter has no PostgreSQL or Docker socket access. It maintains Postfix texthash maps using locked, atomic file replacement and stores idempotency records in persistent SQLite.
 - Mailbox create/suspend/reactivate/delete and alias operations update the virtual maps. Password and quota changes are sourced directly from the control-plane database, which Dovecot reads.

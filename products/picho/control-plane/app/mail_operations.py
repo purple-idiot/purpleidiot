@@ -140,7 +140,7 @@ def monitor_once() -> int:
     return sync_alerts(conditions)
 
 
-def claim_alert() -> dict[str, Any] | None:
+def claim_alert() -> Optional[dict[str, Any]]:
     with _connect() as connection:
         with connection.cursor() as cursor:
             cursor.execute(

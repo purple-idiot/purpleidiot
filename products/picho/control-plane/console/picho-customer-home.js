@@ -1,5 +1,6 @@
 /* Picho customer home: live workspace summary and next actions. */
 (() => {
+  window.PICHO_CUSTOMER_HOME = true;
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c =>
     ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const date = value => value ? new Date(value).toLocaleDateString() : "—";

@@ -275,6 +275,41 @@ See [PH-MAIL-03 provisioning contract](docs/PH-MAIL-03-provisioning-contract.md)
 
 DKIM private-key encryption requires a dedicated 32-byte `PICHO_MAIL_DKIM_ENCRYPTION_KEY`. The external adapter must install and protect the key on the mail host. Live DNS changes are not performed automatically.
 
+## PH-MAIL-05 — Customer Mail console
+
+**Implementation status: customer console foundation implemented.**
+
+- A Mail section is available in the customer workspace.
+- Customers can add domains, request and verify ownership TXT challenges, generate DKIM keys, and inspect MX/SPF/DKIM/DMARC readiness.
+- Customers can create mailboxes on verified domains, view mailbox status and quota, change passwords and quotas, suspend/reactivate and request deletion.
+- Customers can create aliases and view configured IMAP/SMTP client settings.
+- Webmail launch is shown only when the mail service is explicitly enabled and a webmail URL is configured.
+- The console clearly distinguishes queued/provisioning mailboxes from active ones; it does not imply SMTP/IMAP is live.
+
+## PH-MAIL-06 — Operator Mail operations
+
+**Implementation status: operator management foundation implemented.**
+
+- Operator console shows mail domains, DNS/DKIM state, mailbox inventory, provisioning queue counts and audit history.
+- Operators can suspend/reactivate mailboxes and suspend/reactivate domains.
+- Domain suspension queues mailbox suspension for the domain's mailboxes.
+- Dead provisioning jobs can be retried by an operator; retry actions are audited.
+- Provisioning queue and audit views exclude password hashes, DKIM private keys and message contents.
+
+## PH-MAIL-07 — Webmail integration
+
+**Implementation status: launch/configuration contract only.**
+
+- Customer mail settings API exposes IMAP over TLS, SMTP submission over STARTTLS and an optional webmail launch URL.
+- Client settings and webmail launch remain hidden until `PICHO_MAIL_SERVICE_ENABLED=true`.
+- Roundcube itself is not yet deployed or qualified. The configured URL must point to a separately secured Roundcube deployment connected to the Picho mail host.
+
+## PH-MAIL-08 — Production acceptance
+
+**Status: pending dedicated mail infrastructure and live acceptance.**
+
+Required before launch: dedicated mail host/cluster, inbound/outbound SMTP policy confirmation, stable IP and PTR control, firewall/TLS setup, actual Postfix/Dovecot/Rspamd configuration, DNS and DKIM verification, real inbound/outbound delivery and spam testing, queue/abuse monitoring, mailbox backup and restore drills, security review and customer/operator end-to-end acceptance.
+
 ## Quick start
 
 Requirements:

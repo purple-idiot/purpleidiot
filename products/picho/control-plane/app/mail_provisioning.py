@@ -33,11 +33,16 @@ def claim_job(worker_id: str):
         with db.cursor() as cur:
             cur.execute("""
               WITH candidate AS (
-                SELECT id FROM picho_mail_provisioning_jobs
-                WHERE (status='pending' AND available_at<=NOW())
-                   OR (status='processing' AND lease_expires_at<NOW())
-                ORDER BY available_at,created_at
-                FOR UPDATE SKIP LOCKED LIMIT 1
+                SELECT j.id FROM picho_mail_provisioning_jobs j
+                WHERE ((j.status='pending' AND j.available_at<=NOW())
+                   OR (j.status='processing' AND j.lease_expires_at<NOW()))
+                  AND NOT EXISTS (
+                    SELECT 1 FROM picho_mail_provisioning_jobs prior
+                    WHERE prior.tenant_id=j.tenant_id AND prior.resource_id=j.resource_id
+                      AND prior.created_at<j.created_at AND prior.status<>'succeeded'
+                  )
+                ORDER BY j.available_at,j.created_at
+                FOR UPDATE OF j SKIP LOCKED LIMIT 1
               )
               UPDATE picho_mail_provisioning_jobs j
               SET status='processing',lease_owner=%s,

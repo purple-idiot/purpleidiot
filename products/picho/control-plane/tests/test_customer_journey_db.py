@@ -155,7 +155,7 @@ class CustomerJourneyPostgresTests(unittest.TestCase):
 
         # A second tenant must not be able to enumerate this site's releases.
         from app.auth import issue_access_token
-        other_tenant = str(__import__("uuid").uuid4())
+        other_tenant = str(UUID(int=int.from_bytes(os.urandom(16), "big")))
         with psycopg.connect(
             host=os.getenv("PGHOST", "127.0.0.1"),
             port=int(os.getenv("PGPORT", "5432")),

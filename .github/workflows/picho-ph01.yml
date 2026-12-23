@@ -8,7 +8,7 @@ on:
       - "sdks/python/picho-hosting/**"
       - ".github/workflows/picho-ph01.yml"
   pull_request:
-    branches: [main]
+    branches: [main, feature/picho-hosting]
     paths:
       - "products/picho/**"
       - "sdks/python/picho-hosting/**"

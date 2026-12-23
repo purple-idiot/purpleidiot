@@ -152,6 +152,7 @@ services:
       - "587"
     volumes:
       - picho_mail_queue:/var/spool/postfix
+      - picho_mail_auth_socket:/var/spool/postfix/private
       - picho_mail_data:/var/lib/postfix
       - picho_mail_maps:/etc/postfix/maps:ro
       - ${PICHO_MAIL_TLS_DIR:-./mail-tls}:/run/picho-mail/tls:ro
@@ -244,9 +245,9 @@ services:
     expose:
       - "993"
       - "24"
-      - "12345"
     volumes:
       - picho_mail_vmail:/var/mail/vhosts
+      - picho_mail_auth_socket:/run/postfix-auth
       - ${PICHO_MAIL_TLS_DIR:-./mail-tls}:/run/picho-mail/tls:ro
     depends_on:
       db:
@@ -467,4 +468,5 @@ volumes:
   picho_mail_vmail:
   picho_mail_data:
   picho_mail_adapter_state:
+  picho_mail_auth_socket:
   picho_mail_dkim:

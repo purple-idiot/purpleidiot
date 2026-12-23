@@ -11,7 +11,7 @@ CREATE INDEX IF NOT EXISTS picho_mail_domains_tenant_idx ON picho_mail_domains(t
 CREATE TABLE IF NOT EXISTS picho_mailboxes (
  id UUID PRIMARY KEY, tenant_id UUID NOT NULL, domain_id UUID NOT NULL, local_part TEXT NOT NULL,
  password_hash TEXT NOT NULL, quota_bytes BIGINT NOT NULL DEFAULT 1073741824 CHECK(quota_bytes BETWEEN 10485760 AND 1099511627776),
- status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','suspended','deleted')),
+ status TEXT NOT NULL DEFAULT 'provisioning' CHECK(status IN ('provisioning','active','suspending','suspended','reactivating','deleting','deleted')),
  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
  UNIQUE(domain_id,local_part), UNIQUE(id,tenant_id),
  FOREIGN KEY(domain_id,tenant_id) REFERENCES picho_mail_domains(id,tenant_id) ON DELETE CASCADE,

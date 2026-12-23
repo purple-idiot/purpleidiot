@@ -33,7 +33,7 @@ class SupportSlaDashboardApiTests(unittest.TestCase):
             "completed": 3, "response_samples": 8, "response_compliant": 7,
             "response_compliance_percent": 87.5, "resolution_samples": 6,
             "resolution_compliant": 5, "resolution_compliance_percent": 83.3,
-            "escalations_24h": 2, "approaching_window_minutes": 60,
+            "breach_events_24h": 2, "approaching_window_minutes": 60,
         }
         with patch("app.main.sla_dashboard_summary", return_value=expected) as summary:
             denied = self.client.get(

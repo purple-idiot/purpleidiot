@@ -116,7 +116,7 @@ jobs:
           PGDATABASE: picho
           PGUSER: picho
           PGPASSWORD: picho-ci-validation-only
-        run: python -m unittest tests.test_support_tickets_db -v
+        run: python -m unittest discover -s tests -p 'test_support_tickets_db.py' -v
 
   sdk-import:
     runs-on: ubuntu-24.04

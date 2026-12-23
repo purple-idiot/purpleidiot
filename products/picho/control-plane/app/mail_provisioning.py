@@ -98,7 +98,7 @@ def adapter_request(job):
             nonce,ciphertext,payload["domain_name"].encode()).decode("utf-8")
     body=json.dumps(payload,separators=(",",":"),sort_keys=True).encode()
     timestamp=str(int(time.time()))
-    signature=hmac.new(token.encode(),timestamp.encode()+b"\\n"+method.encode()+b"\\n"+path.encode()+b"\\n"+body,hashlib.sha256).hexdigest()
+    signature=hmac.new(token.encode(),timestamp.encode()+b"\n"+method.encode()+b"\n"+path.encode()+b"\n"+body,hashlib.sha256).hexdigest()
     request=urllib.request.Request(base+path,data=body,
         method=method,headers={"Authorization":"Bearer "+token,
         "Content-Type":"application/json","Idempotency-Key":job["idempotency_key"],

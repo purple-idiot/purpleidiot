@@ -107,6 +107,26 @@ class MailAdapterTests(unittest.TestCase):
         self.assertEqual(deleted.status_code, 200, deleted.text)
         self.assertNotIn("sales@example.test", (self.maps / "virtual_aliases").read_text())
 
+    def test_dkim_maps_preserve_multiple_customer_domains(self):
+        for index, domain in enumerate(("alpha.example.test", "beta.example.test"), start=1):
+            result = self.request(
+                "POST",
+                f"/v1/domains/00000000-0000-0000-0000-{index:012d}/dkim",
+                {
+                    "domain_name": domain,
+                    "selector": "picho",
+                    "private_key_pem": "-----BEGIN PRIVATE KEY-----\\nkey-data\\n-----END PRIVATE KEY-----",
+                },
+                f"picho-mail:test:dkim-{index}",
+            )
+            self.assertEqual(result.status_code, 200, result.text)
+        selector_map = (self.dkim / "selector.map").read_text()
+        path_map = (self.dkim / "path.map").read_text()
+        self.assertIn("alpha.example.test picho", selector_map)
+        self.assertIn("beta.example.test picho", selector_map)
+        self.assertIn("/var/lib/rspamd/dkim/alpha.example.test.picho.key", path_map)
+        self.assertIn("/var/lib/rspamd/dkim/beta.example.test.picho.key", path_map)
+
     def test_adapter_compose_service_is_private_and_postfix_maps_are_read_only(self):
         compose = (Path(__file__).resolve().parents[2] / "deploy" / "compose.yaml").read_text()
         adapter_block = compose.split("\n  mail-adapter:\n", 1)[1].split("\n  dovecot:\n", 1)[0]

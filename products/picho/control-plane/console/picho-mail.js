@@ -24,7 +24,7 @@
       const [domains,boxes,aliases,settings]=await Promise.all([
         api("/api/v1/customer/mail/domains"),api("/api/v1/customer/mail/mailboxes"),
         api("/api/v1/customer/mail/aliases"),api("/api/v1/customer/mail/settings")]);
-      const domainOptions=domains.filter(d=>["verified","active"].includes(d.status)).map(d=>'<option value="'+esc(d.id)+'">'+esc(d.domain_name)+'</option>').join("");
+      const domainOptions=domains.filter(d=>["verified","active"].includes(d.status)&&d.dns_status==="verified").map(d=>'<option value="'+esc(d.id)+'">'+esc(d.domain_name)+'</option>').join("");
       const domainRows=domains.length?'<div class="table-wrap"><table><thead><tr><th>DOMAIN</th><th>STATUS</th><th>DNS</th><th>DKIM</th><th>ACTIONS</th></tr></thead><tbody>'+
         domains.map(d=>'<tr><td><b>'+esc(d.domain_name)+'</b></td><td><span class="status '+(d.status==="verified"||d.status==="active"?"":"pending")+'">'+esc(d.status)+'</span></td><td>'+esc(d.dns_status||"unchecked")+'</td><td>'+esc(d.dkim_status||"not_configured")+'</td><td><button class="btn" data-mail-challenge="'+esc(d.id)+'">DNS setup</button> <button class="btn" data-mail-verify="'+esc(d.id)+'">Verify</button> <button class="btn" data-mail-dkim="'+esc(d.id)+'">Generate DKIM</button> <button class="btn" data-mail-dns-status="'+esc(d.id)+'">Check records</button></td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><h3>No mail domains yet</h3><p>Add a domain you own, then publish its ownership TXT record before creating mailboxes.</p></div>';
       const boxRows=boxes.length?'<div class="table-wrap"><table><thead><tr><th>MAILBOX</th><th>QUOTA</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>'+

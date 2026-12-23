@@ -15,6 +15,7 @@
     return data;
   }
   function showError(node, error) { if (node) node.textContent = error.message || String(error); }
+  function message(value, error = false) { if (typeof toast === "function") toast((error ? "Error: " : "") + String(value)); }
   function loginView() {
     document.getElementById("crumb").textContent = "Sign in";
     document.getElementById("page-title").textContent = "Welcome to Picho";

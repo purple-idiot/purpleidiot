@@ -3,3 +3,5 @@ uvicorn[standard]>=0.34,<1
 psycopg[binary]>=3.2,<4
 python-multipart>=0.0.20,<1
 dnspython>=2.7,<3
+
+cryptography>=43,<47

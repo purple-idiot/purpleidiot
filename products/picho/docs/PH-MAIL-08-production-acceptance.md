@@ -33,7 +33,7 @@ Runtime acceptance must verify signed requests, replay handling, map permissions
 
 **Implementation status: isolated service and configuration implemented; runtime acceptance pending.**
 
-- IMAPS is exposed internally on TCP/993 only; plaintext IMAP is not enabled and TLS 1.2+ is required.
+- IMAPS is exposed internally on TCP/993 only; plaintext IMAP is not enabled and TLS 1.2+ is required. Internal LMTP and SASL remain available only on the private mail bridge.
 - Dovecot authenticates full mailbox addresses against PostgreSQL using the existing `picho_mailboxes.password_hash` SHA512-CRYPT values. Only active mailboxes on verified/active domains authenticate. It connects as `picho_mail_auth`, a dedicated read-only role with column-scoped SELECT grants; it does not receive the application database password.
 - SQL queries join mailbox and domain on both domain ID and tenant ID, preventing a mailbox from resolving against a domain belonging to another tenant.
 - The Dovecot user query maps each mailbox to UID/GID 5000 and a deterministic Maildir path under `/var/mail/vhosts`; the same persistent volume is mounted by Postfix and Dovecot. Per-mailbox quota is sourced from `quota_bytes`.

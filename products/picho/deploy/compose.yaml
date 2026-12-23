@@ -141,6 +141,37 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  rspamd:
+    profiles: ["mail"]
+    image: rspamd/rspamd:3.11
+    restart: unless-stopped
+    init: true
+    expose:
+      - "11332"
+    volumes:
+      - ./rspamd/local.d:/etc/rspamd/local.d:ro
+      - picho_mail_dkim:/var/lib/rspamd/dkim:ro
+    networks:
+      - picho_mail
+    group_add:
+      - "10001"
+    read_only: true
+    tmpfs:
+      - /run
+      - /tmp
+      - /var/log/rspamd
+      - /var/lib/rspamd
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; s=socket.create_connection(('127.0.0.1',11332),2); s.close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
   postfix:
     profiles: ["mail"]
     build:
@@ -149,6 +180,9 @@ services:
     restart: unless-stopped
     init: true
     hostname: ${PICHO_MAIL_HOSTNAME:-mail.example.invalid}
+    depends_on:
+      rspamd:
+        condition: service_healthy
     expose:
       - "25"
       - "587"

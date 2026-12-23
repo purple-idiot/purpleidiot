@@ -28,6 +28,7 @@ from app.security import enforce_login_rate_limit, enforce_registration_rate_lim
 from app.email_delivery import send_verification_email
 from app.tickets import (create_ticket, list_customer_tickets, list_admin_tickets, get_ticket, add_ticket_reply, update_ticket)
 from app.support_operations import notification_summary, list_notifications, retry_dead_notification
+from app.support_sla_dashboard import sla_dashboard_summary, list_sla_tickets, sla_ticket_audit
 
 app = FastAPI(
     title="Picho Hosting Control Plane",
@@ -139,7 +140,7 @@ def platform_info() -> dict[str, object]:
     """Describe the current product boundary without exposing infrastructure secrets."""
     return {
         "product": "Picho Hosting",
-        "phase": "PH-10.3.4.2",
+        "phase": "PH-10.3.4.4",
         "hosting_modes": ["shared", "dedicated"],
         "customer_provisioning_enabled": False,
         "deployment_intents_enabled": True,
@@ -487,6 +488,40 @@ def admin_ticket_reply(ticket_id: UUID, request: AdminTicketReplyRequest,
     if reply is None:
         raise HTTPException(status_code=404, detail="ticket_not_found")
     return reply
+
+
+@app.get("/api/v1/admin/support/sla/summary", tags=["admin support"])
+def admin_support_sla_summary(
+    approaching_minutes: int = Query(default=60, ge=1, le=1440),
+    identity: dict = Depends(operator_identity),
+) -> dict[str, int | float]:
+    return sla_dashboard_summary(approaching_minutes=approaching_minutes)
+
+
+@app.get("/api/v1/admin/support/sla/tickets", tags=["admin support"])
+def admin_support_sla_tickets(
+    bucket: str = Query(default="all", pattern=r"^(all|breached|approaching|on_track|completed)$"),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=100000),
+    approaching_minutes: int = Query(default=60, ge=1, le=1440),
+    identity: dict = Depends(operator_identity),
+) -> list[dict[str, object]]:
+    return list_sla_tickets(
+        bucket=bucket, limit=limit, offset=offset,
+        approaching_minutes=approaching_minutes,
+    )
+
+
+@app.get("/api/v1/admin/support/sla/tickets/{ticket_id}/audit", tags=["admin support"])
+def admin_support_sla_ticket_audit(
+    ticket_id: UUID,
+    limit: int = Query(default=100, ge=1, le=200),
+    identity: dict = Depends(operator_identity),
+) -> list[dict[str, object]]:
+    events = sla_ticket_audit(ticket_id, limit=limit)
+    if events is None:
+        raise HTTPException(status_code=404, detail="ticket_sla_not_found")
+    return events
 
 
 @app.get("/api/v1/admin/support/notifications/summary", tags=["admin support"])

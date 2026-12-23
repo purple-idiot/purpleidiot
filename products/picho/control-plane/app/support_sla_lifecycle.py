@@ -139,8 +139,9 @@ def sync_ticket_sla(cursor, ticket_id, tenant_id, old_status, new_status,
     now = _now(cursor)
     if old_priority != new_priority:
         policy = _policy(cursor, tenant_id, new_priority)
+        deadline_start = sla["paused_at"] if sla["state"] == "paused" and sla["paused_at"] else now
         deadlines = _deadlines(
-            cursor, tenant_id, policy, now,
+            cursor, tenant_id, policy, deadline_start,
             include_response=sla["first_responded_at"] is None,
         )
         cursor.execute(

@@ -178,6 +178,51 @@ services:
       retries: 3
       start_period: 15s
 
+  mail-adapter:
+    profiles: ["mail"]
+    build:
+      context: ../control-plane
+      dockerfile: Dockerfile.mail-adapter
+    restart: unless-stopped
+    init: true
+    environment:
+      PICHO_MAIL_PROVISIONER_TOKEN: ${PICHO_MAIL_PROVISIONER_TOKEN:?Set PICHO_MAIL_PROVISIONER_TOKEN in deploy/.env}
+      PICHO_MAIL_MAP_ROOT: /var/lib/picho-mail/maps
+      PICHO_MAIL_ADAPTER_STATE: /var/lib/picho-mail/state/adapter.sqlite3
+      PICHO_MAIL_DKIM_ROOT: /var/lib/picho-mail/dkim
+      PICHO_MAIL_ADAPTER_TLS_CERT: /run/picho-mail/tls/fullchain.pem
+      PICHO_MAIL_ADAPTER_TLS_KEY: /run/picho-mail/tls/privkey.pem
+    expose:
+      - "8443"
+    volumes:
+      - picho_mail_maps:/var/lib/picho-mail/maps
+      - picho_mail_adapter_state:/var/lib/picho-mail/state
+      - picho_mail_dkim:/var/lib/picho-mail/dkim
+      - ${PICHO_MAIL_ADAPTER_TLS_DIR:-./mail-adapter-tls}:/run/picho-mail/tls:ro
+    depends_on:
+      postfix:
+        condition: service_healthy
+    networks:
+      - picho_mail
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl,urllib.request; c=ssl._create_unverified_context(); urllib.request.urlopen('https://127.0.0.1:8443/health/live', context=c, timeout=2)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
   dovecot:
     profiles: ["mail"]
     build:
@@ -416,3 +461,5 @@ volumes:
   picho_mail_maps:
   picho_mail_vmail:
   picho_mail_data:
+  picho_mail_adapter_state:
+  picho_mail_dkim:

@@ -415,7 +415,9 @@ volumes:
   picho_mail_queue:
   picho_mail_maps:
   picho_mail_vmail:
-  picho_mail_data:  notification-worker:
+  picho_mail_data:
+
+  notification-worker:
     build:
       context: ../control-plane
       dockerfile: Dockerfile

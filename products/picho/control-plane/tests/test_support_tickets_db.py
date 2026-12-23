@@ -204,6 +204,105 @@ class SupportTicketPersistenceTests(unittest.TestCase):
         self.assertEqual(updated["priority"], "urgent")
         self.assertEqual(updated["assigned_to"], "agent@example.test")
 
+    def test_ticket_events_drive_sla_response_pause_resolution_and_reopen(self):
+        ticket = create_ticket(
+            self.tenant_a, "sla-lifecycle@example.test", "Lifecycle verification",
+            "technical", "high", "Exercise the full ticket SLA lifecycle.",
+        )
+        ticket_id = UUID(ticket["id"])
+
+        add_ticket_reply(ticket_id, None, "operator@example.test", "operator",
+                         "Private investigation note.", internal_note=True)
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT first_responded_at,state FROM picho_support_ticket_sla WHERE ticket_id=%s",
+                    (ticket_id,),
+                )
+                self.assertEqual(cursor.fetchone(), (None, "active"))
+
+        add_ticket_reply(ticket_id, None, "operator@example.test", "operator",
+                         "We are investigating the issue.", internal_note=False)
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT first_responded_at,state FROM picho_support_ticket_sla WHERE ticket_id=%s",
+                    (ticket_id,),
+                )
+                first_response, state = cursor.fetchone()
+                self.assertIsNotNone(first_response)
+                self.assertEqual(state, "paused")
+
+        add_ticket_reply(ticket_id, self.tenant_a, "customer@example.test", "customer",
+                         "Thanks, here are more details.")
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT state,paused_at,accumulated_pause_seconds FROM picho_support_ticket_sla WHERE ticket_id=%s",
+                    (ticket_id,),
+                )
+                state, paused_at, paused_seconds = cursor.fetchone()
+                self.assertEqual(state, "active")
+                self.assertIsNone(paused_at)
+                self.assertGreaterEqual(paused_seconds, 0)
+
+        update_ticket(ticket_id, status="resolved")
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT state,resolved_at FROM picho_support_ticket_sla WHERE ticket_id=%s",
+                    (ticket_id,),
+                )
+                state, resolved_at = cursor.fetchone()
+                self.assertEqual(state, "completed")
+                self.assertIsNotNone(resolved_at)
+
+        update_ticket(ticket_id, status="open", priority="urgent")
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """SELECT state,resolved_at,priority,first_responded_at,
+                              resolution_due_at>NOW()
+                       FROM picho_support_ticket_sla WHERE ticket_id=%s""",
+                    (ticket_id,),
+                )
+                state, resolved_at, priority, first_response, deadline_future = cursor.fetchone()
+                self.assertEqual(state, "active")
+                self.assertIsNone(resolved_at)
+                self.assertEqual(priority, "urgent")
+                self.assertIsNotNone(first_response)
+                self.assertTrue(deadline_future)
+
     def test_closed_ticket_rejects_new_replies(self):
         ticket = create_ticket(
             self.tenant_a, "customer-a@example.test", "Account access issue",
@@ -256,7 +355,8 @@ class SupportTicketPersistenceTests(unittest.TestCase):
                        FROM picho_support_ticket_sla s
                        JOIN picho_support_sla_policies p ON p.id=s.policy_id
                        JOIN picho_support_sla_audit_events a ON a.ticket_id=s.ticket_id
-                       WHERE s.ticket_id=%s""",
+                       WHERE s.ticket_id=%s
+                       ORDER BY a.occurred_at DESC LIMIT 1""",
                     (ticket_id,),
                 )
                 row = cursor.fetchone()

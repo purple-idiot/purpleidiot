@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS picho_mail_ops_alerts (
     details TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','acknowledged','resolved')),
     notification_status TEXT NOT NULL DEFAULT 'pending'
-        CHECK (notification_status IN ('pending','processing','sent','dead')),
+        CHECK (notification_status IN ('pending','processing','sent','dead','cancelled')),
     notification_attempts INTEGER NOT NULL DEFAULT 0 CHECK (notification_attempts >= 0),
     notification_available_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     notification_locked_at TIMESTAMPTZ,
@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS picho_mail_ops_alerts (
     resolved_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CHECK ((status='acknowledged') = (acknowledged_at IS NOT NULL AND acknowledged_by IS NOT NULL)),
+    CHECK ((status='acknowledged' AND acknowledged_at IS NOT NULL AND acknowledged_by IS NOT NULL) OR (status<>'acknowledged' AND acknowledged_at IS NULL AND acknowledged_by IS NULL)),
     CHECK ((notification_status='processing') = (notification_locked_at IS NOT NULL))
 );
 CREATE INDEX IF NOT EXISTS picho_mail_ops_alerts_notify_idx

@@ -53,7 +53,7 @@ def verify_mail_domain(domain_id:UUID,who=Depends(customer)):
             if expected not in values:
                 return {"status":"pending","verified":False,"record_name":"_picho-mail-verification."+row["domain_name"]}
             cur.execute("""UPDATE picho_mail_domains SET status='verified',verification_token=NULL,verification_expires_at=NULL,
-                dns_status='verified',dns_checked_at=NOW(),updated_at=NOW()
+                dns_status='unchecked',dns_checked_at=NULL,updated_at=NOW()
                 WHERE id=%s AND tenant_id=%s RETURNING id,domain_name,status""",
                 (domain_id,who["tenant_id"]))
             verified=cur.fetchone()

@@ -169,7 +169,7 @@ def list_sla_tickets(
                       sla.resolution_breached_at,
                       CASE
                         WHEN sla.response_breached_at IS NOT NULL
-                          OR (sla.first_responded_at IS NULL AND sla.first_response_due_at <= NOW())
+                          OR (sla.state='active' AND sla.first_responded_at IS NULL AND sla.first_response_due_at <= NOW())
                           THEN 'breached'
                         WHEN sla.state='paused' THEN 'paused'
                         WHEN sla.first_responded_at IS NOT NULL THEN 'met'
@@ -180,7 +180,7 @@ def list_sla_tickets(
                       END AS response_health,
                       CASE
                         WHEN sla.resolution_breached_at IS NOT NULL
-                          OR (sla.resolved_at IS NULL AND sla.resolution_due_at <= NOW())
+                          OR (sla.state='active' AND sla.resolved_at IS NULL AND sla.resolution_due_at <= NOW())
                           THEN 'breached'
                         WHEN sla.state='paused' THEN 'paused'
                         WHEN sla.resolved_at IS NOT NULL THEN 'met'

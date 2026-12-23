@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
-from app.support_sla import add_business_minutes
+from app.support_sla import add_business_minutes, business_seconds_between
 
 
 def _audit(cursor, ticket_id, event_type: str, actor_role: str,
@@ -212,7 +212,18 @@ def sync_ticket_sla(cursor, ticket_id, tenant_id, old_status, new_status,
         )
         paused = cursor.fetchone()
         if paused and paused["paused_at"]:
-            seconds = max(0, int((now - paused["paused_at"]).total_seconds()))
+            cursor.execute(
+                "SELECT business_calendar_id FROM picho_support_sla_policies WHERE id=%s",
+                (sla["policy_id"],),
+            )
+            policy_calendar = cursor.fetchone()
+            _, timezone_name, schedule, holidays = _calendar(
+                cursor, tenant_id,
+                policy_calendar["business_calendar_id"] if policy_calendar else None,
+            )
+            seconds = business_seconds_between(
+                paused["paused_at"], now, timezone_name, schedule, holidays
+            )
             cursor.execute(
                 """UPDATE picho_support_ticket_sla
                    SET state='active',paused_at=NULL,

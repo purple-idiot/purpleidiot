@@ -257,7 +257,7 @@ async def _handle(request: Request, path: str, method: str):
         return JSONResponse({"error": "invalid_timestamp"}, status_code=401)
     if abs(int(time.time()) - sent) > 300:
         return JSONResponse({"error": "stale_timestamp"}, status_code=401)
-    expected = hmac.new(token, timestamp.encode() + b"\\n" + method.encode() + b"\\n" + path.encode() + b"\\n" + body, hashlib.sha256).hexdigest()
+    expected = hmac.new(token, timestamp.encode() + b"\n" + method.encode() + b"\n" + path.encode() + b"\n" + body, hashlib.sha256).hexdigest()
     if not signature or not hmac.compare_digest(signature, expected):
         return JSONResponse({"error": "invalid_signature"}, status_code=401)
     if not re.fullmatch(r"[A-Za-z0-9:_-]{8,200}", idem):

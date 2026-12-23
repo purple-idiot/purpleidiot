@@ -187,11 +187,15 @@ def main() -> int:
                         + str(release_sites_response.status) + " body=" + str(release_sites_body)
                     )
                 try:
-                    customer.locator("#release-site option").nth(1).wait_for(timeout=10000)
+                    customer.wait_for_function(
+                        "() => { const select = document.querySelector('#release-site'); return !!select && select.options.length > 1; }",
+                        timeout=10000,
+                    )
                 except Exception as exc:
+                    selector_text = customer.locator("#release-site").inner_text()
                     raise AssertionError(
                         "Release screen received website API data but did not populate the selector: "
-                        + str(release_sites_body)
+                        + str(release_sites_body) + "; selector=" + selector_text
                     ) from exc
                 archive = root / "browser-release.zip"
                 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:

@@ -41,6 +41,15 @@ class MailboxDatabaseTests(unittest.TestCase):
             headers=self.headers,json={"local_part":"info","password":"correct-horse-battery-staple","quota_bytes":10485760})
         self.assertEqual(created.status_code,201,created.text)
         mailbox = created.json()
+        self.assertEqual(mailbox["status"],"provisioning")
+        with connect() as db:
+            with db.cursor() as c:
+                c.execute("SELECT action,status,payload FROM picho_mail_provisioning_jobs WHERE resource_id=%s",(mailbox["id"],))
+                job=c.fetchone()
+                self.assertEqual(job["action"],"mailbox_create")
+                self.assertEqual(job["status"],"pending")
+                self.assertEqual(job["payload"]["email"],"info@example-"+self.tenant.hex[:8]+".test")
+                self.assertTrue(job["payload"]["password_hash"].startswith("pbkdf2_sha256$"))
         self.assertNotIn("password_hash",mailbox)
         self.assertEqual(mailbox["local_part"],"info")
         with connect() as db:

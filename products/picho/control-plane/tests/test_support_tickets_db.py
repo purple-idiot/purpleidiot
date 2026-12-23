@@ -271,5 +271,57 @@ class SupportTicketPersistenceTests(unittest.TestCase):
                     )
 
 
+    def test_business_calendar_and_policy_linkage(self):
+        calendar_id = uuid4()
+        policy_id = uuid4()
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """INSERT INTO picho_support_business_calendars
+                       (id,tenant_id,name,timezone,is_default)
+                       VALUES (%s,%s,'Support weekdays','Asia/Kolkata',TRUE)""",
+                    (calendar_id, self.tenant_a),
+                )
+                for weekday in range(5):
+                    cursor.execute(
+                        """INSERT INTO picho_support_business_hours
+                           (id,calendar_id,weekday,opens_at,closes_at)
+                           VALUES (%s,%s,%s,'09:00','17:00')""",
+                        (uuid4(), calendar_id, weekday),
+                    )
+                cursor.execute(
+                    """INSERT INTO picho_support_business_holidays
+                       (id,calendar_id,holiday_date,name)
+                       VALUES (%s,%s,'2026-01-26','Republic Day')""",
+                    (uuid4(), calendar_id),
+                )
+                cursor.execute(
+                    """INSERT INTO picho_support_sla_policies
+                       (id,tenant_id,priority,response_target_minutes,
+                        resolution_target_minutes,business_calendar_id)
+                       VALUES (%s,%s,'urgent',15,240,%s)""",
+                    (policy_id, self.tenant_a, calendar_id),
+                )
+                cursor.execute(
+                    """SELECT c.timezone,COUNT(h.id),COUNT(DISTINCT b.holiday_date),
+                              p.business_calendar_id
+                       FROM picho_support_business_calendars c
+                       JOIN picho_support_business_hours h ON h.calendar_id=c.id
+                       JOIN picho_support_business_holidays b ON b.calendar_id=c.id
+                       JOIN picho_support_sla_policies p ON p.business_calendar_id=c.id
+                       WHERE c.id=%s
+                       GROUP BY c.timezone,p.business_calendar_id""",
+                    (calendar_id,),
+                )
+                row = cursor.fetchone()
+                self.assertEqual(row, ("Asia/Kolkata", 5, 1, calendar_id))
+
+
 if __name__ == "__main__":
     unittest.main()

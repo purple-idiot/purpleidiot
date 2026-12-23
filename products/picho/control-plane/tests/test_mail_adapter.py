@@ -127,8 +127,8 @@ class MailAdapterTests(unittest.TestCase):
         self.assertEqual(path.stat().st_mode & 0o777, 0o640)
         selector_map = (self.dkim / "selector.map").read_text()
         path_map = (self.dkim / "path.map").read_text()
-        self.assertEqual(selector_map, "example.test picho\\n")
-        self.assertEqual(path_map, "example.test /var/lib/rspamd/dkim/example.test.picho.key\\n")
+        self.assertEqual(selector_map, "example.test picho\n")
+        self.assertEqual(path_map, "example.test /var/lib/rspamd/dkim/example.test.picho.key\n")
 
 
 if __name__ == "__main__":

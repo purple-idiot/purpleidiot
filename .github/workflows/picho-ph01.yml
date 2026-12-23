@@ -66,6 +66,8 @@ jobs:
           POSTGRES_PASSWORD: picho-ci-validation-only
           PICHO_ORIGIN_DB_PASSWORD: picho-origin-ci-only
           PICHO_MAIL_AUTH_DB_PASSWORD: picho-mail-auth-ci-only
+          PICHO_MAIL_PROVISIONER_TOKEN: picho-mail-provisioner-ci-token-at-least-32-bytes
+          PICHO_MAIL_ADAPTER_DNS_ALIAS: mail-adapter.example.test
           PICHO_BOOTSTRAP_EMAIL: operator@example.test
           PICHO_BOOTSTRAP_PASSWORD: test-only-password
           PICHO_AUTH_SECRET: test-only-secret-with-at-least-32-bytes

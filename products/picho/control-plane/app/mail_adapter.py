@@ -220,7 +220,7 @@ def _apply(path: str, payload: dict) -> dict:
         fd, temp_name = tempfile.mkstemp(prefix=".dkim.", dir=DKIM_ROOT)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as stream:
-                os.fchmod(stream.fileno(), 0o600)
+                os.fchmod(stream.fileno(), 0o640)
                 stream.write(private_key.rstrip() + "\n")
                 stream.flush()
                 os.fsync(stream.fileno())

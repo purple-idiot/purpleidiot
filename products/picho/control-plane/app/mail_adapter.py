@@ -26,9 +26,9 @@ MAP_ROOT = Path(os.getenv("PICHO_MAIL_MAP_ROOT", "/var/lib/picho-mail/maps"))
 STATE_DB = Path(os.getenv("PICHO_MAIL_ADAPTER_STATE", "/var/lib/picho-mail/state/adapter.sqlite3"))
 DKIM_ROOT = Path(os.getenv("PICHO_MAIL_DKIM_ROOT", "/var/lib/picho-mail/dkim"))
 MAX_BODY = 1_048_576
-DOMAIN = re.compile(r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))+$")
+DOMAIN = re.compile(r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))+$")
 LOCAL = re.compile(r"^[a-z0-9][a-z0-9._+-]{0,63}$")
-HASH = re.compile(r"^\\$6\\$[A-Za-z0-9./$]{20,200}$")
+HASH = re.compile(r"^\$6\$[A-Za-z0-9./$]{20,200}$")
 SELECTOR = re.compile(r"^[a-zA-Z0-9_-]{1,63}$")
 MAPS = ("virtual_domains", "virtual_mailboxes", "virtual_aliases")
 
@@ -74,7 +74,7 @@ def _read_map(name: str) -> dict[str, str]:
 def _write_map(name: str, entries: dict[str, str]) -> None:
     MAP_ROOT.mkdir(parents=True, exist_ok=True)
     target = MAP_ROOT / name
-    lines = "".join(f"{key} {value}\\n" for key, value in sorted(entries.items()))
+    lines = "".join(f"{key} {value}\n" for key, value in sorted(entries.items()))
     fd, temp_name = tempfile.mkstemp(prefix=f".{name}.", dir=MAP_ROOT, text=True)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
@@ -183,7 +183,7 @@ def _apply(path: str, payload: dict) -> dict:
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as stream:
                 os.fchmod(stream.fileno(), 0o600)
-                stream.write(private_key.rstrip() + "\\n")
+                stream.write(private_key.rstrip() + "\n")
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(temp_name, target)

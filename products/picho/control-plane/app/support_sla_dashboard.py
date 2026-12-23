@@ -32,6 +32,12 @@ def sla_dashboard_summary(approaching_minutes: int = DEFAULT_APPROACHING_MINUTES
                      COUNT(*) FILTER (
                        WHERE sla.response_breached_at IS NOT NULL
                           OR sla.resolution_breached_at IS NOT NULL
+                          OR (ticket.status NOT IN ('resolved','closed') AND (
+                            COALESCE((sla.first_responded_at IS NULL
+                              AND sla.first_response_due_at <= NOW()), FALSE)
+                            OR COALESCE((sla.resolved_at IS NULL
+                              AND sla.resolution_due_at <= NOW()), FALSE)
+                          ))
                      ) AS breached,
                      COUNT(*) FILTER (
                        WHERE sla.state='active'

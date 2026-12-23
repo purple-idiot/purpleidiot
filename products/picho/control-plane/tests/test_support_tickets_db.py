@@ -23,6 +23,7 @@ class SupportTicketPersistenceTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tenant_a = str(uuid4())
         cls.tenant_b = str(uuid4())
+        cls.calendar_id = uuid4()
         with psycopg.connect(
             host=os.getenv("PGHOST", "127.0.0.1"),
             port=int(os.getenv("PGPORT", "5432")),
@@ -36,6 +37,26 @@ class SupportTicketPersistenceTests(unittest.TestCase):
                     (cls.tenant_a, "Ticket Test A", "ticket-test-" + cls.tenant_a[:8],
                      cls.tenant_b, "Ticket Test B", "ticket-test-" + cls.tenant_b[:8]),
                 )
+                cursor.execute(
+                    """INSERT INTO picho_support_business_calendars
+                       (id,name,timezone,is_default) VALUES (%s,'CI support weekdays','UTC',TRUE)""",
+                    (cls.calendar_id,),
+                )
+                for weekday in range(5):
+                    cursor.execute(
+                        """INSERT INTO picho_support_business_hours
+                           (id,calendar_id,weekday,opens_at,closes_at)
+                           VALUES (%s,%s,%s,'09:00','17:00')""",
+                        (uuid4(), cls.calendar_id, weekday),
+                    )
+                for priority in ("low", "normal", "high", "urgent"):
+                    cursor.execute(
+                        """INSERT INTO picho_support_sla_policies
+                           (id,priority,response_target_minutes,resolution_target_minutes,
+                            business_calendar_id)
+                           VALUES (%s,%s,60,480,%s)""",
+                        (uuid4(), priority, cls.calendar_id),
+                    )
 
     @classmethod
     def tearDownClass(cls):
@@ -49,6 +70,9 @@ class SupportTicketPersistenceTests(unittest.TestCase):
             with connection.cursor() as cursor:
                 cursor.execute("DELETE FROM picho_tenants WHERE id IN (%s,%s)",
                                (cls.tenant_a, cls.tenant_b))
+                cursor.execute("DELETE FROM picho_support_sla_policies WHERE tenant_id IS NULL")
+                cursor.execute("DELETE FROM picho_support_business_calendars WHERE id=%s",
+                               (cls.calendar_id,))
 
     def test_ticket_persistence_visibility_and_tenant_isolation(self):
         ticket = create_ticket(

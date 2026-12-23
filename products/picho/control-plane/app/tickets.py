@@ -41,6 +41,13 @@ def create_ticket(tenant_id: str, email: str, subject: str, category: str,
             )
             ticket = _ticket(cursor.fetchone())
             cursor.execute(
+                """INSERT INTO picho_notification_outbox
+                   (id,event_key,ticket_id,recipient_kind,event_type,payload)
+                   VALUES (%s,%s,%s,'support','ticket_created',%s::jsonb)""",
+                (uuid4(), f"ticket-created:{ticket_id}", ticket_id,
+                 __import__("json").dumps({"subject": ticket["subject"]})),
+            )
+            cursor.execute(
                 """INSERT INTO picho_support_ticket_replies
                    (id,ticket_id,author_email,author_role,body)
                    VALUES (%s,%s,%s,'customer',%s)""",
@@ -113,7 +120,7 @@ def add_ticket_reply(ticket_id: UUID, tenant_id: str | None, email: str,
                      role: str, body: str, internal_note: bool = False) -> dict[str, Any] | None:
     with _connect() as connection:
         with connection.cursor() as cursor:
-            query = "SELECT id,status FROM picho_support_tickets WHERE id=%s"
+            query = "SELECT id,status,created_by_email,subject FROM picho_support_tickets WHERE id=%s"
             params: tuple[Any, ...] = (ticket_id,)
             if tenant_id is not None:
                 query += " AND tenant_id=%s"
@@ -132,6 +139,21 @@ def add_ticket_reply(ticket_id: UUID, tenant_id: str | None, email: str,
                 (uuid4(), ticket_id, email, role, body.strip(), internal_note),
             )
             reply = _ticket(cursor.fetchone())
+            if role == "customer":
+                recipient_kind, recipient_email, event_type = "support", None, "customer_replied"
+            elif not internal_note:
+                recipient_kind, recipient_email, event_type = "customer", ticket["created_by_email"], "operator_replied"
+            else:
+                recipient_kind = recipient_email = event_type = None
+            if recipient_kind is not None:
+                cursor.execute(
+                    """INSERT INTO picho_notification_outbox
+                       (id,event_key,ticket_id,recipient_kind,recipient_email,event_type,payload)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s::jsonb)""",
+                    (uuid4(), f"ticket-reply:{reply['id']}", ticket_id,
+                     recipient_kind, recipient_email, event_type,
+                     __import__("json").dumps({"subject": ticket["subject"]})),
+                )
             next_status = "waiting_customer" if role == "operator" and not internal_note else (
                 "open" if role == "customer" else ticket["status"])
             cursor.execute(

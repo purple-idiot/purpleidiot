@@ -135,6 +135,32 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  sla-worker:
+    build:
+      context: ../control-plane
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    command: ["python", "-m", "app.support_sla_monitor"]
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: picho
+      PGUSER: picho
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - picho_data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
   origin:
     build:
       context: ../control-plane

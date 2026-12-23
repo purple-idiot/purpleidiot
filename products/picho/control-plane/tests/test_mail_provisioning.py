@@ -72,5 +72,19 @@ class MailProvisionerAdapterTests(unittest.TestCase):
         self.assertEqual(captured["headers"]["x-picho-signature"],expected)
         self.assertEqual(json.loads(captured["body"]),job["payload"])
 
+    def test_adapter_rejects_plain_http_before_sending_credentials(self):
+        with patch.dict(os.environ, {"PICHO_MAIL_PROVISIONER_URL":"http://mail-adapter.example.test",
+                                     "PICHO_MAIL_PROVISIONER_TOKEN":"unit-test-secret"}):
+            with self.assertRaisesRegex(RuntimeError,"mail_provisioner_url_must_be_trusted_https"):
+                adapter_request({"action":"mailbox_create","resource_id":"00000000-0000-0000-0000-000000000001",
+                    "payload":{},"idempotency_key":"mail-test"})
+
+    def test_adapter_rejects_credentials_embedded_in_url(self):
+        with patch.dict(os.environ, {"PICHO_MAIL_PROVISIONER_URL":"https://user:pass@mail-adapter.example.test",
+                                     "PICHO_MAIL_PROVISIONER_TOKEN":"unit-test-secret"}):
+            with self.assertRaisesRegex(RuntimeError,"mail_provisioner_url_must_be_trusted_https"):
+                adapter_request({"action":"mailbox_create","resource_id":"00000000-0000-0000-0000-000000000001",
+                    "payload":{},"idempotency_key":"mail-test"})
+
 if __name__=="__main__":
     unittest.main()

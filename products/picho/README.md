@@ -141,7 +141,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 
 ### PH-10.3.5.1 — Live customer support chat
 
-**Qualification: pending CI.** Adds a real-time, persistent customer/operator chat channel alongside the existing asynchronous support ticket centre.
+**Qualification: passed — GitHub Actions run #484 passed all four jobs.** Adds a real-time, persistent customer/operator chat channel alongside the existing asynchronous support ticket centre.
 
 - Customers can start or resume one active live conversation per tenant from the customer console. Operators get a shared queue, can accept/assign a conversation, reply in real time and close it.
 - Conversation and message history is stored in PostgreSQL. A monotonically increasing message sequence supports polling/recovery without relying on a single in-memory API process.
@@ -301,3 +301,16 @@ The product architecture supports two future service modes:
 - **Dedicated:** a customer receives a separately allocated workload boundary and dedicated resource allocation. The exact isolation level (container, VM, or dedicated VPS) will be stated in the plan and enforced by the provisioner.
 
 Neither dynamic customer workload mode is enabled by the current implementation. Shared/dedicated labels are recorded as plan metadata only; no application runtime is provisioned. Static HTML, CSS, JavaScript and assets can be served from verified custom domains.
+
+
+### PH-10.3.5.2 — Live chat presence and typing indicators
+
+**Qualification: pending CI.** Extends live support chat with short-lived presence leases and typing feedback.
+
+- Customer and operator consoles receive a presence snapshot when a WebSocket session connects and updates when the other participant becomes available or expires.
+- Typing events use the authenticated WebSocket channel. A typing lease expires automatically after four seconds, so abandoned tabs cannot leave a permanent indicator.
+- Presence leases refresh while a socket remains connected and become offline after 35 seconds without refresh.
+- Presence is stored in PostgreSQL, not process memory, so multiple control-plane workers share state.
+- Only principals already authorized for the conversation can publish presence or typing events.
+- Migration 018 creates the short-lived presence table. Apply it after migration 017.
+- Attachments and transcript export are not part of this milestone.

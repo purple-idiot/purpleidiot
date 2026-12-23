@@ -72,6 +72,8 @@ jobs:
             -v "$PWD/products/picho/deploy/rspamd/local.d:/etc/rspamd/local.d:ro" \
             -v "$RUNNER_TEMP/picho-rspamd-dkim:/var/lib/rspamd/dkim:ro" \
             rspamd/rspamd:3.11 configtest
+      - name: Run isolated Rspamd runtime smoke test
+        run: bash products/picho/deploy/rspamd/runtime-smoke-test.sh
       - name: Validate Docker Compose configuration
         env:
           POSTGRES_PASSWORD: picho-ci-validation-only

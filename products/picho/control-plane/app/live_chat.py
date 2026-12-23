@@ -102,6 +102,9 @@ def issue_live_chat_socket_ticket(
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
     with _connect() as connection:
         with connection.cursor() as cursor:
+            cursor.execute(
+                "DELETE FROM picho_live_chat_socket_tickets WHERE expires_at<=NOW() OR consumed_at IS NOT NULL"
+            )
             if tenant_id is None:
                 cursor.execute(
                     "SELECT id FROM picho_live_chat_conversations WHERE id=%s",

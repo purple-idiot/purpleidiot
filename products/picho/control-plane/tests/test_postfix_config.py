@@ -50,7 +50,7 @@ class PostfixConfigurationTests(unittest.TestCase):
         self.assertIn('      - "25"', section)
         self.assertIn('      - "587"', section)
         self.assertNotIn("ports:", section)
-        self.assertIn("picho_mail_maps:/etc/postfix/maps", section)
+        self.assertIn("picho_mail_maps:/etc/postfix/maps:ro", section)
         self.assertIn("picho_mail_data:/var/lib/postfix", section)
         self.assertNotIn("/var/run/docker.sock", section)
 

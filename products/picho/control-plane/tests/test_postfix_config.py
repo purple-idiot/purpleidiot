@@ -24,7 +24,7 @@ class PostfixConfigurationTests(unittest.TestCase):
         self.assertIn("smtpd_tls_security_level=encrypt", self.master)
         self.assertIn("smtpd_sasl_auth_enable=yes", self.master)
         self.assertIn("smtpd_sasl_type=dovecot", self.master)
-        self.assertIn("smtpd_sasl_path=private/auth", self.master)
+        self.assertIn("smtpd_sasl_path=inet:dovecot:12345", self.master)
 
     def test_unauthenticated_relay_is_rejected(self):
         self.assertIn("reject_unauth_destination", self.main)

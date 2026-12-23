@@ -49,6 +49,18 @@ class MailApiBoundaryTests(unittest.TestCase):
         response=self.client.get("/api/v1/customer/mail/settings",headers=self.operator_headers)
         self.assertEqual(response.status_code,403)
 
+    def test_operator_complaint_and_alert_routes_reject_customer(self):
+        complaint = self.client.get("/api/v1/admin/mail/complaints",headers=self.customer_headers)
+        alerts = self.client.get("/api/v1/admin/mail/operations/alerts",headers=self.customer_headers)
+        self.assertEqual(complaint.status_code,403)
+        self.assertEqual(alerts.status_code,403)
+
+    def test_customer_cannot_submit_operator_complaint(self):
+        response = self.client.post("/api/v1/admin/mail/complaints",
+            headers=self.customer_headers,json={"domain_id":str(uuid4()),"source":"operator_report",
+                "category":"abuse","summary":"Test report"})
+        self.assertEqual(response.status_code,403)
+
     def test_mailbox_password_minimum_is_enforced(self):
         response = self.client.post(f"/api/v1/customer/mail/domains/{uuid4()}/mailboxes",
             headers=self.customer_headers,json={"local_part":"info","password":"short"})

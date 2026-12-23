@@ -12,7 +12,7 @@ test -s /run/picho-mail/source-tls/privkey.pem || {
   echo "picho-mail-adapter: missing TLS private key" >&2
   exit 1
 }
-key_mode="$(stat -c "%a" /run/picho-mail/tls/privkey.pem)"
+key_mode="$(stat -c "%a" /run/picho-mail/source-tls/privkey.pem)"
 case "$key_mode" in
   400|600) ;;
   *)

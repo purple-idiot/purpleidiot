@@ -82,7 +82,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 
 ### PH-10.3.3 — Support notification operations dashboard
 
-**Qualification: pending CI.**
+**Qualification: passed** — GitHub Actions run #292 passed all four jobs, including 91 control-plane tests and both PostgreSQL integration tests.
 
 - Operator-only dashboard shows pending, processing, sent and dead notification counts plus recent delivery events.
 - Status filtering and bounded pagination support operational inspection.

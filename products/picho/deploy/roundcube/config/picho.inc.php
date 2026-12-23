@@ -3,11 +3,25 @@ $mailHostname = getenv('PICHO_MAIL_HOSTNAME') ?: '';
 $webmailHostname = getenv('PICHO_WEBMAIL_HOSTNAME') ?: '';
 $roundcubeKey = getenv('ROUNDCUBEMAIL_DES_KEY') ?: '';
 
+$isValidHostname = static function (string $hostname): bool {
+    if ($hostname === '' || strlen($hostname) > 253 || !str_contains($hostname, '.')) {
+        return false;
+    }
+    foreach (explode('.', $hostname) as $label) {
+        if (strlen($label) > 63 || !preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/D', $label)) {
+            return false;
+        }
+    }
+    return true;
+};
+
 if (strlen($roundcubeKey) !== 24 || hash_equals('replace-this-key-24chars', $roundcubeKey)) {
-    throw new RuntimeException('ROUNDCUBEMAIL_DES_KEY must contain exactly 24 characters');
+    throw new RuntimeException('ROUNDCUBEMAIL_DES_KEY must contain exactly 24 random characters');
 }
-if ($mailHostname === '' || $webmailHostname === '' || str_ends_with($mailHostname, '.invalid') || str_ends_with($webmailHostname, '.invalid')) {
-    throw new RuntimeException('Picho mail and webmail hostnames must be configured');
+if (!$isValidHostname($mailHostname) || !$isValidHostname($webmailHostname) ||
+    str_ends_with(strtolower($mailHostname), '.invalid') ||
+    str_ends_with(strtolower($webmailHostname), '.invalid')) {
+    throw new RuntimeException('Picho mail and webmail hostnames must be valid configured DNS hostnames');
 }
 
 $config['product_name'] = 'Picho Webmail';

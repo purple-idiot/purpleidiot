@@ -98,17 +98,17 @@ class MailAdapterTests(unittest.TestCase):
 
     def test_adapter_compose_service_is_private_and_postfix_maps_are_read_only(self):
         compose = (Path(__file__).resolve().parents[2] / "deploy" / "compose.yaml").read_text()
-        adapter_block = compose.split("\\n  mail-adapter:\\n", 1)[1].split("\\n  dovecot:\\n", 1)[0]
-        postfix_block = compose.split("\\n  postfix:\\n", 1)[1].split("\\n  mail-adapter:\\n", 1)[0]
+        adapter_block = compose.split("\n  mail-adapter:\n", 1)[1].split("\n  dovecot:\n", 1)[0]
+        postfix_block = compose.split("\n  postfix:\n", 1)[1].split("\n  mail-adapter:\n", 1)[0]
         self.assertIn('profiles: ["mail"]', adapter_block)
         self.assertIn("picho_mail_maps:/var/lib/picho-mail/maps", adapter_block)
-        self.assertNotIn("\\n    ports:", adapter_block)
+        self.assertNotIn("\n    ports:", adapter_block)
         self.assertIn("picho_mail_maps:/etc/postfix/maps:ro", postfix_block)
 
     def test_dkim_key_is_written_with_private_permissions(self):
         result = self.request("POST", "/v1/domains/00000000-0000-0000-0000-000000000001/dkim", {
             "domain_name": "example.test", "selector": "picho",
-            "private_key_pem": "-----BEGIN PRIVATE KEY-----\\nkey-data\\n-----END PRIVATE KEY-----",
+            "private_key_pem": "-----BEGIN PRIVATE KEY-----\nkey-data\n-----END PRIVATE KEY-----",
         })
         self.assertEqual(result.status_code, 200, result.text)
         path = self.dkim / "example.test.picho.key"

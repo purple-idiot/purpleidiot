@@ -232,6 +232,9 @@ def touch_live_chat_presence(conversation_id: UUID, principal_email: str,
     with _connect() as connection:
         with connection.cursor() as cursor:
             cursor.execute(
+                "DELETE FROM picho_live_chat_presence WHERE last_seen_at<NOW()-INTERVAL '1 day'"
+            )
+            cursor.execute(
                 """INSERT INTO picho_live_chat_presence
                    (conversation_id,principal_email,principal_role,tenant_id,last_seen_at,typing_until)
                    SELECT c.id,%s,%s,%s,NOW(),

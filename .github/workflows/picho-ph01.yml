@@ -33,7 +33,7 @@ jobs:
         working-directory: products/picho/control-plane
         run: python -m pip install -r test-requirements.txt
       - name: Check console JavaScript syntax
-        run: node --check products/picho/control-plane/console/app.js && node --check products/picho/control-plane/console/picho-api.js && node --check products/picho/control-plane/console/picho-tickets.js && node --check products/picho/control-plane/console/picho-notifications.js && node --check products/picho/control-plane/console/picho-sla.js
+        run: node --check products/picho/control-plane/console/app.js && node --check products/picho/control-plane/console/picho-api.js && node --check products/picho/control-plane/console/picho-tickets.js && node --check products/picho/control-plane/console/picho-notifications.js && node --check products/picho/control-plane/console/picho-sla.js && node --check products/picho/control-plane/console/picho-customer-home.js
       - name: Run control-plane tests
         working-directory: products/picho/control-plane
         env:

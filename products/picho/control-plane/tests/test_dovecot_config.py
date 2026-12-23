@@ -36,8 +36,10 @@ class DovecotConfigTests(unittest.TestCase):
     def test_dovecot_exposes_internal_lmtp_and_sasl_endpoints(self):
         config = (DEPLOY / "dovecot" / "dovecot.conf").read_text()
         self.assertIn("port = 24", config)
-        self.assertIn("port = 12345", config)
+        self.assertIn("unix_listener /run/postfix-auth/auth", config)
+        self.assertNotIn("port = 12345", config)
         self.assertIn("listen = *", config)
+        self.assertIn("picho_mail_auth_socket:/run/postfix-auth", (DEPLOY / "compose.yaml").read_text())
 
     def test_compose_dovecot_is_mail_profile_only_and_not_publicly_published(self):
         compose = (DEPLOY / "compose.yaml").read_text()

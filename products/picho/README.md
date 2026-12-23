@@ -141,7 +141,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 
 ### PH-10.3.5.1 — Live customer support chat
 
-**Qualification: pending CI.** Adds a real-time, persistent customer/operator chat channel alongside the existing asynchronous support ticket centre.
+**Qualification: passed — GitHub Actions Picho workflow run #443 passed all four jobs**, including control-plane tests, console JavaScript syntax checks, PostgreSQL migration/integration coverage for migration 017 and live chat, Compose validation and SDK import. Adds a real-time, persistent customer/operator chat channel alongside the existing asynchronous support ticket centre.
 
 - Customers can start or resume one active live conversation per tenant from the customer console. Operators get a shared queue, can accept/assign a conversation, reply in real time and close it.
 - Conversation and message history is stored in PostgreSQL. A monotonically increasing message sequence supports polling/recovery without relying on a single in-memory API process.

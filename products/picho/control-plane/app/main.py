@@ -32,7 +32,7 @@ from app.tickets import (create_ticket, list_customer_tickets, list_admin_ticket
 from app.support_operations import notification_summary, list_notifications, retry_dead_notification
 from app.support_sla_dashboard import sla_dashboard_summary, list_sla_tickets, sla_ticket_audit
 from app.support_sla_rules import list_sla_rules, save_sla_rule, list_sla_rule_audit
-from app.live_chat import (create_or_get_customer_conversation, get_live_chat_conversation, list_live_chat_conversations, issue_live_chat_socket_ticket, consume_live_chat_socket_ticket, list_live_chat_messages_after, add_live_chat_message, update_live_chat_conversation)
+from app.live_chat import (create_or_get_customer_conversation, get_live_chat_conversation, list_live_chat_conversations, issue_live_chat_socket_ticket, consume_live_chat_socket_ticket, list_live_chat_messages_after, add_live_chat_message, update_live_chat_conversation, touch_live_chat_presence, list_live_chat_presence)
 
 app = FastAPI(
     title="Picho Hosting Control Plane",
@@ -158,7 +158,7 @@ def platform_info() -> dict[str, object]:
     """Describe the current product boundary without exposing infrastructure secrets."""
     return {
         "product": "Picho Hosting",
-        "phase": "PH-10.3.5.1",
+        "phase": "PH-10.3.5.2",
         "hosting_modes": ["shared", "dedicated"],
         "customer_provisioning_enabled": False,
         "deployment_intents_enabled": True,
@@ -589,12 +589,19 @@ async def live_chat_websocket(websocket: WebSocket, token: str = Query(...),
     if conversation is None:
         await websocket.close(code=4404)
         return
+    await asyncio.to_thread(
+        touch_live_chat_presence, conversation_id, ticket["principal_email"],
+        ticket["principal_role"], tenant_id, False)
+    initial_presence = await asyncio.to_thread(list_live_chat_presence, conversation_id)
     await websocket.accept()
     await websocket.send_json({"type": "connected", "conversation_id": str(conversation_id),
                                "status": conversation["status"]})
+    await websocket.send_json({"type": "presence", "participants": initial_presence})
     cursor = after
     last_poll = 0.0
     last_message_at = 0.0
+    last_presence_refresh = time.monotonic()
+    last_presence = initial_presence
     last_status = conversation["status"]
     try:
         while True:
@@ -609,6 +616,12 @@ async def live_chat_websocket(websocket: WebSocket, token: str = Query(...),
                 kind = payload.get("type")
                 if kind == "ping":
                     await websocket.send_json({"type": "pong"})
+                elif kind == "typing":
+                    await asyncio.to_thread(
+                        touch_live_chat_presence, conversation_id,
+                        ticket["principal_email"], ticket["principal_role"],
+                        tenant_id, bool(payload.get("active", True)))
+                    await websocket.send_json({"type": "typing_ack"})
                 elif kind == "message":
                     body = payload.get("body")
                     now = time.monotonic()
@@ -628,6 +641,12 @@ async def live_chat_websocket(websocket: WebSocket, token: str = Query(...),
                             await websocket.send_json({"type": "error", "detail": str(exc)})
                 else:
                     await websocket.send_json({"type": "error", "detail": "unsupported_live_chat_event"})
+            if time.monotonic() - last_presence_refresh >= 10:
+                await asyncio.to_thread(
+                    touch_live_chat_presence, conversation_id,
+                    ticket["principal_email"], ticket["principal_role"],
+                    tenant_id, False)
+                last_presence_refresh = time.monotonic()
             if time.monotonic() - last_poll >= 0.75:
                 messages = await asyncio.to_thread(
                     list_live_chat_messages_after, conversation_id, cursor)
@@ -642,6 +661,10 @@ async def live_chat_websocket(websocket: WebSocket, token: str = Query(...),
                 if current["status"] != last_status:
                     last_status = current["status"]
                     await websocket.send_json({"type": "status", "status": last_status})
+                presence = await asyncio.to_thread(list_live_chat_presence, conversation_id)
+                if presence != last_presence:
+                    last_presence = presence
+                    await websocket.send_json({"type": "presence", "participants": presence})
                 if last_status == "closed":
                     await websocket.close(code=4409)
                     return

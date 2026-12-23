@@ -189,5 +189,87 @@ class SupportTicketPersistenceTests(unittest.TestCase):
                              "customer-a@example.test", "customer", "Please reopen.")
 
 
+    def test_sla_policy_state_and_audit_schema(self):
+        ticket = create_ticket(
+            self.tenant_a, "sla-customer@example.test", "SLA schema validation",
+            "technical", "normal", "Validate the SLA foundation.",
+        )
+        ticket_id = UUID(ticket["id"])
+        policy_id = uuid4()
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """INSERT INTO picho_support_sla_policies
+                       (id,tenant_id,priority,response_target_minutes,resolution_target_minutes)
+                       VALUES (%s,%s,'normal',60,480)""",
+                    (policy_id, self.tenant_a),
+                )
+                cursor.execute(
+                    """INSERT INTO picho_support_ticket_sla
+                       (ticket_id,policy_id,priority,response_target_minutes,
+                        resolution_target_minutes,first_response_due_at,resolution_due_at)
+                       VALUES (%s,%s,'normal',60,480,NOW()+INTERVAL '1 hour',
+                               NOW()+INTERVAL '8 hours')""",
+                    (ticket_id, policy_id),
+                )
+                cursor.execute(
+                    """INSERT INTO picho_support_sla_audit_events
+                       (id,ticket_id,event_type,actor_role,actor_identifier,details)
+                       VALUES (%s,%s,'policy_assigned','system','sla-engine',
+                               '{"priority":"normal"}'::jsonb)""",
+                    (uuid4(), ticket_id),
+                )
+                cursor.execute(
+                    """SELECT p.priority,s.state,s.response_target_minutes,
+                              s.resolution_target_minutes,a.event_type
+                       FROM picho_support_ticket_sla s
+                       JOIN picho_support_sla_policies p ON p.id=s.policy_id
+                       JOIN picho_support_sla_audit_events a ON a.ticket_id=s.ticket_id
+                       WHERE s.ticket_id=%s""",
+                    (ticket_id,),
+                )
+                row = cursor.fetchone()
+                self.assertEqual(row, ("normal", "active", 60, 480, "policy_assigned"))
+
+        # A second policy for the same tenant and priority is rejected.
+        with self.assertRaises(psycopg.errors.UniqueViolation):
+            with psycopg.connect(
+                host=os.getenv("PGHOST", "127.0.0.1"),
+                port=int(os.getenv("PGPORT", "5432")),
+                dbname=os.getenv("PGDATABASE", "picho"),
+                user=os.getenv("PGUSER", "picho"),
+                password=os.getenv("PGPASSWORD", ""),
+            ) as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """INSERT INTO picho_support_sla_policies
+                           (id,tenant_id,priority,response_target_minutes,resolution_target_minutes)
+                           VALUES (%s,%s,'normal',30,240)""",
+                        (uuid4(), self.tenant_a),
+                    )
+
+        with self.assertRaises(psycopg.errors.CheckViolation):
+            with psycopg.connect(
+                host=os.getenv("PGHOST", "127.0.0.1"),
+                port=int(os.getenv("PGPORT", "5432")),
+                dbname=os.getenv("PGDATABASE", "picho"),
+                user=os.getenv("PGUSER", "picho"),
+                password=os.getenv("PGPASSWORD", ""),
+            ) as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """INSERT INTO picho_support_sla_policies
+                           (id,priority,response_target_minutes,resolution_target_minutes)
+                           VALUES (%s,'urgent',0,60)""",
+                        (uuid4(),),
+                    )
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -10,6 +10,8 @@ class SupportNotificationMessageTests(unittest.TestCase):
         self.env = patch.dict(os.environ, {
             "PICHO_PUBLIC_BASE_URL": "https://hosting.example.test",
             "PICHO_SUPPORT_EMAIL": "support@example.test",
+            "PICHO_EMAIL_SMTP_HOST": "smtp.example.test",
+            "PICHO_EMAIL_FROM": "no-reply@example.test",
         })
         self.env.start()
 

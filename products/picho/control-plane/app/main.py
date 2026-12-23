@@ -551,7 +551,7 @@ def admin_connect_live_chat(
         raise HTTPException(status_code=404, detail="live_chat_conversation_not_found")
     if conversation["status"] == "closed":
         raise HTTPException(status_code=409, detail="live_chat_conversation_closed")
-    conversation = update_live_chat_conversation(conversation_id, status="active")
+    conversation = update_live_chat_conversation(conversation_id, status="active", assigned_to=identity["sub"], set_assigned_to=True)
     token = issue_live_chat_socket_ticket(conversation_id, identity["sub"], "operator")
     detail = get_live_chat_conversation(conversation_id, include_messages=True)
     messages = detail.get("messages", []) if detail else []

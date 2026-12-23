@@ -64,7 +64,7 @@ Still required before production mail activation:
 - Isolated runtime test of DNS challenge expiry and resolver behavior.
 - Real DNS verification using an operator-controlled mail hostname and test domain.
 - Stable public mail IP, A/AAAA and PTR alignment, provider permission for inbound/outbound TCP/25.
-- Rspamd DKIM signing using the provisioned private key, plus SPF/DMARC alignment tests at external receivers.
+- Runtime Rspamd DKIM signing using the provisioned private key, plus SPF/DMARC alignment tests at external receivers. The Rspamd integration code is implemented in PH-MAIL-05; runtime qualification remains outstanding.
 - Monitoring, abuse controls, backup/restore and full PH-MAIL-08 production acceptance.
 
 Keep `PICHO_MAIL_SERVICE_ENABLED=false`, the Compose mail profile disabled and public mail ports closed until the PH-MAIL-08 release gate is approved.

@@ -1,0 +1,45 @@
+import unittest
+from uuid import uuid4
+from fastapi.testclient import TestClient
+from app.auth import issue_access_token
+from app.main import app
+
+SECRET = "test-only-secret-with-at-least-32-bytes"
+
+class MailApiBoundaryTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(app)
+        self.tenant = str(uuid4())
+        self.customer_headers = {"Authorization":"Bearer " + issue_access_token(
+            "mail-customer@example.test","customer",SECRET,tenant_id=self.tenant)}
+        self.operator_headers = {"Authorization":"Bearer " + issue_access_token(
+            "operator@example.test","operator",SECRET)}
+
+    def tearDown(self):
+        self.client.close()
+
+    def test_mail_routes_require_authentication(self):
+        response = self.client.get("/api/v1/customer/mail/domains")
+        self.assertEqual(response.status_code,401)
+
+    def test_customer_mail_domain_validation_fails_before_database_access(self):
+        response = self.client.post("/api/v1/customer/mail/domains",
+            headers=self.customer_headers,json={"domain_name":"not a domain"})
+        self.assertEqual(response.status_code,422)
+        self.assertEqual(response.json()["detail"],"invalid_mail_domain")
+
+    def test_operator_only_mail_overview_rejects_customer(self):
+        response = self.client.get("/api/v1/admin/mail/overview",headers=self.customer_headers)
+        self.assertEqual(response.status_code,403)
+
+    def test_customer_mailbox_api_rejects_operator(self):
+        response = self.client.get("/api/v1/customer/mail/mailboxes",headers=self.operator_headers)
+        self.assertEqual(response.status_code,403)
+
+    def test_mailbox_password_minimum_is_enforced(self):
+        response = self.client.post(f"/api/v1/customer/mail/domains/{uuid4()}/mailboxes",
+            headers=self.customer_headers,json={"local_part":"info","password":"short"})
+        self.assertEqual(response.status_code,422)
+
+if __name__ == "__main__":
+    unittest.main()

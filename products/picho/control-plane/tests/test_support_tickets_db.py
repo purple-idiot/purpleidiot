@@ -364,11 +364,10 @@ class SupportTicketPersistenceTests(unittest.TestCase):
         ) as connection:
             with connection.cursor() as cursor:
                 cursor.execute(
-                    """INSERT INTO picho_support_ticket_sla
-                       (ticket_id,priority,response_target_minutes,resolution_target_minutes,
-                        first_response_due_at,resolution_due_at)
-                       VALUES (%s,'urgent',15,60,NOW()-INTERVAL '2 minutes',
-                               NOW()-INTERVAL '1 minute')""",
+                    """UPDATE picho_support_ticket_sla
+                       SET first_response_due_at=NOW()-INTERVAL '2 minutes',
+                           resolution_due_at=NOW()-INTERVAL '1 minute'
+                       WHERE ticket_id=%s""",
                     (ticket_id,),
                 )
 

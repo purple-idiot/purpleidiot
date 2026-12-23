@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
+import psycopg
 from fastapi.testclient import TestClient
 
 from app.auth import issue_access_token
@@ -55,7 +56,7 @@ class SupportSlaRuleAdminApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.json(), saved)
 
-        with patch("app.main.save_sla_rule", side_effect=__import__("psycopg").errors.UniqueViolation("duplicate")):
+        with patch("app.main.save_sla_rule", side_effect=psycopg.errors.UniqueViolation("duplicate")):
             conflict = self.client.post(
                 "/api/v1/admin/support/sla/rules", json=self.payload, headers=headers)
         self.assertEqual(conflict.status_code, 409)

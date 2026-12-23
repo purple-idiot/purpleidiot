@@ -1,4 +1,4 @@
-name: Picho Hosting — PH-01 to PH-10.3.2
+name: Picho Hosting — PH-01 to PH-10.3.3
 
 on:
   push:
@@ -33,7 +33,7 @@ jobs:
         working-directory: products/picho/control-plane
         run: python -m pip install -r test-requirements.txt
       - name: Check console JavaScript syntax
-        run: node --check products/picho/control-plane/console/app.js && node --check products/picho/control-plane/console/picho-api.js && node --check products/picho/control-plane/console/picho-tickets.js
+        run: node --check products/picho/control-plane/console/app.js && node --check products/picho/control-plane/console/picho-api.js && node --check products/picho/control-plane/console/picho-tickets.js && node --check products/picho/control-plane/console/picho-notifications.js
       - name: Run control-plane tests
         working-directory: products/picho/control-plane
         env:

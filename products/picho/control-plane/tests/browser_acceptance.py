@@ -266,8 +266,13 @@ def main() -> int:
                 complaint_row.get_by_text("investigating", exact=True).wait_for()
                 operator.once("dialog", lambda dialog: dialog.accept("Reviewed browser acceptance complaint."))
                 complaint_row.locator('[data-mail-complaint-status="actioned"]').click()
-                complaint_row = operator.locator("tr").filter(has_text=complaint_summary)
-                complaint_row.get_by_text("actioned", exact=True).wait_for()
+                operator.wait_for_function(
+                    """summary => Array.from(document.querySelectorAll("tr")).some(
+                        row => row.textContent.includes(summary) && row.textContent.includes("actioned")
+                    )""",
+                    arg=complaint_summary,
+                    timeout=30000,
+                )
 
                 from app.mail_operations import sync_alerts
                 alert_key = "mail-provisioning:browser-acceptance-" + os.urandom(5).hex()

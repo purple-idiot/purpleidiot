@@ -94,6 +94,8 @@ def add_mailbox(domain_id:UUID,req:MailboxIn,who=Depends(customer)):
             domain=c.fetchone()
             if not domain: raise HTTPException(404,"mail_domain_not_found")
             if domain["status"] not in ("verified","active"): raise HTTPException(409,"mail_domain_not_ready")
+            c.execute("SELECT 1 FROM picho_mail_aliases WHERE domain_id=%s AND local_part=%s AND status='active'",(domain_id,local))
+            if c.fetchone(): raise HTTPException(409,"mail_address_already_exists")
             try:
                 hash_password_value=hash_password(req.password)
                 c.execute("""INSERT INTO picho_mailboxes(id,tenant_id,domain_id,local_part,password_hash,quota_bytes)
@@ -171,13 +173,19 @@ def delete_mailbox(mailbox_id:UUID,who=Depends(customer)):
 @router.post("/api/v1/customer/mail/domains/{domain_id}/aliases",status_code=201)
 def add_alias(domain_id:UUID,req:AliasIn,who=Depends(customer)):
     local=req.local_part.strip().lower(); dest=req.destination.strip().lower()
-    if not LOCAL.fullmatch(local) or not re.fullmatch(r"[^@\s]+@[^@\s]+",dest): raise HTTPException(422,"invalid_mail_alias")
+    if "@" not in dest:
+        raise HTTPException(422,"invalid_mail_alias")
+    dest_local,dest_domain=dest.rsplit("@",1)
+    if not LOCAL.fullmatch(local) or not LOCAL.fullmatch(dest_local) or not DOMAIN.fullmatch(dest_domain):
+        raise HTTPException(422,"invalid_mail_alias")
     with connect() as db:
         with db.cursor() as c:
             c.execute("SELECT status FROM picho_mail_domains WHERE id=%s AND tenant_id=%s",(domain_id,who["tenant_id"]))
             d=c.fetchone()
             if not d: raise HTTPException(404,"mail_domain_not_found")
             if d["status"] not in ("verified","active"): raise HTTPException(409,"mail_domain_not_ready")
+            c.execute("SELECT 1 FROM picho_mailboxes WHERE domain_id=%s AND local_part=%s AND status NOT IN ('deleted','deleting')",(domain_id,local))
+            if c.fetchone(): raise HTTPException(409,"mail_address_already_exists")
             try:
                 c.execute("INSERT INTO picho_mail_aliases(id,tenant_id,domain_id,local_part,destination) VALUES(%s,%s,%s,%s,%s) RETURNING id,domain_id,local_part,destination,status,created_at",
                     (uuid4(),who["tenant_id"],domain_id,local,dest))

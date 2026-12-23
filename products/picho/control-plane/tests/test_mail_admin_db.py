@@ -36,7 +36,7 @@ class MailboxDatabaseTests(unittest.TestCase):
         # PH-MAIL-04 will replace this controlled fixture transition with DNS verification.
         with connect() as db:
             with db.cursor() as c:
-                c.execute("UPDATE picho_mail_domains SET status='verified' WHERE id=%s",(domain_id,))
+                c.execute("UPDATE picho_mail_domains SET status='verified',dns_status='verified' WHERE id=%s",(domain_id,))
         created = self.client.post(f"/api/v1/customer/mail/domains/{domain_id}/mailboxes",
             headers=self.headers,json={"local_part":"info","password":"correct-horse-battery-staple","quota_bytes":10485760})
         self.assertEqual(created.status_code,201,created.text)

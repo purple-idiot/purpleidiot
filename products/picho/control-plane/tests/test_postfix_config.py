@@ -45,6 +45,21 @@ class PostfixConfigurationTests(unittest.TestCase):
         self.assertIn("milter_protocol = 6", self.main)
         self.assertIn("condition: service_healthy", COMPOSE.split("  rspamd:", 1)[1].split("  postfix:", 1)[0])
 
+    def test_authenticated_submission_has_connection_message_and_recipient_limits(self):
+        self.assertIn("smtpd_client_connection_rate_limit=20", self.master)
+        self.assertIn("smtpd_client_connection_count_limit=10", self.master)
+        self.assertIn("smtpd_client_message_rate_limit=60", self.master)
+        self.assertIn("smtpd_client_recipient_rate_limit=100", self.master)
+
+    def test_mail_operations_worker_is_opt_in_and_has_no_public_ports(self):
+        block = COMPOSE.split("  mail-operations-worker:", 1)[1].split("  notification-worker:", 1)[0]
+        self.assertIn('profiles: ["mail"]', block)
+        self.assertIn('command: ["python", "-m", "app.mail_operations"]', block)
+        self.assertIn("PICHO_MAIL_ALERT_PENDING_THRESHOLD", block)
+        self.assertIn("PICHO_SUPPORT_EMAIL", block)
+        self.assertNotIn("ports:", block)
+        self.assertNotIn("/var/run/docker.sock", block)
+
     def test_tls_is_required_before_postfix_starts(self):
         self.assertIn("fullchain.pem", self.entrypoint)
         self.assertIn("privkey.pem", self.entrypoint)

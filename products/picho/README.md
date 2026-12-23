@@ -118,10 +118,11 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Response and resolution deadlines are calculated using the policy's business calendar (or the tenant/platform default calendar) and stored with an immutable per-ticket target snapshot.
 - Ticket creation, initial customer reply, notification outbox insertion and SLA initialization share one PostgreSQL transaction. If the required policy or calendar is not configured, ticket creation fails explicitly with HTTP 503 rather than silently creating an untracked ticket.
 - The first public operator reply records the first-response timestamp exactly once. Private operator notes do not count.
-- Moving a ticket to waiting_customer pauses its SLA. Returning it to an active status resumes it and extends outstanding deadlines by the recorded paused interval.
+- Moving a ticket to waiting_customer pauses its SLA. Returning it to an active status resumes it and extends outstanding deadlines only by business-calendar time elapsed during the pause; weekends, holidays and closed intervals are excluded.
 - Resolving/closing a ticket completes the SLA; reopening it reactivates the SLA and calculates a fresh resolution deadline. First-response history is retained.
 - Priority changes select the matching tenant/platform policy, refresh the target snapshot and recalculate outstanding deadlines.
 - SLA audit events are written in the same transaction as ticket lifecycle changes and retain actor attribution.
+- The operator dashboard exposes paused tickets as a distinct bucket and does not misclassify their frozen deadlines as active breaches.
 - Added lifecycle unit coverage for initialization, first-response idempotency, pause, resume and resolution. Full CI/PostgreSQL qualification is pending.
 
 **Operational prerequisite:** configure enabled SLA policies for every ticket priority and an enabled business calendar with working intervals before accepting support tickets. No target values or business hours are invented or seeded.

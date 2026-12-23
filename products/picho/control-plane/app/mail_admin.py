@@ -1,7 +1,7 @@
 """Tenant-scoped mailbox administration foundation for Picho Mail."""
 from __future__ import annotations
 import hashlib, json, os, re, secrets
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID, uuid4
 import psycopg
 from passlib.hash import sha512_crypt
@@ -347,3 +347,152 @@ def admin_mail_domain_action(domain_id:UUID,action:str,who=Depends(operator)):
                     "mailbox_reactivated",mailbox["id"],{"reason":"domain_reactivated"})
             audit(cur,{"tenant_id":domain["tenant_id"],"sub":who["sub"]},"domain_reactivated",domain_id)
             return {"status":"verified","mailboxes_queued":len(mailboxes)}
+
+
+class AbuseReportIn(BaseModel):
+    domain_id: UUID | None = None
+    mailbox_id: UUID | None = None
+    source: Literal["provider_feedback_loop", "customer_report", "operator_report", "external_provider"]
+    category: Literal["spam", "phishing", "malware", "spoofing", "abuse", "delivery", "other"]
+    provider_reference: str | None = Field(default=None, min_length=1, max_length=255)
+    recipient_address: str | None = Field(default=None, max_length=254)
+    summary: str = Field(min_length=1, max_length=1000)
+
+
+class AbuseReportUpdate(BaseModel):
+    status: Literal["investigating", "actioned", "dismissed"]
+    resolution_note: str | None = Field(default=None, max_length=1000)
+
+
+@router.post("/api/v1/admin/mail/complaints", status_code=201)
+def create_mail_complaint(req: AbuseReportIn, who=Depends(operator)):
+    if req.domain_id is None and req.mailbox_id is None:
+        raise HTTPException(422, "mail_complaint_target_required")
+    with connect() as db:
+        with db.cursor() as cur:
+            tenant_id = None
+            if req.domain_id is not None:
+                cur.execute("SELECT tenant_id FROM picho_mail_domains WHERE id=%s", (req.domain_id,))
+                domain = cur.fetchone()
+                if not domain:
+                    raise HTTPException(404, "mail_complaint_domain_not_found")
+                tenant_id = domain["tenant_id"]
+            if req.mailbox_id is not None:
+                cur.execute("SELECT tenant_id,domain_id FROM picho_mailboxes WHERE id=%s", (req.mailbox_id,))
+                mailbox = cur.fetchone()
+                if not mailbox:
+                    raise HTTPException(404, "mail_complaint_mailbox_not_found")
+                if tenant_id is not None and (tenant_id != mailbox["tenant_id"] or req.domain_id != mailbox["domain_id"]):
+                    raise HTTPException(422, "mail_complaint_target_mismatch")
+                tenant_id = mailbox["tenant_id"]
+            report_id = uuid4()
+            try:
+                cur.execute(
+                    """INSERT INTO picho_mail_abuse_reports
+                       (id,tenant_id,domain_id,mailbox_id,source,category,provider_reference,
+                        recipient_address,summary,created_by,updated_by)
+                       VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                       RETURNING id,tenant_id,domain_id,mailbox_id,source,category,
+                                 provider_reference,recipient_address,summary,status,created_at""",
+                    (report_id, tenant_id, req.domain_id, req.mailbox_id, req.source,
+                     req.category, req.provider_reference, req.recipient_address,
+                     req.summary.strip(), who["sub"], who["sub"]),
+                )
+            except psycopg.errors.UniqueViolation as exc:
+                raise HTTPException(409, "mail_complaint_provider_reference_exists") from exc
+            row = cur.fetchone()
+            audit(cur, {"tenant_id": tenant_id, "sub": who["sub"]},
+                  "mail_abuse_reported", report_id,
+                  {"source": req.source, "category": req.category})
+            return record(row)
+
+
+@router.get("/api/v1/admin/mail/complaints")
+def list_mail_complaints(status: str | None = None, limit: int = 100, who=Depends(operator)):
+    if not 1 <= limit <= 200:
+        raise HTTPException(422, "invalid_limit")
+    allowed = {"new", "investigating", "actioned", "dismissed"}
+    if status is not None and status not in allowed:
+        raise HTTPException(422, "invalid_complaint_status")
+    with connect() as db:
+        with db.cursor() as cur:
+            cur.execute(
+                """SELECT r.id,r.tenant_id,t.name AS tenant_name,r.domain_id,d.domain_name,
+                          r.mailbox_id,b.local_part,r.source,r.category,r.provider_reference,
+                          r.recipient_address,r.summary,r.status,r.resolution_note,
+                          r.created_by,r.updated_by,r.created_at,r.updated_at
+                   FROM picho_mail_abuse_reports r
+                   JOIN picho_tenants t ON t.id=r.tenant_id
+                   LEFT JOIN picho_mail_domains d ON d.id=r.domain_id
+                   LEFT JOIN picho_mailboxes b ON b.id=r.mailbox_id
+                   WHERE (%s IS NULL OR r.status=%s)
+                   ORDER BY r.created_at DESC LIMIT %s""",
+                (status, status, limit),
+            )
+            return [record(row) for row in cur.fetchall()]
+
+
+@router.patch("/api/v1/admin/mail/complaints/{report_id}")
+def update_mail_complaint(report_id: UUID, req: AbuseReportUpdate, who=Depends(operator)):
+    if req.status in ("actioned", "dismissed") and not (req.resolution_note or "").strip():
+        raise HTTPException(422, "complaint_resolution_note_required")
+    with connect() as db:
+        with db.cursor() as cur:
+            cur.execute(
+                """UPDATE picho_mail_abuse_reports
+                   SET status=%s,resolution_note=%s,updated_by=%s,updated_at=NOW()
+                   WHERE id=%s AND status IN ('new','investigating')
+                   RETURNING id,tenant_id,status,category""",
+                (req.status, (req.resolution_note or "").strip() or None,
+                 who["sub"], report_id),
+            )
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(404, "open_mail_complaint_not_found")
+            audit(cur, {"tenant_id": row["tenant_id"], "sub": who["sub"]},
+                  "mail_abuse_report_updated", row["id"],
+                  {"status": req.status, "category": row["category"]})
+            return record(row)
+
+
+@router.get("/api/v1/admin/mail/operations/alerts")
+def list_mail_operations_alerts(status: str | None = None, limit: int = 100, who=Depends(operator)):
+    if not 1 <= limit <= 200:
+        raise HTTPException(422, "invalid_limit")
+    allowed = {"open", "acknowledged", "resolved"}
+    if status is not None and status not in allowed:
+        raise HTTPException(422, "invalid_alert_status")
+    with connect() as db:
+        with db.cursor() as cur:
+            cur.execute(
+                """SELECT id,alert_key,severity,title,details,status,notification_status,
+                          notification_attempts,last_error_code,occurrence_count,
+                          first_seen_at,last_seen_at,acknowledged_by,acknowledged_at,
+                          resolved_at,created_at,updated_at
+                   FROM picho_mail_ops_alerts
+                   WHERE (%s IS NULL OR status=%s)
+                   ORDER BY CASE severity WHEN 'critical' THEN 0 ELSE 1 END,
+                            last_seen_at DESC LIMIT %s""",
+                (status, status, limit),
+            )
+            return [record(row) for row in cur.fetchall()]
+
+
+@router.post("/api/v1/admin/mail/operations/alerts/{alert_id}/acknowledge")
+def acknowledge_mail_operations_alert(alert_id: UUID, who=Depends(operator)):
+    with connect() as db:
+        with db.cursor() as cur:
+            cur.execute(
+                """UPDATE picho_mail_ops_alerts
+                   SET status='acknowledged',acknowledged_by=%s,acknowledged_at=NOW(),
+                       updated_at=NOW()
+                   WHERE id=%s AND status='open'
+                   RETURNING id,alert_key,status,acknowledged_by,acknowledged_at""",
+                (who["sub"], alert_id),
+            )
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(409, "open_mail_alert_not_found")
+            # Alert audit records are tenantless operational events; retain them in
+            # the alert row instead of fabricating a tenant identity.
+            return record(row)

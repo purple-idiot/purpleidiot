@@ -18,7 +18,7 @@ class DovecotConfigTests(unittest.TestCase):
         sql = (DEPLOY / "dovecot" / "dovecot-sql.conf.ext").read_text()
         self.assertIn("default_pass_scheme = SHA512-CRYPT", sql)
         self.assertIn("b.password_hash AS password", sql)
-        self.assertIn("b.tenant_id=d.tenant_id", sql)
+        self.assertIn("d.tenant_id=b.tenant_id", sql)
         self.assertIn("b.status='active'", sql)
         self.assertIn("d.status IN ('verified','active')", sql)
         self.assertIn("b.quota_bytes", sql)
@@ -31,12 +31,12 @@ class DovecotConfigTests(unittest.TestCase):
 
     def test_compose_dovecot_is_mail_profile_only_and_not_publicly_published(self):
         compose = (DEPLOY / "compose.yaml").read_text()
-        block = compose.split("\\n  dovecot:\\n", 1)[1].split("\\n  notification-worker:\\n", 1)[0]
+        block = compose.split("\n  dovecot:\n", 1)[1].split("\n  notification-worker:\n", 1)[0]
         self.assertIn('profiles: ["mail"]', block)
         self.assertIn("picho_mail_vmail:/var/mail/vhosts", block)
         self.assertIn("picho_mail", block)
         self.assertIn("picho_data", block)
-        self.assertNotIn("\\n    ports:", block)
+        self.assertNotIn("\n    ports:", block)
         self.assertIn('expose:', block)
         self.assertIn('"993"', block)
         self.assertIn('"24"', block)

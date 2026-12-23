@@ -2,7 +2,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from app.support_notifications import _message
+from app.support_notifications import _message, delivery_configured
 
 
 class SupportNotificationMessageTests(unittest.TestCase):
@@ -52,6 +52,11 @@ class SupportNotificationMessageTests(unittest.TestCase):
                     "event_type": "customer_replied",
                     "payload": {"subject": "Need help"},
                 })
+
+    def test_worker_waits_until_complete_delivery_configuration_exists(self):
+        self.assertTrue(delivery_configured())
+        with patch.dict(os.environ, {"PICHO_EMAIL_SMTP_HOST": ""}):
+            self.assertFalse(delivery_configured())
 
     def test_public_base_url_must_be_configured(self):
         with patch.dict(os.environ, {"PICHO_PUBLIC_BASE_URL": ""}):

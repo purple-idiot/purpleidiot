@@ -109,7 +109,8 @@ def initialize_ticket_sla(cursor, ticket_id, tenant_id, priority, actor_identifi
     _audit(cursor, ticket_id, "policy_assigned", "system", actor_identifier,
            {"policy_id": str(policy["id"]), "priority": priority})
     _audit(cursor, ticket_id, "deadlines_calculated", "system", actor_identifier,
-           {key: value.isoformat() for key, value in deadlines.items()})
+           {key: value.isoformat() for key, value in deadlines.items()
+            if key != "business_calendar_id"})
 
 
 def record_first_response(cursor, ticket_id, actor_identifier):
@@ -185,6 +186,7 @@ def sync_ticket_sla(cursor, ticket_id, tenant_id, old_status, new_status,
             """UPDATE picho_support_ticket_sla SET state='active',paused_at=NULL,
                resolved_at=NULL,policy_id=%s,priority=%s,
                response_target_minutes=%s,resolution_target_minutes=%s,
+               business_calendar_id=%s,
                first_response_due_at=CASE WHEN first_responded_at IS NULL
                  THEN %s ELSE first_response_due_at END,
                resolution_due_at=%s,updated_at=%s WHERE ticket_id=%s""",

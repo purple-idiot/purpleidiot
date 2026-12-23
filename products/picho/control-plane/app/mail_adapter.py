@@ -93,7 +93,7 @@ def _write_map(name: str, entries: dict[str, str]) -> None:
             os.unlink(temp_name)
 
 
-def _save_maps(changes: dict[str, dict[str, str]]) -> None:
+def _save_maps(changes: dict[str, dict[str, str | None]]) -> None:
     MAP_ROOT.mkdir(parents=True, exist_ok=True)
     lock_path = MAP_ROOT / ".adapter.lock"
     with lock_path.open("a+") as lock:
@@ -154,8 +154,8 @@ def _apply(path: str, payload: dict) -> dict:
         UUID(match.group(1))
         local, domain, email = _address(payload.get("email"))
         aliases = _read_map("virtual_aliases")
-        aliases = {k: v for k, v in aliases.items() if v.lower() != email}
-        _save_maps({"virtual_mailboxes": {email: None}, "virtual_aliases": aliases})
+        alias_removals = {key: None for key, value in aliases.items() if value.lower() == email}
+        _save_maps({"virtual_mailboxes": {email: None}, "virtual_aliases": alias_removals})
         return {"status": "deleted", "email": email}
 
     if path == "/v1/aliases" and payload.get("_method") == "POST":

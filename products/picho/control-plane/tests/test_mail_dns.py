@@ -1,0 +1,34 @@
+import os, unittest
+from unittest.mock import patch
+from uuid import uuid4
+from fastapi.testclient import TestClient
+from app.auth import issue_access_token
+from app.main import app
+
+SECRET="test-only-secret-with-at-least-32-bytes"
+
+class MailDnsBoundaryTests(unittest.TestCase):
+    def setUp(self):
+        self.env=patch.dict(os.environ,{"PICHO_AUTH_SECRET":SECRET,
+            "PICHO_BOOTSTRAP_EMAIL":"operator@example.test",
+            "PICHO_BOOTSTRAP_PASSWORD":"test-only-password"})
+        self.env.start()
+        self.client=TestClient(app)
+        self.headers={"Authorization":"Bearer "+issue_access_token(
+            "mail-owner@example.test","customer",SECRET,tenant_id=str(uuid4()))}
+
+    def tearDown(self):
+        self.client.close()
+        self.env.stop()
+
+    def test_mail_dns_challenge_requires_authentication(self):
+        response=self.client.post("/api/v1/customer/mail/domains/"+str(uuid4())+"/dns/challenge")
+        self.assertEqual(response.status_code,401)
+
+    def test_dns_status_requires_customer_role(self):
+        operator={"Authorization":"Bearer "+issue_access_token("operator@example.test","operator",SECRET)}
+        response=self.client.get("/api/v1/customer/mail/domains/"+str(uuid4())+"/dns/status",headers=operator)
+        self.assertEqual(response.status_code,403)
+
+if __name__=="__main__":
+    unittest.main()

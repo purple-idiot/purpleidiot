@@ -21,7 +21,7 @@ def connect():
 def hash_password(value: str) -> str:
     salt=secrets.token_bytes(16); rounds=310000
     digest=hashlib.pbkdf2_hmac("sha256",value.encode(),salt,rounds)
-    return f"pbkdf2_sha256\${rounds}\${salt.hex()}\${digest.hex()}"
+    return "pbkdf2_sha256$" + str(rounds) + "$" + salt.hex() + "$" + digest.hex()
 
 def record(row):
     return {k:(str(v) if isinstance(v,UUID) else v) for k,v in row.items()}

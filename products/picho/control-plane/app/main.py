@@ -26,6 +26,7 @@ from app.domains import create_domain, list_domains, list_all_domains, verify_do
 from app.publishing import enqueue_publication, publication_status, rollback_release
 from app.security import enforce_login_rate_limit, enforce_registration_rate_limit, enforce_verification_resend_rate_limit
 from app.email_delivery import send_verification_email
+from app.tickets import (create_ticket, list_customer_tickets, list_admin_tickets, get_ticket, add_ticket_reply, update_ticket)
 
 app = FastAPI(
     title="Picho Hosting Control Plane",
@@ -62,6 +63,28 @@ class SiteRequest(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     slug: str = Field(min_length=2, max_length=48, pattern=r"^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$")
     plan: str = Field(default="shared", pattern=r"^(shared|dedicated)$")
+
+
+class TicketCreateRequest(BaseModel):
+    subject: str = Field(min_length=5, max_length=160)
+    category: str = Field(pattern=r"^(website|domain|billing|account|technical|other)$")
+    priority: str = Field(default="normal", pattern=r"^(low|normal|high)$")
+    body: str = Field(min_length=1, max_length=10000)
+
+
+class TicketReplyRequest(BaseModel):
+    body: str = Field(min_length=1, max_length=10000)
+
+
+class AdminTicketReplyRequest(BaseModel):
+    body: str = Field(min_length=1, max_length=10000)
+    internal_note: bool = False
+
+
+class TicketUpdateRequest(BaseModel):
+    status: str | None = Field(default=None, pattern=r"^(open|in_progress|waiting_customer|resolved|closed)$")
+    priority: str | None = Field(default=None, pattern=r"^(low|normal|high|urgent)$")
+    assigned_to: str | None = Field(default=None, max_length=254)
 
 
 def customer_identity(identity: dict = Depends(current_identity)) -> dict:
@@ -390,6 +413,77 @@ def customer_create_site(request: SiteRequest, identity: dict = Depends(customer
         return create_site(identity["tenant_id"], request.name, request.slug, request.plan)
     except psycopg.errors.UniqueViolation as exc:
         raise HTTPException(status_code=409, detail="site_slug_already_exists") from exc
+
+@app.post("/api/v1/customer/tickets", status_code=201, tags=["customer support"])
+def customer_create_ticket(request: TicketCreateRequest, identity: dict = Depends(customer_identity)) -> dict[str, object]:
+    return create_ticket(identity["tenant_id"], identity["sub"], request.subject,
+                         request.category, request.priority, request.body)
+
+
+@app.get("/api/v1/customer/tickets", tags=["customer support"])
+def customer_tickets(identity: dict = Depends(customer_identity)) -> list[dict[str, object]]:
+    return list_customer_tickets(identity["tenant_id"])
+
+
+@app.get("/api/v1/customer/tickets/{ticket_id}", tags=["customer support"])
+def customer_ticket_detail(ticket_id: UUID, identity: dict = Depends(customer_identity)) -> dict[str, object]:
+    ticket = get_ticket(ticket_id, tenant_id=identity["tenant_id"], include_internal=False)
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="ticket_not_found")
+    return ticket
+
+
+@app.post("/api/v1/customer/tickets/{ticket_id}/replies", status_code=201, tags=["customer support"])
+def customer_ticket_reply(ticket_id: UUID, request: TicketReplyRequest,
+                          identity: dict = Depends(customer_identity)) -> dict[str, object]:
+    try:
+        reply = add_ticket_reply(ticket_id, identity["tenant_id"], identity["sub"],
+                                 "customer", request.body, internal_note=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if reply is None:
+        raise HTTPException(status_code=404, detail="ticket_not_found")
+    return reply
+
+
+@app.get("/api/v1/admin/tickets", tags=["admin support"])
+def admin_tickets(status: str | None = Query(default=None, pattern=r"^(open|in_progress|waiting_customer|resolved|closed)$"),
+                  limit: int = Query(default=100, ge=1, le=200),
+                  identity: dict = Depends(operator_identity)) -> list[dict[str, object]]:
+    return list_admin_tickets(status=status, limit=limit)
+
+
+@app.get("/api/v1/admin/tickets/{ticket_id}", tags=["admin support"])
+def admin_ticket_detail(ticket_id: UUID, identity: dict = Depends(operator_identity)) -> dict[str, object]:
+    ticket = get_ticket(ticket_id, include_internal=True)
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="ticket_not_found")
+    return ticket
+
+
+@app.patch("/api/v1/admin/tickets/{ticket_id}", tags=["admin support"])
+def admin_update_ticket(ticket_id: UUID, request: TicketUpdateRequest,
+                        identity: dict = Depends(operator_identity)) -> dict[str, object]:
+    fields = request.model_fields_set
+    ticket = update_ticket(ticket_id, status=request.status, priority=request.priority,
+                           assigned_to=request.assigned_to, set_assigned_to="assigned_to" in fields)
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="ticket_not_found")
+    return ticket
+
+
+@app.post("/api/v1/admin/tickets/{ticket_id}/replies", status_code=201, tags=["admin support"])
+def admin_ticket_reply(ticket_id: UUID, request: AdminTicketReplyRequest,
+                       identity: dict = Depends(operator_identity)) -> dict[str, object]:
+    try:
+        reply = add_ticket_reply(ticket_id, None, identity["sub"], "operator",
+                                 request.body, internal_note=request.internal_note)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if reply is None:
+        raise HTTPException(status_code=404, detail="ticket_not_found")
+    return reply
+
 
 @app.post("/api/v1/deployments", status_code=202, tags=["deployments"])
 def submit_deployment(

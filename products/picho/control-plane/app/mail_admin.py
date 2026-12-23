@@ -4,6 +4,7 @@ import hashlib, json, os, re, secrets
 from typing import Any
 from uuid import UUID, uuid4
 import psycopg
+from passlib.hash import sha512_crypt
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from psycopg.rows import dict_row
@@ -19,9 +20,8 @@ def connect():
         password=os.getenv("PGPASSWORD",""),connect_timeout=3,row_factory=dict_row)
 
 def hash_password(value: str) -> str:
-    salt=secrets.token_bytes(16); rounds=310000
-    digest=hashlib.pbkdf2_hmac("sha256",value.encode(),salt,rounds)
-    return "pbkdf2_sha256$" + str(rounds) + "$" + salt.hex() + "$" + digest.hex()
+    # Dovecot-compatible SHA512-CRYPT; plaintext mailbox passwords are never persisted.
+    return sha512_crypt.using(rounds=210000).hash(value)
 
 def record(row):
     return {k:(str(v) if isinstance(v,UUID) else v) for k,v in row.items()}

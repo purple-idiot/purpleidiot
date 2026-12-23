@@ -84,7 +84,6 @@ docker exec "$container" sh -ec '
 '
 
 
-# rspamc performs a symbols scan when given a message file. The fixture is
-# bind-mounted read-only because the Rspamd container root filesystem is read-only.
-docker exec "$container" rspamc -h 127.0.0.1:11334 /tmp/picho-test/message.eml
+# Feed the message on stdin; rspamc reads stdin when no file argument is supplied.
+docker exec -i "$container" rspamc -h 127.0.0.1:11334 < "$work_dir/message.eml"
 echo "PH-MAIL-05 Rspamd runtime smoke test passed"

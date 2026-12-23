@@ -31,9 +31,11 @@
   }
   function nav() {
     if (!adminNav.some(x => x.page === "live-chat")) adminNav.push(
-      {section:"SUPPORT"}, {page:"live-chat",icon:"◉",label:"Live chat"});
+      ...(!adminNav.some(x => x.section === "SUPPORT") ? [{section:"SUPPORT"}] : []),
+      {page:"live-chat",icon:"◉",label:"Live chat"});
     if (!customerNav.some(x => x.page === "live-chat")) customerNav.push(
-      {section:"SUPPORT"}, {page:"live-chat",icon:"◉",label:"Live chat"});
+      ...(!customerNav.some(x => x.section === "SUPPORT") ? [{section:"SUPPORT"}] : []),
+      {page:"live-chat",icon:"◉",label:"Live chat"});
   }
   function messageMarkup(message) {
     const own = (state.mode === "admin" && message.author_role === "operator") ||

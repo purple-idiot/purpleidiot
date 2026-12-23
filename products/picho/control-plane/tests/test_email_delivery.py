@@ -6,7 +6,7 @@ without requiring a company domain or an external SMTP relay.
 import os
 import unittest
 from email.message import EmailMessage
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, patch
 
 from app.email_delivery import send_support_notification, send_verification_email
 
@@ -24,7 +24,7 @@ class EmailDeliveryTests(unittest.TestCase):
             "PICHO_PUBLIC_BASE_URL": "https://console.example.test",
         }, clear=True)
         self.env.start()
-        self.smtp = Mock()
+        self.smtp = MagicMock()
         self.smtp.__enter__ = Mock(return_value=self.smtp)
         self.smtp.__exit__ = Mock(return_value=False)
 

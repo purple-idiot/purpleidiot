@@ -15,6 +15,16 @@ This milestone requires a separately operated mail host or cluster. It is intent
 - Roundcube (or another separately qualified webmail client) is optional and must be deployed behind HTTPS with its own authentication/session security review.
 - PostgreSQL remains the control-plane source of truth. The adapter is idempotent and reconciles mail-server state without database or Docker-socket access.
 
+## PH-MAIL-05 — Rspamd filtering and DKIM signing
+
+**Implementation status: isolated service, Postfix milter wiring and adapter-managed DKIM maps implemented; runtime acceptance pending.**
+
+- Rspamd is opt-in under the Compose `mail` profile and joins only the private mail bridge. It has no published host ports and its DKIM volume is read-only.
+- Postfix routes SMTP and non-SMTP mail through Rspamd. The milter default action is `tempfail`, so mail is deferred if policy scanning/signing is unavailable rather than bypassing the scanner.
+- Rspamd applies initial spam actions: add headers at score 6 and reject at score 15. These thresholds require validation against representative traffic before production use.
+- DKIM signing is restricted to authenticated outbound submission; inbound messages are not re-signed. Per-domain selector and path maps are atomically maintained by the adapter alongside each installed key.
+- Runtime acceptance must verify scanner reachability/isolation, exact-domain key selection, outbound signatures at independent receivers, inbound spam handling, false-positive behavior, fail-closed deferral, retries and restart recovery.
+
 ## PH-MAIL-03 — Private HTTPS provisioning adapter
 
 **Implementation status: adapter code and isolated service implemented; runtime acceptance pending.**
@@ -95,7 +105,7 @@ Use safe temporary-file creation and atomic rename when replacing maps. Do not p
 ### Current limitations
 
 - Dovecot SASL and LMTP endpoints are implemented in PH-MAIL-02. They still require isolated runtime, authentication, IMAP, LMTP, and delivery acceptance before customer use.
-- Rspamd milter integration is not enabled until the Rspamd milestone is installed and qualified.
+- Rspamd milter integration is implemented in PH-MAIL-05: private milter service, Postfix inbound/outbound scanning, authenticated-only DKIM signing, adapter-maintained selector/path maps, and fail-closed temporary deferral. Runtime configuration, delivery, false-positive, and recovery acceptance remain pending.
 - The virtual maps start empty. PH-MAIL-03 populates them from the existing durable queue when configured and started on an isolated host.
 - No public port mapping, DNS change, firewall change, certificate issuance, production deployment or customer mail activation is performed here.
 

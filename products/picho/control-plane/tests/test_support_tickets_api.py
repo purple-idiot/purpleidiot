@@ -70,7 +70,8 @@ class SupportTicketApiTests(unittest.TestCase):
                 json={"status": "in_progress", "priority": "urgent", "assigned_to": "agent@example.test"})
         self.assertEqual(response.status_code, 200)
         update.assert_called_once_with(ticket_id, status="in_progress", priority="urgent",
-            assigned_to="agent@example.test", set_assigned_to=True)
+            assigned_to="agent@example.test", set_assigned_to=True,
+            actor_role="operator", actor_identifier="operator@example.test")
 
     def test_operator_can_add_internal_note(self):
         ticket_id = uuid4()

@@ -11,7 +11,24 @@
     if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
     const response = await fetch(path, {...options, headers});
     const data = response.status === 204 ? null : await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data?.detail || ("Request failed (" + response.status + ")"));
+    if (!response.ok) {
+      const detail = data?.detail;
+      let readable;
+      if (Array.isArray(detail)) {
+        readable = detail.map(item => {
+          if (item && typeof item === "object") {
+            const location = Array.isArray(item.loc) ? item.loc.join(".") : "";
+            return [location, item.msg || item.message || JSON.stringify(item)].filter(Boolean).join(": ");
+          }
+          return String(item);
+        }).join("; ");
+      } else if (detail && typeof detail === "object") {
+        readable = detail.message || detail.error || JSON.stringify(detail);
+      } else {
+        readable = detail;
+      }
+      throw new Error(readable || ("Request failed (" + response.status + ")"));
+    }
     return data;
   }
   function showError(node, error) { if (node) node.textContent = error.message || String(error); }

@@ -74,6 +74,11 @@ def finish_job(job,worker_id,error_code=None):
                       last_error_code=NULL,completed_at=NOW(),updated_at=NOW()
                   WHERE id=%s AND status='processing' AND lease_owner=%s""",
                   (job["id"],worker_id))
+                mailbox_status={"mailbox_create":"active","mailbox_suspend":"suspended",
+                    "mailbox_reactivate":"active","mailbox_delete":"deleted"}.get(job["action"])
+                if mailbox_status:
+                    cur.execute("UPDATE picho_mailboxes SET status=%s,updated_at=NOW() WHERE id=%s AND tenant_id=%s",
+                        (mailbox_status,job["resource_id"],job["tenant_id"]))
             else:
                 dead=int(job["attempts"])>=12
                 delay=min(3600,30*(2**min(int(job["attempts"])-1,7)))
@@ -100,6 +105,9 @@ def run():
     worker_id=os.getenv("PICHO_MAIL_WORKER_ID") or (socket.gethostname()+"-"+uuid4().hex[:8])
     idle=float(os.getenv("PICHO_MAIL_WORKER_IDLE_SECONDS","3"))
     while True:
+        if not (os.getenv("PICHO_MAIL_PROVISIONER_URL") and os.getenv("PICHO_MAIL_PROVISIONER_TOKEN")):
+            time.sleep(max(5,min(idle,60)))
+            continue
         if not process_one(worker_id):
             time.sleep(max(1,min(idle,30)))
 

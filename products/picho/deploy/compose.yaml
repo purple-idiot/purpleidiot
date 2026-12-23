@@ -126,6 +126,7 @@ services:
         condition: service_healthy
     networks:
       - picho_data
+      - picho_mail
     read_only: true
     tmpfs:
       - /tmp
@@ -250,6 +251,8 @@ networks:
   picho_origin:
     driver: bridge
     internal: true
+  picho_mail:
+    driver: bridge
 
 volumes:
   picho_sites:

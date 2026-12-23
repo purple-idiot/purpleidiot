@@ -200,7 +200,7 @@ services:
       - picho_mail_maps:/var/lib/picho-mail/maps
       - picho_mail_adapter_state:/var/lib/picho-mail/state
       - picho_mail_dkim:/var/lib/picho-mail/dkim
-      - ${PICHO_MAIL_ADAPTER_TLS_DIR:-./mail-adapter-tls}:/run/picho-mail/tls:ro
+      - ${PICHO_MAIL_ADAPTER_TLS_DIR:-./mail-adapter-tls}:/run/picho-mail/source-tls:ro
     depends_on:
       postfix:
         condition: service_healthy
@@ -210,6 +210,7 @@ services:
           - ${PICHO_MAIL_ADAPTER_DNS_ALIAS:-mail-adapter.example.invalid}
     read_only: true
     tmpfs:
+      - /run
       - /tmp
     cap_drop:
       - ALL

@@ -141,8 +141,30 @@ def main() -> int:
                 customer.goto(BASE_URL, wait_until="networkidle")
                 customer.locator("#customer-email").fill(email)
                 customer.locator("#customer-password").fill("browser-acceptance-password")
-                customer.locator("#picho-customer-login button[type=submit]").click()
-                customer.get_by_role("heading", name="Your workspace").wait_for()
+                with customer.expect_response(
+                    lambda response: response.url.endswith("/api/v1/customers/token") and response.request.method == "POST",
+                    timeout=30000,
+                ) as login_response_info:
+                    customer.locator("#picho-customer-login button[type=submit]").click()
+                login_response = login_response_info.value
+                try:
+                    login_body = login_response.json()
+                except Exception:
+                    login_body = login_response.text()
+                if login_response.status != 200:
+                    feedback = customer.locator("#customer-login-error").inner_text()
+                    raise AssertionError(
+                        "Customer login API rejected verified account: HTTP "
+                        + str(login_response.status) + " body=" + str(login_body)
+                        + " UI=" + feedback
+                    )
+                try:
+                    customer.get_by_role("heading", name="Your workspace").wait_for(timeout=10000)
+                except Exception as exc:
+                    raise AssertionError(
+                        "Customer login returned HTTP 200 but workspace did not render; "
+                        + "body=" + str(login_body)
+                    ) from exc
                 customer.locator('button[data-page="sites"]').first.click()
                 customer.locator("#site-name").fill("Browser Acceptance Site")
                 customer.locator("#site-slug").fill(site_slug)

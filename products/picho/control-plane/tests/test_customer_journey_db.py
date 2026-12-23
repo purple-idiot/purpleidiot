@@ -28,7 +28,11 @@ def site_archive(body: bytes) -> bytes:
     return stream.getvalue()
 
 
-@unittest.skipUnless(os.getenv("PICHO_RUN_DB_INTEGRATION") == "1",\n                     "requires dedicated PostgreSQL integration job")\nclass CustomerJourneyPostgresTests(unittest.TestCase):
+@unittest.skipUnless(
+    os.getenv("PICHO_RUN_DB_INTEGRATION") == "1",
+    "requires dedicated PostgreSQL integration job",
+)
+class CustomerJourneyPostgresTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.env = patch.dict(os.environ, {
@@ -153,7 +157,6 @@ def site_archive(body: bytes) -> bytes:
             self.assertEqual((published_path / "index.html").read_bytes(), html)
             complete_publication(job)
 
-        # A second tenant must not be able to enumerate this site's releases.
         from app.auth import issue_access_token
         other_tenant = str(UUID(int=int.from_bytes(os.urandom(16), "big")))
         with psycopg.connect(

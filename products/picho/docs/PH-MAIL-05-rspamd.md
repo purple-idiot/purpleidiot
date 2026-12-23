@@ -32,7 +32,7 @@ The initial policy intentionally does not silently discard or quarantine message
 - The adapter writes maps with atomic replacement and newline-delimited entries. The private key remains mode 0640, owned by adapter UID/GID 10001; Rspamd receives supplemental group 10001 to read it. The Rspamd key volume is read-only.
 - The API and adapter continue to keep private keys out of customer responses and logs.
 
-The initial selector default is `picho`. If operators change `PICHO_MAIL_DKIM_SELECTOR`, the Rspamd config's fallback selector must be changed to match. Per-domain selector maps take precedence for provisioned domains.
+The Rspamd fallback selector is `picho`, but fallback is disabled. For provisioned domains, the adapter-generated selector map is authoritative and carries the selector selected by `PICHO_MAIL_DKIM_SELECTOR` at key generation time.
 
 ## Startup ordering and failure behavior
 

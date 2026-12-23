@@ -366,6 +366,7 @@ services:
       ROUNDCUBEMAIL_SMTP_PORT: "587"
       ROUNDCUBEMAIL_DES_KEY: ${PICHO_ROUNDCUBE_DES_KEY:?Set PICHO_ROUNDCUBE_DES_KEY in deploy/.env}
       PICHO_MAIL_HOSTNAME: ${PICHO_MAIL_HOSTNAME:?Set PICHO_MAIL_HOSTNAME in deploy/.env}
+      PICHO_WEBMAIL_HOSTNAME: ${PICHO_WEBMAIL_HOSTNAME:-webmail.invalid}
     expose:
       - "80"
     volumes:
@@ -553,9 +554,10 @@ services:
       - picho_caddy_data:/data
       - picho_caddy_config:/config
     networks:
-      - picho_front
-      - picho_origin
-      - picho_webmail
+      picho_front: {}
+      picho_origin: {}
+      picho_webmail:
+        ipv4_address: 10.254.240.2
     read_only: true
     tmpfs:
       - /tmp
@@ -582,6 +584,9 @@ networks:
   picho_webmail:
     driver: bridge
     internal: true
+    ipam:
+      config:
+        - subnet: 10.254.240.0/24
 
 volumes:
   picho_sites:

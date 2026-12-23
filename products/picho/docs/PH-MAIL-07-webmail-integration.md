@@ -16,9 +16,9 @@ Roundcube uses its own persistent SQLite volume. It receives no Picho PostgreSQL
 ## Network and routing
 
 - Roundcube joins only the private webmail network and isolated mail network.
-- Caddy joins the private webmail network but not the mail network; it cannot directly reach Postfix or Dovecot.
+- Caddy joins the private webmail network but not the mail network; it cannot directly reach Postfix or Dovecot. It uses fixed address `10.254.240.2`, the only trusted proxy address in Roundcube; reserve the `10.254.240.0/24` subnet for this network.
 - Caddy's on-demand TLS authorization permits the configured webmail hostname only when `PICHO_MAIL_SERVICE_ENABLED=true` and the HTTPS URL matches.
-- Roundcube has no host-published ports. Public webmail is HTTPS through Caddy only; SMTP/IMAP remain unexposed by Compose.
+- Roundcube has no host-published ports. Public webmail is HTTPS through Caddy only; SMTP/IMAP remain unexposed by Compose. Roundcube trusts forwarded HTTPS/client headers only from Caddy's fixed private address, uses secure session cookies and rejects unconfigured host headers.
 - With mail disabled, the webmail hostname is denied certificate authorization, even if it matches a customer website hostname.
 
 ## Isolated qualification

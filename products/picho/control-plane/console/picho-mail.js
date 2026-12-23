@@ -54,7 +54,7 @@
       const stat=(label,value)=>'<div class="stat"><div class="stat-head"><span>'+label+'</span></div><div class="stat-value">'+esc(value)+'</div></div>';
       const jobRows=jobs.length?'<div class="table-wrap"><table><thead><tr><th>TIME</th><th>ACTION</th><th>RESOURCE</th><th>STATUS</th><th>ATTEMPTS</th><th>ERROR</th></tr></thead><tbody>'+jobs.map(j=>'<tr><td>'+esc(date(j.created_at))+'</td><td>'+esc(j.action)+'</td><td><code>'+esc(j.resource_id)+'</code></td><td>'+esc(j.status)+'</td><td>'+esc(j.attempts)+'</td><td>'+esc(j.last_error_code||"—")+(j.status==="dead"?' <button class="btn" data-mail-retry="'+esc(j.id)+'">Retry</button>':'')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>No provisioning jobs have been queued.</p></div>';
       const auditRows=audit.length?'<div class="table-wrap"><table><thead><tr><th>TIME</th><th>TENANT</th><th>ACTION</th><th>RESOURCE</th></tr></thead><tbody>'+audit.map(a=>'<tr><td>'+esc(date(a.occurred_at))+'</td><td><code>'+esc(a.tenant_id)+'</code></td><td>'+esc(a.action)+'</td><td><code>'+esc(a.resource_id)+'</code></td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>No mail audit events.</p></div>';
-      const domainRows=domains.length?'<div class="table-wrap"><table><thead><tr><th>TENANT</th><th>DOMAIN</th><th>STATUS</th><th>DNS</th><th>DKIM</th></tr></thead><tbody>'+domains.map(d=>'<tr><td>'+esc(d.tenant_name)+'</td><td>'+esc(d.domain_name)+'</td><td>'+esc(d.status)+'</td><td>'+esc(d.dns_status||"unchecked")+'</td><td>'+esc(d.dkim_status||"not_configured")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>No mail domains registered.</p></div>';
+      const domainRows=domains.length?'<div class="table-wrap"><table><thead><tr><th>TENANT</th><th>DOMAIN</th><th>STATUS</th><th>DNS</th><th>DKIM</th><th>ACTION</th></tr></thead><tbody>'+domains.map(d=>'<tr><td>'+esc(d.tenant_name)+'</td><td>'+esc(d.domain_name)+'</td><td>'+esc(d.status)+'</td><td>'+esc(d.dns_status||"unchecked")+'</td><td>'+esc(d.dkim_status||"not_configured")+'</td><td>'+(d.status==="suspended"?'<button class="btn" data-mail-domain-reactivate="'+esc(d.id)+'">Reactivate</button>':'<button class="btn" data-mail-domain-suspend="'+esc(d.id)+'">Suspend</button>')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>No mail domains registered.</p></div>';
       const boxRows=boxes.length?'<div class="table-wrap"><table><thead><tr><th>TENANT</th><th>MAILBOX</th><th>STATUS</th><th>QUOTA</th><th>ACTION</th></tr></thead><tbody>'+boxes.map(b=>'<tr><td>'+esc(b.tenant_name)+'</td><td>'+esc(b.local_part+"@"+b.domain_name)+'</td><td>'+esc(b.status)+'</td><td>'+esc((Number(b.quota_bytes)/1073741824).toFixed(2))+' GB</td><td>'+(b.status==="active"?'<button class="btn" data-mail-admin-suspend="'+esc(b.id)+'">Suspend</button>':b.status==="suspended"?'<button class="btn" data-mail-admin-reactivate="'+esc(b.id)+'">Reactivate</button>':'')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>No mailboxes registered.</p></div>';
       host.innerHTML='<div class="notice"><b>Provisioner:</b> '+(overview.provisioning_enabled?"Configured":"Not configured — queued jobs will not be dispatched")+'</div>'+
         '<div class="grid">'+stat("DOMAINS",overview.domains)+stat("MAILBOXES",overview.mailboxes)+stat("SUSPENDED",overview.suspended_mailboxes)+stat("PENDING JOBS",overview.pending_jobs)+stat("PROCESSING",overview.processing_jobs)+stat("DEAD LETTERS",overview.dead_jobs)+'</div>'+
@@ -82,11 +82,16 @@
     }catch(err){notify(err.message,true);}
   });
   document.addEventListener("click",async e=>{
-    const b=e.target.closest("[data-mail-challenge],[data-mail-verify],[data-mail-dkim],[data-mail-dns-status],[data-mail-password],[data-mail-quota],[data-mail-suspend],[data-mail-reactivate],[data-mail-delete],[data-mail-admin-suspend],[data-mail-admin-reactivate],[data-mail-retry]");
+    const b=e.target.closest("[data-mail-challenge],[data-mail-verify],[data-mail-dkim],[data-mail-dns-status],[data-mail-password],[data-mail-quota],[data-mail-suspend],[data-mail-reactivate],[data-mail-delete],[data-mail-admin-suspend],[data-mail-admin-reactivate],[data-mail-domain-suspend],[data-mail-domain-reactivate],[data-mail-retry]");
     if(!b)return;
     try{
-      const id=encodeURIComponent(b.dataset.mailChallenge||b.dataset.mailVerify||b.dataset.mailDkim||b.dataset.mailDnsStatus||b.dataset.mailPassword||b.dataset.mailQuota||b.dataset.mailSuspend||b.dataset.mailReactivate||b.dataset.mailDelete||b.dataset.mailAdminSuspend||b.dataset.mailAdminReactivate||b.dataset.mailRetry);
-      if(b.dataset.mailAdminSuspend||b.dataset.mailAdminReactivate){
+      const id=encodeURIComponent(b.dataset.mailChallenge||b.dataset.mailVerify||b.dataset.mailDkim||b.dataset.mailDnsStatus||b.dataset.mailPassword||b.dataset.mailQuota||b.dataset.mailSuspend||b.dataset.mailReactivate||b.dataset.mailDelete||b.dataset.mailAdminSuspend||b.dataset.mailAdminReactivate||b.dataset.mailDomainSuspend||b.dataset.mailDomainReactivate||b.dataset.mailRetry);
+      if(b.dataset.mailDomainSuspend||b.dataset.mailDomainReactivate){
+        const action=b.dataset.mailDomainSuspend?"suspend":"reactivate";
+        const result=await api("/api/v1/admin/mail/domains/"+id+"/"+action,{method:"POST"});
+        notify("Domain "+action+" complete; "+result.mailboxes_queued+" mailbox operations queued.");renderMail();
+      }
+      else if(b.dataset.mailAdminSuspend||b.dataset.mailAdminReactivate){
         const action=b.dataset.mailAdminSuspend?"suspend":"reactivate";
         await api("/api/v1/admin/mail/mailboxes/"+id+"/"+action,{method:"POST"});
         notify("Operator "+action+" queued.");renderMail();

@@ -46,7 +46,7 @@ class MailAdapterTests(unittest.TestCase):
 
     def test_create_mailbox_atomically_populates_domain_and_mailbox_maps(self):
         result = self.request("POST", "/v1/mailboxes", {
-            "email": "info@example.test", "password_hash": "$6$salt$" + "a" * 86,
+            "email": "info@example.test", "password_hash": "$6$rounds=210000$salt$" + "a" * 86,
             "quota_bytes": 10485760,
         })
         self.assertEqual(result.status_code, 200, result.text)
@@ -54,7 +54,7 @@ class MailAdapterTests(unittest.TestCase):
         self.assertIn("info@example.test example.test/info/Maildir/", (self.maps / "virtual_mailboxes").read_text())
 
     def test_idempotent_replay_and_conflicting_replay(self):
-        payload = {"email": "sales@example.test", "password_hash": "$6$salt$" + "a" * 86,
+        payload = {"email": "sales@example.test", "password_hash": "$6$rounds=210000$salt$" + "a" * 86,
                    "quota_bytes": 10485760}
         first = self.request("POST", "/v1/mailboxes", payload, "picho-mail:test:replay")
         second = self.request("POST", "/v1/mailboxes", payload, "picho-mail:test:replay")
@@ -74,7 +74,7 @@ class MailAdapterTests(unittest.TestCase):
 
     def test_suspend_and_reactivate_update_mailbox_map(self):
         create = self.request("POST", "/v1/mailboxes", {
-            "email": "info@example.test", "password_hash": "$6$salt$" + "a" * 86,
+            "email": "info@example.test", "password_hash": "$6$rounds=210000$salt$" + "a" * 86,
             "quota_bytes": 10485760,
         }, "picho-mail:test:create")
         self.assertEqual(create.status_code, 200)

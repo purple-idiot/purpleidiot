@@ -91,6 +91,9 @@ def finish_job(job,worker_id,error_code=None):
                       last_error_code=NULL,completed_at=NOW(),updated_at=NOW()
                   WHERE id=%s AND status='processing' AND lease_owner=%s""",
                   (job["id"],worker_id))
+                # A worker whose lease expired must not apply stale side effects.
+                if cur.rowcount != 1:
+                    return
                 mailbox_status={"mailbox_create":"active","mailbox_suspend":"suspended",
                     "mailbox_reactivate":"active","mailbox_delete":"deleted"}.get(job["action"])
                 if mailbox_status:
@@ -111,6 +114,11 @@ def finish_job(job,worker_id,error_code=None):
                       updated_at=NOW()
                   WHERE id=%s AND status='processing' AND lease_owner=%s""",
                   ("dead" if dead else "pending",error_code[:80],delay,job["id"],worker_id))
+                if cur.rowcount != 1:
+                    return
+                if dead and job["action"]=="domain_dkim_configure":
+                    cur.execute("UPDATE picho_mail_domains SET dkim_status='failed',updated_at=NOW() WHERE id=%s AND tenant_id=%s",
+                        (job["resource_id"],job["tenant_id"]))
 
 def process_one(worker_id):
     job=claim_job(worker_id)

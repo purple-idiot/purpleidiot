@@ -157,9 +157,7 @@ services:
       - ${PICHO_MAIL_TLS_DIR:-./mail-tls}:/run/picho-mail/tls:ro
       - picho_mail_vmail:/var/mail/vhosts:ro
     networks:
-      picho_mail:
-        aliases:
-          - ${PICHO_MAIL_ADAPTER_DNS_ALIAS:-mail-adapter.example.invalid}
+      - picho_mail
     read_only: true
     tmpfs:
       - /tmp
@@ -207,7 +205,9 @@ services:
       postfix:
         condition: service_healthy
     networks:
-      - picho_mail
+      picho_mail:
+        aliases:
+          - ${PICHO_MAIL_ADAPTER_DNS_ALIAS:-mail-adapter.example.invalid}
     read_only: true
     tmpfs:
       - /tmp

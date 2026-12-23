@@ -1,0 +1,88 @@
+/* Picho Mail customer and operator console. */
+(() => {
+  const tokenKey="picho.operator.token";
+  const token=()=>sessionStorage.getItem(tokenKey);
+  const role=()=>sessionStorage.getItem("picho.session.role")||"operator";
+  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  async function api(path,options={}) {
+    const headers=new Headers(options.headers||{});
+    if(token())headers.set("Authorization","Bearer "+token());
+    if(options.body&&!headers.has("Content-Type"))headers.set("Content-Type","application/json");
+    const res=await fetch(path,{...options,headers});
+    const data=res.status===204?null:await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data?.detail||"Request failed ("+res.status+")");
+    return data;
+  }
+  const notify=(msg,error=false)=>typeof toast==="function"&&toast((error?"Error: ":"")+msg);
+  const date=v=>v?new Date(v).toLocaleString():"—";
+  function panel(title,sub,body){return '<div class="panel"><div class="panel-head"><div><div class="panel-title">'+title+'</div><div class="panel-sub">'+sub+'</div></div></div>'+body+'</div>';}
+  function field(label,id,type="text",placeholder="",required=true){return '<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" placeholder="'+placeholder+'" '+(required?"required":"")+'></div>';}
+  async function customerMail() {
+    const host=document.getElementById("page-content");if(!host)return;
+    host.innerHTML='<div class="panel"><div class="empty">Loading Picho Mail…</div></div>';
+    try{
+      const [domains,boxes,aliases]=await Promise.all([
+        api("/api/v1/customer/mail/domains"),api("/api/v1/customer/mail/mailboxes"),api("/api/v1/customer/mail/aliases")]);
+      const domainOptions=domains.filter(d=>["verified","active"].includes(d.status)).map(d=>'<option value="'+esc(d.id)+'">'+esc(d.domain_name)+'</option>').join("");
+      const domainRows=domains.length?'<div class="table-wrap"><table><thead><tr><th>DOMAIN</th><th>STATUS</th><th>DNS</th><th>ACTIONS</th></tr></thead><tbody>'+
+        domains.map(d=>'<tr><td><b>'+esc(d.domain_name)+'</b></td><td><span class="status '+(d.status==="verified"||d.status==="active"?"":"pending")+'">'+esc(d.status)+'</span></td><td>'+esc(d.dns_status||"unchecked")+'</td><td><button class="btn" data-mail-challenge="'+esc(d.id)+'">DNS setup</button> <button class="btn" data-mail-verify="'+esc(d.id)+'">Verify</button> <button class="btn" data-mail-dns-status="'+esc(d.id)+'">Check records</button></td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><h3>No mail domains yet</h3><p>Add a domain you own, then publish its ownership TXT record before creating mailboxes.</p></div>';
+      const boxRows=boxes.length?'<div class="table-wrap"><table><thead><tr><th>MAILBOX</th><th>QUOTA</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>'+
+        boxes.map(b=>'<tr><td><b>'+esc(b.local_part+"@"+b.domain_name)+'</b></td><td>'+esc((Number(b.quota_bytes)/1073741824).toFixed(2))+' GB</td><td><span class="status '+(b.status==="active"?"": "pending")+'">'+esc(b.status)+'</span></td><td><button class="btn" data-mail-password="'+esc(b.id)+'">Password</button> <button class="btn" data-mail-quota="'+esc(b.id)+'">Quota</button> '+(b.status==="active"?'<button class="btn" data-mail-suspend="'+esc(b.id)+'">Suspend</button>':'<button class="btn" data-mail-reactivate="'+esc(b.id)+'">Reactivate</button>')+' <button class="btn" data-mail-delete="'+esc(b.id)+'">Delete</button></td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><h3>No mailboxes</h3><p>Once a domain is verified and mail provisioning is available, create your first mailbox.</p></div>';
+      const aliasRows=aliases.length?'<div class="table-wrap"><table><thead><tr><th>ALIAS</th><th>DESTINATION</th><th>STATUS</th></tr></thead><tbody>'+aliases.map(a=>'<tr><td>'+esc(a.local_part+"@"+a.domain_name)+'</td><td>'+esc(a.destination)+'</td><td>'+esc(a.status)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>No aliases created.</p></div>';
+      host.innerHTML=
+        '<div class="notice"><b>Picho Mail setup:</b> Domain verification and mailbox records are available. Actual SMTP/IMAP service activation depends on the platform mail-server adapter being configured.</div>'+
+        panel("Mail domains","Register domains you own and complete DNS verification.",
+          '<form id="mail-domain-form" class="form-row">'+field("Domain name","mail-domain","text","example.com")+'<button class="btn primary" type="submit" style="align-self:end">Add domain</button></form>'+domainRows+'<div id="mail-dns-output" class="notice" hidden></div>')+
+        panel("Mailboxes","Create and manage tenant mailboxes.",
+          '<form id="mailbox-form" class="form-row" style="flex-wrap:wrap"><div class="field"><label for="mailbox-domain">Verified domain</label><select id="mailbox-domain" required><option value="">Choose domain</option>'+domainOptions+'</select></div>'+field("Mailbox name","mailbox-local","text","info")+field("Initial password","mailbox-password","password","14+ characters")+'<div class="field"><label for="mailbox-quota">Quota</label><select id="mailbox-quota"><option value="1073741824">1 GB</option><option value="5368709120">5 GB</option><option value="10737418240">10 GB</option></select></div><button class="btn primary" type="submit" style="align-self:end">Create mailbox</button></form>'+boxRows)+
+        panel("Email aliases","Forward an address on your domain to an existing destination.",
+          '<form id="mail-alias-form" class="form-row" style="flex-wrap:wrap"><div class="field"><label for="alias-domain">Verified domain</label><select id="alias-domain" required><option value="">Choose domain</option>'+domainOptions+'</select></div>'+field("Alias name","alias-local","text","sales")+field("Destination address","alias-destination","email","team@example.com")+'<button class="btn primary" type="submit" style="align-self:end">Create alias</button></form>'+aliasRows);
+    }catch(e){host.innerHTML='<div class="notice">Could not load mail management: '+esc(e.message)+'</div>';}
+  }
+  async function adminMail(){
+    const host=document.getElementById("page-content");if(!host)return;
+    host.innerHTML='<div class="panel"><div class="empty">Loading mail operations…</div></div>';
+    try{
+      const [overview,jobs,audit]=await Promise.all([
+        api("/api/v1/admin/mail/overview"),api("/api/v1/admin/mail/provisioning-jobs?limit=50"),api("/api/v1/admin/mail/audit?limit=50")]);
+      const stat=(label,value)=>'<div class="stat"><div class="stat-head"><span>'+label+'</span></div><div class="stat-value">'+esc(value)+'</div></div>';
+      const jobRows=jobs.length?'<div class="table-wrap"><table><thead><tr><th>TIME</th><th>ACTION</th><th>RESOURCE</th><th>STATUS</th><th>ATTEMPTS</th><th>ERROR</th></tr></thead><tbody>'+jobs.map(j=>'<tr><td>'+esc(date(j.created_at))+'</td><td>'+esc(j.action)+'</td><td><code>'+esc(j.resource_id)+'</code></td><td>'+esc(j.status)+'</td><td>'+esc(j.attempts)+'</td><td>'+esc(j.last_error_code||"—")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>No provisioning jobs have been queued.</p></div>';
+      const auditRows=audit.length?'<div class="table-wrap"><table><thead><tr><th>TIME</th><th>TENANT</th><th>ACTION</th><th>RESOURCE</th></tr></thead><tbody>'+audit.map(a=>'<tr><td>'+esc(date(a.occurred_at))+'</td><td><code>'+esc(a.tenant_id)+'</code></td><td>'+esc(a.action)+'</td><td><code>'+esc(a.resource_id)+'</code></td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>No mail audit events.</p></div>';
+      host.innerHTML='<div class="notice"><b>Provisioner:</b> '+(overview.provisioning_enabled?"Configured":"Not configured — queued jobs will not be dispatched")+'</div>'+
+        '<div class="grid">'+stat("DOMAINS",overview.domains)+stat("MAILBOXES",overview.mailboxes)+stat("SUSPENDED",overview.suspended_mailboxes)+stat("PENDING JOBS",overview.pending_jobs)+stat("PROCESSING",overview.processing_jobs)+stat("DEAD LETTERS",overview.dead_jobs)+'</div>'+
+        panel("Provisioning queue","Mailbox lifecycle operations and adapter delivery status.",jobRows)+
+        panel("Mail audit","Tenant-scoped lifecycle metadata. Credentials and message contents are excluded.",auditRows);
+    }catch(e){host.innerHTML='<div class="notice">Could not load mail operations: '+esc(e.message)+'</div>';}
+  }
+  async function renderMail(){
+    if(state.mode==="customer")await customerMail();
+    else await adminMail();
+  }
+  customerNav.push({section:"EMAIL"},{page:"mail",icon:"✉",label:"Email"});
+  adminNav.push({section:"OPERATIONS"},{page:"mail",icon:"✉",label:"Mail operations"});
+  meta.mail=["Email","Manage hosted mail domains, mailboxes and aliases."];
+  const prior=window.renderPage;
+  window.renderPage=function(){prior();if(state.page==="mail")renderMail();};
+  document.addEventListener("submit",async e=>{
+    const f=e.target;
+    try{
+      if(f.id==="mail-domain-form"){e.preventDefault();await api("/api/v1/customer/mail/domains",{method:"POST",body:JSON.stringify({domain_name:document.getElementById("mail-domain").value})});notify("Mail domain added.");renderMail();}
+      if(f.id==="mailbox-form"){e.preventDefault();await api("/api/v1/customer/mail/domains/"+encodeURIComponent(document.getElementById("mailbox-domain").value)+"/mailboxes",{method:"POST",body:JSON.stringify({local_part:document.getElementById("mailbox-local").value,password:document.getElementById("mailbox-password").value,quota_bytes:Number(document.getElementById("mailbox-quota").value)})});notify("Mailbox provisioning queued.");renderMail();}
+      if(f.id==="mail-alias-form"){e.preventDefault();await api("/api/v1/customer/mail/domains/"+encodeURIComponent(document.getElementById("alias-domain").value)+"/aliases",{method:"POST",body:JSON.stringify({local_part:document.getElementById("alias-local").value,destination:document.getElementById("alias-destination").value})});notify("Alias provisioning queued.");renderMail();}
+    }catch(err){notify(err.message,true);}
+  });
+  document.addEventListener("click",async e=>{
+    const b=e.target.closest("[data-mail-challenge],[data-mail-verify],[data-mail-dns-status],[data-mail-password],[data-mail-quota],[data-mail-suspend],[data-mail-reactivate],[data-mail-delete]");
+    if(!b)return;
+    try{
+      const id=encodeURIComponent(b.dataset.mailChallenge||b.dataset.mailVerify||b.dataset.mailDnsStatus||b.dataset.mailPassword||b.dataset.mailQuota||b.dataset.mailSuspend||b.dataset.mailReactivate||b.dataset.mailDelete);
+      if(b.dataset.mailChallenge){const r=await api("/api/v1/customer/mail/domains/"+id+"/dns/challenge",{method:"POST"});const out=document.getElementById("mail-dns-output");out.hidden=false;out.innerHTML="<b>Publish this DNS TXT record:</b><br>Name: <code>"+esc(r.record_name)+"</code><br>Value: <code>"+esc(r.record_value)+"</code>";}
+      else if(b.dataset.mailVerify){const r=await api("/api/v1/customer/mail/domains/"+id+"/dns/verify",{method:"POST"});notify(r.verified?"Domain ownership verified.":"TXT record not found yet.",!r.verified);renderMail();}
+      else if(b.dataset.mailDnsStatus){const r=await api("/api/v1/customer/mail/domains/"+id+"/dns/status");const out=document.getElementById("mail-dns-output");out.hidden=false;out.textContent=JSON.stringify(r,null,2);}
+      else if(b.dataset.mailPassword){const password=prompt("Enter a new mailbox password (14+ characters):");if(password){await api("/api/v1/customer/mail/mailboxes/"+id+"/password",{method:"PATCH",body:JSON.stringify({password})});notify("Password update queued.");}}
+      else if(b.dataset.mailQuota){const quota=Number(prompt("New quota in GB (1–1024):","5"));if(Number.isFinite(quota)&&quota>=1&&quota<=1024){await api("/api/v1/customer/mail/mailboxes/"+id+"/quota",{method:"PATCH",body:JSON.stringify({quota_bytes:Math.round(quota*1073741824)})});notify("Quota update queued.");}}
+      else if(b.dataset.mailSuspend||b.dataset.mailReactivate){const action=b.dataset.mailSuspend?"suspend":"reactivate";await api("/api/v1/customer/mail/mailboxes/"+id+"/"+action,{method:"POST"});notify("Mailbox "+action+" queued.");renderMail();}
+      else if(b.dataset.mailDelete&&confirm("Delete this mailbox? Its server-side deletion will be queued.")){await api("/api/v1/customer/mail/mailboxes/"+id,{method:"DELETE"});notify("Mailbox deletion queued.");renderMail();}
+    }catch(err){notify(err.message,true);}
+  });
+})();

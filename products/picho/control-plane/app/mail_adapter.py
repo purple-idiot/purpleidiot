@@ -270,6 +270,7 @@ async def _handle(request: Request, path: str, method: str):
         body_hash = hashlib.sha256(body).hexdigest()
         db = _connect()
         try:
+            db.execute("BEGIN IMMEDIATE")
             prior = db.execute("SELECT body_sha256,response FROM requests WHERE idempotency_key=?", (idem,)).fetchone()
             if prior:
                 if prior[0] != body_hash:

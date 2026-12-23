@@ -412,10 +412,10 @@ class SupportTicketPersistenceTests(unittest.TestCase):
                 cursor.execute(
                     """INSERT INTO picho_support_ticket_sla
                        (ticket_id,priority,response_target_minutes,resolution_target_minutes,
-                        first_response_due_at,resolution_due_at)
+                        first_response_due_at,resolution_due_at,first_responded_at,resolved_at)
                        VALUES
-                       (%s,'high',30,240,NOW()+INTERVAL '30 minutes',NOW()+INTERVAL '4 hours'),
-                       (%s,'urgent',15,120,NOW()-INTERVAL '5 minutes',NOW()+INTERVAL '2 hours'),
+                       (%s,'high',30,240,NOW()+INTERVAL '30 minutes',NOW()+INTERVAL '4 hours',NULL,NULL),
+                       (%s,'urgent',15,120,NOW()-INTERVAL '5 minutes',NOW()+INTERVAL '2 hours',NULL,NULL),
                        (%s,'normal',60,480,NOW()-INTERVAL '2 hours',NOW()-INTERVAL '1 hour',
                         NOW()-INTERVAL '90 minutes',NOW()-INTERVAL '30 minutes')""",
                     (approaching_id, breached_id, completed_id),

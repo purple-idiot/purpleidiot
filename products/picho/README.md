@@ -80,6 +80,18 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Forwarded client-IP headers are not trusted until trusted proxy ranges are explicitly configured.
 - Migration 008 adds rate-limit storage. Expired-row cleanup is an outstanding operational task.
 
+### PH-10.3.4.2 — Business-hours SLA deadline calculation
+
+**Qualification: passed** — GitHub Actions run #333 passed all four jobs, including 100 control-plane tests and PostgreSQL business-calendar migration/integration coverage.
+
+- Business calendars support IANA timezones, tenant scope, platform/tenant default markers and multiple daily work intervals.
+- Holiday dates close the calendar for the corresponding local date.
+- SLA policies can reference a business calendar.
+- Deadline calculations add business minutes across working intervals, weekends, holidays and daylight-saving transitions; deadlines are returned as UTC-aware timestamps.
+- Invalid timezones, naive start timestamps, overlapping/empty schedules and unsupported intervals fail explicitly.
+- Calendar administration APIs, automatic ticket SLA initialization and SLA pause/resume remain subsequent milestones.
+
+
 ### PH-10.3.4.3 — SLA breach monitoring and internal escalation
 
 **Implementation:** in progress; CI qualification pending.
@@ -91,7 +103,6 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - The notification worker formats response and resolution breach alerts without including conversation bodies.
 - Migration 014 adds the internal SLA event types. No approaching-deadline warning is emitted in this milestone; warning thresholds and configurable escalation tiers require a later policy extension.
 
-### PH-10.3.4.2 — Business-hours SLA deadline calculation
 
 **Qualification: passed** — GitHub Actions run #333 passed all four jobs, including 100 control-plane tests and PostgreSQL business-calendar migration/integration coverage.
 
@@ -164,7 +175,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Cloudflare DNS automation and Cloudflare Tunnel are not enabled yet.
 
 
-PH-05 through PH-10.3.4.2 are MVP foundations, not a public production launch. Authentication throttling is implemented, but customer email verification is implemented but requires a configured, tested SMTP relay before registration is enabled publicly. MFA, password recovery, account suspension and token revocation, multi-user invitations, billing, Cloudflare integration, mailbox hosting, dynamic workload execution, rate-limit retention cleanup, resource quotas, abuse controls, monitoring and production backup/restore remain future milestones. Do not expose unrestricted public registration until these controls are implemented.
+PH-05 through PH-10.3.4.3 are MVP foundations, not a public production launch. Authentication throttling is implemented, but customer email verification is implemented but requires a configured, tested SMTP relay before registration is enabled publicly. MFA, password recovery, account suspension and token revocation, multi-user invitations, billing, Cloudflare integration, mailbox hosting, dynamic workload execution, rate-limit retention cleanup, resource quotas, abuse controls, monitoring and production backup/restore remain future milestones. Do not expose unrestricted public registration until these controls are implemented.
 
 ## Quick start
 

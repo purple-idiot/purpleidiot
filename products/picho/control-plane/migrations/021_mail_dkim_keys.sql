@@ -20,4 +20,4 @@ ALTER TABLE picho_mail_audit_events
  CHECK(action IN ('domain_created','mailbox_created','mailbox_password_changed',
  'mailbox_quota_changed','mailbox_suspended','mailbox_reactivated','mailbox_deleted',
  'alias_created','domain_verification_challenge','domain_verified',
- 'domain_dkim_key_generated','mail_provisioning_retried'));
+ 'domain_dkim_key_generated','mail_provisioning_retried','domain_suspended','domain_reactivated'));

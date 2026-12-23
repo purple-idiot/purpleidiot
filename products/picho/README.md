@@ -139,9 +139,22 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - No warning thresholds or escalation tiers are seeded. Operators must explicitly configure enabled rows in `picho_support_sla_escalation_rules` for the required priorities and metrics. `trigger_type` is `before_deadline` or `after_breach`; `threshold_business_minutes` is measured against the ticket's business calendar and `escalation_level` identifies the tier.
 - Migration 015 adds the rule table and per-ticket calendar snapshot, and backfills calendar snapshots for existing SLA tickets where a configured default exists.
 
+### PH-10.3.5.1 — Live customer support chat
+
+**Qualification: pending CI.** Adds a real-time, persistent customer/operator chat channel alongside the existing asynchronous support ticket centre.
+
+- Customers can start or resume one active live conversation per tenant from the customer console. Operators get a shared queue, can accept/assign a conversation, reply in real time and close it.
+- Conversation and message history is stored in PostgreSQL. A monotonically increasing message sequence supports polling/recovery without relying on a single in-memory API process.
+- FastAPI WebSockets deliver new messages to both sides. The console includes connection status and reconnect actions.
+- WebSocket access uses short-lived, one-time, random connection tickets issued only after the normal customer/operator bearer token has been validated. Ticket digests are stored; raw connection tickets expire after 90 seconds and can be consumed once.
+- Customer conversation and message access is tenant-scoped. Operator-only queue and assignment endpoints require operator role. Chat messages are limited to 4,000 characters and rate-limited per socket.
+- The Nginx control-plane proxy forwards WebSocket upgrade headers and permits long-lived connections. Public customer-domain routing is not broadened by this milestone.
+- Migration 017 creates conversations, messages and single-use WebSocket ticket tables. Apply it after migration 016.
+- No attachments, typing indicators, presence roster, transcript export or external messaging integrations are included yet.
+
 ### PH-10.3.4.7 — SLA escalation rule administration
 
-**Qualification: pending CI.** This milestone makes PH-10.3.4.6 configurable from the operator console rather than requiring direct PostgreSQL edits.
+**Qualification: passed** — PR #392 / GitHub Actions run #471 passed all four jobs. This milestone makes PH-10.3.4.6 configurable from the operator console rather than requiring direct PostgreSQL edits.
 
 - Operator-only APIs list, create and update SLA warning/escalation rules. Rule priority, metric, trigger type, business-minute threshold and escalation level are validated at the API boundary.
 - The Admin Console provides an SLA rules page to create, edit, enable and disable rules, and shows recent rule-change audit history.
@@ -264,13 +277,13 @@ Persistent PostgreSQL data is kept in the named `picho_pgdata` volume. `docker c
 Before using deployment endpoints, apply the SQL migration through the controlled operator migration process:
 
 ```bash
-for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql ../control-plane/migrations/004_site_releases.sql ../control-plane/migrations/005_custom_domains.sql ../control-plane/migrations/006_static_publication.sql ../control-plane/migrations/008_auth_rate_limits.sql ../control-plane/migrations/009_customer_email_verification.sql ../control-plane/migrations/010_support_tickets.sql ../control-plane/migrations/011_support_notification_outbox.sql ../control-plane/migrations/012_support_sla_foundation.sql ../control-plane/migrations/013_support_business_calendars.sql ../control-plane/migrations/014_support_sla_escalations.sql ../control-plane/migrations/015_support_sla_warning_escalation.sql ../control-plane/migrations/016_support_sla_rule_administration.sql; do
+for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql ../control-plane/migrations/004_site_releases.sql ../control-plane/migrations/005_custom_domains.sql ../control-plane/migrations/006_static_publication.sql ../control-plane/migrations/008_auth_rate_limits.sql ../control-plane/migrations/009_customer_email_verification.sql ../control-plane/migrations/010_support_tickets.sql ../control-plane/migrations/011_support_notification_outbox.sql ../control-plane/migrations/012_support_sla_foundation.sql ../control-plane/migrations/013_support_business_calendars.sql ../control-plane/migrations/014_support_sla_escalations.sql ../control-plane/migrations/015_support_sla_warning_escalation.sql ../control-plane/migrations/016_support_sla_rule_administration.sql ../control-plane/migrations/017_support_live_chat.sql; do
   docker compose exec -T db psql -v ON_ERROR_STOP=1 -U picho -d picho < "$migration"
 done
 docker compose exec -T db sh -c 'psql -v origin_password="$PICHO_ORIGIN_DB_PASSWORD" -v ON_ERROR_STOP=1 -U picho -d picho' < ../control-plane/migrations/007_origin_readonly_role.sql
 ```
 
-Run the command from `products/picho/deploy`. These migrations create deployment intent, worker lease, customer identity, tenant, membership, website project, release registry, custom domain and publication job tables, plus a read-only database identity for the static origin, persistent authentication rate-limit counters, customer email-verification state/tokens, and customer support ticket/conversation records, durable support notification outbox records, and support SLA policies, per-ticket state and audit history, plus timezone-aware support business calendars, weekly working intervals and holiday dates, and configurable SLA warning/escalation rules with per-ticket calendar snapshots. The API does not run schema migrations automatically.
+Run the command from `products/picho/deploy`. These migrations create deployment intent, worker lease, customer identity, tenant, membership, website project, release registry, custom domain and publication job tables, plus a read-only database identity for the static origin, persistent authentication rate-limit counters, customer email-verification state/tokens, and customer support ticket/conversation records, durable support notification outbox records, and support SLA policies, per-ticket state and audit history, plus timezone-aware support business calendars, weekly working intervals and holiday dates, and configurable SLA warning/escalation rules with per-ticket calendar snapshots, plus tenant-scoped live chat conversations, persistent messages and single-use WebSocket connection tickets. The API does not run schema migrations automatically.
 
 ## Deployment boundary
 

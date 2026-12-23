@@ -1,12 +1,14 @@
 """Picho Hosting control-plane service for PH-01, PH-02 and PH-03."""
 
+import asyncio
 import os
 import smtplib
+import time
 from pathlib import Path
 from uuid import UUID
 
 import psycopg
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -30,6 +32,7 @@ from app.tickets import (create_ticket, list_customer_tickets, list_admin_ticket
 from app.support_operations import notification_summary, list_notifications, retry_dead_notification
 from app.support_sla_dashboard import sla_dashboard_summary, list_sla_tickets, sla_ticket_audit
 from app.support_sla_rules import list_sla_rules, save_sla_rule, list_sla_rule_audit
+from app.live_chat import (create_or_get_customer_conversation, get_live_chat_conversation, list_live_chat_conversations, issue_live_chat_socket_ticket, consume_live_chat_socket_ticket, list_live_chat_messages_after, add_live_chat_message, update_live_chat_conversation)
 
 app = FastAPI(
     title="Picho Hosting Control Plane",
@@ -99,6 +102,11 @@ class SupportSlaRuleRequest(BaseModel):
     enabled: bool = True
 
 
+class LiveChatUpdateRequest(BaseModel):
+    status: str | None = Field(default=None, pattern=r"^(open|active|waiting_customer|closed)$")
+    assigned_to: str | None = Field(default=None, max_length=254)
+
+
 def customer_identity(identity: dict = Depends(current_identity)) -> dict:
     if identity.get("role") != "customer" or not identity.get("tenant_id"):
         raise HTTPException(status_code=403, detail="customer_account_required")
@@ -150,7 +158,7 @@ def platform_info() -> dict[str, object]:
     """Describe the current product boundary without exposing infrastructure secrets."""
     return {
         "product": "Picho Hosting",
-        "phase": "PH-10.3.4.7",
+        "phase": "PH-10.3.5.1",
         "hosting_modes": ["shared", "dedicated"],
         "customer_provisioning_enabled": False,
         "deployment_intents_enabled": True,
@@ -164,7 +172,7 @@ def platform_info() -> dict[str, object]:
         "support_email_operations_dashboard_enabled": True,
         "support_sla_dashboard_enabled": True,
         "support_sla_lifecycle_integration_enabled": True,
-        "live_support_chat_enabled": False,
+        "live_support_chat_enabled": True,
         "mfa": "not_enabled",
         "customer_workspaces_enabled": True,
         "release_archive_registry_enabled": True,
@@ -507,6 +515,139 @@ def admin_ticket_reply(ticket_id: UUID, request: AdminTicketReplyRequest,
     if reply is None:
         raise HTTPException(status_code=404, detail="ticket_not_found")
     return reply
+
+
+@app.post("/api/v1/customer/live-chat/session", status_code=201, tags=["customer live chat"])
+def customer_start_live_chat(identity: dict = Depends(customer_identity)) -> dict[str, object]:
+    conversation = create_or_get_customer_conversation(identity["tenant_id"], identity["sub"])
+    if conversation["status"] == "closed":
+        raise HTTPException(status_code=409, detail="live_chat_conversation_closed")
+    token = issue_live_chat_socket_ticket(
+        UUID(conversation["id"]), identity["sub"], "customer", identity["tenant_id"])
+    if token is None:
+        raise HTTPException(status_code=404, detail="live_chat_conversation_not_found")
+    detail = get_live_chat_conversation(UUID(conversation["id"]), tenant_id=identity["tenant_id"])
+    messages = detail.get("messages", []) if detail else []
+    last_sequence = max((int(item["sequence_id"]) for item in messages), default=0)
+    return {"conversation": detail, "socket_token": token,
+            "socket_expires_in": 90, "last_sequence": last_sequence}
+
+
+@app.get("/api/v1/admin/live-chat/conversations", tags=["admin live chat"])
+def admin_live_chat_conversations(
+    status: str | None = Query(default=None, pattern=r"^(open|active|waiting_customer|closed)$"),
+    limit: int = Query(default=100, ge=1, le=200),
+    identity: dict = Depends(operator_identity),
+) -> list[dict[str, object]]:
+    return list_live_chat_conversations(status=status, limit=limit)
+
+
+@app.post("/api/v1/admin/live-chat/conversations/{conversation_id}/connect", tags=["admin live chat"])
+def admin_connect_live_chat(
+    conversation_id: UUID, identity: dict = Depends(operator_identity),
+) -> dict[str, object]:
+    conversation = get_live_chat_conversation(conversation_id, include_messages=True)
+    if conversation is None:
+        raise HTTPException(status_code=404, detail="live_chat_conversation_not_found")
+    if conversation["status"] == "closed":
+        raise HTTPException(status_code=409, detail="live_chat_conversation_closed")
+    conversation = update_live_chat_conversation(conversation_id, status="active", assigned_to=identity["sub"], set_assigned_to=True)
+    token = issue_live_chat_socket_ticket(conversation_id, identity["sub"], "operator")
+    detail = get_live_chat_conversation(conversation_id, include_messages=True)
+    messages = detail.get("messages", []) if detail else []
+    last_sequence = max((int(item["sequence_id"]) for item in messages), default=0)
+    return {"conversation": detail, "socket_token": token,
+            "socket_expires_in": 90, "last_sequence": last_sequence}
+
+
+@app.patch("/api/v1/admin/live-chat/conversations/{conversation_id}", tags=["admin live chat"])
+def admin_update_live_chat(
+    conversation_id: UUID, request: LiveChatUpdateRequest,
+    identity: dict = Depends(operator_identity),
+) -> dict[str, object]:
+    if not request.model_fields_set:
+        raise HTTPException(status_code=422, detail="no_live_chat_updates")
+    conversation = update_live_chat_conversation(
+        conversation_id, status=request.status, assigned_to=request.assigned_to,
+        set_assigned_to="assigned_to" in request.model_fields_set)
+    if conversation is None:
+        raise HTTPException(status_code=404, detail="live_chat_conversation_not_found")
+    return conversation
+
+
+@app.websocket("/api/v1/live-chat/ws")
+async def live_chat_websocket(websocket: WebSocket, token: str = Query(...),
+                              after: int = Query(default=0, ge=0)) -> None:
+    ticket = await asyncio.to_thread(consume_live_chat_socket_ticket, token)
+    if ticket is None:
+        await websocket.close(code=4401)
+        return
+    conversation_id = UUID(ticket["conversation_id"])
+    tenant_id = ticket["tenant_id"] if ticket["principal_role"] == "customer" else None
+    conversation = await asyncio.to_thread(
+        get_live_chat_conversation, conversation_id, tenant_id, False)
+    if conversation is None:
+        await websocket.close(code=4404)
+        return
+    await websocket.accept()
+    await websocket.send_json({"type": "connected", "conversation_id": str(conversation_id),
+                               "status": conversation["status"]})
+    cursor = after
+    last_poll = 0.0
+    last_message_at = 0.0
+    last_status = conversation["status"]
+    try:
+        while True:
+            payload = None
+            try:
+                payload = await asyncio.wait_for(websocket.receive_json(), timeout=0.25)
+            except asyncio.TimeoutError:
+                pass
+            except ValueError:
+                await websocket.send_json({"type": "error", "detail": "invalid_message_payload"})
+            if isinstance(payload, dict):
+                kind = payload.get("type")
+                if kind == "ping":
+                    await websocket.send_json({"type": "pong"})
+                elif kind == "message":
+                    body = payload.get("body")
+                    now = time.monotonic()
+                    if not isinstance(body, str) or not body.strip() or len(body) > 4000:
+                        await websocket.send_json({"type": "error", "detail": "live_chat_message_length_invalid"})
+                    elif now - last_message_at < 0.5:
+                        await websocket.send_json({"type": "error", "detail": "live_chat_rate_limited"})
+                    else:
+                        try:
+                            await asyncio.to_thread(
+                                add_live_chat_message, conversation_id,
+                                ticket["principal_email"], ticket["principal_role"],
+                                body, tenant_id)
+                            last_message_at = now
+                            await websocket.send_json({"type": "accepted"})
+                        except ValueError as exc:
+                            await websocket.send_json({"type": "error", "detail": str(exc)})
+                else:
+                    await websocket.send_json({"type": "error", "detail": "unsupported_live_chat_event"})
+            if time.monotonic() - last_poll >= 0.75:
+                messages = await asyncio.to_thread(
+                    list_live_chat_messages_after, conversation_id, cursor)
+                for message in messages:
+                    await websocket.send_json({"type": "message", "message": message})
+                    cursor = int(message["sequence_id"])
+                current = await asyncio.to_thread(
+                    get_live_chat_conversation, conversation_id, tenant_id, False)
+                if current is None:
+                    await websocket.close(code=4404)
+                    return
+                if current["status"] != last_status:
+                    last_status = current["status"]
+                    await websocket.send_json({"type": "status", "status": last_status})
+                if last_status == "closed":
+                    await websocket.close(code=4409)
+                    return
+                last_poll = time.monotonic()
+    except WebSocketDisconnect:
+        return
 
 
 @app.get("/api/v1/admin/support/sla/summary", tags=["admin support"])

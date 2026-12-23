@@ -1,4 +1,5 @@
-import hashlib, hmac, json, os, unittest
+import base64, hashlib, hmac, json, os, unittest
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from unittest.mock import patch
 from app.mail_provisioning import ACTIONS, adapter_request
 
@@ -13,6 +14,34 @@ class MailProvisionerAdapterTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,"mail_provisioner_not_configured"):
                 adapter_request({"action":"mailbox_create","resource_id":"00000000-0000-0000-0000-000000000001",
                     "payload":{},"idempotency_key":"mail-test"})
+
+    def test_dkim_private_key_is_decrypted_only_for_adapter_payload(self):
+        import app.mail_provisioning as module
+        key=b"k"*32
+        nonce=b"n"*12
+        encrypted=AESGCM(key).encrypt(nonce,b"PRIVATE KEY PEM",b"example.test")
+        class Response:
+            status=202
+            def __enter__(self): return self
+            def __exit__(self,*args): return False
+            def read(self,n): return b"accepted"
+        captured={}
+        def fake_open(request,timeout):
+            captured["body"]=request.data
+            return Response()
+        job={"action":"domain_dkim_configure","resource_id":"00000000-0000-0000-0000-000000000001",
+             "idempotency_key":"dkim-test","payload":{"domain_name":"example.test","selector":"picho",
+             "public_key":"PUBLIC","private_key_nonce":base64.b64encode(nonce).decode(),
+             "private_key_ciphertext":base64.b64encode(encrypted).decode()}}
+        encoded=base64.urlsafe_b64encode(key).decode()
+        with patch.dict(os.environ,{"PICHO_MAIL_PROVISIONER_URL":"https://mail-adapter.example.test",
+            "PICHO_MAIL_PROVISIONER_TOKEN":"unit-test-secret","PICHO_MAIL_DKIM_ENCRYPTION_KEY":encoded}):
+            with patch.object(module.urllib.request,"urlopen",side_effect=fake_open):
+                adapter_request(job)
+        payload=json.loads(captured["body"])
+        self.assertEqual(payload["private_key_pem"],"PRIVATE KEY PEM")
+        self.assertNotIn("private_key_ciphertext",payload)
+        self.assertNotIn("private_key_nonce",payload)
 
     def test_adapter_sends_idempotency_and_hmac_headers(self):
         import app.mail_provisioning as module

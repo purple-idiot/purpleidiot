@@ -53,6 +53,7 @@ jobs:
           docker build -t picho-postfix:ci products/picho/deploy/postfix
           docker run --rm --entrypoint /usr/sbin/postconf picho-postfix:ci -n
           docker run --rm --entrypoint /usr/sbin/postfix picho-postfix:ci check
+          docker run --rm --entrypoint sh picho-postfix:ci -c 'test -f /etc/postfix/maps/virtual_domains && test -f /etc/postfix/maps/virtual_mailboxes && test -f /etc/postfix/maps/virtual_aliases'
       - name: Build and validate isolated mail adapter image
         run: |
           docker build -f products/picho/control-plane/Dockerfile.mail-adapter -t picho-mail-adapter:ci products/picho/control-plane

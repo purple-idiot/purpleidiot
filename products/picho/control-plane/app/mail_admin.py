@@ -229,3 +229,68 @@ def admin_provisioning_jobs(limit:int=100,who=Depends(operator)):
                 created_at,updated_at,completed_at FROM picho_mail_provisioning_jobs
                 ORDER BY created_at DESC LIMIT %s""",(limit,))
             return [record(x) for x in c.fetchall()]
+
+@router.get("/api/v1/admin/mail/domains")
+def admin_mail_domains(limit:int=100,who=Depends(operator)):
+    if not 1<=limit<=200: raise HTTPException(422,"invalid_limit")
+    with connect() as db:
+        with db.cursor() as cur:
+            cur.execute("""SELECT d.id,d.tenant_id,t.name AS tenant_name,d.domain_name,d.status,
+                d.dns_status,d.dns_checked_at,d.created_at,d.updated_at
+                FROM picho_mail_domains d JOIN picho_tenants t ON t.id=d.tenant_id
+                ORDER BY d.created_at DESC LIMIT %s""",(limit,))
+            return [record(x) for x in cur.fetchall()]
+
+@router.get("/api/v1/admin/mail/mailboxes")
+def admin_mailboxes(limit:int=100,who=Depends(operator)):
+    if not 1<=limit<=200: raise HTTPException(422,"invalid_limit")
+    with connect() as db:
+        with db.cursor() as cur:
+            cur.execute("""SELECT b.id,b.tenant_id,t.name AS tenant_name,d.domain_name,b.local_part,
+                b.quota_bytes,b.status,b.created_at,b.updated_at
+                FROM picho_mailboxes b JOIN picho_mail_domains d ON d.id=b.domain_id
+                JOIN picho_tenants t ON t.id=b.tenant_id
+                ORDER BY b.created_at DESC LIMIT %s""",(limit,))
+            return [record(x) for x in cur.fetchall()]
+
+@router.post("/api/v1/admin/mail/mailboxes/{mailbox_id}/{action}")
+def admin_mailbox_action(mailbox_id:UUID,action:str,who=Depends(operator)):
+    if action not in ("suspend","reactivate"): raise HTTPException(404,"action_not_found")
+    transition="suspending" if action=="suspend" else "reactivating"
+    target="suspended" if action=="suspend" else "active"
+    with connect() as db:
+        with db.cursor() as cur:
+            cur.execute("""UPDATE picho_mailboxes SET status=%s,updated_at=NOW()
+                WHERE id=%s AND status NOT IN ('deleted','deleting') RETURNING id,tenant_id""",
+                (transition,mailbox_id))
+            row=cur.fetchone()
+            if not row: raise HTTPException(404,"mailbox_not_found")
+            audit_identity={"tenant_id":row["tenant_id"],"sub":who["sub"]}
+            audit(cur,audit_identity,"mailbox_suspended" if action=="suspend" else "mailbox_reactivated",row["id"])
+            enqueue_provisioning(cur,row["tenant_id"],"mailbox_suspend" if action=="suspend" else "mailbox_reactivate",row["id"],{})
+    return {"status":transition,"requested_status":target}
+
+@router.post("/api/v1/admin/mail/provisioning-jobs/{job_id}/retry")
+def admin_retry_mail_job(job_id:UUID,who=Depends(operator)):
+    with connect() as db:
+        with db.cursor() as cur:
+            cur.execute("""UPDATE picho_mail_provisioning_jobs SET status='pending',attempts=0,
+                available_at=NOW(),lease_owner=NULL,lease_expires_at=NULL,last_error_code=NULL,
+                completed_at=NULL,updated_at=NOW() WHERE id=%s AND status='dead'
+                RETURNING id,status""",(job_id,))
+            row=cur.fetchone()
+            if not row: raise HTTPException(409,"mail_job_not_dead_or_not_found")
+            return record(row)
+
+@router.get("/api/v1/customer/mail/settings")
+def customer_mail_settings(who=Depends(customer)):
+    return {
+        "imap_host":os.getenv("PICHO_MAIL_HOSTNAME") or None,
+        "imap_port":993,
+        "imap_security":"SSL/TLS",
+        "smtp_host":os.getenv("PICHO_MAIL_HOSTNAME") or None,
+        "smtp_port":587,
+        "smtp_security":"STARTTLS",
+        "webmail_url":os.getenv("PICHO_WEBMAIL_URL") or None,
+        "service_configured":bool(os.getenv("PICHO_MAIL_HOSTNAME")),
+    }

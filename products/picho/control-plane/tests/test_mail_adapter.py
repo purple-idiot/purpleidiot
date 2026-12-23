@@ -35,7 +35,7 @@ class MailAdapterTests(unittest.TestCase):
     def request(self, method, path, payload, key="picho-mail:test:0001"):
         body = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode()
         timestamp = str(int(time.time()))
-        signature = hmac.new(self.token, timestamp.encode() + b"." + body, hashlib.sha256).hexdigest()
+        signature = hmac.new(self.token, timestamp.encode() + b"\\n" + method.encode() + b"\\n" + path.encode() + b"\\n" + body, hashlib.sha256).hexdigest()
         return self.client.request(method, path, content=body, headers={
             "Authorization": "Bearer " + self.token.decode(),
             "Content-Type": "application/json",

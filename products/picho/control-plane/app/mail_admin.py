@@ -133,7 +133,7 @@ def change_password(mailbox_id:UUID,req:PasswordIn,who=Depends(customer)):
 def change_quota(mailbox_id:UUID,req:QuotaIn,who=Depends(customer)):
     with connect() as db:
         with db.cursor() as c:
-            c.execute("UPDATE picho_mailboxes SET quota_bytes=%s,updated_at=NOW() WHERE id=%s AND tenant_id=%s AND status<>'deleted' RETURNING id",
+            c.execute("UPDATE picho_mailboxes SET quota_bytes=%s,updated_at=NOW() WHERE id=%s AND tenant_id=%s AND status NOT IN ('deleted','deleting') RETURNING id",
                 (req.quota_bytes,mailbox_id,who["tenant_id"]))
             row=c.fetchone()
             if not row: raise HTTPException(404,"mailbox_not_found")
@@ -250,6 +250,7 @@ def admin_mailboxes(limit:int=100,who=Depends(operator)):
                 b.quota_bytes,b.status,b.created_at,b.updated_at
                 FROM picho_mailboxes b JOIN picho_mail_domains d ON d.id=b.domain_id
                 JOIN picho_tenants t ON t.id=b.tenant_id
+                WHERE b.status NOT IN ('deleted','deleting')
                 ORDER BY b.created_at DESC LIMIT %s""",(limit,))
             return [record(x) for x in cur.fetchall()]
 

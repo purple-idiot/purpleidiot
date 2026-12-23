@@ -33,7 +33,7 @@ This milestone requires a separately operated mail host or cluster. It is intent
 - The adapter enforces a 5-minute timestamp window, constant-time comparisons, a 1 MiB request limit and idempotency conflict detection.
 - The adapter has no PostgreSQL or Docker socket access. It maintains Postfix texthash maps using locked, atomic file replacement and stores idempotency records in persistent SQLite.
 - Mailbox create/suspend/reactivate/delete and alias operations update the virtual maps. Password and quota changes are sourced directly from the control-plane database, which Dovecot reads.
-- DKIM private keys are installed atomically with mode 0600 in a separate persistent volume for later signing integration.
+- DKIM private keys are installed atomically with mode 0640, owned by adapter UID/GID 10001; Rspamd receives supplemental group 10001 and a read-only mount.
 - The adapter is opt-in under the Compose `mail` profile and has no published host port. Its TLS certificate must be trusted by the worker and include the configured adapter DNS alias in its SAN.
 - Suspend, reactivate and delete requests are enriched by the worker with mailbox identity from tenant-scoped database records.
 
@@ -95,7 +95,7 @@ Use safe temporary-file creation and atomic rename when replacing maps. Do not p
 4. Start Postfix only on an isolated qualification host after the TLS volume has been populated:
 
    ```bash
-   docker compose --profile mail up -d postfix
+   docker compose --profile mail up -d postfix mail-adapter rspamd dovecot mail-provisioner-worker
    docker compose --profile mail logs --tail=100 postfix
    docker compose --profile mail exec postfix postfix status
    ```

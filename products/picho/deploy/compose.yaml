@@ -150,7 +150,7 @@ services:
     volumes:
       - picho_mail_queue:/var/spool/postfix
       - picho_mail_maps:/etc/postfix/maps:ro
-      - picho_mail_tls:/run/picho-mail/tls:ro
+      - ${PICHO_MAIL_TLS_DIR:-./mail-tls}:/run/picho-mail/tls:ro
       - picho_mail_vmail:/var/mail/vhosts
     networks:
       - picho_mail
@@ -365,5 +365,4 @@ volumes:
   picho_caddy_config:
   picho_mail_queue:
   picho_mail_maps:
-  picho_mail_tls:
   picho_mail_vmail:

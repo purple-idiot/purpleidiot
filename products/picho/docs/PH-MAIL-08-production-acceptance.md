@@ -19,7 +19,7 @@ This milestone requires a separately operated mail host or cluster. It is intent
 
 **Implementation status: configuration and isolated Compose service implemented; live SMTP delivery is not yet qualified.**
 
-The opt-in `postfix` service is built from the repository's pinned Debian base family and is attached only to the dedicated `picho_mail` network. It does not publish host ports, join the control-plane/database networks, mount the Docker socket, or execute customer-provided commands.
+The opt-in `postfix` service is built from Debian Bookworm and is attached only to the dedicated `picho_mail` network. It does not publish host ports, join the control-plane/database networks, mount the Docker socket, or execute customer-provided commands.
 
 ### Listener and relay policy
 
@@ -44,7 +44,7 @@ Use safe temporary-file creation and atomic rename when replacing maps. Do not p
 ### Isolated validation setup
 
 1. Keep `PICHO_MAIL_SERVICE_ENABLED=false`. Do not add host port mappings or change the public firewall.
-2. Create the TLS volume and install the certificate chain as `fullchain.pem` and its matching private key as `privkey.pem`. The certificate must cover `PICHO_MAIL_HOSTNAME`. Never place the private key in the repository or a Compose environment variable.
+2. Create `/etc/picho/mail/tls` on the mail host and install the certificate chain as `fullchain.pem` (mode 0644) and its matching private key as `privkey.pem` (mode 0600). Set `PICHO_MAIL_TLS_DIR=/etc/picho/mail/tls`. The certificate must cover `PICHO_MAIL_HOSTNAME`. The container mounts this directory read-only and refuses to start if either file is absent or the key permissions are broader than 0600. Never place the private key in the repository or a Compose environment variable.
 3. Build and inspect the opt-in service without starting public ingress:
 
    ```bash

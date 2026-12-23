@@ -10,10 +10,14 @@ test -s /run/picho-mail/tls/privkey.pem || {
   echo "picho-postfix: missing /run/picho-mail/tls/privkey.pem" >&2
   exit 1
 }
-if [ ! -r /run/picho-mail/tls/privkey.pem ]; then
-  echo "picho-postfix: TLS private key is not readable" >&2
-  exit 1
-fi
+key_mode="$(stat -c "%a" /run/picho-mail/tls/privkey.pem)"
+case "$key_mode" in
+  400|600) ;;
+  *)
+    echo "picho-postfix: TLS private key must have mode 0400 or 0600" >&2
+    exit 1
+    ;;
+esac
 
 postfix check
 exec /usr/sbin/postfix start-fg

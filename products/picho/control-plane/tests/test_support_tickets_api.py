@@ -44,6 +44,16 @@ class SupportTicketApiTests(unittest.TestCase):
         create.assert_called_once_with(self.tenant_id, "customer@example.test",
             "Website is unavailable", "website", "high", "The homepage returns an error.")
 
+    def test_ticket_creation_reports_missing_sla_configuration(self):
+        with patch("app.main.create_ticket", side_effect=ValueError(
+                "sla_policy_not_configured_for_priority")):
+            response = self.client.post("/api/v1/customer/tickets",
+                headers={"Authorization": "Bearer " + self.customer_token},
+                json={"subject": "Website is unavailable", "category": "website",
+                      "priority": "high", "body": "The homepage returns an error."})
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["detail"], "sla_policy_not_configured_for_priority")
+
     def test_customer_ticket_detail_is_tenant_scoped(self):
         ticket_id = uuid4()
         with patch("app.main.get_ticket", return_value=None) as get_ticket:

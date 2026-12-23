@@ -80,6 +80,17 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Forwarded client-IP headers are not trusted until trusted proxy ranges are explicitly configured.
 - Migration 008 adds rate-limit storage. Expired-row cleanup is an outstanding operational task.
 
+### PH-10.3.3 — Support notification operations dashboard
+
+**Qualification: pending CI.**
+
+- Operator-only dashboard shows pending, processing, sent and dead notification counts plus recent delivery events.
+- Status filtering and bounded pagination support operational inspection.
+- The API and console expose delivery metadata only; outbox payloads and customer conversation bodies are excluded.
+- Operators can requeue a dead-letter event in place. Requeue is conditional on dead status and does not create a duplicate event.
+- Requeue resets the attempt counter for the new delivery cycle and clears the previous delivery error.
+- API and PostgreSQL integration tests cover authorization, payload exclusion, dead-letter visibility and retry behavior.
+
 ### PH-10.3.2 — Durable support email notifications
 
 **Qualification: passed** — GitHub Actions run #268 passed all four jobs, including the real PostgreSQL migration/integration tests, control-plane suite, Compose validation and SDK import.

@@ -324,7 +324,7 @@ def admin_mail_domain_action(domain_id:UUID,action:str,who=Depends(operator)):
             if domain["status"]!="suspended":
                 raise HTTPException(409,"mail_domain_not_suspended")
             cur.execute("UPDATE picho_mail_domains SET status='verified',updated_at=NOW() WHERE id=%s",(domain_id,))
-            cur.execute("""SELECT id FROM picho_mailboxes WHERE domain_id=%s AND status='suspended' FOR UPDATE""",(domain_id,))
+            cur.execute("""SELECT id FROM picho_mailboxes WHERE domain_id=%s AND status IN ('suspended','suspending','provisioning') FOR UPDATE""",(domain_id,))
             mailboxes=cur.fetchall()
             for mailbox in mailboxes:
                 cur.execute("UPDATE picho_mailboxes SET status='reactivating',updated_at=NOW() WHERE id=%s",(mailbox["id"],))

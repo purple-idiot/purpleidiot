@@ -54,7 +54,28 @@ def claim_job(worker_id: str):
             """,(worker_id,))
             return cur.fetchone()
 
+def enrich_job_payload(job):
+    """Attach only server-derived mailbox identity needed by lifecycle adapter calls."""
+    if job["action"] not in ("mailbox_suspend", "mailbox_reactivate", "mailbox_delete"):
+        return job
+    with connect() as db:
+        with db.cursor() as cur:
+            cur.execute("""SELECT lower(b.local_part || '@' || d.domain_name) AS email,
+                lower(b.local_part) AS local_part, lower(d.domain_name) AS domain_name,
+                b.quota_bytes
+                FROM picho_mailboxes b
+                JOIN picho_mail_domains d ON d.id=b.domain_id AND d.tenant_id=b.tenant_id
+                WHERE b.id=%s AND b.tenant_id=%s""", (job["resource_id"], job["tenant_id"]))
+            row = cur.fetchone()
+    if not row:
+        raise RuntimeError("mailbox_context_not_found")
+    job = dict(job)
+    job["payload"] = {**dict(job["payload"]), **dict(row)}
+    return job
+
+
 def adapter_request(job):
+    job = enrich_job_payload(job)
     base=os.getenv("PICHO_MAIL_PROVISIONER_URL","").rstrip("/")
     token=os.getenv("PICHO_MAIL_PROVISIONER_TOKEN","")
     if not base or not token:

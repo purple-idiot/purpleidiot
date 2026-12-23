@@ -231,14 +231,14 @@ PH-05 through PH-10.3.4.3 are MVP foundations, not a public production launch. A
 
 ## PH-MAIL-02 — Mailbox management foundation
 
-**Implementation status: API and database foundation added; mail-server provisioning and customer UI are not yet enabled.**
+**Implementation status: control-plane API/database foundation implemented; external mail-server provisioning remains unqualified.**
 
 - Migration 018 adds tenant-scoped mail domains, mailbox credential records, quotas, aliases and audit events.
 - Customer APIs support registering/listing mail domains, creating/listing mailboxes, changing mailbox passwords, changing quotas, suspending/reactivating and soft-deleting mailboxes, and creating/listing aliases.
 - Mailbox passwords are stored only as salted SHA512-CRYPT hashes; plaintext passwords are never returned by APIs.
 - Mailbox/domain operations enforce tenant scope in SQL and customer/operator role boundaries at the API.
 - Operator APIs expose aggregate mailbox counts and lifecycle audit metadata.
-- Mailbox creation is blocked until the mail domain reaches verified/active state. DNS verification and mail-server provisioning are later milestones.
+- Mailbox creation is gated on verified domain ownership and DNS readiness. External mail-server provisioning is handled by the later adapter milestone.
 - This milestone stores control-plane records only. It does not create Postfix/Dovecot users, provision Maildir storage, accept SMTP, or provide IMAP/webmail.
 
 Apply migration 018 after migration 017 before using these APIs.
@@ -281,7 +281,7 @@ DKIM private-key encryption requires a dedicated 32-byte `PICHO_MAIL_DKIM_ENCRYP
 
 - A Mail section is available in the customer workspace.
 - Customers can add domains, request and verify ownership TXT challenges, generate DKIM keys, and inspect MX/SPF/DKIM/DMARC readiness.
-- Customers can create mailboxes on verified domains, view mailbox status and quota, change passwords and quotas, suspend/reactivate and request deletion.
+- Customers can create mailboxes only after domain ownership and required DNS readiness pass, then view mailbox status and quota, change passwords and quotas, suspend/reactivate and request deletion.
 - Customers can create aliases and view configured IMAP/SMTP client settings.
 - Webmail launch is shown only when the mail service is explicitly enabled and a webmail URL is configured.
 - The console clearly distinguishes queued/provisioning mailboxes from active ones; it does not imply SMTP/IMAP is live.
@@ -308,7 +308,7 @@ DKIM private-key encryption requires a dedicated 32-byte `PICHO_MAIL_DKIM_ENCRYP
 
 **Status: pending dedicated mail infrastructure and live acceptance.**
 
-Required before launch: dedicated mail host/cluster, inbound/outbound SMTP policy confirmation, stable IP and PTR control, firewall/TLS setup, actual Postfix/Dovecot/Rspamd configuration, DNS and DKIM verification, real inbound/outbound delivery and spam testing, queue/abuse monitoring, mailbox backup and restore drills, security review and customer/operator end-to-end acceptance.
+Required before launch: dedicated mail host/cluster, inbound/outbound SMTP policy confirmation, stable IP and PTR control, firewall/TLS setup, actual Postfix/Dovecot/Rspamd configuration, DNS and DKIM verification, real inbound/outbound delivery and spam testing, queue/abuse monitoring, mailbox backup and restore drills, security review and customer/operator end-to-end acceptance. See the [PH-MAIL-08 production acceptance runbook](docs/PH-MAIL-08-production-acceptance.md) for the release checklist and evidence requirements.
 
 ## Quick start
 

@@ -91,7 +91,6 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Invalid timezones, naive start timestamps, overlapping/empty schedules and unsupported intervals fail explicitly.
 - Calendar administration APIs, automatic ticket SLA initialization and SLA pause/resume remain subsequent milestones.
 
-
 ### PH-10.3.4.3 — SLA breach monitoring and internal escalation
 
 **Implementation:** in progress; CI qualification pending.
@@ -102,16 +101,6 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Escalation emails are routed only to the configured support inbox; customer recipients are not used.
 - The notification worker formats response and resolution breach alerts without including conversation bodies.
 - Migration 014 adds the internal SLA event types. No approaching-deadline warning is emitted in this milestone; warning thresholds and configurable escalation tiers require a later policy extension.
-
-
-**Qualification: passed** — GitHub Actions run #333 passed all four jobs, including 100 control-plane tests and PostgreSQL business-calendar migration/integration coverage.
-
-- Business calendars support IANA timezones, tenant scope, platform/tenant default markers and multiple daily work intervals.
-- Holiday dates close the calendar for the corresponding local date.
-- SLA policies can reference a business calendar.
-- Deadline calculations add business minutes across working intervals, weekends, holidays and daylight-saving transitions; deadlines are returned as UTC-aware timestamps.
-- Invalid timezones, naive start timestamps, overlapping/empty schedules and unsupported intervals fail explicitly.
-- Calendar administration APIs, automatic ticket SLA initialization, breach monitoring and escalation delivery remain subsequent milestones.
 
 ### PH-10.3.4.1 — Support SLA policy and database foundation
 

@@ -1,10 +1,13 @@
 """Mail-domain ownership verification and DNS readiness checks."""
 from __future__ import annotations
-import os, secrets
+import os, secrets, base64, json
 from uuid import UUID
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 import dns.resolver
 from fastapi import APIRouter, Depends, HTTPException
-from app.mail_admin import connect, customer
+from app.mail_admin import connect, customer, enqueue_provisioning
 
 router=APIRouter(tags=["mail dns"])
 
@@ -88,3 +91,52 @@ def mail_dns_status(domain_id:UUID,who=Depends(customer)):
                 dns_report=%s::jsonb,updated_at=NOW() WHERE id=%s AND tenant_id=%s""",
                 ("verified" if ready else "degraded",__import__("json").dumps(checks),domain_id,who["tenant_id"]))
     return {"domain":name,"status":"ready" if ready else "incomplete","checks":checks}
+
+def _dkim_encryption_key():
+    encoded=os.getenv("PICHO_MAIL_DKIM_ENCRYPTION_KEY","")
+    try:
+        key=base64.urlsafe_b64decode(encoded+"="*((4-len(encoded)%4)%4))
+    except Exception as exc:
+        raise HTTPException(503,"mail_dkim_encryption_key_invalid") from exc
+    if len(key)!=32:
+        raise HTTPException(503,"mail_dkim_encryption_key_not_configured")
+    return key
+
+@router.post("/api/v1/customer/mail/domains/{domain_id}/dkim")
+def create_mail_dkim_key(domain_id:UUID,who=Depends(customer)):
+    key=_dkim_encryption_key()
+    selector=os.getenv("PICHO_MAIL_DKIM_SELECTOR","picho")
+    if not selector or len(selector)>63 or not selector.replace("-","").isalnum():
+        raise HTTPException(503,"mail_dkim_selector_invalid")
+    with connect() as db:
+        with db.cursor() as cur:
+            cur.execute("""SELECT domain_name,dkim_selector,dkim_public_key,dkim_status
+                FROM picho_mail_domains WHERE id=%s AND tenant_id=%s FOR UPDATE""",
+                (domain_id,who["tenant_id"]))
+            domain=cur.fetchone()
+            if not domain: raise HTTPException(404,"mail_domain_not_found")
+            if domain["dkim_public_key"]:
+                return {"status":domain["dkim_status"],"selector":domain["dkim_selector"],
+                    "record_name":domain["dkim_selector"]+"._domainkey."+domain["domain_name"],
+                    "record_value":"v=DKIM1; k=rsa; p="+domain["dkim_public_key"]}
+            private=rsa.generate_private_key(public_exponent=65537,key_size=2048)
+            private_pem=private.private_bytes(serialization.Encoding.PEM,
+                serialization.PrivateFormat.PKCS8,serialization.NoEncryption())
+            public_der=private.public_key().public_bytes(serialization.Encoding.DER,
+                serialization.PublicFormat.SubjectPublicKeyInfo)
+            public_key=base64.b64encode(public_der).decode("ascii")
+            nonce=secrets.token_bytes(12)
+            ciphertext=AESGCM(key).encrypt(nonce,private_pem,domain["domain_name"].encode())
+            nonce_b64=base64.b64encode(nonce).decode("ascii")
+            ciphertext_b64=base64.b64encode(ciphertext).decode("ascii")
+            cur.execute("""UPDATE picho_mail_domains SET dkim_selector=%s,dkim_public_key=%s,
+                dkim_private_key_nonce=%s,dkim_private_key_ciphertext=%s,dkim_status='queued',
+                updated_at=NOW() WHERE id=%s AND tenant_id=%s""",
+                (selector,public_key,nonce_b64,ciphertext_b64,domain_id,who["tenant_id"]))
+            enqueue_provisioning(cur,who["tenant_id"],"domain_dkim_configure",domain_id,{
+                "domain_name":domain["domain_name"],"selector":selector,
+                "public_key":public_key,"private_key_nonce":nonce_b64,
+                "private_key_ciphertext":ciphertext_b64})
+    return {"status":"queued","selector":selector,
+        "record_name":selector+"._domainkey."+domain["domain_name"],
+        "record_value":"v=DKIM1; k=rsa; p="+public_key}

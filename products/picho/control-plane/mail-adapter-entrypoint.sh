@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+for directory in /var/lib/picho-mail/maps /var/lib/picho-mail/state /var/lib/picho-mail/dkim; do
+  install -d -o 10001 -g 10001 -m 0750 "$directory"
+done
+test -s /run/picho-mail/tls/fullchain.pem || {
+  echo "picho-mail-adapter: missing TLS certificate" >&2
+  exit 1
+}
+test -s /run/picho-mail/tls/privkey.pem || {
+  echo "picho-mail-adapter: missing TLS private key" >&2
+  exit 1
+}
+key_mode="$(stat -c "%a" /run/picho-mail/tls/privkey.pem)"
+case "$key_mode" in
+  400|600) ;;
+  *)
+    echo "picho-mail-adapter: TLS private key must have mode 0400 or 0600" >&2
+    exit 1
+    ;;
+esac
+exec gosu 10001:10001 python -m app.mail_adapter

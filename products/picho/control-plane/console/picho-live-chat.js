@@ -67,6 +67,7 @@
       (state.mode === "admin" && conversationStatus !== "closed" ?
         '<button class="btn" id="live-chat-close">Close chat</button>' : '') +
       '<button class="btn" id="live-chat-reconnect">Reconnect</button></div></div>' +
+      '<div id="live-chat-presence" class="panel-sub" aria-live="polite" style="padding:8px 14px">Connecting…</div>' +
       '<div id="live-chat-messages" style="height:min(54vh,520px);overflow:auto;padding:12px;background:#fff"></div>' +
       '<form id="live-chat-send" class="form-row" style="display:flex;gap:10px;align-items:end;border-top:1px solid #e8edf3;padding-top:14px">' +
       '<div class="field" style="flex:1"><label for="live-chat-body">Message</label>' +
@@ -104,6 +105,15 @@
           lastSequence = seq;
           messageRows.push(data.message);
           paintMessages();
+        }
+      } else if (data.type === "presence") {
+        const presence = document.getElementById("live-chat-presence");
+        if (presence) {
+          const otherRole = state.mode === "admin" ? "customer" : "operator";
+          const other = (data.participants || []).filter(item => item.principal_role === otherRole);
+          const typing = other.some(item => item.typing);
+          presence.textContent = typing ? "Support is typing…" :
+            (other.length ? "Support is online" : "Support is currently offline");
         }
       } else if (data.type === "status") {
         conversationStatus = data.status;

@@ -1,6 +1,7 @@
 """Operator-managed SLA warning and escalation rule administration (PH-10.3.4.7)."""
 from __future__ import annotations
 
+import json
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -15,6 +16,10 @@ RULE_FIELDS = (
 
 def _values(row: dict[str, Any]) -> dict[str, Any]:
     return _ticket({key: row[key] for key in ("id", *RULE_FIELDS, "created_at", "updated_at")})
+
+
+def _snapshot(row: dict[str, Any] | None) -> dict[str, Any]:
+    return {key: row[key] for key in RULE_FIELDS} if row else {}
 
 
 def list_sla_rules() -> list[dict[str, Any]]:
@@ -85,8 +90,8 @@ def save_sla_rule(
                    (id,rule_id,action,actor_identifier,previous_values,new_values)
                    VALUES (%s,%s,%s,%s,%s::jsonb,%s::jsonb)""",
                 (uuid4(), rule_id, action, actor_identifier,
-                 __import__("json").dumps(_values(previous) if previous else {}),
-                 __import__("json").dumps(current)),
+                 json.dumps(_snapshot(previous)),
+                 json.dumps(_snapshot(saved))),
             )
             return current
 

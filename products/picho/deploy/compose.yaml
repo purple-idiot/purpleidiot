@@ -99,6 +99,37 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  mail-provisioner-worker:
+    profiles: ["mail"]
+    build:
+      context: ../control-plane
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    command: ["python", "-m", "app.mail_provisioning"]
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: picho
+      PGUSER: picho
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+      PICHO_MAIL_PROVISIONER_URL: ${PICHO_MAIL_PROVISIONER_URL:-}
+      PICHO_MAIL_PROVISIONER_TOKEN: ${PICHO_MAIL_PROVISIONER_TOKEN:-}
+      PICHO_MAIL_WORKER_IDLE_SECONDS: ${PICHO_MAIL_WORKER_IDLE_SECONDS:-3}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - picho_data
+      - picho_mail
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
   notification-worker:
     build:
       context: ../control-plane

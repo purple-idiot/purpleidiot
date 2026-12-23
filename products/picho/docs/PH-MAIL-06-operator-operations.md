@@ -2,7 +2,7 @@
 
 ## Status
 
-**Operator control-plane foundation implemented; database audit-action compatibility fixed in this milestone.** This milestone covers operator visibility and controlled lifecycle actions. It does not qualify SMTP delivery, public ingress, abuse detection efficacy, or production mail operations.
+**Control-plane operator workflow and initial abuse/operations guardrails implemented; CI and production-host qualification are the remaining gates.** This milestone does not qualify SMTP delivery, public ingress, abuse detection efficacy or production mail operations.
 
 ## Operator capabilities
 
@@ -14,32 +14,50 @@ The existing operator Mail Operations page and API provide:
 - Individual mailbox suspension and reactivation.
 - Provisioning queue inspection with bounded result limits and sanitized error codes.
 - Explicit retry of dead-letter provisioning jobs, with attempts and lease state reset.
-- Audit history for domain, mailbox and provisioning lifecycle actions. Audit metadata excludes message bodies, credentials and DKIM private keys.
+- Abuse complaint intake for provider feedback-loop reports, customer reports and external-provider/operator reports. Records contain a target, category, provider reference and sanitized summary; message bodies and credentials are not accepted.
+- Complaint triage through new, investigating, actioned and dismissed states. Closing a complaint requires an operator resolution note. Operators can use the existing domain/mailbox suspension controls after reviewing a report.
+- Operations alert inventory, acknowledgement and retry of failed alert-email delivery.
 
 All operator routes require the operator role. Customer-facing routes remain tenant-scoped and do not expose the global operator inventory.
 
-## Database consistency fix
+## Submission abuse guardrails
 
-The operator API already emitted `domain_suspended`, `domain_reactivated` and `mail_provisioning_retried` audit events, but migration 018's audit-action CHECK constraint did not permit those values. This caused the corresponding operator actions to fail at transaction commit.
+The Postfix authenticated submission service applies initial anvil limits:
 
-Migration 023 adds the missing action values while retaining an explicit allow-list. The change does not relax tenant foreign keys, metadata JSON validation or the existing audit schema.
+- 20 new client connections per rate window.
+- 10 concurrent client connections.
+- 60 messages per client per rate window.
+- 100 recipients per client per rate window.
 
-## Abuse-response behavior and limitations
+These are **per source IP**, not per authenticated mailbox. They provide a conservative first-line guardrail, but may group multiple users behind NAT and do not replace per-account quotas or provider feedback-loop automation. The limits must be tuned against real traffic before public launch. Unauthenticated relay remains denied and submission still requires TLS and Dovecot authentication.
 
-- Operators can suspend a domain or mailbox to stop future authentication/delivery through the adapter-managed recipient maps.
-- Suspension is asynchronous: the API queues durable provisioning work and the operator must verify that the worker completed it.
-- Dead-letter jobs require an explicit operator retry; they are not silently replayed forever.
-- The existing Postfix baseline denies unauthenticated relay, requires authenticated TLS submission and applies message-size and queue-lifetime limits.
-- Rspamd is wired fail-closed through the milter. Its current score thresholds are initial defaults and require representative traffic testing.
-- Per-account outbound rate limits, complaint/feedback-loop automation, queue-depth alert delivery and a customer-visible quarantine/release workflow are not claimed as complete by this milestone.
+## Provisioning queue monitoring and alert delivery
+
+The mail operations worker runs only under the opt-in Compose `mail` profile. It monitors the durable provisioning outbox for:
+
+- Dead-letter jobs (critical).
+- A pending backlog at or above `PICHO_MAIL_ALERT_PENDING_THRESHOLD` (default 50), or an oldest ready job at least `PICHO_MAIL_ALERT_OLDEST_PENDING_SECONDS` old (default 300 seconds).
+- Processing jobs whose worker lease has expired (critical).
+
+Alert state is durable and deduplicated by condition. A condition is resolved automatically after the queue returns below its threshold. If it recurs later, the existing alert reopens and a new notification is queued. The worker sends metadata-only notifications to `PICHO_SUPPORT_EMAIL` using the configured platform SMTP relay. SMTP failures use bounded exponential retry; after eight failures the notification is marked dead and an operator can retry it from the console. If SMTP is not configured, notifications remain pending and are not burned through retry attempts.
+
+This worker monitors the **Picho Mail provisioning queue**, not the Postfix SMTP delivery queue. Postfix queue-depth, deferred-message and disk-pressure monitoring remain part of PH-MAIL-08 host/cluster qualification; no claim is made that this worker observes the MTA queue.
+
+## Database consistency and audit
+
+Migration 023 adds the operator domain suspension/reactivation and provisioning retry audit actions that were missing from migration 018's allow-list. Migration 024 adds the complaint and alert tables and extends the audit allow-list. Complaint target foreign keys enforce tenant consistency. Provider feedback references are unique when supplied.
 
 ## Verification
 
-- Migration validation must apply migration 023 to a database created from the full migration history.
-- Integration tests must exercise operator domain suspension/reactivation and dead-letter retry, verifying the associated audit rows and provisioning jobs.
-- Existing authorization tests must continue to reject customer access to operator endpoints.
+- Apply migrations 001–024 to a clean PostgreSQL database.
+- Exercise domain suspension/reactivation and dead-letter retry.
+- Exercise complaint creation, listing, triage and duplicate provider-reference rejection.
+- Exercise alert creation, acknowledgement, automatic resolution and reopening.
+- Verify queue thresholds and that alert emails contain no message bodies or credentials.
+- Verify authenticated submission limits and existing anti-open-relay/TLS/milter settings.
+- Confirm all operator APIs reject customer identities.
 - CI must pass before PH-MAIL-06 is marked complete.
 
 ## Release boundary
 
-Keep `PICHO_MAIL_SERVICE_ENABLED=false`, the Compose `mail` profile disabled and public SMTP/IMAP ports closed. PH-MAIL-08 remains the production qualification gate and requires live isolated-host tests, abuse/queue monitoring, external deliverability validation and backup/restore evidence.
+Keep `PICHO_MAIL_SERVICE_ENABLED=false`, the Compose `mail` profile disabled and public SMTP/IMAP ports closed. PH-MAIL-08 remains the production qualification gate and requires live isolated-host tests, Postfix queue and disk monitoring, abuse/complaint operational procedures, external deliverability validation and backup/restore evidence.

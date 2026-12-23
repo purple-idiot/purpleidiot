@@ -47,7 +47,7 @@ Headers:
 - `X-Picho-Timestamp: <unix-seconds>`
 - `X-Picho-Signature: <hex-hmac>`
 
-Mailbox password hashes use Dovecot-compatible SHA512-CRYPT (`$6$`) and are never returned or logged. For DKIM configuration, the worker decrypts the encrypted private key in memory using the separately configured 32-byte `PICHO_MAIL_DKIM_ENCRYPTION_KEY` and sends the PEM only over authenticated TLS. The adapter installs it with mode 0600 and never logs it.
+Mailbox password hashes use Dovecot-compatible SHA512-CRYPT (`$6$`) and are never returned or logged. For DKIM configuration, the worker decrypts the encrypted private key in memory using the separately configured 32-byte `PICHO_MAIL_DKIM_ENCRYPTION_KEY` and sends the PEM only over authenticated TLS. The adapter installs it atomically with mode 0640, owned by adapter UID/GID 10001. The isolated Rspamd service receives supplemental group 10001 and a read-only mount; Postfix and the control-plane API do not mount the DKIM volume. The adapter never logs the key.
 
 ## Server-side effects
 
@@ -78,9 +78,9 @@ Postfix mounts the map volume read-only. The adapter is the only container with 
 - [x] Idempotency replay returns the stored result; key reuse with a different body is rejected.
 - [x] Atomic Postfix map updates and read-only Postfix map mount.
 - [x] Dovecot SASL uses a dedicated shared Unix socket, not a network auth listener.
-- [x] DKIM key installation uses mode 0600.
+- [x] DKIM key installation uses mode 0640 for the dedicated Rspamd reader group; the Rspamd mount is read-only.
 - [ ] Runtime acceptance on an isolated mail host, including TLS trust, lifecycle delivery and restart/recovery tests.
-- [ ] Rspamd DKIM signing and filtering integration.
+- [x] Rspamd milter integration, authenticated-only DKIM signing and inbound filtering are implemented in PH-MAIL-05; runtime acceptance remains pending.
 
 ## Not included in this milestone
 

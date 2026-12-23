@@ -511,10 +511,11 @@ def retry_mail_operations_alert_notification(alert_id: UUID, who=Depends(operato
                 """UPDATE picho_mail_ops_alerts
                    SET notification_status='pending',notification_attempts=0,
                        notification_available_at=NOW(),notification_locked_at=NULL,
-                       last_error_code=NULL,updated_at=NOW()
+                       last_error_code=NULL,notification_retried_by=%s,
+                       notification_retried_at=NOW(),updated_at=NOW()
                    WHERE id=%s AND notification_status='dead' AND status<>'resolved'
-                   RETURNING id,alert_key,notification_status""",
-                (alert_id,),
+                   RETURNING id,alert_key,notification_status,notification_retried_by,notification_retried_at""",
+                (who["sub"], alert_id),
             )
             row = cur.fetchone()
             if not row:

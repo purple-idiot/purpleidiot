@@ -64,7 +64,7 @@ def verify_mail_domain(domain_id:UUID,who=Depends(customer)):
 def mail_dns_status(domain_id:UUID,who=Depends(customer)):
     with connect() as db:
         with db.cursor() as cur:
-            cur.execute("SELECT domain_name,status FROM picho_mail_domains WHERE id=%s AND tenant_id=%s",
+            cur.execute("SELECT domain_name,status,dkim_selector,dkim_public_key FROM picho_mail_domains WHERE id=%s AND tenant_id=%s",
                         (domain_id,who["tenant_id"]))
             domain=cur.fetchone()
             if not domain: raise HTTPException(404,"mail_domain_not_found")
@@ -76,8 +76,13 @@ def mail_dns_status(domain_id:UUID,who=Depends(customer)):
         pass
     spf=[x for x in txt_values(name) if x.lower().startswith("v=spf1")]
     dmarc=[x for x in txt_values("_dmarc."+name) if x.lower().startswith("v=dmarc1")]
-    selector=os.getenv("PICHO_MAIL_DKIM_SELECTOR","picho")
-    dkim=[x for x in txt_values(selector+"._domainkey."+name) if "v=DKIM1" in x.upper() and "P=" in x.upper()]
+    selector=domain["dkim_selector"] or os.getenv("PICHO_MAIL_DKIM_SELECTOR","picho")
+    dkim_records=txt_values(selector+"._domainkey."+name)
+    expected_public_key=(domain["dkim_public_key"] or "").replace(" ","")
+    dkim=[x for x in dkim_records
+          if "v=DKIM1" in x.upper() and "P=" in x.upper()
+          and expected_public_key
+          and "".join(x.split()).replace('"',"").split("p=",1)[-1].split(";",1)[0].strip()==expected_public_key]
     expected=(os.getenv("PICHO_MAIL_HOSTNAME","").rstrip(".").lower() if os.getenv("PICHO_MAIL_SERVICE_ENABLED","false").lower()=="true" else "")
     checks={
         "ownership":{"ok":domain["status"] in ("verified","active"),"detail":"Domain ownership TXT challenge"},
@@ -125,7 +130,7 @@ def create_mail_dkim_key(domain_id:UUID,who=Depends(customer)):
             private_pem=private.private_bytes(serialization.Encoding.PEM,
                 serialization.PrivateFormat.PKCS8,serialization.NoEncryption())
             public_der=private.public_key().public_bytes(serialization.Encoding.DER,
-                serialization.PublicFormat.SubjectPublicKeyInfo)
+                serialization.PublicFormat.PKCS1)
             public_key=base64.b64encode(public_der).decode("ascii")
             nonce=secrets.token_bytes(12)
             ciphertext=AESGCM(key).encrypt(nonce,private_pem,domain["domain_name"].encode())

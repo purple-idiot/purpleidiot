@@ -31,6 +31,7 @@ class SupportSlaLifecycleTests(unittest.TestCase):
             "resolution_target_minutes": 240,
         }
         deadlines = {
+            "business_calendar_id": uuid4(),
             "first_response_due_at": self.now + timedelta(minutes=30),
             "resolution_due_at": self.now + timedelta(minutes=240),
         }

@@ -456,7 +456,7 @@ def update_mail_complaint(report_id: UUID, req: AbuseReportUpdate, who=Depends(o
 
 
 @router.get("/api/v1/admin/mail/operations/alerts")
-def list_mail_operations_alerts(status: str | None = None, limit: int = 100, who=Depends(operator)):
+def list_mail_operations_alerts(status: Optional[str] = None, limit: int = 100, who=Depends(operator)):
     if not 1 <= limit <= 200:
         raise HTTPException(422, "invalid_limit")
     allowed = {"open", "acknowledged", "resolved"}

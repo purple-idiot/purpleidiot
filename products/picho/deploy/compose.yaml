@@ -155,7 +155,7 @@ services:
       - picho_mail_data:/var/lib/postfix
       - picho_mail_maps:/etc/postfix/maps:ro
       - ${PICHO_MAIL_TLS_DIR:-./mail-tls}:/run/picho-mail/tls:ro
-      - picho_mail_vmail:/var/mail/vhosts
+      - picho_mail_vmail:/var/mail/vhosts:ro
     networks:
       picho_mail:
         aliases:

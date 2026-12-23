@@ -11,6 +11,7 @@ from app.main import app
 from app.mail_dns import (
     SELECTOR_PATTERN,
     _dmarc_is_valid,
+    _dkim_encryption_key,
     _spf_is_valid,
     dkim_txt_matches,
 )
@@ -55,6 +56,13 @@ class MailDnsBoundaryTests(unittest.TestCase):
         self.assertTrue(_dmarc_is_valid(["v=DMARC1; p=reject"]))
         self.assertFalse(_dmarc_is_valid(["v=DMARC1; p=invalid"]))
         self.assertFalse(_dmarc_is_valid(["v=DMARC1; p=none", "v=DMARC1; p=reject"]))
+
+    def test_dkim_encryption_key_accepts_unpadded_urlsafe_base64(self):
+        import base64
+        raw = bytes(range(32))
+        encoded = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+        with patch.dict(os.environ, {"PICHO_MAIL_DKIM_ENCRYPTION_KEY": encoded}):
+            self.assertEqual(_dkim_encryption_key(), raw)
 
     def test_dkim_selector_rejects_dot_and_edge_hyphens(self):
         self.assertTrue(SELECTOR_PATTERN.fullmatch("picho-2026"))

@@ -473,6 +473,7 @@ def list_mail_operations_alerts(status: Optional[str] = None, limit: int = 100, 
                 """SELECT id,alert_key,severity,title,details,status,notification_status,
                           notification_attempts,last_error_code,occurrence_count,
                           first_seen_at,last_seen_at,acknowledged_by,acknowledged_at,
+                          notification_retried_by,notification_retried_at,
                           resolved_at,created_at,updated_at
                    FROM picho_mail_ops_alerts
                    WHERE (%s::text IS NULL OR status=%s)

@@ -1,0 +1,88 @@
+"""Mail-domain ownership verification and DNS readiness checks."""
+from __future__ import annotations
+import os, secrets
+from uuid import UUID
+import dns.resolver
+from fastapi import APIRouter, Depends, HTTPException
+from app.mail_admin import connect, customer
+
+router=APIRouter(tags=["mail dns"])
+
+def txt_values(name):
+    try:
+        answers=dns.resolver.resolve(name,"TXT",lifetime=5)
+        return [b"".join(item.strings).decode("utf-8","replace") for item in answers]
+    except (dns.resolver.NXDOMAIN,dns.resolver.NoAnswer,dns.resolver.NoNameservers,
+            dns.exception.Timeout,dns.resolver.LifetimeTimeout):
+        return []
+
+@router.post("/api/v1/customer/mail/domains/{domain_id}/dns/challenge")
+def create_mail_dns_challenge(domain_id:UUID,who=Depends(customer)):
+    token=secrets.token_urlsafe(32)
+    with connect() as db:
+        with db.cursor() as cur:
+            cur.execute("""UPDATE picho_mail_domains SET verification_token=%s,dns_status='pending',
+                dns_checked_at=NULL,dns_report='{}'::jsonb,updated_at=NOW()
+                WHERE id=%s AND tenant_id=%s RETURNING domain_name""",
+                (token,domain_id,who["tenant_id"]))
+            row=cur.fetchone()
+            if not row: raise HTTPException(404,"mail_domain_not_found")
+    hostname=row["domain_name"]
+    return {"status":"pending","record_type":"TXT",
+            "record_name":"_picho-mail-verification."+hostname,
+            "record_value":"picho-mail-verification="+token}
+
+@router.post("/api/v1/customer/mail/domains/{domain_id}/dns/verify")
+def verify_mail_domain(domain_id:UUID,who=Depends(customer)):
+    with connect() as db:
+        with db.cursor() as cur:
+            cur.execute("SELECT domain_name,verification_token FROM picho_mail_domains WHERE id=%s AND tenant_id=%s",
+                        (domain_id,who["tenant_id"]))
+            row=cur.fetchone()
+            if not row: raise HTTPException(404,"mail_domain_not_found")
+            if not row["verification_token"]:
+                raise HTTPException(409,"mail_dns_challenge_not_created")
+            values=txt_values("_picho-mail-verification."+row["domain_name"])
+            expected="picho-mail-verification="+row["verification_token"]
+            if expected not in values:
+                return {"status":"pending","verified":False,"record_name":"_picho-mail-verification."+row["domain_name"]}
+            cur.execute("""UPDATE picho_mail_domains SET status='verified',verification_token=NULL,
+                dns_status='verified',dns_checked_at=NOW(),updated_at=NOW()
+                WHERE id=%s AND tenant_id=%s RETURNING id,domain_name,status""",
+                (domain_id,who["tenant_id"]))
+            verified=cur.fetchone()
+            return {"status":verified["status"],"verified":True,"domain_name":verified["domain_name"]}
+
+@router.get("/api/v1/customer/mail/domains/{domain_id}/dns/status")
+def mail_dns_status(domain_id:UUID,who=Depends(customer)):
+    with connect() as db:
+        with db.cursor() as cur:
+            cur.execute("SELECT domain_name,status FROM picho_mail_domains WHERE id=%s AND tenant_id=%s",
+                        (domain_id,who["tenant_id"]))
+            domain=cur.fetchone()
+            if not domain: raise HTTPException(404,"mail_domain_not_found")
+    name=domain["domain_name"]
+    mx_values=[]
+    try:
+        mx_values=[str(x.exchange).rstrip(".").lower() for x in dns.resolver.resolve(name,"MX",lifetime=5)]
+    except (dns.exception.DNSException, OSError):
+        pass
+    spf=[x for x in txt_values(name) if x.lower().startswith("v=spf1")]
+    dmarc=[x for x in txt_values("_dmarc."+name) if x.lower().startswith("v=dmarc1")]
+    selector=os.getenv("PICHO_MAIL_DKIM_SELECTOR","picho")
+    dkim=[x for x in txt_values(selector+"._domainkey."+name) if "v=DKIM1" in x.upper() and "P=" in x.upper()]
+    expected=os.getenv("PICHO_MAIL_HOSTNAME","").rstrip(".").lower()
+    checks={
+        "ownership":{"ok":domain["status"] in ("verified","active"),"detail":"Domain ownership TXT challenge"},
+        "mx":{"ok":bool(expected and expected in mx_values),"expected":expected or None,"observed":mx_values},
+        "spf":{"ok":bool(spf),"observed":spf},
+        "dkim":{"ok":bool(dkim),"selector":selector,"observed":dkim},
+        "dmarc":{"ok":bool(dmarc),"observed":dmarc},
+    }
+    ready=all(x["ok"] for x in checks.values())
+    with connect() as db:
+        with db.cursor() as cur:
+            cur.execute("""UPDATE picho_mail_domains SET dns_status=%s,dns_checked_at=NOW(),
+                dns_report=%s::jsonb,updated_at=NOW() WHERE id=%s AND tenant_id=%s""",
+                ("verified" if ready else "degraded",__import__("json").dumps(checks),domain_id,who["tenant_id"]))
+    return {"domain":name,"status":"ready" if ready else "incomplete","checks":checks}

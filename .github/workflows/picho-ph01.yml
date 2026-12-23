@@ -101,6 +101,22 @@ jobs:
             fi
           done
           docker exec "$container_id" psql -v ON_ERROR_STOP=1 -U picho -d picho -c "SELECT 1 WHERE has_table_privilege('picho_origin','picho_sites','SELECT') AND NOT has_table_privilege('picho_origin','picho_sites','UPDATE') AND NOT has_table_privilege('picho_origin','picho_customers','SELECT')" | grep -q 1
+      - name: Set up Python for ticket database integration tests
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install control-plane test dependencies
+        working-directory: products/picho/control-plane
+        run: python -m pip install -r test-requirements.txt
+      - name: Exercise ticket persistence against PostgreSQL
+        working-directory: products/picho/control-plane
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGDATABASE: picho
+          PGUSER: picho
+          PGPASSWORD: picho-ci-validation-only
+        run: python -m unittest tests.test_support_tickets_db -v
 
   sdk-import:
     runs-on: ubuntu-24.04

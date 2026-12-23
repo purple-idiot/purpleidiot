@@ -93,8 +93,11 @@ class SupportSlaLifecycleTests(unittest.TestCase):
             {"state": "paused", "paused_at": paused_at,
              "first_responded_at": self.now, "policy_id": uuid4()},
             {"paused_at": paused_at},
+            {"business_calendar_id": uuid4()},
         ])
         with patch.object(lifecycle, "_now", return_value=self.now), \
+             patch.object(lifecycle, "_calendar", return_value=(uuid4(), "UTC", {}, set())), \
+             patch.object(lifecycle, "business_seconds_between", return_value=3600), \
              patch.object(lifecycle, "_audit") as audit:
             lifecycle.sync_ticket_sla(
                 cursor, self.ticket_id, self.tenant_id, "waiting_customer",
@@ -102,6 +105,7 @@ class SupportSlaLifecycleTests(unittest.TestCase):
             )
         resume_sql = next(sql for sql, _ in cursor.statements if "accumulated_pause_seconds" in sql)
         self.assertIn("INTERVAL '1 second'", resume_sql)
+        self.assertEqual(cursor.statements[-1][1][0], 3600)
         audit.assert_called_once()
 
 

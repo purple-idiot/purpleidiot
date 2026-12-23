@@ -163,6 +163,41 @@ def load_business_calendar(calendar_id: UUID) -> dict:
     }
 
 
+def business_seconds_between(
+    start_at: datetime,
+    end_at: datetime,
+    timezone_name: str,
+    weekly_hours: Mapping[int, Sequence[tuple[time, time]]],
+    holidays: Iterable[date] = (),
+) -> int:
+    """Return working-calendar seconds in [start_at, end_at), excluding closed time."""
+    if (start_at.tzinfo is None or start_at.utcoffset() is None
+            or end_at.tzinfo is None or end_at.utcoffset() is None):
+        raise ValueError("timestamps_must_be_timezone_aware")
+    start = start_at.astimezone(UTC)
+    end = end_at.astimezone(UTC)
+    if end <= start:
+        return 0
+    schedule = normalize_schedule(weekly_hours)
+    zone = _zone(timezone_name)
+    holiday_dates = set(holidays)
+    first_day = start.astimezone(zone).date()
+    last_day = end.astimezone(zone).date()
+    total = 0
+    day = first_day
+    while day <= last_day:
+        if day not in holiday_dates:
+            for opens_at, closes_at in schedule.get(day.weekday(), ()):
+                opening = _localize_wall_time(day, opens_at, zone).astimezone(UTC)
+                closing = _localize_wall_time(day, closes_at, zone, closing=True).astimezone(UTC)
+                overlap_start = max(start, opening)
+                overlap_end = min(end, closing)
+                if overlap_end > overlap_start:
+                    total += int((overlap_end - overlap_start).total_seconds())
+        day += timedelta(days=1)
+    return total
+
+
 def calculate_sla_deadlines(
     start_at: datetime,
     response_target_minutes: int,

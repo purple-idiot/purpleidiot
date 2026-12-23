@@ -6,6 +6,10 @@ import os
 from typing import Any
 from uuid import UUID, uuid4
 
+from app.support_sla_lifecycle import (
+    initialize_ticket_sla, record_first_response, sync_ticket_sla,
+)
+
 import psycopg
 from psycopg.rows import dict_row
 
@@ -41,6 +45,11 @@ def create_ticket(tenant_id: str, email: str, subject: str, category: str,
                 (ticket_id, tenant_id, email, subject.strip(), category, priority),
             )
             ticket = _ticket(cursor.fetchone())
+            # Policy selection, deadline calculation, ticket creation, initial reply and
+            # notification outbox insertion commit or roll back as one unit.
+            initialize_ticket_sla(
+                cursor, ticket_id, tenant_id, priority, email
+            )
             cursor.execute(
                 """INSERT INTO picho_notification_outbox
                    (id,event_key,ticket_id,recipient_kind,event_type,payload)
@@ -55,7 +64,6 @@ def create_ticket(tenant_id: str, email: str, subject: str, category: str,
                 (uuid4(), ticket_id, email, body.strip()),
             )
     return ticket
-
 
 def list_customer_tickets(tenant_id: str) -> list[dict[str, Any]]:
     with _connect() as connection:
@@ -121,7 +129,8 @@ def add_ticket_reply(ticket_id: UUID, tenant_id: str | None, email: str,
                      role: str, body: str, internal_note: bool = False) -> dict[str, Any] | None:
     with _connect() as connection:
         with connection.cursor() as cursor:
-            query = "SELECT id,status,created_by_email,subject FROM picho_support_tickets WHERE id=%s"
+            query = """SELECT id,status,created_by_email,subject,tenant_id,priority
+                       FROM picho_support_tickets WHERE id=%s"""
             params: tuple[Any, ...] = (ticket_id,)
             if tenant_id is not None:
                 query += " AND tenant_id=%s"
@@ -162,12 +171,21 @@ def add_ticket_reply(ticket_id: UUID, tenant_id: str | None, email: str,
                           last_activity_at=NOW() WHERE id=%s""",
                 (next_status, ticket_id),
             )
+            if role == "operator" and not internal_note:
+                record_first_response(cursor, ticket_id, email)
+            if next_status != ticket["status"]:
+                sync_ticket_sla(
+                    cursor, ticket_id, ticket["tenant_id"], ticket["status"],
+                    next_status, ticket["priority"], ticket["priority"],
+                    role, email,
+                )
             return reply
-
 
 def update_ticket(ticket_id: UUID, status: str | None = None,
                   priority: str | None = None, assigned_to: str | None = None,
-                  set_assigned_to: bool = False) -> dict[str, Any] | None:
+                  set_assigned_to: bool = False,
+                  actor_role: str = "operator",
+                  actor_identifier: str | None = None) -> dict[str, Any] | None:
     fields = []
     values: list[Any] = []
     if status is not None:
@@ -186,6 +204,13 @@ def update_ticket(ticket_id: UUID, status: str | None = None,
     with _connect() as connection:
         with connection.cursor() as cursor:
             cursor.execute(
+                """SELECT tenant_id,status,priority FROM picho_support_tickets
+                   WHERE id=%s FOR UPDATE""", (ticket_id,)
+            )
+            previous = cursor.fetchone()
+            if previous is None:
+                return None
+            cursor.execute(
                 """UPDATE picho_support_tickets SET """ + ", ".join(fields) +
                 """ WHERE id=%s
                    RETURNING id,tenant_id,created_by_email,subject,category,priority,
@@ -193,4 +218,11 @@ def update_ticket(ticket_id: UUID, status: str | None = None,
                 values,
             )
             row = cursor.fetchone()
-            return _ticket(row) if row else None
+            if row is None:
+                return None
+            sync_ticket_sla(
+                cursor, ticket_id, previous["tenant_id"], previous["status"],
+                row["status"], previous["priority"], row["priority"],
+                actor_role, actor_identifier,
+            )
+            return _ticket(row)

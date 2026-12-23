@@ -23,6 +23,7 @@ class SupportTicketPersistenceTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tenant_a = str(uuid4())
         cls.tenant_b = str(uuid4())
+        cls.calendar_id = uuid4()
         with psycopg.connect(
             host=os.getenv("PGHOST", "127.0.0.1"),
             port=int(os.getenv("PGPORT", "5432")),
@@ -36,6 +37,26 @@ class SupportTicketPersistenceTests(unittest.TestCase):
                     (cls.tenant_a, "Ticket Test A", "ticket-test-" + cls.tenant_a[:8],
                      cls.tenant_b, "Ticket Test B", "ticket-test-" + cls.tenant_b[:8]),
                 )
+                cursor.execute(
+                    """INSERT INTO picho_support_business_calendars
+                       (id,name,timezone,is_default) VALUES (%s,'CI support weekdays','UTC',TRUE)""",
+                    (cls.calendar_id,),
+                )
+                for weekday in range(5):
+                    cursor.execute(
+                        """INSERT INTO picho_support_business_hours
+                           (id,calendar_id,weekday,opens_at,closes_at)
+                           VALUES (%s,%s,%s,'09:00','17:00')""",
+                        (uuid4(), cls.calendar_id, weekday),
+                    )
+                for priority in ("low", "normal", "high", "urgent"):
+                    cursor.execute(
+                        """INSERT INTO picho_support_sla_policies
+                           (id,priority,response_target_minutes,resolution_target_minutes,
+                            business_calendar_id)
+                           VALUES (%s,%s,60,480,%s)""",
+                        (uuid4(), priority, cls.calendar_id),
+                    )
 
     @classmethod
     def tearDownClass(cls):
@@ -49,6 +70,9 @@ class SupportTicketPersistenceTests(unittest.TestCase):
             with connection.cursor() as cursor:
                 cursor.execute("DELETE FROM picho_tenants WHERE id IN (%s,%s)",
                                (cls.tenant_a, cls.tenant_b))
+                cursor.execute("DELETE FROM picho_support_sla_policies WHERE tenant_id IS NULL")
+                cursor.execute("DELETE FROM picho_support_business_calendars WHERE id=%s",
+                               (cls.calendar_id,))
 
     def test_ticket_persistence_visibility_and_tenant_isolation(self):
         ticket = create_ticket(
@@ -180,6 +204,110 @@ class SupportTicketPersistenceTests(unittest.TestCase):
         self.assertEqual(updated["priority"], "urgent")
         self.assertEqual(updated["assigned_to"], "agent@example.test")
 
+    def test_ticket_events_drive_sla_response_pause_resolution_and_reopen(self):
+        ticket = create_ticket(
+            self.tenant_a, "sla-lifecycle@example.test", "Lifecycle verification",
+            "technical", "high", "Exercise the full ticket SLA lifecycle.",
+        )
+        ticket_id = UUID(ticket["id"])
+
+        add_ticket_reply(ticket_id, None, "operator@example.test", "operator",
+                         "Private investigation note.", internal_note=True)
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT first_responded_at,state FROM picho_support_ticket_sla WHERE ticket_id=%s",
+                    (ticket_id,),
+                )
+                self.assertEqual(cursor.fetchone(), (None, "active"))
+
+        add_ticket_reply(ticket_id, None, "operator@example.test", "operator",
+                         "We are investigating the issue.", internal_note=False)
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT first_responded_at,state FROM picho_support_ticket_sla WHERE ticket_id=%s",
+                    (ticket_id,),
+                )
+                first_response, state = cursor.fetchone()
+                self.assertIsNotNone(first_response)
+                self.assertEqual(state, "paused")
+        self.assertIn(
+            str(ticket_id),
+            [row["ticket_id"] for row in list_sla_tickets(bucket="paused")],
+        )
+        self.assertGreaterEqual(sla_dashboard_summary()["paused"], 1)
+
+        add_ticket_reply(ticket_id, self.tenant_a, "customer@example.test", "customer",
+                         "Thanks, here are more details.")
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT state,paused_at,accumulated_pause_seconds FROM picho_support_ticket_sla WHERE ticket_id=%s",
+                    (ticket_id,),
+                )
+                state, paused_at, paused_seconds = cursor.fetchone()
+                self.assertEqual(state, "active")
+                self.assertIsNone(paused_at)
+                self.assertGreaterEqual(paused_seconds, 0)
+
+        update_ticket(ticket_id, status="resolved")
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT state,resolved_at FROM picho_support_ticket_sla WHERE ticket_id=%s",
+                    (ticket_id,),
+                )
+                state, resolved_at = cursor.fetchone()
+                self.assertEqual(state, "completed")
+                self.assertIsNotNone(resolved_at)
+
+        update_ticket(ticket_id, status="open", priority="urgent")
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """SELECT state,resolved_at,priority,first_responded_at,
+                              resolution_due_at>NOW()
+                       FROM picho_support_ticket_sla WHERE ticket_id=%s""",
+                    (ticket_id,),
+                )
+                state, resolved_at, priority, first_response, deadline_future = cursor.fetchone()
+                self.assertEqual(state, "active")
+                self.assertIsNone(resolved_at)
+                self.assertEqual(priority, "urgent")
+                self.assertIsNotNone(first_response)
+                self.assertTrue(deadline_future)
+
     def test_closed_ticket_rejects_new_replies(self):
         ticket = create_ticket(
             self.tenant_a, "customer-a@example.test", "Account access issue",
@@ -213,12 +341,11 @@ class SupportTicketPersistenceTests(unittest.TestCase):
                     (policy_id, self.tenant_a),
                 )
                 cursor.execute(
-                    """INSERT INTO picho_support_ticket_sla
-                       (ticket_id,policy_id,priority,response_target_minutes,
-                        resolution_target_minutes,first_response_due_at,resolution_due_at)
-                       VALUES (%s,%s,'normal',60,480,NOW()+INTERVAL '1 hour',
-                               NOW()+INTERVAL '8 hours')""",
-                    (ticket_id, policy_id),
+                    """UPDATE picho_support_ticket_sla
+                       SET policy_id=%s,priority='normal',response_target_minutes=60,
+                           resolution_target_minutes=480
+                       WHERE ticket_id=%s""",
+                    (policy_id, ticket_id),
                 )
                 cursor.execute(
                     """INSERT INTO picho_support_sla_audit_events
@@ -233,7 +360,8 @@ class SupportTicketPersistenceTests(unittest.TestCase):
                        FROM picho_support_ticket_sla s
                        JOIN picho_support_sla_policies p ON p.id=s.policy_id
                        JOIN picho_support_sla_audit_events a ON a.ticket_id=s.ticket_id
-                       WHERE s.ticket_id=%s""",
+                       WHERE s.ticket_id=%s
+                       ORDER BY a.occurred_at DESC LIMIT 1""",
                     (ticket_id,),
                 )
                 row = cursor.fetchone()
@@ -341,11 +469,10 @@ class SupportTicketPersistenceTests(unittest.TestCase):
         ) as connection:
             with connection.cursor() as cursor:
                 cursor.execute(
-                    """INSERT INTO picho_support_ticket_sla
-                       (ticket_id,priority,response_target_minutes,resolution_target_minutes,
-                        first_response_due_at,resolution_due_at)
-                       VALUES (%s,'urgent',15,60,NOW()-INTERVAL '2 minutes',
-                               NOW()-INTERVAL '1 minute')""",
+                    """UPDATE picho_support_ticket_sla
+                       SET first_response_due_at=NOW()-INTERVAL '2 minutes',
+                           resolution_due_at=NOW()-INTERVAL '1 minute'
+                       WHERE ticket_id=%s""",
                     (ticket_id,),
                 )
 
@@ -410,19 +537,27 @@ class SupportTicketPersistenceTests(unittest.TestCase):
         ) as connection:
             with connection.cursor() as cursor:
                 cursor.execute(
-                    """INSERT INTO picho_support_ticket_sla
-                       (ticket_id,priority,response_target_minutes,resolution_target_minutes,
-                        started_at,first_response_due_at,resolution_due_at,
-                        first_responded_at,resolved_at)
-                       VALUES
-                       (%s,'high',30,240,NOW(),NOW()+INTERVAL '30 minutes',
-                        NOW()+INTERVAL '4 hours',NULL,NULL),
-                       (%s,'urgent',15,120,NOW(),NOW()-INTERVAL '5 minutes',
-                        NOW()+INTERVAL '2 hours',NULL,NULL),
-                       (%s,'normal',60,480,NOW()-INTERVAL '3 hours',
-                        NOW()-INTERVAL '2 hours',NOW()-INTERVAL '1 hour',
-                        NOW()-INTERVAL '90 minutes',NOW()-INTERVAL '30 minutes')""",
-                    (approaching_id, breached_id, completed_id),
+                    """UPDATE picho_support_ticket_sla
+                       SET first_response_due_at=NOW()+INTERVAL '30 minutes',
+                           resolution_due_at=NOW()+INTERVAL '4 hours',
+                           first_responded_at=NULL,resolved_at=NULL,state='active'
+                       WHERE ticket_id=%s""", (approaching_id,),
+                )
+                cursor.execute(
+                    """UPDATE picho_support_ticket_sla
+                       SET first_response_due_at=NOW()-INTERVAL '5 minutes',
+                           resolution_due_at=NOW()+INTERVAL '2 hours',
+                           first_responded_at=NULL,resolved_at=NULL,state='active'
+                       WHERE ticket_id=%s""", (breached_id,),
+                )
+                cursor.execute(
+                    """UPDATE picho_support_ticket_sla
+                       SET started_at=NOW()-INTERVAL '3 hours',
+                           first_response_due_at=NOW()-INTERVAL '2 hours',
+                           resolution_due_at=NOW()-INTERVAL '1 hour',
+                           first_responded_at=NOW()-INTERVAL '90 minutes',
+                           resolved_at=NOW()-INTERVAL '30 minutes',state='completed'
+                       WHERE ticket_id=%s""", (completed_id,),
                 )
                 cursor.execute(
                     """UPDATE picho_support_ticket_sla

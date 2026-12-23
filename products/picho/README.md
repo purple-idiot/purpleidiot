@@ -110,6 +110,23 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - The notification worker formats response and resolution breach alerts without including conversation bodies.
 - Approaching-deadline warnings and configurable escalation tiers are not included in this milestone.
 
+### PH-10.3.4.5 — SLA lifecycle integration
+
+**Qualification: passed — GitHub Actions run #433 passed all four jobs, including 114 control-plane tests and seven PostgreSQL ticket/SLA integration tests.** This milestone wires SLA initialization and state transitions into the ticket transaction path.
+
+- New tickets resolve an enabled tenant-specific SLA policy by priority, falling back to the platform policy for that priority.
+- Response and resolution deadlines are calculated using the policy's business calendar (or the tenant/platform default calendar) and stored with an immutable per-ticket target snapshot.
+- Ticket creation, initial customer reply, notification outbox insertion and SLA initialization share one PostgreSQL transaction. If the required policy or calendar is not configured, ticket creation fails explicitly with HTTP 503 rather than silently creating an untracked ticket.
+- The first public operator reply records the first-response timestamp exactly once. Private operator notes do not count.
+- Moving a ticket to waiting_customer pauses its SLA. Returning it to an active status resumes it and extends outstanding deadlines only by business-calendar time elapsed during the pause; weekends, holidays and closed intervals are excluded.
+- Resolving/closing a ticket completes the SLA; reopening it reactivates the SLA and calculates a fresh resolution deadline. First-response history is retained.
+- Priority changes select the matching tenant/platform policy, refresh the target snapshot and recalculate outstanding deadlines.
+- SLA audit events are written in the same transaction as ticket lifecycle changes and retain actor attribution.
+- The operator dashboard exposes paused tickets as a distinct bucket and does not misclassify their frozen deadlines as active breaches.
+- Lifecycle coverage verifies initialization, first-response idempotency, pause/resume, resolution/reopening, priority recalculation and paused-dashboard classification.
+
+**Operational prerequisite:** configure enabled SLA policies for every ticket priority and an enabled business calendar with working intervals before accepting support tickets. No target values or business hours are invented or seeded.
+
 ### PH-10.3.4.4 — SLA administration and monitoring dashboard
 
 **Qualification: passed** — GitHub Actions run #397 passed all four jobs, including 105 control-plane tests and six PostgreSQL integration tests.
@@ -120,7 +137,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Per-ticket SLA audit history shows policy and deadline transitions, response/resolution outcomes and breach events.
 - The approaching window is configurable from 1 to 1,440 wall-clock minutes; the console provides common presets.
 - SLA dashboard APIs require operator authentication and exclude customer email addresses, ticket conversation bodies and notification payloads.
-- Tickets without initialized SLA records are not shown. Automatic policy assignment, SLA initialization and synchronization of first-response/resolution timestamps from ticket lifecycle events remain separate work.
+- Tickets without initialized SLA records are not shown. PH-10.3.4.5 now initializes SLA records for newly created tickets and synchronizes response, resolution, pause/resume, reopen and priority changes through the ticket lifecycle.
 
 ### PH-10.3.3 — Support notification operations dashboard
 

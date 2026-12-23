@@ -1,4 +1,4 @@
-/* PH-10.3.4.4 operator SLA monitoring dashboard. */
+/* PH-10.3.4.5 operator SLA monitoring dashboard. */
 (() => {
   const opsToken = () => sessionStorage.getItem("picho.operator.token");
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c =>
@@ -45,7 +45,7 @@
           "&limit=100&offset=0&approaching_minutes=" + approachingMinutes)
       ]);
       const metrics = [
-        ["ACTIVE", summary.active], ["BREACHED", summary.breached],
+        ["ACTIVE", summary.active], ["PAUSED", summary.paused], ["BREACHED", summary.breached],
         ["APPROACHING", summary.approaching], ["ON TRACK", summary.on_track],
         ["COMPLETED", summary.completed], ["BREACH EVENTS · 24H", summary.breach_events_24h]
       ];
@@ -79,7 +79,7 @@
         '<div class="panel-sub">Approaching window: ' + approachingMinutes +
         ' minutes · SLA metadata only; conversation content is not shown</div></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="sla-bucket" aria-label="Filter SLA tickets">' +
-        ["all","breached","approaching","on_track","completed"].map(x =>
+        ["all","breached","approaching","on_track","paused","completed"].map(x =>
           '<option value="' + x + '"' + (bucket === x ? ' selected' : '') + '>' +
           (x === "all" ? "All tickets" : x.replaceAll("_"," ")) + '</option>').join("") +
         '</select><select id="sla-window" aria-label="Approaching deadline window">' +

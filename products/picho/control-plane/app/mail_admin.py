@@ -368,6 +368,11 @@ class AbuseReportUpdate(BaseModel):
 def create_mail_complaint(req: AbuseReportIn, who=Depends(operator)):
     if req.domain_id is None and req.mailbox_id is None:
         raise HTTPException(422, "mail_complaint_target_required")
+    summary = req.summary.strip()
+    if not summary:
+        raise HTTPException(422, "mail_complaint_summary_required")
+    provider_reference = (req.provider_reference or "").strip() or None
+    recipient_address = (req.recipient_address or "").strip().lower() or None
     with connect() as db:
         with db.cursor() as cur:
             tenant_id = None
@@ -395,8 +400,8 @@ def create_mail_complaint(req: AbuseReportIn, who=Depends(operator)):
                        RETURNING id,tenant_id,domain_id,mailbox_id,source,category,
                                  provider_reference,recipient_address,summary,status,created_at""",
                     (report_id, tenant_id, req.domain_id, req.mailbox_id, req.source,
-                     req.category, req.provider_reference, req.recipient_address,
-                     req.summary.strip(), who["sub"], who["sub"]),
+                     req.category, provider_reference, recipient_address,
+                     summary, who["sub"], who["sub"]),
                 )
             except psycopg.errors.UniqueViolation as exc:
                 raise HTTPException(409, "mail_complaint_provider_reference_exists") from exc

@@ -12,42 +12,44 @@ DEFAULT_APPROACHING_MINUTES = 60
 
 def sla_dashboard_summary(approaching_minutes: int = DEFAULT_APPROACHING_MINUTES) -> dict[str, int | float]:
     """Aggregate current SLA health and observed response/resolution compliance."""
+    approaching = """(
+        COALESCE((sla.first_responded_at IS NULL
+          AND sla.first_response_due_at > NOW()
+          AND sla.first_response_due_at <= NOW() + make_interval(mins => %s)), FALSE)
+        OR
+        COALESCE((sla.resolved_at IS NULL
+          AND sla.resolution_due_at > NOW()
+          AND sla.resolution_due_at <= NOW() + make_interval(mins => %s)), FALSE)
+    )"""
     with _connect() as connection:
         with connection.cursor() as cursor:
             cursor.execute(
-                """SELECT
-                     COUNT(*) FILTER (WHERE sla.state='active' AND ticket.status NOT IN ('resolved','closed')) AS active,
+                f"""SELECT
+                     COUNT(*) FILTER (
+                       WHERE sla.state='active'
+                         AND ticket.status NOT IN ('resolved','closed')
+                     ) AS active,
                      COUNT(*) FILTER (
                        WHERE sla.response_breached_at IS NOT NULL
                           OR sla.resolution_breached_at IS NOT NULL
                      ) AS breached,
                      COUNT(*) FILTER (
-                       WHERE sla.state='active' AND ticket.status NOT IN ('resolved','closed')
+                       WHERE sla.state='active'
+                         AND ticket.status NOT IN ('resolved','closed')
                          AND sla.response_breached_at IS NULL
                          AND sla.resolution_breached_at IS NULL
-                         AND (
-                           (sla.first_responded_at IS NULL
-                            AND sla.first_response_due_at > NOW()
-                            AND sla.first_response_due_at <= NOW() + make_interval(mins => %s)), FALSE)
-                           OR
-                           COALESCE((sla.resolved_at IS NULL
-                            AND sla.resolution_due_at > NOW()
-                            AND sla.resolution_due_at <= NOW() + make_interval(mins => %s))
-                         )
+                         AND {approaching}
                      ) AS approaching,
                      COUNT(*) FILTER (
                        WHERE sla.state='active'
+                         AND ticket.status NOT IN ('resolved','closed')
                          AND sla.response_breached_at IS NULL
                          AND sla.resolution_breached_at IS NULL
-                         AND NOT (
-                           COALESCE((sla.first_responded_at IS NULL
-                            AND sla.first_response_due_at > NOW()
-                            AND sla.first_response_due_at <= NOW() + make_interval(mins => %s))
-                           OR
-                           (sla.resolved_at IS NULL
-                            AND sla.resolution_due_at > NOW()
-                            AND sla.resolution_due_at <= NOW() + make_interval(mins => %s)), FALSE)
-                         )
+                         AND NOT {approaching}
+                         AND NOT COALESCE((sla.first_responded_at IS NULL
+                           AND sla.first_response_due_at <= NOW()), FALSE)
+                         AND NOT COALESCE((sla.resolved_at IS NULL
+                           AND sla.resolution_due_at <= NOW()), FALSE)
                      ) AS on_track,
                      COUNT(*) FILTER (
                        WHERE sla.state='completed' OR sla.resolved_at IS NOT NULL
@@ -81,7 +83,7 @@ def sla_dashboard_summary(approaching_minutes: int = DEFAULT_APPROACHING_MINUTES
                    WHERE event_type IN ('response_breached','resolution_breached')
                      AND occurred_at >= NOW() - INTERVAL '24 hours'"""
             )
-            escalations_24h = int(cursor.fetchone()["count"])
+            breach_events_24h = int(cursor.fetchone()["count"])
     response_samples = int(row["response_samples"] or 0)
     resolution_samples = int(row["resolution_samples"] or 0)
     return {
@@ -100,7 +102,7 @@ def sla_dashboard_summary(approaching_minutes: int = DEFAULT_APPROACHING_MINUTES
         "resolution_compliance_percent": round(
             100 * int(row["resolution_met"] or 0) / resolution_samples, 1
         ) if resolution_samples else 0.0,
-        "escalations_24h": escalations_24h,
+        "breach_events_24h": breach_events_24h,
         "approaching_window_minutes": approaching_minutes,
     }
 
@@ -112,35 +114,39 @@ def list_sla_tickets(
     approaching_minutes: int = DEFAULT_APPROACHING_MINUTES,
 ) -> list[dict[str, Any]]:
     """List ticket/SLA metadata without conversation bodies or customer emails."""
+    approaching = """(
+        COALESCE((sla.first_responded_at IS NULL
+          AND sla.first_response_due_at > NOW()
+          AND sla.first_response_due_at <= NOW() + make_interval(mins => %s)), FALSE)
+        OR
+        COALESCE((sla.resolved_at IS NULL
+          AND sla.resolution_due_at > NOW()
+          AND sla.resolution_due_at <= NOW() + make_interval(mins => %s)), FALSE)
+    )"""
+    overdue = """(
+        COALESCE((sla.first_responded_at IS NULL
+          AND sla.first_response_due_at <= NOW()), FALSE)
+        OR
+        COALESCE((sla.resolved_at IS NULL
+          AND sla.resolution_due_at <= NOW()), FALSE)
+    )"""
     predicates = {
-        "breached": """(
+        "breached": f"""(
             sla.response_breached_at IS NOT NULL OR sla.resolution_breached_at IS NOT NULL
-            OR (sla.first_responded_at IS NULL AND sla.first_response_due_at <= NOW())
-            OR (sla.resolved_at IS NULL AND sla.resolution_due_at <= NOW())
+            OR (ticket.status NOT IN ('resolved','closed') AND {overdue})
         )""",
-        "approaching": """(
+        "approaching": f"""(
             sla.state='active'
+            AND ticket.status NOT IN ('resolved','closed')
             AND sla.response_breached_at IS NULL AND sla.resolution_breached_at IS NULL
-            AND (
-              (sla.first_responded_at IS NULL AND sla.first_response_due_at > NOW()
-               AND sla.first_response_due_at <= NOW() + make_interval(mins => %s)), FALSE)
-              OR
-              COALESCE((sla.resolved_at IS NULL AND sla.resolution_due_at > NOW()
-               AND sla.resolution_due_at <= NOW() + make_interval(mins => %s))
-            )
+            AND {approaching}
         )""",
-        "on_track": """(
+        "on_track": f"""(
             sla.state='active'
+            AND ticket.status NOT IN ('resolved','closed')
             AND sla.response_breached_at IS NULL AND sla.resolution_breached_at IS NULL
-            AND NOT (
-              COALESCE((sla.first_responded_at IS NULL AND sla.first_response_due_at > NOW()
-               AND sla.first_response_due_at <= NOW() + make_interval(mins => %s))
-              OR
-              (sla.resolved_at IS NULL AND sla.resolution_due_at > NOW()
-               AND sla.resolution_due_at <= NOW() + make_interval(mins => %s)), FALSE)
-            )
-            AND NOT (sla.first_responded_at IS NULL AND sla.first_response_due_at <= NOW())
-            AND NOT (sla.resolved_at IS NULL AND sla.resolution_due_at <= NOW())
+            AND NOT {approaching}
+            AND NOT {overdue}
         )""",
         "completed": """(
             sla.state='completed' OR sla.resolved_at IS NOT NULL
@@ -157,9 +163,9 @@ def list_sla_tickets(
                           OR (sla.first_responded_at IS NULL AND sla.first_response_due_at <= NOW())
                           THEN 'breached'
                         WHEN sla.first_responded_at IS NOT NULL THEN 'met'
+                        WHEN sla.first_response_due_at IS NULL THEN 'not_scheduled'
                         WHEN sla.first_response_due_at <= NOW() + make_interval(mins => %s)
                           THEN 'approaching'
-                        WHEN sla.first_response_due_at IS NULL THEN 'not_scheduled'
                         ELSE 'on_track'
                       END AS response_health,
                       CASE
@@ -167,9 +173,9 @@ def list_sla_tickets(
                           OR (sla.resolved_at IS NULL AND sla.resolution_due_at <= NOW())
                           THEN 'breached'
                         WHEN sla.resolved_at IS NOT NULL THEN 'met'
+                        WHEN sla.resolution_due_at IS NULL THEN 'not_scheduled'
                         WHEN sla.resolution_due_at <= NOW() + make_interval(mins => %s)
                           THEN 'approaching'
-                        WHEN sla.resolution_due_at IS NULL THEN 'not_scheduled'
                         ELSE 'on_track'
                       END AS resolution_health
                FROM picho_support_ticket_sla AS sla
@@ -180,8 +186,12 @@ def list_sla_tickets(
         query += " WHERE " + predicates[bucket]
         if bucket in ("approaching", "on_track"):
             params.extend([approaching_minutes, approaching_minutes])
-    query += " ORDER BY CASE WHEN sla.response_breached_at IS NOT NULL OR sla.resolution_breached_at IS NOT NULL THEN 0 ELSE 1 END, "
-    query += "LEAST(COALESCE(sla.first_response_due_at,'infinity'::timestamptz),COALESCE(sla.resolution_due_at,'infinity'::timestamptz)), ticket.created_at DESC LIMIT %s OFFSET %s"
+    query += """ ORDER BY
+                 CASE WHEN sla.response_breached_at IS NOT NULL
+                           OR sla.resolution_breached_at IS NOT NULL THEN 0 ELSE 1 END,
+                 LEAST(COALESCE(sla.first_response_due_at,'infinity'::timestamptz),
+                       COALESCE(sla.resolution_due_at,'infinity'::timestamptz)),
+                 ticket.created_at DESC LIMIT %s OFFSET %s"""
     params.extend([limit, offset])
     with _connect() as connection:
         with connection.cursor() as cursor:

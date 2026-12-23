@@ -173,6 +173,8 @@ def platform_info() -> dict[str, object]:
         "support_sla_dashboard_enabled": True,
         "support_sla_lifecycle_integration_enabled": True,
         "live_support_chat_enabled": True,
+        "live_chat_presence_enabled": True,
+        "live_chat_typing_indicators_enabled": True,
         "mfa": "not_enabled",
         "customer_workspaces_enabled": True,
         "release_archive_registry_enabled": True,

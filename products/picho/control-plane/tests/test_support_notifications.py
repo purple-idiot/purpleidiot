@@ -44,6 +44,23 @@ class SupportNotificationMessageTests(unittest.TestCase):
         self.assertIn("replied", subject)
         self.assertIn("https://hosting.example.test/", body)
 
+    def test_sla_warning_and_escalation_alerts_are_internal(self):
+        for event_type, expected in (
+            ("sla_response_warning", "approaching its first-response"),
+            ("sla_resolution_escalated", "reached a resolution escalation"),
+        ):
+            recipient, subject, body = _message({
+                "ticket_id": "ticket-sla",
+                "recipient_kind": "support",
+                "recipient_email": None,
+                "event_type": event_type,
+                "payload": {"subject": "Private ticket title", "escalation_level": 2},
+            })
+            self.assertEqual(recipient, "support@example.test")
+            self.assertIn(expected, subject)
+            self.assertIn("Escalation level: 2", body)
+            self.assertNotIn("customer message body", body)
+
     def test_support_recipient_must_be_configured(self):
         with patch.dict(os.environ, {"PICHO_SUPPORT_EMAIL": ""}):
             with self.assertRaisesRegex(RuntimeError, "recipient_not_configured"):

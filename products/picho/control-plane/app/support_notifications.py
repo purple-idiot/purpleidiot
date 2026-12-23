@@ -69,6 +69,14 @@ def _message(event: dict[str, Any]) -> tuple[str, str, str]:
         heading = "A Picho support ticket has breached its first-response SLA."
     elif event["event_type"] == "sla_resolution_breached":
         heading = "A Picho support ticket has breached its resolution SLA."
+    elif event["event_type"] == "sla_response_warning":
+        heading = "A Picho support ticket is approaching its first-response SLA deadline."
+    elif event["event_type"] == "sla_resolution_warning":
+        heading = "A Picho support ticket is approaching its resolution SLA deadline."
+    elif event["event_type"] == "sla_response_escalated":
+        heading = "A Picho support ticket has reached a first-response escalation level."
+    elif event["event_type"] == "sla_resolution_escalated":
+        heading = "A Picho support ticket has reached a resolution escalation level."
     else:
         heading = "Picho Support replied to your ticket."
     body = (
@@ -76,6 +84,9 @@ def _message(event: dict[str, Any]) -> tuple[str, str, str]:
         f"Open Picho to view the conversation: {link}\n\n"
         "For privacy, this notification does not include ticket messages."
     )
+    level = event["payload"].get("escalation_level")
+    level_text = f"\nEscalation level: {level}" if level is not None else ""
+    body = body.replace("\n\nOpen Picho", f"{level_text}\n\nOpen Picho")
     mail_subject = f"[Picho Support] {heading}"
     if event["recipient_kind"] == "support":
         recipient = os.getenv("PICHO_SUPPORT_EMAIL", "").strip()

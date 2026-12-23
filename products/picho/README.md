@@ -120,7 +120,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Per-ticket SLA audit history shows policy and deadline transitions, response/resolution outcomes and breach events.
 - The approaching window is configurable from 1 to 1,440 wall-clock minutes; the console provides common presets.
 - SLA dashboard APIs require operator authentication and exclude customer email addresses, ticket conversation bodies and notification payloads.
-- Tickets without initialized SLA records are not shown; automatic policy assignment and SLA initialization remain separate work.
+- Tickets without initialized SLA records are not shown. Automatic policy assignment, SLA initialization and synchronization of first-response/resolution timestamps from ticket lifecycle events remain separate work.
 
 ### PH-10.3.3 — Support notification operations dashboard
 

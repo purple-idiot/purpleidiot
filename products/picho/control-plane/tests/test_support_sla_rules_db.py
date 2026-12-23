@@ -26,9 +26,10 @@ class SupportSlaRuleAdminDatabaseTests(unittest.TestCase):
             self.assertFalse(updated["enabled"])
             self.assertTrue(any(rule["id"] == rule_id for rule in list_sla_rules()))
             events = list_sla_rule_audit(__import__("uuid").UUID(rule_id), limit=10)
-            self.assertEqual(sorted(event["action"] for event in events), ["created", "disabled"])
-            self.assertEqual(events[0]["previous_values"]["enabled"], True)
-            self.assertEqual(events[0]["new_values"]["enabled"], False)
+            by_action = {event["action"]: event for event in events}
+            self.assertEqual(set(by_action), {"created", "disabled"})
+            self.assertTrue(by_action["disabled"]["previous_values"]["enabled"])
+            self.assertFalse(by_action["disabled"]["new_values"]["enabled"])
         finally:
             with _connect() as connection:
                 with connection.cursor() as cursor:

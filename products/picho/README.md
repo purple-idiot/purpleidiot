@@ -80,6 +80,15 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Forwarded client-IP headers are not trusted until trusted proxy ranges are explicitly configured.
 - Migration 008 adds rate-limit storage. Expired-row cleanup is an outstanding operational task.
 
+### PH-10.3.2 — Durable support email notifications
+
+- Support-ticket events write notification records to a PostgreSQL outbox in the same transaction as ticket creation or reply persistence.
+- A separate least-privilege worker sends generic email notifications for new tickets, customer replies and public operator replies.
+- Private operator notes never create notifications; email bodies contain ticket metadata and a console link, not conversation text.
+- Outbox claims use row locks and `SKIP LOCKED`; expired leases can be reclaimed after worker failure.
+- SMTP failures are retried with exponential backoff and eventually moved to a dead state for operator inspection.
+- Migration 011 creates the durable outbox. Configure `PICHO_SUPPORT_EMAIL` and the existing SMTP settings before starting the worker.
+
 ### PH-10.3.1 — Customer support ticketing
 
 - Customer ticket creation, tenant-scoped ticket lists and ticket conversation history.
@@ -110,7 +119,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Cloudflare DNS automation and Cloudflare Tunnel are not enabled yet.
 
 
-PH-05 through PH-10.1 are MVP foundations, not a public production launch. Authentication throttling is implemented, but customer email verification is implemented but requires a configured, tested SMTP relay before registration is enabled publicly. MFA, password recovery, account suspension and token revocation, multi-user invitations, billing, Cloudflare integration, mailbox hosting, dynamic workload execution, rate-limit retention cleanup, resource quotas, abuse controls, monitoring and production backup/restore remain future milestones. Do not expose unrestricted public registration until these controls are implemented.
+PH-05 through PH-10.3.2 are MVP foundations, not a public production launch. Authentication throttling is implemented, but customer email verification is implemented but requires a configured, tested SMTP relay before registration is enabled publicly. MFA, password recovery, account suspension and token revocation, multi-user invitations, billing, Cloudflare integration, mailbox hosting, dynamic workload execution, rate-limit retention cleanup, resource quotas, abuse controls, monitoring and production backup/restore remain future milestones. Do not expose unrestricted public registration until these controls are implemented.
 
 ## Quick start
 
@@ -160,13 +169,13 @@ Persistent PostgreSQL data is kept in the named `picho_pgdata` volume. `docker c
 Before using deployment endpoints, apply the SQL migration through the controlled operator migration process:
 
 ```bash
-for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql ../control-plane/migrations/004_site_releases.sql ../control-plane/migrations/005_custom_domains.sql ../control-plane/migrations/006_static_publication.sql ../control-plane/migrations/008_auth_rate_limits.sql ../control-plane/migrations/009_customer_email_verification.sql ../control-plane/migrations/010_support_tickets.sql; do
+for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql ../control-plane/migrations/004_site_releases.sql ../control-plane/migrations/005_custom_domains.sql ../control-plane/migrations/006_static_publication.sql ../control-plane/migrations/008_auth_rate_limits.sql ../control-plane/migrations/009_customer_email_verification.sql ../control-plane/migrations/010_support_tickets.sql ../control-plane/migrations/011_support_notification_outbox.sql; do
   docker compose exec -T db psql -v ON_ERROR_STOP=1 -U picho -d picho < "$migration"
 done
 docker compose exec -T db sh -c 'psql -v origin_password="$PICHO_ORIGIN_DB_PASSWORD" -v ON_ERROR_STOP=1 -U picho -d picho' < ../control-plane/migrations/007_origin_readonly_role.sql
 ```
 
-Run the command from `products/picho/deploy`. These migrations create deployment intent, worker lease, customer identity, tenant, membership, website project, release registry, custom domain and publication job tables, plus a read-only database identity for the static origin, persistent authentication rate-limit counters, customer email-verification state/tokens, and customer support ticket/conversation records. The API does not run schema migrations automatically.
+Run the command from `products/picho/deploy`. These migrations create deployment intent, worker lease, customer identity, tenant, membership, website project, release registry, custom domain and publication job tables, plus a read-only database identity for the static origin, persistent authentication rate-limit counters, customer email-verification state/tokens, and customer support ticket/conversation records, and durable support notification outbox records. The API does not run schema migrations automatically.
 
 ## Deployment boundary
 

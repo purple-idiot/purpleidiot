@@ -47,7 +47,7 @@
       const metrics = [
         ["ACTIVE", summary.active], ["BREACHED", summary.breached],
         ["APPROACHING", summary.approaching], ["ON TRACK", summary.on_track],
-        ["COMPLETED", summary.completed], ["BREACH EVENTS · 24H", summary.escalations_24h]
+        ["COMPLETED", summary.completed], ["BREACH EVENTS · 24H", summary.breach_events_24h]
       ];
       const cards = metrics.map(([label,value]) =>
         '<div class="panel"><div class="panel-sub">' + esc(label) +

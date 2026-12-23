@@ -83,6 +83,8 @@ def main() -> int:
             "PICHO_ARTIFACT_ROOT": str(root / "artifacts"),
             "PICHO_SITE_ROOT": str(root / "published-sites"),
         })
+        # The publication worker is exercised in this process after the browser queues a release.
+        os.environ.update({key: env[key] for key in ("PICHO_ARTIFACT_ROOT", "PICHO_SITE_ROOT", "PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD") if key in env})
         server = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8765"],
             cwd=Path(__file__).resolve().parents[1],

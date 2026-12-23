@@ -1,0 +1,107 @@
+"""Durable adapter worker for external Picho Mail infrastructure.
+
+The worker never opens the Docker socket or executes shell commands. It sends
+idempotent, authenticated lifecycle requests to a separately operated mail
+provisioner. Until that adapter is configured, jobs remain safely queued.
+"""
+from __future__ import annotations
+import hashlib, hmac, json, os, socket, time, urllib.error, urllib.request
+from uuid import uuid4
+import psycopg
+from psycopg.rows import dict_row
+
+ACTIONS = {
+    "mailbox_create": ("POST", "/v1/mailboxes"),
+    "mailbox_password_change": ("PATCH", "/v1/mailboxes/{resource_id}/password"),
+    "mailbox_quota_change": ("PATCH", "/v1/mailboxes/{resource_id}/quota"),
+    "mailbox_suspend": ("POST", "/v1/mailboxes/{resource_id}/suspend"),
+    "mailbox_reactivate": ("POST", "/v1/mailboxes/{resource_id}/reactivate"),
+    "mailbox_delete": ("DELETE", "/v1/mailboxes/{resource_id}"),
+    "alias_create": ("POST", "/v1/aliases"),
+}
+
+def connect():
+    return psycopg.connect(host=os.getenv("PGHOST","127.0.0.1"),
+        port=int(os.getenv("PGPORT","5432")),dbname=os.getenv("PGDATABASE","picho"),
+        user=os.getenv("PGUSER","picho"),password=os.getenv("PGPASSWORD",""),
+        connect_timeout=5,row_factory=dict_row)
+
+def claim_job(worker_id: str):
+    with connect() as db:
+        with db.cursor() as cur:
+            cur.execute("""
+              WITH candidate AS (
+                SELECT id FROM picho_mail_provisioning_jobs
+                WHERE (status='pending' AND available_at<=NOW())
+                   OR (status='processing' AND lease_expires_at<NOW())
+                ORDER BY available_at,created_at
+                FOR UPDATE SKIP LOCKED LIMIT 1
+              )
+              UPDATE picho_mail_provisioning_jobs j
+              SET status='processing',lease_owner=%s,
+                  lease_expires_at=NOW()+INTERVAL '60 seconds',
+                  attempts=attempts+1,updated_at=NOW()
+              FROM candidate c WHERE j.id=c.id
+              RETURNING j.*
+            """,(worker_id,))
+            return cur.fetchone()
+
+def adapter_request(job):
+    base=os.getenv("PICHO_MAIL_PROVISIONER_URL","").rstrip("/")
+    token=os.getenv("PICHO_MAIL_PROVISIONER_TOKEN","")
+    if not base or not token:
+        raise RuntimeError("mail_provisioner_not_configured")
+    method,path=ACTIONS[job["action"]]
+    path=path.replace("{resource_id}",str(job["resource_id"]))
+    body=json.dumps(job["payload"],separators=(",",":"),sort_keys=True).encode()
+    timestamp=str(int(time.time()))
+    signature=hmac.new(token.encode(),timestamp.encode()+b"."+body,hashlib.sha256).hexdigest()
+    request=urllib.request.Request(base+path,data=body if method not in ("GET","DELETE") else None,
+        method=method,headers={"Authorization":"Bearer "+token,
+        "Content-Type":"application/json","Idempotency-Key":job["idempotency_key"],
+        "X-Picho-Timestamp":timestamp,"X-Picho-Signature":signature})
+    with urllib.request.urlopen(request,timeout=15) as response:
+        if response.status < 200 or response.status >= 300:
+            raise RuntimeError("mail_provisioner_http_"+str(response.status))
+        return response.read(4096)
+
+def finish_job(job,worker_id,error_code=None):
+    with connect() as db:
+        with db.cursor() as cur:
+            if error_code is None:
+                cur.execute("""UPDATE picho_mail_provisioning_jobs
+                  SET status='succeeded',lease_owner=NULL,lease_expires_at=NULL,
+                      last_error_code=NULL,completed_at=NOW(),updated_at=NOW()
+                  WHERE id=%s AND status='processing' AND lease_owner=%s""",
+                  (job["id"],worker_id))
+            else:
+                dead=int(job["attempts"])>=12
+                delay=min(3600,30*(2**min(int(job["attempts"])-1,7)))
+                cur.execute("""UPDATE picho_mail_provisioning_jobs
+                  SET status=%s,lease_owner=NULL,lease_expires_at=NULL,
+                      last_error_code=%s,available_at=NOW()+(%s * INTERVAL '1 second'),
+                      updated_at=NOW()
+                  WHERE id=%s AND status='processing' AND lease_owner=%s""",
+                  ("dead" if dead else "pending",error_code[:80],delay,job["id"],worker_id))
+
+def process_one(worker_id):
+    job=claim_job(worker_id)
+    if not job:
+        return False
+    try:
+        adapter_request(job)
+        finish_job(job,worker_id)
+    except (urllib.error.URLError,TimeoutError,RuntimeError,ValueError) as exc:
+        code=str(exc).split()[0][:80] or "mail_provisioner_error"
+        finish_job(job,worker_id,code)
+    return True
+
+def run():
+    worker_id=os.getenv("PICHO_MAIL_WORKER_ID") or (socket.gethostname()+"-"+uuid4().hex[:8])
+    idle=float(os.getenv("PICHO_MAIL_WORKER_IDLE_SECONDS","3"))
+    while True:
+        if not process_one(worker_id):
+            time.sleep(max(1,min(idle,30)))
+
+if __name__=="__main__":
+    run()

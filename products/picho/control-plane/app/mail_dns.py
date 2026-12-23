@@ -76,7 +76,7 @@ def mail_dns_status(domain_id:UUID,who=Depends(customer)):
     dmarc=[x for x in txt_values("_dmarc."+name) if x.lower().startswith("v=dmarc1")]
     selector=os.getenv("PICHO_MAIL_DKIM_SELECTOR","picho")
     dkim=[x for x in txt_values(selector+"._domainkey."+name) if "v=DKIM1" in x.upper() and "P=" in x.upper()]
-    expected=os.getenv("PICHO_MAIL_HOSTNAME","").rstrip(".").lower()
+    expected=(os.getenv("PICHO_MAIL_HOSTNAME","").rstrip(".").lower() if os.getenv("PICHO_MAIL_SERVICE_ENABLED","false").lower()=="true" else "")
     checks={
         "ownership":{"ok":domain["status"] in ("verified","active"),"detail":"Domain ownership TXT challenge"},
         "mx":{"ok":bool(expected and expected in mx_values),"expected":expected or None,"observed":mx_values},

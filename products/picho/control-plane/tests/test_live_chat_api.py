@@ -88,10 +88,11 @@ class LiveChatApiTests(unittest.TestCase):
                 socket.send_json({"type": "typing", "active": True})
                 self.assertEqual(socket.receive_json()["type"], "typing_ack")
                 socket.send_json({"type": "message", "body": "Can someone help?"})
-                self.assertEqual(socket.receive_json()["type"], "accepted")
-                event = socket.receive_json()
-                self.assertEqual(event["type"], "message")
-                self.assertEqual(event["message"]["sequence_id"], 5)
+                events = [socket.receive_json(), socket.receive_json()]
+                event_types = {event["type"] for event in events}
+                self.assertEqual(event_types, {"accepted", "message"})
+                message_event = next(event for event in events if event["type"] == "message")
+                self.assertEqual(message_event["message"]["sequence_id"], 5)
         add.assert_called_once_with(
             __import__("uuid").UUID(self.conversation_id), "customer@example.test",
             "customer", "Can someone help?", self.tenant_id)

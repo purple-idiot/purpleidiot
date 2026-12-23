@@ -430,7 +430,7 @@ def list_mail_complaints(status: Optional[str] = None, limit: int = 100, who=Dep
                    JOIN picho_tenants t ON t.id=r.tenant_id
                    LEFT JOIN picho_mail_domains d ON d.id=r.domain_id
                    LEFT JOIN picho_mailboxes b ON b.id=r.mailbox_id
-                   WHERE (%s IS NULL OR r.status=%s)
+                   WHERE (%s::text IS NULL OR r.status=%s)
                    ORDER BY r.created_at DESC LIMIT %s""",
                 (status, status, limit),
             )
@@ -475,7 +475,7 @@ def list_mail_operations_alerts(status: Optional[str] = None, limit: int = 100, 
                           first_seen_at,last_seen_at,acknowledged_by,acknowledged_at,
                           resolved_at,created_at,updated_at
                    FROM picho_mail_ops_alerts
-                   WHERE (%s IS NULL OR status=%s)
+                   WHERE (%s::text IS NULL OR status=%s)
                    ORDER BY CASE severity WHEN 'critical' THEN 0 ELSE 1 END,
                             last_seen_at DESC LIMIT %s""",
                 (status, status, limit),

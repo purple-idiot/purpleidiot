@@ -171,8 +171,28 @@ def main() -> int:
                 customer.locator("#picho-site-form button[type=submit]").click()
                 customer.locator("#picho-site-feedback").get_by_text("Website project created").wait_for()
 
-                customer.locator('button[data-page="releases"]').first.click()
-                customer.locator("#release-site option").nth(1).wait_for()
+                with customer.expect_response(
+                    lambda response: response.url.endswith("/api/v1/customer/sites") and response.request.method == "GET",
+                    timeout=30000,
+                ) as release_sites_response_info:
+                    customer.locator('button[data-page="releases"]').first.click()
+                release_sites_response = release_sites_response_info.value
+                try:
+                    release_sites_body = release_sites_response.json()
+                except Exception:
+                    release_sites_body = release_sites_response.text()
+                if release_sites_response.status != 200 or not release_sites_body:
+                    raise AssertionError(
+                        "Release screen could not load customer websites: HTTP "
+                        + str(release_sites_response.status) + " body=" + str(release_sites_body)
+                    )
+                try:
+                    customer.locator("#release-site option").nth(1).wait_for(timeout=10000)
+                except Exception as exc:
+                    raise AssertionError(
+                        "Release screen received website API data but did not populate the selector: "
+                        + str(release_sites_body)
+                    ) from exc
                 archive = root / "browser-release.zip"
                 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
                     bundle.writestr("index.html", "<h1>Picho browser acceptance</h1>")

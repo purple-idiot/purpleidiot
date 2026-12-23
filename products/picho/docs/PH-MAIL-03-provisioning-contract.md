@@ -27,6 +27,9 @@ Base URL is configured by `PICHO_MAIL_PROVISIONER_URL`. The shared bearer/HMAC s
 | mailbox_reactivate | POST | `/v1/mailboxes/{resource_id}/reactivate` |
 | mailbox_delete | DELETE | `/v1/mailboxes/{resource_id}` |
 | alias_create | POST | `/v1/aliases` |
+| domain_dkim_configure | POST | `/v1/domains/{resource_id}/dkim` |
+
+For DKIM configuration, the worker decrypts the encrypted private key in memory using the separately configured 32-byte `PICHO_MAIL_DKIM_ENCRYPTION_KEY` and sends the PEM only over the authenticated TLS connection. The adapter must install the key with mail-server-only permissions and must never log it.
 
 The JSON body is canonicalized with sorted keys and compact separators. The signature is:
 

@@ -103,7 +103,7 @@ def main() -> int:
 
                 customer.locator("#register-email").fill(email)
                 customer.locator("#register-password").fill("browser-acceptance-password")
-                customer.locator("#picho-customer-register #workspace-name").fill("Browser Acceptance Workspace")
+                customer.locator("#picho-customer-register #register-workspace-name").fill("Browser Acceptance Workspace")
                 customer.locator("#workspace-slug").fill(workspace_slug)
                 with customer.expect_response(
                     lambda response: response.url.endswith("/api/v1/customers/register") and response.request.method == "POST",

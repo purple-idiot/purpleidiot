@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.mail_admin import router as mail_router
+from app.mail_dns import router as mail_dns_router
 
 from app.auth import (
     TOKEN_TTL_SECONDS,
@@ -803,6 +804,7 @@ def read_deployment(
 
 
 app.include_router(mail_router)
+app.include_router(mail_dns_router)
 
 app.mount("/", StaticFiles(directory=Path(__file__).resolve().parent.parent / "console", html=True), name="picho-console")
 

@@ -277,9 +277,12 @@ def admin_retry_mail_job(job_id:UUID,who=Depends(operator)):
             cur.execute("""UPDATE picho_mail_provisioning_jobs SET status='pending',attempts=0,
                 available_at=NOW(),lease_owner=NULL,lease_expires_at=NULL,last_error_code=NULL,
                 completed_at=NULL,updated_at=NOW() WHERE id=%s AND status='dead'
-                RETURNING id,status""",(job_id,))
+                RETURNING id,status,action,resource_id,tenant_id""",(job_id,))
             row=cur.fetchone()
             if not row: raise HTTPException(409,"mail_job_not_dead_or_not_found")
+            if row["action"]=="domain_dkim_configure":
+                cur.execute("UPDATE picho_mail_domains SET dkim_status='queued',updated_at=NOW() WHERE id=%s AND tenant_id=%s",
+                    (row["resource_id"],row["tenant_id"]))
             return record(row)
 
 @router.get("/api/v1/customer/mail/settings")

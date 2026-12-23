@@ -1,0 +1,190 @@
+"""Real-browser acceptance test for the Picho customer and operator consoles.
+
+Run after migrations against a disposable PostgreSQL database:
+    python tests/browser_acceptance.py
+The test uses a local SMTP capture server; it does not contact a real mail relay.
+"""
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+import zipfile
+from email import message_from_string
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlsplit
+
+import psycopg
+from aiosmtpd.controller import Controller
+from playwright.sync_api import sync_playwright
+
+
+BASE_URL = "http://127.0.0.1:8765"
+OPERATOR_EMAIL = "browser-operator@example.test"
+OPERATOR_PASSWORD = "browser-acceptance-password"
+
+
+class MailCapture:
+    def __init__(self) -> None:
+        self.messages: list[str] = []
+
+    async def handle_DATA(self, server, session, envelope):
+        self.messages.append(envelope.content.decode("utf-8", errors="replace"))
+        return "250 Message accepted"
+
+
+def wait_for_server(process: subprocess.Popen, timeout: float = 30) -> None:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError(f"Picho server exited early with code {process.returncode}")
+        try:
+            with urllib.request.urlopen(BASE_URL + "/health/ready", timeout=1) as response:
+                if response.status == 200:
+                    return
+        except Exception:
+            time.sleep(0.25)
+    raise TimeoutError("Picho control plane did not become ready")
+
+
+def verification_url(message_text: str) -> str:
+    parsed = message_from_string(message_text)
+    body = parsed.get_body(preferencelist=("plain",)).get_content() if parsed.is_multipart() else parsed.get_payload(decode=True).decode("utf-8", errors="replace")
+    match = re.search(r"https?://[^\s]+/api/v1/customers/verify-email#token=[^\s]+", body)
+    if not match:
+        raise AssertionError("Verification email did not contain a verification link")
+    return match.group(0).rstrip(").,>")
+
+
+def main() -> int:
+    email = f"browser-{os.urandom(5).hex()}@example.test"
+    workspace_slug = "browser-" + os.urandom(5).hex()
+    site_slug = "browser-site-" + os.urandom(4).hex()
+    capture = MailCapture()
+    smtp = Controller(capture, hostname="127.0.0.1", port=1025)
+    smtp.start()
+
+    with tempfile.TemporaryDirectory(prefix="picho-browser-acceptance-") as temp:
+        root = Path(temp)
+        env = os.environ.copy()
+        env.update({
+            "PICHO_BOOTSTRAP_EMAIL": OPERATOR_EMAIL,
+            "PICHO_BOOTSTRAP_PASSWORD": OPERATOR_PASSWORD,
+            "PICHO_AUTH_SECRET": "picho-browser-acceptance-secret-at-least-32-bytes",
+            "PICHO_PUBLIC_BASE_URL": BASE_URL,
+            "PICHO_EMAIL_SMTP_HOST": "127.0.0.1",
+            "PICHO_EMAIL_SMTP_PORT": "1025",
+            "PICHO_EMAIL_SMTP_STARTTLS": "false",
+            "PICHO_EMAIL_FROM": "no-reply@example.test",
+            "PICHO_ARTIFACT_ROOT": str(root / "artifacts"),
+            "PICHO_SITE_ROOT": str(root / "published-sites"),
+        })
+        server = subprocess.Popen(
+            [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8765"],
+            cwd=Path(__file__).resolve().parents[1],
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        tenant_id = None
+        try:
+            wait_for_server(server)
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch(headless=True)
+                context = browser.new_context()
+                customer = context.new_page()
+                customer.goto(BASE_URL, wait_until="networkidle")
+
+                customer.locator("#register-email").fill(email)
+                customer.locator("#register-password").fill("browser-acceptance-password")
+                customer.locator("#workspace-name").fill("Browser Acceptance Workspace")
+                customer.locator("#workspace-slug").fill(workspace_slug)
+                customer.locator("#picho-customer-register button[type=submit]").click()
+                customer.locator("#customer-register-error").get_by_text("Workspace created").wait_for()
+
+                deadline = time.time() + 10
+                while not capture.messages and time.time() < deadline:
+                    time.sleep(0.1)
+                if not capture.messages:
+                    raise AssertionError("Registration did not deliver a verification email to the capture server")
+                link = verification_url(capture.messages[-1])
+                customer.goto(link, wait_until="networkidle")
+                customer.locator("#verify-button").click()
+                customer.get_by_role("heading", name="Email verified").wait_for()
+
+                customer.goto(BASE_URL, wait_until="networkidle")
+                customer.locator("#customer-email").fill(email)
+                customer.locator("#customer-password").fill("browser-acceptance-password")
+                customer.locator("#picho-customer-login button[type=submit]").click()
+                customer.get_by_role("heading", name="Your workspace").wait_for()
+                customer.locator('button[data-page="sites"]').first.click()
+                customer.locator("#site-name").fill("Browser Acceptance Site")
+                customer.locator("#site-slug").fill(site_slug)
+                customer.locator("#picho-site-form button[type=submit]").click()
+                customer.locator("#picho-site-feedback").get_by_text("Website project created").wait_for()
+
+                customer.locator('button[data-page="releases"]').first.click()
+                customer.locator("#release-site option").nth(1).wait_for()
+                archive = root / "browser-release.zip"
+                with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
+                    bundle.writestr("index.html", "<h1>Picho browser acceptance</h1>")
+                customer.locator("#release-archive").set_input_files(str(archive))
+                customer.locator("#picho-release-form button[type=submit]").click()
+                customer.locator("#picho-release-feedback").get_by_text("Archive stored").wait_for()
+                customer.locator("[data-publish-release]").first.click()
+                customer.locator("#toast").get_by_text("Publication queued").wait_for()
+
+                # Exercise the same worker functions used by the publication worker.
+                from app.publishing import claim_publication, complete_publication, extract_release
+                job = claim_publication("picho-browser-acceptance")
+                if job is None:
+                    raise AssertionError("Browser-triggered publication was not claimable")
+                published = extract_release(
+                    job["storage_key"], str(job["tenant_id"]), str(job["site_id"]),
+                    str(job["release_id"]), job["sha256"],
+                )
+                if not (published / "index.html").is_file():
+                    raise AssertionError("Published static index.html was not created")
+                complete_publication(job)
+                customer.locator("#picho-refresh-releases").click()
+                customer.locator("#picho-release-list").get_by_text("Live").wait_for()
+
+                # A separate browser session verifies the operator console independently.
+                operator = context.new_page()
+                operator.goto(BASE_URL, wait_until="networkidle")
+                operator.locator("#picho-email").fill(OPERATOR_EMAIL)
+                operator.locator("#picho-password").fill(OPERATOR_PASSWORD)
+                operator.locator("#picho-login-form button[type=submit]").click()
+                operator.get_by_role("heading", name="Overview").wait_for()
+                operator.get_by_text(email).wait_for()
+                print("Picho browser acceptance passed: customer registration, email verification, login, site creation, ZIP upload, publication, and operator customer visibility.")
+                browser.close()
+        finally:
+            try:
+                with psycopg.connect() as connection:
+                    with connection.cursor() as cursor:
+                        cursor.execute("SELECT id FROM picho_tenants WHERE slug=%s", (workspace_slug,))
+                        row = cursor.fetchone()
+                        if row:
+                            tenant_id = row[0]
+                        if tenant_id:
+                            cursor.execute("DELETE FROM picho_tenants WHERE id=%s", (tenant_id,))
+                        cursor.execute("DELETE FROM picho_customers WHERE email=%s", (email,))
+            except Exception:
+                pass
+            server.terminate()
+            try:
+                server.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                server.kill()
+                server.wait(timeout=5)
+            smtp.stop()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

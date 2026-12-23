@@ -41,3 +41,32 @@ def send_verification_email(recipient: str, token: str) -> None:
         if username:
             client.login(username, password)
         client.send_message(message)
+
+
+
+def send_support_notification(recipient: str, subject: str, body: str) -> None:
+    """Send one generic support notification through the configured SMTP relay."""
+    host = os.getenv("PICHO_EMAIL_SMTP_HOST", "").strip()
+    sender = os.getenv("PICHO_EMAIL_FROM", "").strip()
+    if not host or not sender:
+        raise RuntimeError("customer_email_delivery_not_configured")
+
+    port = int(os.getenv("PICHO_EMAIL_SMTP_PORT", "587"))
+    username = os.getenv("PICHO_EMAIL_SMTP_USERNAME", "")
+    password = os.getenv("PICHO_EMAIL_SMTP_PASSWORD", "")
+    use_ssl = os.getenv("PICHO_EMAIL_SMTP_SSL", "false").lower() == "true"
+    use_starttls = os.getenv("PICHO_EMAIL_SMTP_STARTTLS", "true").lower() == "true"
+
+    message = EmailMessage()
+    message["Subject"] = subject
+    message["From"] = sender
+    message["To"] = recipient
+    message.set_content(body)
+
+    client_class = smtplib.SMTP_SSL if use_ssl else smtplib.SMTP
+    with client_class(host, port, timeout=10) as client:
+        if not use_ssl and use_starttls:
+            client.starttls()
+        if username:
+            client.login(username, password)
+        client.send_message(message)

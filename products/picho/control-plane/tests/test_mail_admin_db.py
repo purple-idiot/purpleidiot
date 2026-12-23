@@ -49,7 +49,7 @@ class MailboxDatabaseTests(unittest.TestCase):
                 self.assertEqual(job["action"],"mailbox_create")
                 self.assertEqual(job["status"],"pending")
                 self.assertEqual(job["payload"]["email"],"info@example-"+self.tenant.hex[:8]+".test")
-                self.assertTrue(job["payload"]["password_hash"].startswith("pbkdf2_sha256$"))
+                self.assertTrue(job["payload"]["password_hash"].startswith("$6$"))
         self.assertNotIn("password_hash",mailbox)
         self.assertEqual(mailbox["local_part"],"info")
         with connect() as db:

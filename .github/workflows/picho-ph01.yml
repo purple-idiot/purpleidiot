@@ -62,6 +62,16 @@ jobs:
         run: |
           docker build -t picho-dovecot:ci products/picho/deploy/dovecot
           docker run --rm --entrypoint doveconf picho-dovecot:ci -n
+      - name: Validate isolated Rspamd image and configuration
+        run: |
+          docker pull rspamd/rspamd:3.11
+          mkdir -p "$RUNNER_TEMP/picho-rspamd-dkim"
+          : > "$RUNNER_TEMP/picho-rspamd-dkim/selector.map"
+          : > "$RUNNER_TEMP/picho-rspamd-dkim/path.map"
+          docker run --rm --entrypoint rspamadm \
+            -v "$PWD/products/picho/deploy/rspamd/local.d:/etc/rspamd/local.d:ro" \
+            -v "$RUNNER_TEMP/picho-rspamd-dkim:/var/lib/rspamd/dkim:ro" \
+            rspamd/rspamd:3.11 configtest
       - name: Validate Docker Compose configuration
         env:
           POSTGRES_PASSWORD: picho-ci-validation-only

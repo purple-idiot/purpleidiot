@@ -16,21 +16,21 @@ def sla_dashboard_summary(approaching_minutes: int = DEFAULT_APPROACHING_MINUTES
         with connection.cursor() as cursor:
             cursor.execute(
                 """SELECT
-                     COUNT(*) FILTER (WHERE sla.state='active') AS active,
+                     COUNT(*) FILTER (WHERE sla.state='active' AND ticket.status NOT IN ('resolved','closed')) AS active,
                      COUNT(*) FILTER (
                        WHERE sla.response_breached_at IS NOT NULL
                           OR sla.resolution_breached_at IS NOT NULL
                      ) AS breached,
                      COUNT(*) FILTER (
-                       WHERE sla.state='active'
+                       WHERE sla.state='active' AND ticket.status NOT IN ('resolved','closed')
                          AND sla.response_breached_at IS NULL
                          AND sla.resolution_breached_at IS NULL
                          AND (
                            (sla.first_responded_at IS NULL
                             AND sla.first_response_due_at > NOW()
-                            AND sla.first_response_due_at <= NOW() + make_interval(mins => %s))
+                            AND sla.first_response_due_at <= NOW() + make_interval(mins => %s)), FALSE)
                            OR
-                           (sla.resolved_at IS NULL
+                           COALESCE((sla.resolved_at IS NULL
                             AND sla.resolution_due_at > NOW()
                             AND sla.resolution_due_at <= NOW() + make_interval(mins => %s))
                          )
@@ -40,13 +40,13 @@ def sla_dashboard_summary(approaching_minutes: int = DEFAULT_APPROACHING_MINUTES
                          AND sla.response_breached_at IS NULL
                          AND sla.resolution_breached_at IS NULL
                          AND NOT (
-                           (sla.first_responded_at IS NULL
+                           COALESCE((sla.first_responded_at IS NULL
                             AND sla.first_response_due_at > NOW()
                             AND sla.first_response_due_at <= NOW() + make_interval(mins => %s))
                            OR
                            (sla.resolved_at IS NULL
                             AND sla.resolution_due_at > NOW()
-                            AND sla.resolution_due_at <= NOW() + make_interval(mins => %s))
+                            AND sla.resolution_due_at <= NOW() + make_interval(mins => %s)), FALSE)
                          )
                      ) AS on_track,
                      COUNT(*) FILTER (
@@ -123,9 +123,9 @@ def list_sla_tickets(
             AND sla.response_breached_at IS NULL AND sla.resolution_breached_at IS NULL
             AND (
               (sla.first_responded_at IS NULL AND sla.first_response_due_at > NOW()
-               AND sla.first_response_due_at <= NOW() + make_interval(mins => %s))
+               AND sla.first_response_due_at <= NOW() + make_interval(mins => %s)), FALSE)
               OR
-              (sla.resolved_at IS NULL AND sla.resolution_due_at > NOW()
+              COALESCE((sla.resolved_at IS NULL AND sla.resolution_due_at > NOW()
                AND sla.resolution_due_at <= NOW() + make_interval(mins => %s))
             )
         )""",
@@ -133,11 +133,11 @@ def list_sla_tickets(
             sla.state='active'
             AND sla.response_breached_at IS NULL AND sla.resolution_breached_at IS NULL
             AND NOT (
-              (sla.first_responded_at IS NULL AND sla.first_response_due_at > NOW()
+              COALESCE((sla.first_responded_at IS NULL AND sla.first_response_due_at > NOW()
                AND sla.first_response_due_at <= NOW() + make_interval(mins => %s))
               OR
               (sla.resolved_at IS NULL AND sla.resolution_due_at > NOW()
-               AND sla.resolution_due_at <= NOW() + make_interval(mins => %s))
+               AND sla.resolution_due_at <= NOW() + make_interval(mins => %s)), FALSE)
             )
             AND NOT (sla.first_responded_at IS NULL AND sla.first_response_due_at <= NOW())
             AND NOT (sla.resolved_at IS NULL AND sla.resolution_due_at <= NOW())

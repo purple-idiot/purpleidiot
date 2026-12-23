@@ -57,6 +57,8 @@ class LiveChatDatabaseTests(unittest.TestCase):
             self.assertEqual(same["id"], conversation["id"])
             self.assertIsNone(get_live_chat_conversation(
                 conversation_id, tenant_id=self.tenant_b))
+            self.assertIsNone(issue_live_chat_socket_ticket(
+                conversation_id, "other@example.test", "customer", self.tenant_b))
             token = issue_live_chat_socket_ticket(
                 conversation_id, "live-customer@example.test", "customer", self.tenant_a)
             self.assertIsNotNone(token)

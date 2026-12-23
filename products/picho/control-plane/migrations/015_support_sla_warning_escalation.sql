@@ -8,7 +8,7 @@ UPDATE picho_support_ticket_sla AS sla
 SET business_calendar_id = COALESCE(
     (SELECT policy.business_calendar_id
        FROM picho_support_sla_policies AS policy
-      WHERE policy.id=sla.policy_id),
+      WHERE policy.id=sla.policy_id AND policy.enabled=TRUE),
     (SELECT calendar.id
        FROM picho_support_business_calendars AS calendar
       WHERE calendar.enabled=TRUE AND calendar.is_default=TRUE

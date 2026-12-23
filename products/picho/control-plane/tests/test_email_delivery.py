@@ -24,12 +24,10 @@ class EmailDeliveryTests(unittest.TestCase):
             "PICHO_PUBLIC_BASE_URL": "https://console.example.test",
         }, clear=True)
         self.env.start()
+        self.addCleanup(self.env.stop)
         self.smtp = MagicMock()
-        self.smtp.__enter__ = Mock(return_value=self.smtp)
-        self.smtp.__exit__ = Mock(return_value=False)
-
-    def tearDown(self):
-        self.env.stop()
+        self.smtp.__enter__.return_value = self.smtp
+        self.smtp.__exit__.return_value = False
 
     @patch("app.email_delivery.smtplib.SMTP")
     def test_verification_email_uses_starttls_auth_and_fragment_token(self, smtp_class):

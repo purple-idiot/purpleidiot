@@ -108,6 +108,7 @@
     loadSites();
   }
   async function customerOverviewView() {
+    if (window.PICHO_CUSTOMER_HOME) return;
     document.getElementById("eyebrow").textContent="CUSTOMER WORKSPACE";
     document.getElementById("page-title").textContent="Your workspace";
     document.getElementById("page-description").textContent="Manage your Picho website projects and deployment requests.";

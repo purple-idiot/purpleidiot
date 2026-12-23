@@ -73,6 +73,13 @@ def _spf_policy() -> str:
     return policy
 
 
+def _dmarc_policy() -> str:
+    policy = os.getenv("PICHO_MAIL_DMARC_RECORD", "v=DMARC1; p=none; adkim=r; aspf=r").strip()
+    if not _dmarc_is_valid([policy]):
+        raise HTTPException(503, "mail_dmarc_policy_invalid")
+    return policy
+
+
 @router.post("/api/v1/customer/mail/domains/{domain_id}/dns/challenge")
 def create_mail_dns_challenge(domain_id: UUID, who=Depends(customer)):
     token = secrets.token_urlsafe(32)
@@ -180,7 +187,7 @@ def mail_dns_records(domain_id: UUID, who=Depends(customer)):
     })
     records.append({
         "type": "TXT", "name": "_dmarc." + name,
-        "value": os.getenv("PICHO_MAIL_DMARC_RECORD", "v=DMARC1; p=none; adkim=r; aspf=r"),
+        "value": _dmarc_policy(),
         "purpose": "DMARC monitoring baseline; review reports before tightening policy.",
     })
 
@@ -277,7 +284,8 @@ def mail_dns_status(domain_id: UUID, who=Depends(customer)):
 def _dkim_encryption_key() -> bytes:
     encoded = os.getenv("PICHO_MAIL_DKIM_ENCRYPTION_KEY", "")
     try:
-        key = base64.b64decode(encoded.encode("ascii"), altchars=b"-_", validate=True)
+        encoded_bytes = encoded.encode("ascii")
+        key = base64.b64decode(encoded_bytes + b"=" * ((4 - len(encoded_bytes) % 4) % 4), altchars=b"-_", validate=True)
     except (ValueError, UnicodeEncodeError) as exc:
         raise HTTPException(503, "mail_dkim_encryption_key_invalid") from exc
     if len(key) != 32:

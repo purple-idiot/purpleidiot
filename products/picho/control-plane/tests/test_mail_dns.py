@@ -25,6 +25,12 @@ class MailDnsBoundaryTests(unittest.TestCase):
         response=self.client.post("/api/v1/customer/mail/domains/"+str(uuid4())+"/dns/challenge")
         self.assertEqual(response.status_code,401)
 
+    def test_dkim_generation_fails_closed_without_encryption_key(self):
+        with patch.dict(os.environ,{"PICHO_MAIL_DKIM_ENCRYPTION_KEY":""}):
+            response=self.client.post("/api/v1/customer/mail/domains/"+str(uuid4())+"/dkim",headers=self.headers)
+        self.assertEqual(response.status_code,503)
+        self.assertEqual(response.json()["detail"],"mail_dkim_encryption_key_not_configured")
+
     def test_dns_status_requires_customer_role(self):
         operator={"Authorization":"Bearer "+issue_access_token("operator@example.test","operator",SECRET)}
         response=self.client.get("/api/v1/customer/mail/domains/"+str(uuid4())+"/dns/status",headers=operator)

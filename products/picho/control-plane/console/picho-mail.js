@@ -21,8 +21,9 @@
     const host=document.getElementById("page-content");if(!host)return;
     host.innerHTML='<div class="panel"><div class="empty">Loading Picho Mail…</div></div>';
     try{
-      const [domains,boxes,aliases]=await Promise.all([
-        api("/api/v1/customer/mail/domains"),api("/api/v1/customer/mail/mailboxes"),api("/api/v1/customer/mail/aliases")]);
+      const [domains,boxes,aliases,settings]=await Promise.all([
+        api("/api/v1/customer/mail/domains"),api("/api/v1/customer/mail/mailboxes"),
+        api("/api/v1/customer/mail/aliases"),api("/api/v1/customer/mail/settings")]);
       const domainOptions=domains.filter(d=>["verified","active"].includes(d.status)).map(d=>'<option value="'+esc(d.id)+'">'+esc(d.domain_name)+'</option>').join("");
       const domainRows=domains.length?'<div class="table-wrap"><table><thead><tr><th>DOMAIN</th><th>STATUS</th><th>DNS</th><th>ACTIONS</th></tr></thead><tbody>'+
         domains.map(d=>'<tr><td><b>'+esc(d.domain_name)+'</b></td><td><span class="status '+(d.status==="verified"||d.status==="active"?"":"pending")+'">'+esc(d.status)+'</span></td><td>'+esc(d.dns_status||"unchecked")+'</td><td><button class="btn" data-mail-challenge="'+esc(d.id)+'">DNS setup</button> <button class="btn" data-mail-verify="'+esc(d.id)+'">Verify</button> <button class="btn" data-mail-dns-status="'+esc(d.id)+'">Check records</button></td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><h3>No mail domains yet</h3><p>Add a domain you own, then publish its ownership TXT record before creating mailboxes.</p></div>';
@@ -36,7 +37,10 @@
         panel("Mailboxes","Create and manage tenant mailboxes.",
           '<form id="mailbox-form" class="form-row" style="flex-wrap:wrap"><div class="field"><label for="mailbox-domain">Verified domain</label><select id="mailbox-domain" required><option value="">Choose domain</option>'+domainOptions+'</select></div>'+field("Mailbox name","mailbox-local","text","info")+field("Initial password","mailbox-password","password","14+ characters")+'<div class="field"><label for="mailbox-quota">Quota</label><select id="mailbox-quota"><option value="1073741824">1 GB</option><option value="5368709120">5 GB</option><option value="10737418240">10 GB</option></select></div><button class="btn primary" type="submit" style="align-self:end">Create mailbox</button></form>'+boxRows)+
         panel("Email aliases","Forward an address on your domain to an existing destination.",
-          '<form id="mail-alias-form" class="form-row" style="flex-wrap:wrap"><div class="field"><label for="alias-domain">Verified domain</label><select id="alias-domain" required><option value="">Choose domain</option>'+domainOptions+'</select></div>'+field("Alias name","alias-local","text","sales")+field("Destination address","alias-destination","email","team@example.com")+'<button class="btn primary" type="submit" style="align-self:end">Create alias</button></form>'+aliasRows);
+          '<form id="mail-alias-form" class="form-row" style="flex-wrap:wrap"><div class="field"><label for="alias-domain">Verified domain</label><select id="alias-domain" required><option value="">Choose domain</option>'+domainOptions+'</select></div>'+field("Alias name","alias-local","text","sales")+field("Destination address","alias-destination","email","team@example.com")+'<button class="btn primary" type="submit" style="align-self:end">Create alias</button></form>'+aliasRows)+
+        panel("Mail client settings","Use these settings in Outlook, Thunderbird or a mobile mail app.",
+          '<div class="quick-list"><div class="quick-row"><div><b>IMAP</b><small>'+esc(settings.imap_host||"Not configured")+' · '+esc(settings.imap_port)+' · '+esc(settings.imap_security)+'</small></div></div><div class="quick-row"><div><b>SMTP submission</b><small>'+esc(settings.smtp_host||"Not configured")+' · '+esc(settings.smtp_port)+' · '+esc(settings.smtp_security)+'</small></div></div></div>'+
+          (settings.webmail_url?'<div style="padding:0 18px 16px"><a class="btn primary" href="'+esc(settings.webmail_url)+'" target="_blank" rel="noopener noreferrer">Open webmail</a></div>':'<div class="notice">Webmail is not configured yet.</div>'));
     }catch(e){host.innerHTML='<div class="notice">Could not load mail management: '+esc(e.message)+'</div>';}
   }
   async function adminMail(){

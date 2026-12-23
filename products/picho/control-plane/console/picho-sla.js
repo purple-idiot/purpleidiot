@@ -230,9 +230,11 @@
     if (state.page === "sla-rules" && state.mode === "admin") renderSlaRules();
   };
   addSlaNav();
-  document.addEventListener("change", event => {
+  document.addEventListener("submit", event => {
     if (event.target.id === "sla-rule-form") saveRule(event);
-    else if (event.target.id === "sla-bucket") {
+  });
+  document.addEventListener("change", event => {
+    if (event.target.id === "sla-bucket") {
       bucket = event.target.value;
       selectedTicket = "";
       renderSla();

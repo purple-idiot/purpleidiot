@@ -159,10 +159,10 @@ def main() -> int:
                         + " UI=" + feedback
                     )
                 try:
-                    customer.get_by_role("heading", name="Your workspace").wait_for(timeout=10000)
+                    customer.get_by_text("Browser Acceptance Workspace", exact=True).wait_for(timeout=15000)
                 except Exception as exc:
                     raise AssertionError(
-                        "Customer login returned HTTP 200 but workspace did not render; "
+                        "Customer login returned HTTP 200 but the authenticated workspace data did not render; "
                         + "body=" + str(login_body)
                     ) from exc
                 customer.locator('button[data-page="sites"]').first.click()

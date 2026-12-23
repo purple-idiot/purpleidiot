@@ -7,7 +7,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 import dns.resolver
 from fastapi import APIRouter, Depends, HTTPException
-from app.mail_admin import connect, customer, enqueue_provisioning
+from app.mail_admin import connect, customer, enqueue_provisioning, audit
 
 router=APIRouter(tags=["mail dns"])
 
@@ -30,6 +30,7 @@ def create_mail_dns_challenge(domain_id:UUID,who=Depends(customer)):
                 (token,domain_id,who["tenant_id"]))
             row=cur.fetchone()
             if not row: raise HTTPException(404,"mail_domain_not_found")
+            audit(cur,who,"domain_verification_challenge",domain_id)
     hostname=row["domain_name"]
     return {"status":"pending","record_type":"TXT",
             "record_name":"_picho-mail-verification."+hostname,
@@ -56,6 +57,7 @@ def verify_mail_domain(domain_id:UUID,who=Depends(customer)):
                 WHERE id=%s AND tenant_id=%s RETURNING id,domain_name,status""",
                 (domain_id,who["tenant_id"]))
             verified=cur.fetchone()
+            audit(cur,who,"domain_verified",domain_id)
             return {"status":verified["status"],"verified":True,"domain_name":verified["domain_name"]}
 
 @router.get("/api/v1/customer/mail/domains/{domain_id}/dns/status")
@@ -133,6 +135,7 @@ def create_mail_dkim_key(domain_id:UUID,who=Depends(customer)):
                 dkim_private_key_nonce=%s,dkim_private_key_ciphertext=%s,dkim_status='queued',
                 updated_at=NOW() WHERE id=%s AND tenant_id=%s""",
                 (selector,public_key,nonce_b64,ciphertext_b64,domain_id,who["tenant_id"]))
+            audit(cur,who,"domain_dkim_key_generated",domain_id,{"selector":selector})
             enqueue_provisioning(cur,who["tenant_id"],"domain_dkim_configure",domain_id,{
                 "domain_name":domain["domain_name"],"selector":selector,
                 "public_key":public_key,"private_key_nonce":nonce_b64,

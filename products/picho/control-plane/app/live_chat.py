@@ -102,11 +102,16 @@ def issue_live_chat_socket_ticket(
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
     with _connect() as connection:
         with connection.cursor() as cursor:
-            cursor.execute(
-                """SELECT id FROM picho_live_chat_conversations
-                   WHERE id=%s AND (%s IS NULL OR tenant_id=%s)""",
-                (conversation_id, tenant_id, tenant_id),
-            )
+            if tenant_id is None:
+                cursor.execute(
+                    "SELECT id FROM picho_live_chat_conversations WHERE id=%s",
+                    (conversation_id,),
+                )
+            else:
+                cursor.execute(
+                    "SELECT id FROM picho_live_chat_conversations WHERE id=%s AND tenant_id=%s",
+                    (conversation_id, tenant_id),
+                )
             if cursor.fetchone() is None:
                 return None
             cursor.execute(

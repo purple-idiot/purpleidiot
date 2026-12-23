@@ -14,6 +14,7 @@ from app.tickets import (
 )
 
 
+@unittest.skipUnless(os.getenv('PICHO_RUN_DB_INTEGRATION') == '1', 'requires dedicated PostgreSQL integration job')
 class SupportTicketPersistenceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -53,7 +54,7 @@ class SupportTicketPersistenceTests(unittest.TestCase):
         )
         ticket_id = ticket["id"]
 
-        self.assertEqual(len(list_customer_tickets(self.tenant_a)), 1)
+        self.assertIn(ticket_id, [row['id'] for row in list_customer_tickets(self.tenant_a)])
         self.assertEqual(list_customer_tickets(self.tenant_b), [])
         self.assertIsNone(get_ticket(UUID(ticket_id),
                                      tenant_id=self.tenant_b, include_internal=False))

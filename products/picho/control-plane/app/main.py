@@ -29,6 +29,7 @@ from app.email_delivery import send_verification_email
 from app.tickets import (create_ticket, list_customer_tickets, list_admin_tickets, get_ticket, add_ticket_reply, update_ticket)
 from app.support_operations import notification_summary, list_notifications, retry_dead_notification
 from app.support_sla_dashboard import sla_dashboard_summary, list_sla_tickets, sla_ticket_audit
+from app.support_sla_rules import list_sla_rules, save_sla_rule, list_sla_rule_audit
 
 app = FastAPI(
     title="Picho Hosting Control Plane",
@@ -87,6 +88,15 @@ class TicketUpdateRequest(BaseModel):
     status: str | None = Field(default=None, pattern=r"^(open|in_progress|waiting_customer|resolved|closed)$")
     priority: str | None = Field(default=None, pattern=r"^(low|normal|high|urgent)$")
     assigned_to: str | None = Field(default=None, max_length=254)
+
+
+class SupportSlaRuleRequest(BaseModel):
+    priority: str = Field(pattern=r"^(low|normal|high|urgent)$")
+    metric: str = Field(pattern=r"^(response|resolution)$")
+    trigger_type: str = Field(pattern=r"^(before_deadline|after_breach)$")
+    threshold_business_minutes: int = Field(ge=1, le=525600)
+    escalation_level: int = Field(ge=1, le=10)
+    enabled: bool = True
 
 
 def customer_identity(identity: dict = Depends(current_identity)) -> dict:
@@ -531,6 +541,46 @@ def admin_support_sla_ticket_audit(
     if events is None:
         raise HTTPException(status_code=404, detail="ticket_sla_not_found")
     return events
+
+
+@app.get("/api/v1/admin/support/sla/rules", tags=["admin support"])
+def admin_support_sla_rules(identity: dict = Depends(operator_identity)) -> list[dict[str, object]]:
+    return list_sla_rules()
+
+
+@app.post("/api/v1/admin/support/sla/rules", status_code=201, tags=["admin support"])
+def admin_create_support_sla_rule(
+    request: SupportSlaRuleRequest,
+    identity: dict = Depends(operator_identity),
+) -> dict[str, object]:
+    try:
+        return save_sla_rule(**request.model_dump(), actor_identifier=identity["sub"])
+    except psycopg.errors.UniqueViolation as exc:
+        raise HTTPException(status_code=409, detail="sla_rule_already_exists") from exc
+
+
+@app.patch("/api/v1/admin/support/sla/rules/{rule_id}", tags=["admin support"])
+def admin_update_support_sla_rule(
+    rule_id: UUID,
+    request: SupportSlaRuleRequest,
+    identity: dict = Depends(operator_identity),
+) -> dict[str, object]:
+    try:
+        rule = save_sla_rule(**request.model_dump(), actor_identifier=identity["sub"], rule_id=rule_id)
+    except psycopg.errors.UniqueViolation as exc:
+        raise HTTPException(status_code=409, detail="sla_rule_already_exists") from exc
+    if rule is None:
+        raise HTTPException(status_code=404, detail="sla_rule_not_found")
+    return rule
+
+
+@app.get("/api/v1/admin/support/sla/rules/audit", tags=["admin support"])
+def admin_support_sla_rule_audit(
+    rule_id: UUID | None = None,
+    limit: int = Query(default=100, ge=1, le=200),
+    identity: dict = Depends(operator_identity),
+) -> list[dict[str, object]]:
+    return list_sla_rule_audit(rule_id=rule_id, limit=limit)
 
 
 @app.get("/api/v1/admin/support/notifications/summary", tags=["admin support"])

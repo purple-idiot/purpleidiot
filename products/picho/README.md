@@ -229,6 +229,20 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 
 PH-05 through PH-10.3.4.3 are MVP foundations, not a public production launch. Authentication throttling is implemented, but customer email verification is implemented but requires a configured, tested SMTP relay before registration is enabled publicly. MFA, password recovery, account suspension and token revocation, multi-user invitations, billing, Cloudflare integration, mailbox hosting, dynamic workload execution, rate-limit retention cleanup, resource quotas, abuse controls, monitoring and production backup/restore remain future milestones. Do not expose unrestricted public registration until these controls are implemented.
 
+## PH-MAIL-02 — Mailbox management foundation
+
+**Implementation status: API and database foundation added; mail-server provisioning and customer UI are not yet enabled.**
+
+- Migration 018 adds tenant-scoped mail domains, mailbox credential records, quotas, aliases and audit events.
+- Customer APIs support registering/listing mail domains, creating/listing mailboxes, changing mailbox passwords, changing quotas, suspending/reactivating and soft-deleting mailboxes, and creating/listing aliases.
+- Mailbox passwords are stored only as salted PBKDF2-HMAC-SHA256 hashes; plaintext passwords are never returned by APIs.
+- Mailbox/domain operations enforce tenant scope in SQL and customer/operator role boundaries at the API.
+- Operator APIs expose aggregate mailbox counts and lifecycle audit metadata.
+- Mailbox creation is blocked until the mail domain reaches verified/active state. DNS verification and mail-server provisioning are later milestones.
+- This milestone stores control-plane records only. It does not create Postfix/Dovecot users, provision Maildir storage, accept SMTP, or provide IMAP/webmail.
+
+Apply migration 018 after migration 017 before using these APIs.
+
 ## Quick start
 
 Requirements:

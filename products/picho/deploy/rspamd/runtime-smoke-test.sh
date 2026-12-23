@@ -17,7 +17,11 @@ trap cleanup EXIT
 mkdir -p "$work_dir/dkim"
 openssl genrsa -out "$work_dir/dkim/runtime.example.test.picho.key" 2048 >/dev/null 2>&1
 chmod 0640 "$work_dir/dkim/runtime.example.test.picho.key"
-chgrp 10001 "$work_dir/dkim/runtime.example.test.picho.key"
+# Match the numeric ownership used by the production adapter. The CI runner
+# is unprivileged, so a short-lived root helper adjusts this test-only fixture.
+docker run --rm --user 0:0 \
+  --mount "type=bind,src=$work_dir/dkim,dst=/keys" \
+  alpine:3.20 chown 10001:10001 /keys/runtime.example.test.picho.key
 printf 'runtime.example.test picho\n' > "$work_dir/dkim/selector.map"
 printf 'runtime.example.test %s\n' '/var/lib/rspamd/dkim/runtime.example.test.picho.key' > "$work_dir/dkim/path.map"
 chmod 0644 "$work_dir/dkim/selector.map" "$work_dir/dkim/path.map"

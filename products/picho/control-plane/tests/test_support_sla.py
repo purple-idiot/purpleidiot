@@ -1,7 +1,7 @@
 import unittest
 from datetime import date, datetime, time, timezone
 
-from app.support_sla import add_business_minutes, normalize_schedule
+from app.support_sla import add_business_minutes, business_seconds_between, normalize_schedule
 
 
 class SupportSlaDeadlineTests(unittest.TestCase):
@@ -58,6 +58,23 @@ class SupportSlaDeadlineTests(unittest.TestCase):
             add_business_minutes(datetime(2026, 1, 12, 9), 60, "UTC", self.hours)
         with self.assertRaisesRegex(ValueError, "overlap"):
             normalize_schedule({0: [(time(9), time(13)), (time(12), time(17))]})
+
+    def test_pause_accounting_counts_only_open_business_time(self):
+        result = business_seconds_between(
+            datetime(2026, 1, 9, 21, 0, tzinfo=timezone.utc),  # Friday 16:00 New York
+            datetime(2026, 1, 12, 15, 0, tzinfo=timezone.utc), # Monday 10:00 New York
+            "America/New_York", self.hours,
+        )
+        self.assertEqual(result, 2 * 60 * 60)
+
+    def test_pause_accounting_excludes_holidays_and_closed_days(self):
+        result = business_seconds_between(
+            datetime(2026, 1, 16, 21, 0, tzinfo=timezone.utc),
+            datetime(2026, 1, 20, 15, 0, tzinfo=timezone.utc),
+            "America/New_York", self.hours,
+            holidays={date(2026, 1, 19)},
+        )
+        self.assertEqual(result, 2 * 60 * 60)
 
     def test_rejects_unknown_timezone_and_empty_calendar(self):
         with self.assertRaisesRegex(ValueError, "iana_timezone"):

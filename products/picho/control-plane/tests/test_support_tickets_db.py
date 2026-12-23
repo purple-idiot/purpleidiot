@@ -1,7 +1,7 @@
 """Real PostgreSQL persistence and tenant-boundary tests for PH-10.3.1."""
 import os
 import unittest
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import psycopg
 
@@ -55,35 +55,35 @@ class SupportTicketPersistenceTests(unittest.TestCase):
 
         self.assertEqual(len(list_customer_tickets(self.tenant_a)), 1)
         self.assertEqual(list_customer_tickets(self.tenant_b), [])
-        self.assertIsNone(get_ticket(__import__("uuid").UUID(ticket_id),
+        self.assertIsNone(get_ticket(UUID(ticket_id),
                                      tenant_id=self.tenant_b, include_internal=False))
 
         self.assertIsNone(add_ticket_reply(
-            __import__("uuid").UUID(ticket_id), self.tenant_b,
+            UUID(ticket_id), self.tenant_b,
             "customer-b@example.test", "customer", "Trying to access another tenant ticket.",
         ))
 
-        add_ticket_reply(__import__("uuid").UUID(ticket_id), None,
+        add_ticket_reply(UUID(ticket_id), None,
                          "operator@example.test", "operator",
                          "Internal investigation note.", internal_note=True)
-        customer_view = get_ticket(__import__("uuid").UUID(ticket_id),
+        customer_view = get_ticket(UUID(ticket_id),
                                    tenant_id=self.tenant_a, include_internal=False)
-        admin_view = get_ticket(__import__("uuid").UUID(ticket_id), include_internal=True)
+        admin_view = get_ticket(UUID(ticket_id), include_internal=True)
         self.assertEqual(len(customer_view["replies"]), 1)
         self.assertEqual(len(admin_view["replies"]), 2)
         self.assertFalse(any(reply["internal_note"] for reply in customer_view["replies"]))
         self.assertTrue(any(reply["internal_note"] for reply in admin_view["replies"]))
 
-        add_ticket_reply(__import__("uuid").UUID(ticket_id), None,
+        add_ticket_reply(UUID(ticket_id), None,
                          "operator@example.test", "operator",
                          "We are investigating.", internal_note=False)
-        self.assertEqual(get_ticket(__import__("uuid").UUID(ticket_id))["status"], "waiting_customer")
+        self.assertEqual(get_ticket(UUID(ticket_id))["status"], "waiting_customer")
 
-        add_ticket_reply(__import__("uuid").UUID(ticket_id), self.tenant_a,
+        add_ticket_reply(UUID(ticket_id), self.tenant_a,
                          "customer-a@example.test", "customer", "Additional details.")
-        self.assertEqual(get_ticket(__import__("uuid").UUID(ticket_id))["status"], "open")
+        self.assertEqual(get_ticket(UUID(ticket_id))["status"], "open")
 
-        updated = update_ticket(__import__("uuid").UUID(ticket_id), status="in_progress",
+        updated = update_ticket(UUID(ticket_id), status="in_progress",
                                 priority="urgent", assigned_to="agent@example.test",
                                 set_assigned_to=True)
         self.assertEqual(updated["status"], "in_progress")
@@ -95,7 +95,6 @@ class SupportTicketPersistenceTests(unittest.TestCase):
             self.tenant_a, "customer-a@example.test", "Account access issue",
             "account", "normal", "I cannot access my account.",
         )
-        from uuid import UUID
         update_ticket(UUID(ticket["id"]), status="closed")
         with self.assertRaisesRegex(ValueError, "ticket_is_closed"):
             add_ticket_reply(UUID(ticket["id"]), self.tenant_a,

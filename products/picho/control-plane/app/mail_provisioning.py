@@ -78,7 +78,7 @@ def adapter_request(job):
     job = enrich_job_payload(job)
     base=os.getenv("PICHO_MAIL_PROVISIONER_URL","").rstrip("/")
     token=os.getenv("PICHO_MAIL_PROVISIONER_TOKEN","")
-    if not base or not token:
+    if not base or len(token) < 32:
         raise RuntimeError("mail_provisioner_not_configured")
     parsed=urlsplit(base)
     if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password

@@ -3,6 +3,25 @@ ALTER TABLE picho_support_ticket_sla
     ADD COLUMN IF NOT EXISTS business_calendar_id UUID
     REFERENCES picho_support_business_calendars(id) ON DELETE SET NULL;
 
+-- Preserve monitoring for tickets created before this migration.
+UPDATE picho_support_ticket_sla AS sla
+SET business_calendar_id = COALESCE(
+    policy.business_calendar_id,
+    (SELECT calendar.id
+       FROM picho_support_business_calendars AS calendar
+      WHERE calendar.enabled=TRUE AND calendar.is_default=TRUE
+        AND calendar.tenant_id=ticket.tenant_id
+      LIMIT 1),
+    (SELECT calendar.id
+       FROM picho_support_business_calendars AS calendar
+      WHERE calendar.enabled=TRUE AND calendar.is_default=TRUE
+        AND calendar.tenant_id IS NULL
+      LIMIT 1)
+)
+FROM picho_support_tickets AS ticket
+LEFT JOIN picho_support_sla_policies AS policy ON policy.id=sla.policy_id
+WHERE ticket.id=sla.ticket_id AND sla.business_calendar_id IS NULL;
+
 ALTER TABLE picho_support_sla_audit_events
     DROP CONSTRAINT IF EXISTS picho_support_sla_audit_events_event_type_check;
 ALTER TABLE picho_support_sla_audit_events

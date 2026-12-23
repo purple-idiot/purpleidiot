@@ -112,7 +112,7 @@ def mailboxes(who=Depends(customer)):
         with db.cursor() as c:
             c.execute("""SELECT b.id,b.domain_id,d.domain_name,b.local_part,b.quota_bytes,b.status,b.created_at,b.updated_at
                 FROM picho_mailboxes b JOIN picho_mail_domains d ON d.id=b.domain_id
-                WHERE b.tenant_id=%s AND b.status<>'deleted' ORDER BY d.domain_name,b.local_part""",(who["tenant_id"],))
+                WHERE b.tenant_id=%s AND b.status NOT IN ('deleted','deleting') ORDER BY d.domain_name,b.local_part""",(who["tenant_id"],))
             return [record(x) for x in c.fetchall()]
 
 @router.patch("/api/v1/customer/mail/mailboxes/{mailbox_id}/password")
@@ -147,8 +147,9 @@ def mailbox_action(mailbox_id:UUID,action:str,who=Depends(customer)):
     audit_action="mailbox_suspended" if action=="suspend" else "mailbox_reactivated"
     with connect() as db:
         with db.cursor() as c:
-            c.execute("UPDATE picho_mailboxes SET status=%s,updated_at=NOW() WHERE id=%s AND tenant_id=%s AND status<>'deleted' RETURNING id",
-                (status,mailbox_id,who["tenant_id"]))
+            transition="suspending" if status=="suspended" else "reactivating"
+            c.execute("UPDATE picho_mailboxes SET status=%s,updated_at=NOW() WHERE id=%s AND tenant_id=%s AND status NOT IN ('deleted','deleting') RETURNING id",
+                (transition,mailbox_id,who["tenant_id"]))
             row=c.fetchone()
             if not row: raise HTTPException(404,"mailbox_not_found")
             audit(c,who,audit_action,row["id"])
@@ -159,7 +160,7 @@ def mailbox_action(mailbox_id:UUID,action:str,who=Depends(customer)):
 def delete_mailbox(mailbox_id:UUID,who=Depends(customer)):
     with connect() as db:
         with db.cursor() as c:
-            c.execute("UPDATE picho_mailboxes SET status='deleted',updated_at=NOW() WHERE id=%s AND tenant_id=%s AND status<>'deleted' RETURNING id",(mailbox_id,who["tenant_id"]))
+            c.execute("UPDATE picho_mailboxes SET status='deleting',updated_at=NOW() WHERE id=%s AND tenant_id=%s AND status NOT IN ('deleted','deleting') RETURNING id",(mailbox_id,who["tenant_id"]))
             row=c.fetchone()
             if not row: raise HTTPException(404,"mailbox_not_found")
             audit(c,who,"mailbox_deleted",row["id"])
@@ -196,8 +197,14 @@ def aliases(who=Depends(customer)):
 def admin_overview(who=Depends(operator)):
     with connect() as db:
         with db.cursor() as c:
-            c.execute("SELECT (SELECT COUNT(*) FROM picho_mail_domains) domains,(SELECT COUNT(*) FROM picho_mailboxes WHERE status<>'deleted') mailboxes,(SELECT COUNT(*) FROM picho_mailboxes WHERE status='suspended') suspended_mailboxes")
-            return {**c.fetchone(),"provisioning_enabled":False}
+            c.execute("""SELECT
+                (SELECT COUNT(*) FROM picho_mail_domains) domains,
+                (SELECT COUNT(*) FROM picho_mailboxes WHERE status NOT IN ('deleted','deleting')) mailboxes,
+                (SELECT COUNT(*) FROM picho_mailboxes WHERE status='suspended') suspended_mailboxes,
+                (SELECT COUNT(*) FROM picho_mail_provisioning_jobs WHERE status='pending') pending_jobs,
+                (SELECT COUNT(*) FROM picho_mail_provisioning_jobs WHERE status='processing') processing_jobs,
+                (SELECT COUNT(*) FROM picho_mail_provisioning_jobs WHERE status='dead') dead_jobs""")
+            return {**c.fetchone(),"provisioning_enabled":bool(os.getenv("PICHO_MAIL_PROVISIONER_URL") and os.getenv("PICHO_MAIL_PROVISIONER_TOKEN"))}
 
 @router.get("/api/v1/admin/mail/audit")
 def admin_audit(limit:int=100,who=Depends(operator)):
@@ -205,4 +212,15 @@ def admin_audit(limit:int=100,who=Depends(operator)):
     with connect() as db:
         with db.cursor() as c:
             c.execute("SELECT id,tenant_id,actor_identifier,action,resource_id,metadata,occurred_at FROM picho_mail_audit_events ORDER BY occurred_at DESC LIMIT %s",(limit,))
+            return [record(x) for x in c.fetchall()]
+
+
+@router.get("/api/v1/admin/mail/provisioning-jobs")
+def admin_provisioning_jobs(limit:int=100,who=Depends(operator)):
+    if not 1<=limit<=200: raise HTTPException(422,"invalid_limit")
+    with connect() as db:
+        with db.cursor() as c:
+            c.execute("""SELECT id,tenant_id,action,resource_id,status,attempts,last_error_code,
+                created_at,updated_at,completed_at FROM picho_mail_provisioning_jobs
+                ORDER BY created_at DESC LIMIT %s""",(limit,))
             return [record(x) for x in c.fetchall()]

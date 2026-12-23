@@ -475,9 +475,12 @@ def admin_ticket_detail(ticket_id: UUID, identity: dict = Depends(operator_ident
 def admin_update_ticket(ticket_id: UUID, request: TicketUpdateRequest,
                         identity: dict = Depends(operator_identity)) -> dict[str, object]:
     fields = request.model_fields_set
-    ticket = update_ticket(ticket_id, status=request.status, priority=request.priority,
-                           assigned_to=request.assigned_to, set_assigned_to="assigned_to" in fields,
-                           actor_role="operator", actor_identifier=identity["sub"])
+    try:
+        ticket = update_ticket(ticket_id, status=request.status, priority=request.priority,
+                               assigned_to=request.assigned_to, set_assigned_to="assigned_to" in fields,
+                               actor_role="operator", actor_identifier=identity["sub"])
+    except ValueError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     if ticket is None:
         raise HTTPException(status_code=404, detail="ticket_not_found")
     return ticket

@@ -7,6 +7,7 @@ import psycopg
 
 from app.support_operations import list_notifications, notification_summary, retry_dead_notification
 from app.support_sla_monitor import process_due_breaches
+from app.support_sla_dashboard import sla_dashboard_summary, list_sla_tickets, sla_ticket_audit
 from app.tickets import (
     add_ticket_reply,
     create_ticket,
@@ -381,6 +382,80 @@ class SupportTicketPersistenceTests(unittest.TestCase):
             ("resolution_breached",),
             ("response_breached",),
         ])
+
+
+    def test_sla_dashboard_buckets_compliance_and_audit_history(self):
+        approaching = create_ticket(
+            self.tenant_a, "sla-near@example.test", "Approaching SLA",
+            "technical", "high", "Dashboard approaching test.",
+        )
+        breached = create_ticket(
+            self.tenant_a, "sla-late@example.test", "Breached SLA",
+            "technical", "urgent", "Dashboard breached test.",
+        )
+        completed = create_ticket(
+            self.tenant_a, "sla-done@example.test", "Completed SLA",
+            "technical", "normal", "Dashboard completed test.",
+        )
+        approaching_id = UUID(approaching["id"])
+        breached_id = UUID(breached["id"])
+        completed_id = UUID(completed["id"])
+
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """INSERT INTO picho_support_ticket_sla
+                       (ticket_id,priority,response_target_minutes,resolution_target_minutes,
+                        first_response_due_at,resolution_due_at)
+                       VALUES
+                       (%s,'high',30,240,NOW()+INTERVAL '30 minutes',NOW()+INTERVAL '4 hours'),
+                       (%s,'urgent',15,120,NOW()-INTERVAL '5 minutes',NOW()+INTERVAL '2 hours'),
+                       (%s,'normal',60,480,NOW()-INTERVAL '2 hours',NOW()-INTERVAL '1 hour',
+                        NOW()-INTERVAL '90 minutes',NOW()-INTERVAL '30 minutes')""",
+                    (approaching_id, breached_id, completed_id),
+                )
+                cursor.execute(
+                    """UPDATE picho_support_ticket_sla
+                       SET response_breached_at=NOW()-INTERVAL '1 minute'
+                       WHERE ticket_id=%s""",
+                    (breached_id,),
+                )
+                cursor.execute(
+                    """UPDATE picho_support_tickets SET status='resolved'
+                       WHERE id=%s""",
+                    (completed_id,),
+                )
+                cursor.execute(
+                    """INSERT INTO picho_support_sla_audit_events
+                       (id,ticket_id,event_type,actor_role,actor_identifier,details)
+                       VALUES (%s,%s,'response_breached','system','sla-monitor',
+                               '{"deadline":"2026-12-23T00:00:00+00:00"}'::jsonb)""",
+                    (uuid4(), breached_id),
+                )
+
+        summary = sla_dashboard_summary(approaching_minutes=60)
+        self.assertGreaterEqual(summary["approaching"], 1)
+        self.assertGreaterEqual(summary["breached"], 1)
+        self.assertGreaterEqual(summary["completed"], 1)
+        self.assertGreaterEqual(summary["response_compliance_percent"], 0)
+
+        approaching_rows = list_sla_tickets(
+            bucket="approaching", approaching_minutes=60)
+        self.assertIn(str(approaching_id), [row["ticket_id"] for row in approaching_rows])
+        breached_rows = list_sla_tickets(bucket="breached")
+        self.assertIn(str(breached_id), [row["ticket_id"] for row in breached_rows])
+        completed_rows = list_sla_tickets(bucket="completed")
+        self.assertIn(str(completed_id), [row["ticket_id"] for row in completed_rows])
+
+        audit = sla_ticket_audit(breached_id)
+        self.assertTrue(any(event["event_type"] == "response_breached" for event in audit))
+        self.assertNotIn("body", audit[0])
 
 if __name__ == "__main__":
     unittest.main()

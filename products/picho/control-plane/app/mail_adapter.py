@@ -28,7 +28,7 @@ DKIM_ROOT = Path(os.getenv("PICHO_MAIL_DKIM_ROOT", "/var/lib/picho-mail/dkim"))
 MAX_BODY = 1_048_576
 DOMAIN = re.compile(r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))+$")
 LOCAL = re.compile(r"^[a-z0-9][a-z0-9._+-]{0,63}$")
-HASH = re.compile(r"^\$6\$[A-Za-z0-9./$]{20,200}$")
+HASH = re.compile(r"^\$6\$[A-Za-z0-9./=$]{20,200}$")
 SELECTOR = re.compile(r"^[a-zA-Z0-9_-]{1,63}$")
 MAPS = ("virtual_domains", "virtual_mailboxes", "virtual_aliases")
 

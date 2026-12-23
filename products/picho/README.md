@@ -269,9 +269,11 @@ See [PH-MAIL-03 provisioning contract](docs/PH-MAIL-03-provisioning-contract.md)
 - Mail DNS checks report MX, SPF, DKIM and DMARC observations separately.
 - The expected MX hostname is configured with `PICHO_MAIL_HOSTNAME`; the DKIM selector defaults to `picho` and can be changed with `PICHO_MAIL_DKIM_SELECTOR`.
 - DNS readiness is reported as incomplete until all required records are observed. Domain ownership verification is a separate gate used before mailbox creation.
-- The customer console exposes DNS setup, verification and readiness checks.
+- Customers can generate a 2048-bit DKIM keypair; the private key is encrypted at rest with AES-256-GCM and only the public TXT value is shown to the customer.
+- DKIM provisioning is queued to the isolated adapter; the worker decrypts the private key only in memory and sends it over the authenticated TLS channel.
+- The customer console exposes DNS setup, verification, DKIM publication instructions and readiness checks.
 
-This milestone does not generate or custody DKIM private keys and does not configure live DNS automatically. Those operations remain part of the mail-server adapter and production DNS workflow.
+DKIM private-key encryption requires a dedicated 32-byte `PICHO_MAIL_DKIM_ENCRYPTION_KEY`. The external adapter must install and protect the key on the mail host. Live DNS changes are not performed automatically.
 
 ## Quick start
 
@@ -321,7 +323,7 @@ Persistent PostgreSQL data is kept in the named `picho_pgdata` volume. `docker c
 Before using deployment endpoints, apply the SQL migration through the controlled operator migration process:
 
 ```bash
-for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql ../control-plane/migrations/004_site_releases.sql ../control-plane/migrations/005_custom_domains.sql ../control-plane/migrations/006_static_publication.sql ../control-plane/migrations/008_auth_rate_limits.sql ../control-plane/migrations/009_customer_email_verification.sql ../control-plane/migrations/010_support_tickets.sql ../control-plane/migrations/011_support_notification_outbox.sql ../control-plane/migrations/012_support_sla_foundation.sql ../control-plane/migrations/013_support_business_calendars.sql ../control-plane/migrations/014_support_sla_escalations.sql ../control-plane/migrations/015_support_sla_warning_escalation.sql ../control-plane/migrations/016_support_sla_rule_administration.sql ../control-plane/migrations/017_support_live_chat.sql ../control-plane/migrations/018_mailbox_management.sql ../control-plane/migrations/019_mail_provisioning_outbox.sql ../control-plane/migrations/020_mail_dns_readiness.sql; do
+for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql ../control-plane/migrations/004_site_releases.sql ../control-plane/migrations/005_custom_domains.sql ../control-plane/migrations/006_static_publication.sql ../control-plane/migrations/008_auth_rate_limits.sql ../control-plane/migrations/009_customer_email_verification.sql ../control-plane/migrations/010_support_tickets.sql ../control-plane/migrations/011_support_notification_outbox.sql ../control-plane/migrations/012_support_sla_foundation.sql ../control-plane/migrations/013_support_business_calendars.sql ../control-plane/migrations/014_support_sla_escalations.sql ../control-plane/migrations/015_support_sla_warning_escalation.sql ../control-plane/migrations/016_support_sla_rule_administration.sql ../control-plane/migrations/017_support_live_chat.sql ../control-plane/migrations/018_mailbox_management.sql ../control-plane/migrations/019_mail_provisioning_outbox.sql ../control-plane/migrations/020_mail_dns_readiness.sql ../control-plane/migrations/021_mail_dkim_keys.sql; do
   docker compose exec -T db psql -v ON_ERROR_STOP=1 -U picho -d picho < "$migration"
 done
 docker compose exec -T db sh -c 'psql -v origin_password="$PICHO_ORIGIN_DB_PASSWORD" -v ON_ERROR_STOP=1 -U picho -d picho' < ../control-plane/migrations/007_origin_readonly_role.sql

@@ -53,6 +53,22 @@ class SupportTicketPersistenceTests(unittest.TestCase):
             "website", "high", "The homepage returns an error.",
         )
         ticket_id = ticket["id"]
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT recipient_kind,event_type,recipient_email FROM picho_notification_outbox WHERE ticket_id=%s",
+                    (ticket_id,),
+                )
+                initial_events = cursor.fetchall()
+        self.assertEqual(len(initial_events), 1)
+        self.assertEqual(initial_events[0][0], "support")
+        self.assertEqual(initial_events[0][1], "ticket_created")
 
         self.assertIn(ticket_id, [row['id'] for row in list_customer_tickets(self.tenant_a)])
         self.assertEqual(list_customer_tickets(self.tenant_b), [])
@@ -74,15 +90,58 @@ class SupportTicketPersistenceTests(unittest.TestCase):
         self.assertEqual(len(admin_view["replies"]), 2)
         self.assertFalse(any(reply["internal_note"] for reply in customer_view["replies"]))
         self.assertTrue(any(reply["internal_note"] for reply in admin_view["replies"]))
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT COUNT(*) FROM picho_notification_outbox WHERE ticket_id=%s", (ticket_id,))
+                self.assertEqual(cursor.fetchone()[0], 1)  # private notes never notify
 
         add_ticket_reply(UUID(ticket_id), None,
                          "operator@example.test", "operator",
                          "We are investigating.", internal_note=False)
         self.assertEqual(get_ticket(UUID(ticket_id))["status"], "waiting_customer")
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT recipient_kind,recipient_email,event_type FROM picho_notification_outbox WHERE ticket_id=%s ORDER BY created_at",
+                    (ticket_id,),
+                )
+                events = cursor.fetchall()
+        self.assertEqual(len(events), 2)
+        self.assertEqual(events[1][0], "customer")
+        self.assertEqual(events[1][1], "customer-a@example.test")
+        self.assertEqual(events[1][2], "operator_replied")
 
         add_ticket_reply(UUID(ticket_id), self.tenant_a,
                          "customer-a@example.test", "customer", "Additional details.")
         self.assertEqual(get_ticket(UUID(ticket_id))["status"], "open")
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT recipient_kind,event_type FROM picho_notification_outbox WHERE ticket_id=%s ORDER BY created_at",
+                    (ticket_id,),
+                )
+                events = cursor.fetchall()
+        self.assertEqual(len(events), 3)
+        self.assertEqual(events[2][0], "support")
+        self.assertEqual(events[2][1], "customer_replied")
 
         updated = update_ticket(UUID(ticket_id), status="in_progress",
                                 priority="urgent", assigned_to="agent@example.test",

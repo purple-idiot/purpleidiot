@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 import psycopg
 
 from app.support_operations import list_notifications, notification_summary, retry_dead_notification
+from app.support_sla_monitor import process_due_breaches
 from app.tickets import (
     add_ticket_reply,
     create_ticket,
@@ -322,6 +323,64 @@ class SupportTicketPersistenceTests(unittest.TestCase):
                 row = cursor.fetchone()
                 self.assertEqual(row, ("Asia/Kolkata", 5, 1, calendar_id))
 
+
+
+    def test_sla_monitor_marks_breaches_and_enqueues_internal_alerts_once(self):
+        ticket = create_ticket(
+            self.tenant_a, "sla-monitor@example.test", "SLA breach monitor",
+            "technical", "urgent", "Validate breach escalation.",
+        )
+        ticket_id = UUID(ticket["id"])
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """INSERT INTO picho_support_ticket_sla
+                       (ticket_id,priority,response_target_minutes,resolution_target_minutes,
+                        first_response_due_at,resolution_due_at)
+                       VALUES (%s,'urgent',15,60,NOW()-INTERVAL '2 minutes',
+                               NOW()-INTERVAL '1 minute')""",
+                    (ticket_id,),
+                )
+
+        self.assertEqual(process_due_breaches(), 2)
+        self.assertEqual(process_due_breaches(), 0)
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """SELECT recipient_kind,event_type FROM picho_notification_outbox
+                       WHERE ticket_id=%s AND event_type IN
+                       ('sla_response_breached','sla_resolution_breached')
+                       ORDER BY event_type""",
+                    (ticket_id,),
+                )
+                events = cursor.fetchall()
+                cursor.execute(
+                    """SELECT event_type FROM picho_support_sla_audit_events
+                       WHERE ticket_id=%s AND event_type IN
+                       ('response_breached','resolution_breached') ORDER BY event_type""",
+                    (ticket_id,),
+                )
+                audits = cursor.fetchall()
+        self.assertEqual(events, [
+            ("support", "sla_resolution_breached"),
+            ("support", "sla_response_breached"),
+        ])
+        self.assertEqual(audits, [
+            ("resolution_breached",),
+            ("response_breached",),
+        ])
 
 if __name__ == "__main__":
     unittest.main()

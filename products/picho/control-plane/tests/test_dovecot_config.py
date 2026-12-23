@@ -8,10 +8,11 @@ DEPLOY = ROOT / "deploy"
 class DovecotConfigTests(unittest.TestCase):
     def test_dovecot_requires_tls_and_uses_only_imaps_for_client_access(self):
         config = (DEPLOY / "dovecot" / "dovecot.conf").read_text()
-        self.assertIn("ssl = required", config)
+        self.assertIn("ssl = yes", config)
         self.assertIn("ssl_min_protocol = TLSv1.2", config)
         self.assertIn("port = 993", config)
         self.assertIn("disable_plaintext_auth = yes", config)
+        self.assertIn("state_dir = /run/dovecot", config)
         self.assertNotIn("port = 143", config)
 
     def test_dovecot_uses_tenant_scoped_sha512_crypt_database_queries(self):

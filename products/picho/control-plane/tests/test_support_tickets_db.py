@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 
 import psycopg
 
+from app.support_operations import list_notifications, notification_summary, retry_dead_notification
 from app.tickets import (
     add_ticket_reply,
     create_ticket,
@@ -142,6 +143,33 @@ class SupportTicketPersistenceTests(unittest.TestCase):
         self.assertEqual(len(events), 3)
         self.assertEqual(events[2][0], "support")
         self.assertEqual(events[2][1], "customer_replied")
+
+        # Exercise PH-10.3.3 operator visibility and dead-letter requeue.
+        with psycopg.connect(
+            host=os.getenv("PGHOST", "127.0.0.1"),
+            port=int(os.getenv("PGPORT", "5432")),
+            dbname=os.getenv("PGDATABASE", "picho"),
+            user=os.getenv("PGUSER", "picho"),
+            password=os.getenv("PGPASSWORD", ""),
+        ) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "UPDATE picho_notification_outbox SET status='dead',attempts=8,last_error='smtp unavailable' WHERE ticket_id=%s",
+                    (ticket_id,),
+                )
+                cursor.execute(
+                    "SELECT id FROM picho_notification_outbox WHERE ticket_id=%s ORDER BY created_at LIMIT 1",
+                    (ticket_id,),
+                )
+                dead_event_id = cursor.fetchone()[0]
+        visible = list_notifications(status="dead", limit=100, offset=0)
+        self.assertTrue(any(row["id"] == str(dead_event_id) for row in visible))
+        self.assertTrue(all("payload" not in row for row in visible))
+        self.assertGreaterEqual(notification_summary()["dead"], 1)
+        retried = retry_dead_notification(dead_event_id)
+        self.assertEqual(retried["status"], "pending")
+        self.assertEqual(retried["attempts"], 0)
+        self.assertIsNone(retry_dead_notification(dead_event_id))
 
         updated = update_ticket(UUID(ticket_id), status="in_progress",
                                 priority="urgent", assigned_to="agent@example.test",

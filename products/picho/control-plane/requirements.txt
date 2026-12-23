@@ -5,3 +5,5 @@ python-multipart>=0.0.20,<1
 dnspython>=2.7,<3
 
 cryptography>=43,<47
+
+passlib>=1.7.4,<2

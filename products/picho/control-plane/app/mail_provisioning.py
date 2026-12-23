@@ -6,6 +6,7 @@ provisioner. Until that adapter is configured, jobs remain safely queued.
 """
 from __future__ import annotations
 import base64, hashlib, hmac, json, os, socket, time, urllib.error, urllib.request
+from urllib.parse import urlsplit
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from uuid import uuid4
 import psycopg
@@ -58,6 +59,10 @@ def adapter_request(job):
     token=os.getenv("PICHO_MAIL_PROVISIONER_TOKEN","")
     if not base or not token:
         raise RuntimeError("mail_provisioner_not_configured")
+    parsed=urlsplit(base)
+    if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password
+            or parsed.query or parsed.fragment or any(ch.isspace() for ch in base)):
+        raise RuntimeError("mail_provisioner_url_must_be_trusted_https")
     method,path=ACTIONS[job["action"]]
     path=path.replace("{resource_id}",str(job["resource_id"]))
     payload=dict(job["payload"])

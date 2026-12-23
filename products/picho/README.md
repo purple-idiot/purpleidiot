@@ -129,7 +129,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 
 ### PH-10.3.4.6 — SLA warning windows and tiered escalation
 
-**Implementation in progress — not yet qualified.** This milestone extends the existing SLA monitor and notification outbox.
+**Qualification: passed — GitHub Actions run #454 passed all four jobs**, including control-plane tests, PostgreSQL migration/integration tests, Compose validation and SDK import. This milestone extends the existing SLA monitor and notification outbox.
 
 - Per-priority, per-metric rules configure warnings a specified number of business minutes before a response or resolution deadline.
 - Additional escalation levels can trigger after a breach, measured in business minutes after the deadline.

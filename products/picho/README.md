@@ -288,13 +288,19 @@ DKIM private-key encryption requires a dedicated 32-byte `PICHO_MAIL_DKIM_ENCRYP
 
 ## PH-MAIL-06 — Operator Mail operations
 
-**Implementation status: operator management foundation implemented.**
+**Qualification: passed — GitHub Actions run #1061 passed all four jobs**, including control-plane tests, SDK import, Compose/Postfix image validation, migration validation and Chromium browser acceptance.
 
 - Operator console shows mail domains, DNS/DKIM state, mailbox inventory, provisioning queue counts and audit history.
-- Operators can suspend/reactivate mailboxes and suspend/reactivate domains.
-- Domain suspension queues mailbox suspension for the domain's mailboxes.
+- Operators can suspend/reactivate mailboxes and suspend/reactivate domains. Domain suspension queues mailbox suspension for the domain's mailboxes.
 - Dead provisioning jobs can be retried by an operator; retry actions are audited.
-- Provisioning queue and audit views exclude password hashes, DKIM private keys and message contents.
+- Operator-only abuse complaint intake supports domain/mailbox targets, validated complaint categories and source types, provider-reference deduplication, and the lifecycle new → investigating → actioned/dismissed. Resolution notes are required for terminal dispositions.
+- Operator-only mail operations alerts expose queue backlog, dead-job and expired-lease conditions with durable alert records, acknowledgement, resolution/reopen synchronization and notification retry/recovery.
+- Provisioning queue, complaint and alert views exclude password hashes, DKIM private keys and message contents. Customer-role access to operator complaint endpoints is rejected.
+- Postfix authenticated-submission guardrails configure per-client connection, message and recipient rate limits. These are configuration safeguards; they do not constitute live abuse monitoring or production mail acceptance.
+- Migration 023 adds mail operator audit actions; migration 024 adds abuse complaint and operations alert storage.
+- The browser acceptance test exercises complaint creation and lifecycle transitions, plus alert acknowledgement, resolution/reopen and notification retry.
+
+**Safety boundary:** PICHO_MAIL_SERVICE_ENABLED remains false; the Compose mail profile remains opt-in and public SMTP/IMAP ingress remains closed. PH-MAIL-06 qualifies operator/control-plane functionality only. It does not qualify an externally reachable mail service or production delivery.
 
 ## PH-MAIL-07 — Webmail integration
 
@@ -358,13 +364,13 @@ Persistent PostgreSQL data is kept in the named `picho_pgdata` volume. `docker c
 Before using deployment endpoints, apply the SQL migration through the controlled operator migration process:
 
 ```bash
-for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql ../control-plane/migrations/004_site_releases.sql ../control-plane/migrations/005_custom_domains.sql ../control-plane/migrations/006_static_publication.sql ../control-plane/migrations/008_auth_rate_limits.sql ../control-plane/migrations/009_customer_email_verification.sql ../control-plane/migrations/010_support_tickets.sql ../control-plane/migrations/011_support_notification_outbox.sql ../control-plane/migrations/012_support_sla_foundation.sql ../control-plane/migrations/013_support_business_calendars.sql ../control-plane/migrations/014_support_sla_escalations.sql ../control-plane/migrations/015_support_sla_warning_escalation.sql ../control-plane/migrations/016_support_sla_rule_administration.sql ../control-plane/migrations/017_support_live_chat.sql ../control-plane/migrations/018_mailbox_management.sql ../control-plane/migrations/019_mail_provisioning_outbox.sql ../control-plane/migrations/020_mail_dns_readiness.sql ../control-plane/migrations/021_mail_dkim_keys.sql; do
+for migration in ../control-plane/migrations/001_deployments.sql ../control-plane/migrations/002_provisioner_leases.sql ../control-plane/migrations/003_customer_tenants_sites.sql ../control-plane/migrations/004_site_releases.sql ../control-plane/migrations/005_custom_domains.sql ../control-plane/migrations/006_static_publication.sql ../control-plane/migrations/008_auth_rate_limits.sql ../control-plane/migrations/009_customer_email_verification.sql ../control-plane/migrations/010_support_tickets.sql ../control-plane/migrations/011_support_notification_outbox.sql ../control-plane/migrations/012_support_sla_foundation.sql ../control-plane/migrations/013_support_business_calendars.sql ../control-plane/migrations/014_support_sla_escalations.sql ../control-plane/migrations/015_support_sla_warning_escalation.sql ../control-plane/migrations/016_support_sla_rule_administration.sql ../control-plane/migrations/017_support_live_chat.sql ../control-plane/migrations/018_mailbox_management.sql ../control-plane/migrations/019_mail_provisioning_outbox.sql ../control-plane/migrations/020_mail_dns_readiness.sql ../control-plane/migrations/021_mail_dkim_keys.sql ../control-plane/migrations/022_mail_auth_readonly_role.sql ../control-plane/migrations/023_mail_operator_audit_actions.sql ../control-plane/migrations/024_mail_abuse_and_operations_alerts.sql; do
   docker compose exec -T db psql -v ON_ERROR_STOP=1 -U picho -d picho < "$migration"
 done
 docker compose exec -T db sh -c 'psql -v origin_password="$PICHO_ORIGIN_DB_PASSWORD" -v ON_ERROR_STOP=1 -U picho -d picho' < ../control-plane/migrations/007_origin_readonly_role.sql
 ```
 
-Run the command from `products/picho/deploy`. These migrations create deployment intent, worker lease, customer identity, tenant, membership, website project, release registry, custom domain and publication job tables, plus a read-only database identity for the static origin, persistent authentication rate-limit counters, customer email-verification state/tokens, and customer support ticket/conversation records, durable support notification outbox records, and support SLA policies, per-ticket state and audit history, plus timezone-aware support business calendars, weekly working intervals and holiday dates, and configurable SLA warning/escalation rules with per-ticket calendar snapshots, plus tenant-scoped live chat conversations, persistent messages and single-use WebSocket connection tickets. The API does not run schema migrations automatically.
+Run the command from `products/picho/deploy`. These migrations create deployment intent, worker lease, customer identity, tenant, membership, website project, release registry, custom domain and publication job tables, plus a read-only database identity for the static origin, persistent authentication rate-limit counters, customer email-verification state/tokens, and customer support ticket/conversation records, durable support notification outbox records, and support SLA policies, per-ticket state and audit history, plus timezone-aware support business calendars, weekly working intervals and holiday dates, and configurable SLA warning/escalation rules with per-ticket calendar snapshots, plus tenant-scoped live chat conversations, persistent messages and single-use WebSocket connection tickets, read-only mail authentication access, operator mail audit actions, abuse complaint records and durable mail operations alerts. The API does not run schema migrations automatically.
 
 ## Deployment boundary
 

@@ -68,7 +68,7 @@ class MailProvisionerAdapterTests(unittest.TestCase):
         self.assertEqual(captured["headers"]["idempotency-key"],"mail-test-1")
         self.assertEqual(captured["timeout"],15)
         timestamp=captured["headers"]["x-picho-timestamp"]
-        expected=hmac.new(b"unit-test-secret",timestamp.encode()+b"."+captured["body"],hashlib.sha256).hexdigest()
+        expected=hmac.new(b"unit-test-secret",timestamp.encode()+b"\\nPOST\\n/v1/mailboxes\\n"+captured["body"],hashlib.sha256).hexdigest()
         self.assertEqual(captured["headers"]["x-picho-signature"],expected)
         self.assertEqual(json.loads(captured["body"]),job["payload"])
 

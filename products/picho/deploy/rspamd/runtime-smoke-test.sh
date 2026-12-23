@@ -77,5 +77,5 @@ Content-Type: text/plain; charset=utf-8
 This message is a local-only runtime scanner smoke test.
 MAIL
 
-docker exec -i "$container" rspamc -h 127.0.0.1:11334 < "$work_dir/message.eml"
+docker exec -i "$container" rspamc -h 127.0.0.1:11334 scan < "$work_dir/message.eml"
 echo "PH-MAIL-05 Rspamd runtime smoke test passed"

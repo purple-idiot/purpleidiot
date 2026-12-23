@@ -547,7 +547,8 @@ class SupportTicketPersistenceTests(unittest.TestCase):
                 )
                 cursor.execute(
                     """UPDATE picho_support_ticket_sla
-                       SET first_response_due_at=NOW()-INTERVAL '2 hours',
+                       SET started_at=NOW()-INTERVAL '3 hours',
+                           first_response_due_at=NOW()-INTERVAL '2 hours',
                            resolution_due_at=NOW()-INTERVAL '1 hour',
                            first_responded_at=NOW()-INTERVAL '90 minutes',
                            resolved_at=NOW()-INTERVAL '30 minutes',state='completed'

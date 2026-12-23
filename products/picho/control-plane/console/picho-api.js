@@ -85,8 +85,8 @@
     try {
       const rows=await api("/api/v1/customer/sites");
       if(!rows.length){host.innerHTML='<div class="empty"><h3>No websites yet</h3><p>Create your first website project above. Publishing is a later milestone.</p></div>';return;}
-      host.innerHTML='<div class="table-wrap"><table><thead><tr><th>WEBSITE</th><th>SLUG</th><th>PLAN</th><th>STATUS</th><th>CREATED</th></tr></thead><tbody>'+
-        rows.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.slug)+'</td><td>'+esc(x.plan)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.created_at?new Date(x.created_at).toLocaleString():"—")+'</td></tr>').join("")+
+      host.innerHTML='<div class="table-wrap"><table><thead><tr><th>WEBSITE</th><th>SLUG</th><th>PLAN</th><th>STATUS</th><th>CREATED</th><th></th></tr></thead><tbody>'+
+        rows.map(x=>'<tr><td><strong>'+esc(x.name)+'</strong></td><td>'+esc(x.slug)+'</td><td>'+esc(x.plan)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.created_at?new Date(x.created_at).toLocaleString():"—")+'</td><td><button class="btn" data-open-site-releases="'+esc(x.id)+'">Manage releases</button></td></tr>').join("")+
         '</tbody></table></div>';
     }catch(error){host.innerHTML='<p class="notice api-error">'+esc(error.message)+'</p>';}
   }
@@ -98,14 +98,14 @@
     document.getElementById("navigation").innerHTML=navMarkup();
     document.getElementById("heading-actions").innerHTML="";
     document.getElementById("page-content").innerHTML=
-      '<div class="panel"><div class="panel-head"><div><div class="panel-title">Create a website</div><div class="panel-sub">Create a project record. Build and publish support is not active yet.</div></div></div>'+
+      '<div class="panel"><div class="panel-head"><div><div class="panel-title">Create a website</div><div class="panel-sub">Create a static website project, then upload and publish ZIP releases.</div></div></div>'+
       '<form id="picho-site-form" class="form-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;padding:22px">'+
       '<div class="field"><label for="site-name">Website name</label><input id="site-name" minlength="2" required></div>'+
       '<div class="field"><label for="site-slug">Project slug</label><input id="site-slug" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required></div>'+
       '<div class="field"><label for="site-plan">Hosting plan</label><select id="site-plan"><option value="shared">Shared</option><option value="dedicated">Dedicated</option></select></div>'+
       '<button class="btn primary" type="submit">Create website</button><p id="picho-site-feedback" style="grid-column:1/-1" role="status"></p></form></div>'+
       '<div class="panel"><div class="panel-head"><div><div class="panel-title">Your websites</div><div class="panel-sub">Projects belonging to this tenant.</div></div></div><div id="picho-sites-list" style="padding:0 20px 20px"></div></div>'+
-      '<div class="notice">Website project records are live. ZIP uploads, domain attachment and publishing are not yet enabled.</div>';
+      '<div class="notice">Upload and publish validated static ZIP releases from the Releases section. Custom-domain routing is a separate platform capability.</div>';
     loadSites();
   }
   async function customerOverviewView() {
@@ -196,9 +196,11 @@
     try {
       const sites=await api("/api/v1/customer/sites");
       select.innerHTML='<option value="">Select website</option>'+sites.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+' ('+esc(s.slug)+')</option>').join("");
-      if(sites.length===1){select.value=sites[0].id;await loadReleaseRows(sites[0].id);}
+      const preferredSite=sessionStorage.getItem("picho.release.site");
+      const initialSite=sites.find(s=>s.id===preferredSite)?.id||(sites.length===1?sites[0].id:"");
+      if(initialSite){select.value=initialSite;sessionStorage.setItem("picho.release.site",initialSite);await loadReleaseRows(initialSite);}
     } catch(error) { select.innerHTML='<option value="">Unable to load websites</option>'; }
-    select.addEventListener("change",()=>loadReleaseRows(select.value));
+    select.addEventListener("change",()=>{sessionStorage.setItem("picho.release.site",select.value);loadReleaseRows(select.value);});
     document.getElementById("picho-refresh-releases")?.addEventListener("click",()=>loadReleaseRows(select.value));
   }
   async function loadReleaseRows(siteId) {
@@ -384,6 +386,8 @@
   document.addEventListener("click",event=>{
     if(event.target.closest("#picho-logout")){event.preventDefault();sessionStorage.removeItem(tokenKey);sessionStorage.removeItem(roleKey);state.mode="admin";state.page="overview";document.getElementById("picho-logout")?.remove();loginView();return;}
     if(event.target.closest("#picho-refresh-deployments"))loadDeployments();
+    const openSiteReleases=event.target.closest("[data-open-site-releases]");
+    if(openSiteReleases){sessionStorage.setItem("picho.release.site",openSiteReleases.dataset.openSiteReleases);state.page="releases";window.renderPage();return;}
     const verifyDomain=event.target.closest("[data-verify-domain]");
     if(verifyDomain){api("/api/v1/customer/domains/"+encodeURIComponent(verifyDomain.dataset.verifyDomain)+"/verify",{method:"POST"}).then(result=>{if(result.status==="verified")message("Domain ownership verified.");else message("TXT challenge not found yet. Check your DNS record and try again.",true);loadCustomerDomains();}).catch(error=>message(error.message,true));}
     const publishRelease=event.target.closest("[data-publish-release]");

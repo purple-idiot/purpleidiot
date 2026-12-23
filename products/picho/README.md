@@ -82,6 +82,8 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 
 ### PH-10.3.2 — Durable support email notifications
 
+**Qualification: passed** — GitHub Actions run #268 passed all four jobs, including the real PostgreSQL migration/integration tests, control-plane suite, Compose validation and SDK import.
+
 - Support-ticket events write notification records to a PostgreSQL outbox in the same transaction as ticket creation or reply persistence.
 - A separate least-privilege `notification-worker` Compose service sends generic email notifications for new tickets, customer replies and public operator replies.
 - Private operator notes never create notifications; email bodies contain ticket metadata and a console link, not conversation text.

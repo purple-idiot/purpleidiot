@@ -96,6 +96,17 @@ class MailAdapterTests(unittest.TestCase):
         self.assertEqual(result.status_code, 200, result.text)
         self.assertIn("sales@example.test info@example.test", (self.maps / "virtual_aliases").read_text())
 
+    def test_delete_mailbox_removes_aliases_pointing_to_it(self):
+        mailbox_id = "00000000-0000-0000-0000-000000000002"
+        alias = self.request("POST", "/v1/aliases", {
+            "address": "sales@example.test", "destination": "info@example.test",
+        }, "picho-mail:test:alias-delete")
+        self.assertEqual(alias.status_code, 200)
+        deleted = self.request("DELETE", f"/v1/mailboxes/{mailbox_id}",
+                               {"email": "info@example.test"}, "picho-mail:test:delete")
+        self.assertEqual(deleted.status_code, 200, deleted.text)
+        self.assertNotIn("sales@example.test", (self.maps / "virtual_aliases").read_text())
+
     def test_adapter_compose_service_is_private_and_postfix_maps_are_read_only(self):
         compose = (Path(__file__).resolve().parents[2] / "deploy" / "compose.yaml").read_text()
         adapter_block = compose.split("\n  mail-adapter:\n", 1)[1].split("\n  dovecot:\n", 1)[0]

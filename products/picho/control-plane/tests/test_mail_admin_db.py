@@ -5,6 +5,7 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 from app.auth import issue_access_token
 from app.mail_admin import connect
+from app.mail_operations import sync_alerts
 from app.main import app
 
 @unittest.skipUnless(os.getenv("PICHO_RUN_DB_INTEGRATION") == "1",
@@ -114,6 +115,49 @@ class MailboxDatabaseTests(unittest.TestCase):
                 c.execute("SELECT action FROM picho_mail_audit_events WHERE resource_id=%s",(resource_id,))
                 retry_actions=[row["action"] for row in c.fetchall()]
                 self.assertIn("mail_provisioning_retried",retry_actions)
+
+
+    def test_operator_complaint_triage_and_operations_alert_lifecycle(self):
+        domain = self.client.post("/api/v1/customer/mail/domains",headers=self.headers,
+            json={"domain_name":"abuse-"+self.tenant.hex[:8]+".test"})
+        self.assertEqual(domain.status_code,201,domain.text)
+        domain_id = domain.json()["id"]
+        secret = os.getenv("PICHO_AUTH_SECRET","test-only-secret-with-at-least-32-bytes")
+        operator_token = issue_access_token("operator@example.test","operator",secret)
+        operator_headers = {"Authorization":"Bearer "+operator_token}
+
+        report = self.client.post("/api/v1/admin/mail/complaints",headers=operator_headers,
+            json={"domain_id":domain_id,"source":"provider_feedback_loop","category":"spam",
+                  "provider_reference":"feedback-"+self.tenant.hex,
+                  "recipient_address":"abuse@abuse-"+self.tenant.hex[:8]+".test",
+                  "summary":"Provider feedback loop reported repeated spam complaints."})
+        self.assertEqual(report.status_code,201,report.text)
+        self.assertEqual(report.json()["status"],"new")
+        listed = self.client.get("/api/v1/admin/mail/complaints?status=new",headers=operator_headers)
+        self.assertEqual(listed.status_code,200,listed.text)
+        self.assertTrue(any(row["id"]==report.json()["id"] for row in listed.json()))
+        updated = self.client.patch(f"/api/v1/admin/mail/complaints/{report.json()['id']}",
+            headers=operator_headers,json={"status":"actioned","resolution_note":"Mailbox suspended after operator review."})
+        self.assertEqual(updated.status_code,200,updated.text)
+        self.assertEqual(updated.json()["status"],"actioned")
+
+        condition={"alert_key":"mail-provisioning:dead-letter","severity":"critical",
+                   "title":"Picho Mail provisioning dead-letter jobs",
+                   "details":"1 provisioning job requires operator investigation."}
+        sync_alerts([condition])
+        alerts = self.client.get("/api/v1/admin/mail/operations/alerts?status=open",headers=operator_headers)
+        self.assertEqual(alerts.status_code,200,alerts.text)
+        alert = next(row for row in alerts.json() if row["alert_key"]==condition["alert_key"])
+        ack = self.client.post(f"/api/v1/admin/mail/operations/alerts/{alert['id']}/acknowledge",
+            headers=operator_headers)
+        self.assertEqual(ack.status_code,200,ack.text)
+        self.assertEqual(ack.json()["status"],"acknowledged")
+        sync_alerts([])
+        resolved = self.client.get("/api/v1/admin/mail/operations/alerts?status=resolved",headers=operator_headers)
+        self.assertTrue(any(row["id"]==alert["id"] for row in resolved.json()))
+        sync_alerts([condition])
+        reopened = self.client.get("/api/v1/admin/mail/operations/alerts?status=open",headers=operator_headers)
+        self.assertTrue(any(row["id"]==alert["id"] for row in reopened.json()))
 
 if __name__ == "__main__":
     unittest.main()

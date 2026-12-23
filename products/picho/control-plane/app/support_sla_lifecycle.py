@@ -164,7 +164,8 @@ def sync_ticket_sla(cursor, ticket_id, tenant_id, old_status, new_status,
             _audit(cursor, ticket_id, "policy_changed", actor_role, actor_identifier,
                    {"policy_id": str(policy["id"])})
         _audit(cursor, ticket_id, "deadlines_calculated", "system", actor_identifier,
-               {key: value.isoformat() for key, value in deadlines.items()})
+               {key: value.isoformat() for key, value in deadlines.items()
+                if key != "business_calendar_id"})
 
     if new_status in ("resolved", "closed") and old_status not in ("resolved", "closed"):
         cursor.execute(

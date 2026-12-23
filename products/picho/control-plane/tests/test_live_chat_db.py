@@ -10,6 +10,7 @@ from app.live_chat import (
     create_or_get_customer_conversation, get_live_chat_conversation,
     issue_live_chat_socket_ticket, list_live_chat_conversations,
     list_live_chat_messages_after, update_live_chat_conversation,
+    touch_live_chat_presence, list_live_chat_presence,
 )
 
 
@@ -59,6 +60,23 @@ class LiveChatDatabaseTests(unittest.TestCase):
                 conversation_id, tenant_id=self.tenant_b))
             self.assertIsNone(issue_live_chat_socket_ticket(
                 conversation_id, "other@example.test", "customer", self.tenant_b))
+            touch_live_chat_presence(conversation_id, "live-customer@example.test",
+                                    "customer", self.tenant_a, typing=True)
+            touch_live_chat_presence(conversation_id, "operator@example.test",
+                                    "operator", typing=False)
+            presence = list_live_chat_presence(conversation_id)
+            self.assertEqual({item["principal_role"] for item in presence},
+                             {"customer", "operator"})
+            customer_presence = next(item for item in presence
+                                     if item["principal_role"] == "customer")
+            self.assertTrue(customer_presence["typing"])
+            touch_live_chat_presence(conversation_id, "live-customer@example.test",
+                                    "customer", self.tenant_a, typing=False)
+            presence = list_live_chat_presence(conversation_id)
+            customer_presence = next(item for item in presence
+                                     if item["principal_role"] == "customer")
+            self.assertFalse(customer_presence["typing"])
+
             token = issue_live_chat_socket_ticket(
                 conversation_id, "live-customer@example.test", "customer", self.tenant_a)
             self.assertIsNotNone(token)

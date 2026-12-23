@@ -102,6 +102,7 @@ def add_mailbox(domain_id:UUID,req:MailboxIn,who=Depends(customer)):
             except psycopg.errors.UniqueViolation as e: raise HTTPException(409,"mailbox_already_exists") from e
             row=c.fetchone(); audit(c,who,"mailbox_created",row["id"],{"local_part":local,"quota_bytes":req.quota_bytes})
             enqueue_provisioning(c,who["tenant_id"],"mailbox_create",row["id"],{
+                "tenant_id":str(who["tenant_id"]),"domain_id":str(domain_id),
                 "email":local+"@"+next_domain_name(c,domain_id),
                 "password_hash":hash_password_value,"quota_bytes":req.quota_bytes})
             return record(row)
@@ -177,10 +178,14 @@ def add_alias(domain_id:UUID,req:AliasIn,who=Depends(customer)):
             d=c.fetchone()
             if not d: raise HTTPException(404,"mail_domain_not_found")
             if d["status"] not in ("verified","active"): raise HTTPException(409,"mail_domain_not_ready")
-            c.execute("INSERT INTO picho_mail_aliases(id,tenant_id,domain_id,local_part,destination) VALUES(%s,%s,%s,%s,%s) RETURNING id,domain_id,local_part,destination,status,created_at",
-                (uuid4(),who["tenant_id"],domain_id,local,dest))
+            try:
+                c.execute("INSERT INTO picho_mail_aliases(id,tenant_id,domain_id,local_part,destination) VALUES(%s,%s,%s,%s,%s) RETURNING id,domain_id,local_part,destination,status,created_at",
+                    (uuid4(),who["tenant_id"],domain_id,local,dest))
+            except psycopg.errors.UniqueViolation as e:
+                raise HTTPException(409,"mail_alias_already_exists") from e
             row=c.fetchone(); audit(c,who,"alias_created",row["id"],{"local_part":local})
             enqueue_provisioning(c,who["tenant_id"],"alias_create",row["id"],{
+                "tenant_id":str(who["tenant_id"]),"domain_id":str(domain_id),
                 "address":local+"@"+next_domain_name(c,domain_id),"destination":dest})
             return record(row)
 

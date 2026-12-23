@@ -133,6 +133,12 @@ class MailboxDatabaseTests(unittest.TestCase):
                   "summary":"Provider feedback loop reported repeated spam complaints."})
         self.assertEqual(report.status_code,201,report.text)
         self.assertEqual(report.json()["status"],"new")
+        duplicate = self.client.post("/api/v1/admin/mail/complaints",headers=operator_headers,
+            json={"domain_id":domain_id,"source":"provider_feedback_loop","category":"spam",
+                  "provider_reference":"feedback-"+self.tenant.hex,
+                  "recipient_address":"abuse@abuse-"+self.tenant.hex[:8]+".test",
+                  "summary":"Duplicate provider reference must be rejected."})
+        self.assertEqual(duplicate.status_code,409)
         listed = self.client.get("/api/v1/admin/mail/complaints?status=new",headers=operator_headers)
         self.assertEqual(listed.status_code,200,listed.text)
         self.assertTrue(any(row["id"]==report.json()["id"] for row in listed.json()))
@@ -158,6 +164,13 @@ class MailboxDatabaseTests(unittest.TestCase):
         sync_alerts([condition])
         reopened = self.client.get("/api/v1/admin/mail/operations/alerts?status=open",headers=operator_headers)
         self.assertTrue(any(row["id"]==alert["id"] for row in reopened.json()))
+        with connect() as db:
+            with db.cursor() as c:
+                c.execute("UPDATE picho_mail_ops_alerts SET notification_status='dead' WHERE id=%s",(alert["id"],))
+        retried = self.client.post(f"/api/v1/admin/mail/operations/alerts/{alert['id']}/retry-notification",
+            headers=operator_headers)
+        self.assertEqual(retried.status_code,200,retried.text)
+        self.assertEqual(retried.json()["notification_status"],"pending")
 
 if __name__ == "__main__":
     unittest.main()

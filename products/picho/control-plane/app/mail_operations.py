@@ -94,7 +94,9 @@ def sync_alerts(conditions: list[dict[str, str]]) -> int:
             cursor.execute(
                 """UPDATE picho_mail_ops_alerts
                    SET status='resolved',resolved_at=NOW(),acknowledged_by=NULL,
-                       acknowledged_at=NULL,updated_at=NOW()
+                       acknowledged_at=NULL,
+                       notification_status=CASE WHEN notification_status IN ('pending','processing') THEN 'cancelled' ELSE notification_status END,
+                       notification_locked_at=NULL,updated_at=NOW()
                    WHERE alert_key LIKE 'mail-provisioning:%'
                      AND status IN ('open','acknowledged')
                      AND NOT (alert_key=ANY(%s))""",

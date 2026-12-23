@@ -93,6 +93,44 @@ def _write_map(name: str, entries: dict[str, str]) -> None:
             os.unlink(temp_name)
 
 
+def _write_dkim_maps(domain: str, selector: str) -> None:
+    """Atomically publish selector and key-path maps consumed by Rspamd."""
+    DKIM_ROOT.mkdir(parents=True, exist_ok=True)
+    lock_path = DKIM_ROOT / ".dkim-maps.lock"
+    with lock_path.open("a+") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        selector_map = DKIM_ROOT / "selector.map"
+        path_map = DKIM_ROOT / "path.map"
+
+        def read_entries(path: Path) -> dict[str, str]:
+            entries = {}
+            if path.exists():
+                for line in path.read_text(encoding="utf-8").splitlines():
+                    fields = line.split(None, 1)
+                    if len(fields) == 2:
+                        entries[fields[0]] = fields[1]
+            return entries
+
+        selector_entries = read_entries(selector_map)
+        path_entries = read_entries(path_map)
+        selector_entries[domain] = selector
+        path_entries[domain] = f"/var/lib/rspamd/dkim/{domain}.{selector}.key"
+
+        for target, entries in ((selector_map, selector_entries), (path_map, path_entries)):
+            fd, temp_name = tempfile.mkstemp(prefix=f".{target.name}.", dir=DKIM_ROOT, text=True)
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                    os.fchmod(stream.fileno(), 0o644)
+                    stream.write("".join(f"{key} {value}\\n" for key, value in sorted(entries.items())))
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.replace(temp_name, target)
+            finally:
+                if os.path.exists(temp_name):
+                    os.unlink(temp_name)
+        fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
+
 def _save_maps(changes: dict[str, dict[str, str | None]]) -> None:
     MAP_ROOT.mkdir(parents=True, exist_ok=True)
     lock_path = MAP_ROOT / ".adapter.lock"
@@ -190,6 +228,7 @@ def _apply(path: str, payload: dict) -> dict:
         finally:
             if os.path.exists(temp_name):
                 os.unlink(temp_name)
+        _write_dkim_maps(domain, selector)
         return {"status": "dkim_key_installed", "domain": domain, "selector": selector}
 
     raise ValueError("unsupported_adapter_route")

@@ -73,5 +73,47 @@ class MailboxDatabaseTests(unittest.TestCase):
         self.assertEqual(hidden.status_code,200)
         self.assertEqual(hidden.json(),[])
 
+
+    def test_operator_domain_lifecycle_and_dead_job_retry_are_audited(self):
+        domain = self.client.post("/api/v1/customer/mail/domains",headers=self.headers,
+            json={"domain_name":"ops-"+self.tenant.hex[:8]+".test"})
+        self.assertEqual(domain.status_code,201,domain.text)
+        domain_id = domain.json()["id"]
+        with connect() as db:
+            with db.cursor() as c:
+                c.execute("UPDATE picho_mail_domains SET status='verified',dns_status='verified' WHERE id=%s",(domain_id,))
+
+        secret = os.getenv("PICHO_AUTH_SECRET","test-only-secret-with-at-least-32-bytes")
+        operator_token = issue_access_token("operator@example.test","operator",secret)
+        operator_headers = {"Authorization":"Bearer "+operator_token}
+
+        suspended = self.client.post(f"/api/v1/admin/mail/domains/{domain_id}/suspend",headers=operator_headers)
+        self.assertEqual(suspended.status_code,200,suspended.text)
+        self.assertEqual(suspended.json()["status"],"suspended")
+        reactivated = self.client.post(f"/api/v1/admin/mail/domains/{domain_id}/reactivate",headers=operator_headers)
+        self.assertEqual(reactivated.status_code,200,reactivated.text)
+        self.assertEqual(reactivated.json()["status"],"verified")
+
+        job_id = uuid4()
+        resource_id = uuid4()
+        with connect() as db:
+            with db.cursor() as c:
+                c.execute("""INSERT INTO picho_mail_provisioning_jobs
+                    (id,tenant_id,action,resource_id,idempotency_key,payload,status,attempts)
+                    VALUES(%s,%s,'mailbox_suspend',%s,%s,'{}'::jsonb,'dead',12)""",
+                    (job_id,self.tenant,resource_id,"test-retry-"+job_id.hex))
+        retried = self.client.post(f"/api/v1/admin/mail/provisioning-jobs/{job_id}/retry",headers=operator_headers)
+        self.assertEqual(retried.status_code,200,retried.text)
+        self.assertEqual(retried.json()["status"],"pending")
+        with connect() as db:
+            with db.cursor() as c:
+                c.execute("SELECT action FROM picho_mail_audit_events WHERE resource_id=%s ORDER BY occurred_at",(domain_id,))
+                actions=[row["action"] for row in c.fetchall()]
+                self.assertIn("domain_suspended",actions)
+                self.assertIn("domain_reactivated",actions)
+                c.execute("SELECT action FROM picho_mail_audit_events WHERE resource_id=%s",(resource_id,))
+                retry_actions=[row["action"] for row in c.fetchall()]
+                self.assertIn("mail_provisioning_retried",retry_actions)
+
 if __name__ == "__main__":
     unittest.main()

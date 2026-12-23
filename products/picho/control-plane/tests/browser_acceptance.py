@@ -106,7 +106,10 @@ def main() -> int:
                 customer.locator("#picho-customer-register #workspace-name").fill("Browser Acceptance Workspace")
                 customer.locator("#workspace-slug").fill(workspace_slug)
                 customer.locator("#picho-customer-register button[type=submit]").click()
-                customer.locator("#customer-register-error").get_by_text("Workspace created").wait_for()
+                customer.wait_for_function("""() => { const node=document.querySelector('#customer-register-error'); return node && node.textContent.trim() && !node.textContent.includes('Creating workspace'); }""", timeout=30000)
+                registration_feedback = customer.locator("#customer-register-error").inner_text()
+                if "Workspace created" not in registration_feedback:
+                    raise AssertionError("Customer registration failed in browser: " + registration_feedback)
 
                 deadline = time.time() + 10
                 while not capture.messages and time.time() < deadline:

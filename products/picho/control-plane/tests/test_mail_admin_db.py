@@ -57,7 +57,7 @@ class MailboxDatabaseTests(unittest.TestCase):
                 c.execute("SELECT password_hash FROM picho_mailboxes WHERE id=%s",(mailbox["id"],))
                 stored = c.fetchone()["password_hash"]
                 self.assertNotEqual(stored,"correct-horse-battery-staple")
-                self.assertTrue(stored.startswith("pbkdf2_sha256$"))
+                self.assertTrue(stored.startswith("$6$"))
         listed = self.client.get("/api/v1/customer/mail/mailboxes",headers=self.headers)
         self.assertEqual(listed.status_code,200)
         self.assertEqual([x["id"] for x in listed.json()],[mailbox["id"]])

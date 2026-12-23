@@ -31,7 +31,8 @@
     const errors = results.filter(x => x.status === "rejected").map(x => x.reason.message);
     const openTickets = tickets.filter(t => !["resolved","closed"].includes(t.status));
     const verifiedDomains = domains.filter(d => d.status === "verified");
-    const liveSites = sites.filter(s => s.status === "published" || s.status === "live");
+    const publicationResults = await Promise.allSettled(sites.map(s => api("/api/v1/customer/sites/" + encodeURIComponent(s.id) + "/publications")));
+    const liveSites = publicationResults.filter(x => x.status === "fulfilled" && x.value.some(p => p.is_live)).length;
     const card = (label,value,note,icon) =>
       '<div class="stat"><div class="stat-head"><span>' + label + '</span><span class="stat-icon">' + icon +
       '</span></div><div class="stat-value">' + esc(value) + '</div><div class="stat-note">' + note + '</div></div>';
@@ -57,7 +58,7 @@
       '<div class="grid">' +
       card("WEBSITES",sites.length,"Projects in your workspace","▣") +
       card("VERIFIED DOMAINS",verifiedDomains.length,domains.length + " connected","◎") +
-      card("PUBLISHED SITES",liveSites.length,"Live static websites","↗") +
+      card("PUBLISHED SITES",liveSites,"Live static websites","↗") +
       card("OPEN SUPPORT",openTickets.length,"Requests awaiting closure","✉") + '</div>' +
       '<div class="two-col"><div class="panel"><div class="panel-head"><div><div class="panel-title">Your websites</div><div class="panel-sub">Website projects and current status</div></div><button class="btn primary" data-customer-page="sites">＋ New website</button></div>' +
       siteRows + '</div><div class="panel"><div class="panel-head"><div><div class="panel-title">Domains</div><div class="panel-sub">DNS ownership and verification</div></div><button class="btn" data-customer-page="domains">Manage</button></div>' +

@@ -227,6 +227,15 @@ def main() -> int:
                 customer.locator("#picho-refresh-releases").click()
                 customer.locator("#picho-release-list").get_by_text("Live", exact=True).first.wait_for()
 
+                # Create a tenant mail domain through the customer mail UI. DNS activation
+                # is intentionally not performed in this browser test.
+                mail_domain = "browser-" + workspace_slug + ".test"
+                customer.locator('button[data-page="mail"]').click()
+                customer.locator("#mail-domain").wait_for()
+                customer.locator("#mail-domain").fill(mail_domain)
+                customer.locator("#mail-domain-form button[type=submit]").click()
+                customer.locator("#toast").get_by_text("Mail domain added.").wait_for()
+
                 # A separate browser session verifies the operator console independently.
                 operator = context.new_page()
                 operator.goto(BASE_URL, wait_until="networkidle")
@@ -235,7 +244,67 @@ def main() -> int:
                 operator.locator("#picho-login-form button[type=submit]").click()
                 operator.get_by_role("heading", name="Overview").wait_for()
                 operator.get_by_text(email).wait_for()
-                print("Picho browser acceptance passed: customer registration, email verification, login, site creation, ZIP upload, publication, and operator customer visibility.")
+
+                # Exercise the operator complaint and alert panels in a real browser.
+                operator.locator('button[data-page="mail"]').click()
+                operator.locator("#mail-complaint-form").wait_for()
+                target = operator.locator("#mail-complaint-target option").nth(1).get_attribute("value")
+                if not target or not target.startswith("domain:"):
+                    raise AssertionError("Operator mail complaint form did not list the customer's mail domain")
+                complaint_summary = "Browser acceptance complaint " + os.urandom(4).hex()
+                operator.locator("#mail-complaint-target").select_option(target)
+                operator.locator("#mail-complaint-source").select_option("provider_feedback_loop")
+                operator.locator("#mail-complaint-category").select_option("spam")
+                operator.locator("#mail-complaint-reference").fill("browser-feedback-" + os.urandom(6).hex())
+                operator.locator("#mail-complaint-recipient").fill("abuse@" + mail_domain)
+                operator.locator("#mail-complaint-summary").fill(complaint_summary)
+                operator.locator("#mail-complaint-form button[type=submit]").click()
+                complaint_row = operator.locator("tr").filter(has_text=complaint_summary)
+                complaint_row.wait_for()
+                complaint_row.locator('[data-mail-complaint-status="investigating"]').click()
+                complaint_row = operator.locator("tr").filter(has_text=complaint_summary)
+                complaint_row.get_by_text("investigating", exact=True).wait_for()
+                operator.once("dialog", lambda dialog: dialog.accept("Reviewed browser acceptance complaint."))
+                complaint_row.locator('[data-mail-complaint-status="actioned"]').click()
+                complaint_row = operator.locator("tr").filter(has_text=complaint_summary)
+                complaint_row.get_by_text("actioned", exact=True).wait_for()
+
+                from app.mail_operations import sync_alerts
+                alert_key = "mail-provisioning:browser-acceptance-" + os.urandom(5).hex()
+                alert_title = "Browser acceptance mail operations alert " + os.urandom(3).hex()
+                alert_condition = {
+                    "alert_key": alert_key,
+                    "severity": "critical",
+                    "title": alert_title,
+                    "details": "Browser acceptance synthetic queue alert; no customer content.",
+                }
+                sync_alerts([alert_condition])
+                operator.locator('button[data-page="mail"]').click()
+                alert_row = operator.locator("tr").filter(has_text=alert_title)
+                alert_row.wait_for()
+                alert_row.locator("[data-mail-alert-ack]").click()
+                alert_row = operator.locator("tr").filter(has_text=alert_title)
+                alert_row.get_by_text("acknowledged", exact=False).wait_for()
+
+                sync_alerts([])
+                operator.locator('button[data-page="mail"]').click()
+                alert_row = operator.locator("tr").filter(has_text=alert_title)
+                alert_row.get_by_text("resolved", exact=False).wait_for()
+
+                sync_alerts([alert_condition])
+                with psycopg.connect() as connection:
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            "UPDATE picho_mail_ops_alerts SET notification_status='dead' WHERE alert_key=%s",
+                            (alert_key,),
+                        )
+                operator.locator('button[data-page="mail"]').click()
+                alert_row = operator.locator("tr").filter(has_text=alert_title)
+                alert_row.locator("[data-mail-alert-retry]").click()
+                alert_row = operator.locator("tr").filter(has_text=alert_title)
+                alert_row.get_by_text("pending", exact=False).wait_for()
+
+                print("Picho browser acceptance passed: customer registration, email verification, login, site creation, ZIP upload, publication, operator visibility, mail complaint triage, and alert acknowledge/resolve/reopen/retry.")
                 browser.close()
         finally:
             try:

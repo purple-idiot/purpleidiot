@@ -38,6 +38,13 @@ class PostfixConfigurationTests(unittest.TestCase):
         self.assertIn("texthash:/etc/postfix/maps/virtual_domains", self.main)
         self.assertIn("/etc/postfix/maps/$map", self.entrypoint)
 
+    def test_postfix_scans_all_mail_paths_through_rspamd(self):
+        self.assertIn("smtpd_milters = inet:rspamd:11332", self.main)
+        self.assertIn("non_smtpd_milters = inet:rspamd:11332", self.main)
+        self.assertIn("milter_default_action = tempfail", self.main)
+        self.assertIn("milter_protocol = 6", self.main)
+        self.assertIn("condition: service_healthy", COMPOSE.split("  rspamd:", 1)[1].split("  postfix:", 1)[0])
+
     def test_tls_is_required_before_postfix_starts(self):
         self.assertIn("fullchain.pem", self.entrypoint)
         self.assertIn("privkey.pem", self.entrypoint)

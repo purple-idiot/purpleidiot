@@ -300,3 +300,36 @@ def customer_mail_settings(who=Depends(customer)):
         "webmail_url":(os.getenv("PICHO_WEBMAIL_URL") or None) if os.getenv("PICHO_MAIL_SERVICE_ENABLED","false").lower()=="true" else None,
         "service_configured":os.getenv("PICHO_MAIL_SERVICE_ENABLED","false").lower()=="true" and bool(os.getenv("PICHO_MAIL_HOSTNAME")),
     }
+
+@router.post("/api/v1/admin/mail/domains/{domain_id}/{action}")
+def admin_mail_domain_action(domain_id:UUID,action:str,who=Depends(operator)):
+    if action not in ("suspend","reactivate"): raise HTTPException(404,"action_not_found")
+    with connect() as db:
+        with db.cursor() as cur:
+            cur.execute("SELECT id,tenant_id,status FROM picho_mail_domains WHERE id=%s FOR UPDATE",(domain_id,))
+            domain=cur.fetchone()
+            if not domain: raise HTTPException(404,"mail_domain_not_found")
+            if action=="suspend":
+                cur.execute("UPDATE picho_mail_domains SET status='suspended',updated_at=NOW() WHERE id=%s",(domain_id,))
+                cur.execute("""SELECT id FROM picho_mailboxes WHERE domain_id=%s
+                    AND status NOT IN ('deleted','deleting','suspended','suspending') FOR UPDATE""",(domain_id,))
+                mailboxes=cur.fetchall()
+                for mailbox in mailboxes:
+                    cur.execute("UPDATE picho_mailboxes SET status='suspending',updated_at=NOW() WHERE id=%s",(mailbox["id"],))
+                    enqueue_provisioning(cur,domain["tenant_id"],"mailbox_suspend",mailbox["id"],{})
+                    audit(cur,{"tenant_id":domain["tenant_id"],"sub":who["sub"]},
+                        "mailbox_suspended",mailbox["id"],{"reason":"domain_suspended"})
+                audit(cur,{"tenant_id":domain["tenant_id"],"sub":who["sub"]},"domain_suspended",domain_id)
+                return {"status":"suspended","mailboxes_queued":len(mailboxes)}
+            if domain["status"]!="suspended":
+                raise HTTPException(409,"mail_domain_not_suspended")
+            cur.execute("UPDATE picho_mail_domains SET status='verified',updated_at=NOW() WHERE id=%s",(domain_id,))
+            cur.execute("""SELECT id FROM picho_mailboxes WHERE domain_id=%s AND status='suspended' FOR UPDATE""",(domain_id,))
+            mailboxes=cur.fetchall()
+            for mailbox in mailboxes:
+                cur.execute("UPDATE picho_mailboxes SET status='reactivating',updated_at=NOW() WHERE id=%s",(mailbox["id"],))
+                enqueue_provisioning(cur,domain["tenant_id"],"mailbox_reactivate",mailbox["id"],{})
+                audit(cur,{"tenant_id":domain["tenant_id"],"sub":who["sub"]},
+                    "mailbox_reactivated",mailbox["id"],{"reason":"domain_reactivated"})
+            audit(cur,{"tenant_id":domain["tenant_id"],"sub":who["sub"]},"domain_reactivated",domain_id)
+            return {"status":"verified","mailboxes_queued":len(mailboxes)}

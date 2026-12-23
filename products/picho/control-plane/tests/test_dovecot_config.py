@@ -25,7 +25,7 @@ class DovecotConfigTests(unittest.TestCase):
         self.assertIn("b.quota_bytes", sql)
 
     def test_dovecot_database_role_is_read_only_and_column_scoped(self):
-        migration = (ROOT / "migrations" / "022_mail_auth_readonly_role.sql").read_text()
+        migration = (ROOT / "control-plane" / "migrations" / "022_mail_auth_readonly_role.sql").read_text()
         self.assertIn("CREATE ROLE picho_mail_auth LOGIN", migration)
         self.assertIn("GRANT SELECT (id, tenant_id, domain_id, local_part, password_hash, quota_bytes, status)", migration)
         self.assertIn("GRANT SELECT (id, tenant_id, domain_name, status)", migration)

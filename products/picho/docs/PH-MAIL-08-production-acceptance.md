@@ -56,7 +56,7 @@ The opt-in `postfix` service is built from Debian Bookworm and is attached only 
 - Unauthenticated relay is denied by `reject_unauth_destination`; trusted networks are limited to loopback. The container network is not treated as an authenticated relay.
 - TLS is TLS 1.2 or newer. SMTP reception offers opportunistic TLS; submission requires encryption. The entrypoint refuses to start if the mounted certificate or private key is absent.
 - Mail for virtual domains is handed to Dovecot over LMTP at `dovecot:24`. Dovecot stores Maildir data in the shared persistent `picho_mail_vmail` volume.
-- Queue data, virtual-mailbox data, TLS material and adapter-managed maps use separate named volumes. Postfix can initialize and read the map volume; the isolated adapter is the only component authorized to update customer map contents.
+- Queue data, virtual-mailbox data, TLS material and adapter-managed maps use separate named volumes. The Postfix image seeds the map volume on first mount; Postfix mounts it read-only and the isolated adapter is the only component authorized to update customer map contents.
 - Postfix logs to container stdout. The service is isolated from PostgreSQL and the Picho control-plane API.
 
 ### Mail map contract

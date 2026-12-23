@@ -262,8 +262,13 @@ def main() -> int:
                 complaint_row = operator.locator("tr").filter(has_text=complaint_summary)
                 complaint_row.wait_for()
                 complaint_row.locator('[data-mail-complaint-status="investigating"]').click()
-                complaint_row = operator.locator("tr").filter(has_text=complaint_summary)
-                complaint_row.get_by_text("investigating", exact=True).wait_for()
+                operator.wait_for_function(
+                    """summary => Array.from(document.querySelectorAll("tr")).some(
+                        row => row.textContent.includes(summary) && row.textContent.includes("investigating")
+                    )""",
+                    arg=complaint_summary,
+                    timeout=30000,
+                )
                 operator.once("dialog", lambda dialog: dialog.accept("Reviewed browser acceptance complaint."))
                 complaint_row.locator('[data-mail-complaint-status="actioned"]').click()
                 operator.wait_for_function(

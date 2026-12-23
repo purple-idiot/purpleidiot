@@ -126,6 +126,11 @@ class MailboxDatabaseTests(unittest.TestCase):
         operator_token = issue_access_token("operator@example.test","operator",secret)
         operator_headers = {"Authorization":"Bearer "+operator_token}
 
+        customer_forbidden = self.client.get(
+            "/api/v1/admin/mail/complaints", headers=self.headers
+        )
+        self.assertEqual(customer_forbidden.status_code, 403)
+
         report = self.client.post("/api/v1/admin/mail/complaints",headers=operator_headers,
             json={"domain_id":domain_id,"source":"provider_feedback_loop","category":"spam",
                   "provider_reference":"feedback-"+self.tenant.hex,

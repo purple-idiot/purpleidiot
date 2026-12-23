@@ -94,7 +94,7 @@ def add_mailbox(domain_id:UUID,req:MailboxIn,who=Depends(customer)):
             domain=c.fetchone()
             if not domain: raise HTTPException(404,"mail_domain_not_found")
             if domain["status"] not in ("verified","active"): raise HTTPException(409,"mail_domain_not_ready")
-            c.execute("SELECT 1 FROM picho_mail_aliases WHERE domain_id=%s AND local_part=%s AND status='active'",(domain_id,local))
+            c.execute("SELECT 1 FROM picho_mail_aliases WHERE domain_id=%s AND local_part=%s",(domain_id,local))
             if c.fetchone(): raise HTTPException(409,"mail_address_already_exists")
             try:
                 hash_password_value=hash_password(req.password)

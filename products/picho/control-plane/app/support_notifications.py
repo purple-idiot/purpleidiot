@@ -65,6 +65,10 @@ def _message(event: dict[str, Any]) -> tuple[str, str, str]:
         heading = "A new Picho support ticket was created."
     elif event["event_type"] == "customer_replied":
         heading = "A customer replied to a Picho support ticket."
+    elif event["event_type"] == "sla_response_breached":
+        heading = "A Picho support ticket has breached its first-response SLA."
+    elif event["event_type"] == "sla_resolution_breached":
+        heading = "A Picho support ticket has breached its resolution SLA."
     else:
         heading = "Picho Support replied to your ticket."
     body = (

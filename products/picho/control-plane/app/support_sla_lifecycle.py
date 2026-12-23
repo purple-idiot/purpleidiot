@@ -77,10 +77,10 @@ def _policy(cursor, tenant_id, priority):
 
 
 def _deadlines(cursor, tenant_id, policy, start_at, include_response=True):
-    _, timezone_name, schedule, holidays = _calendar(
+    calendar_id, timezone_name, schedule, holidays = _calendar(
         cursor, tenant_id, policy["business_calendar_id"]
     )
-    result = {}
+    result = {"business_calendar_id": calendar_id}
     if include_response:
         result["first_response_due_at"] = add_business_minutes(
             start_at, policy["response_target_minutes"], timezone_name, schedule, holidays
@@ -99,11 +99,12 @@ def initialize_ticket_sla(cursor, ticket_id, tenant_id, priority, actor_identifi
     cursor.execute(
         """INSERT INTO picho_support_ticket_sla
            (ticket_id,policy_id,priority,response_target_minutes,resolution_target_minutes,
-            started_at,first_response_due_at,resolution_due_at)
-           VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
+            started_at,first_response_due_at,resolution_due_at,business_calendar_id)
+           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
         (ticket_id, policy["id"], priority, policy["response_target_minutes"],
          policy["resolution_target_minutes"], started_at,
-         deadlines["first_response_due_at"], deadlines["resolution_due_at"]),
+         deadlines["first_response_due_at"], deadlines["resolution_due_at"],
+         deadlines["business_calendar_id"]),
     )
     _audit(cursor, ticket_id, "policy_assigned", "system", actor_identifier,
            {"policy_id": str(policy["id"]), "priority": priority})
@@ -147,14 +148,14 @@ def sync_ticket_sla(cursor, ticket_id, tenant_id, old_status, new_status,
         cursor.execute(
             """UPDATE picho_support_ticket_sla
                SET policy_id=%s,priority=%s,response_target_minutes=%s,
-                   resolution_target_minutes=%s,
+                   resolution_target_minutes=%s,business_calendar_id=%s,
                    first_response_due_at=CASE WHEN first_responded_at IS NULL
                      THEN %s ELSE first_response_due_at END,
                    resolution_due_at=%s,updated_at=%s
                WHERE ticket_id=%s""",
             (policy["id"], new_priority, policy["response_target_minutes"],
-             policy["resolution_target_minutes"], deadlines.get("first_response_due_at"),
-             deadlines["resolution_due_at"], now, ticket_id),
+             policy["resolution_target_minutes"], deadlines["business_calendar_id"],
+             deadlines.get("first_response_due_at"), deadlines["resolution_due_at"], now, ticket_id),
         )
         _audit(cursor, ticket_id, "priority_changed", actor_role, actor_identifier,
                {"from": old_priority, "to": new_priority})
@@ -188,8 +189,8 @@ def sync_ticket_sla(cursor, ticket_id, tenant_id, old_status, new_status,
                  THEN %s ELSE first_response_due_at END,
                resolution_due_at=%s,updated_at=%s WHERE ticket_id=%s""",
             (policy["id"], new_priority, policy["response_target_minutes"],
-             policy["resolution_target_minutes"], deadlines.get("first_response_due_at"),
-             deadlines["resolution_due_at"], now, ticket_id),
+             policy["resolution_target_minutes"], deadlines["business_calendar_id"],
+             deadlines.get("first_response_due_at"), deadlines["resolution_due_at"], now, ticket_id),
         )
         _audit(cursor, ticket_id, "ticket_reopened", actor_role, actor_identifier,
                {"status": new_status})
@@ -212,14 +213,8 @@ def sync_ticket_sla(cursor, ticket_id, tenant_id, old_status, new_status,
         )
         paused = cursor.fetchone()
         if paused and paused["paused_at"]:
-            cursor.execute(
-                "SELECT business_calendar_id FROM picho_support_sla_policies WHERE id=%s",
-                (sla["policy_id"],),
-            )
-            policy_calendar = cursor.fetchone()
             _, timezone_name, schedule, holidays = _calendar(
-                cursor, tenant_id,
-                policy_calendar["business_calendar_id"] if policy_calendar else None,
+                cursor, tenant_id, sla.get("business_calendar_id")
             )
             seconds = business_seconds_between(
                 paused["paused_at"], now, timezone_name, schedule, holidays

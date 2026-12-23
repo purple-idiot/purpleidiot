@@ -15,6 +15,16 @@ This milestone requires a separately operated mail host or cluster. It is intent
 - Roundcube (or another separately qualified webmail client) is optional and must be deployed behind HTTPS with its own authentication/session security review.
 - PostgreSQL remains the control-plane source of truth. The adapter is idempotent and reconciles mail-server state without database or Docker-socket access.
 
+## PH-MAIL-06 — Operator operations and abuse controls
+
+**Implementation status: operator console/API, complaint triage, initial submission limits and provisioning-queue alerts implemented; CI and live-host qualification required.**
+
+- Operators can record provider feedback-loop, customer and external-provider abuse reports against tenant-scoped domains/mailboxes, triage them, and record resolution notes.
+- Authenticated SMTP submission has initial Postfix anvil connection/message/recipient limits per source IP. These are not per-mailbox quotas and require tuning against production traffic.
+- An opt-in mail operations worker monitors provisioning backlog, dead-letter jobs and expired leases. It deduplicates alerts, resolves recovered conditions and sends metadata-only emails through the configured platform SMTP relay with bounded retries.
+- The operator console exposes complaint and alert workflows, including acknowledgement and notification retry.
+- The worker does not inspect the Postfix SMTP delivery queue. MTA queue depth, deferred delivery, disk pressure and host-level alerting remain mandatory PH-MAIL-08 acceptance items.
+
 ## PH-MAIL-05 — Rspamd filtering and DKIM signing
 
 **Implementation status: isolated service, Postfix milter wiring and adapter-managed DKIM maps implemented; runtime acceptance pending.**

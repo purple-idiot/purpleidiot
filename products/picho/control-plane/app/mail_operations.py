@@ -1,4 +1,4 @@
-"""PH-MAIL-06 provisioning-queue monitoring and durable operator alert delivery."""
+""""PH-MAIL-06 provisioning-queue monitoring and durable operator alert delivery."""
 from __future__ import annotations
 
 import os
@@ -97,10 +97,10 @@ def sync_alerts(conditions: list[dict[str, str]]) -> int:
                        acknowledged_at=NULL,
                        notification_status=CASE WHEN notification_status IN ('pending','processing') THEN 'cancelled' ELSE notification_status END,
                        notification_locked_at=NULL,updated_at=NOW()
-                   WHERE alert_key LIKE 'mail-provisioning:%'
+                   WHERE starts_with(alert_key,%s)
                      AND status IN ('open','acknowledged')
                      AND NOT (alert_key=ANY(%s))""",
-                (keys,),
+                ("mail-provisioning:", keys),
             )
             changed += cursor.rowcount
             for item in conditions:
@@ -161,7 +161,7 @@ def claim_alert() -> Optional[dict[str, Any]]:
                    FROM candidate
                    WHERE alert.id=candidate.id
                    RETURNING alert.id,alert.title,alert.severity,alert.details,
-                             alert.notification_attempts""",
+                             alert.notification_attempts"""
             )
             row = cursor.fetchone()
             if row is None:

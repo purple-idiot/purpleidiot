@@ -11,6 +11,7 @@
   let conversationStatus = "";
   let messageRows = [];
   let reconnecting = false;
+  let lastTypingSent = 0;
 
   async function api(path, options = {}) {
     const headers = new Headers(options.headers || {});
@@ -112,8 +113,9 @@
           const otherRole = state.mode === "admin" ? "customer" : "operator";
           const other = (data.participants || []).filter(item => item.principal_role === otherRole);
           const typing = other.some(item => item.typing);
-          presence.textContent = typing ? "Support is typing…" :
-            (other.length ? "Support is online" : "Support is currently offline");
+          const otherLabel = state.mode === "admin" ? "Customer" : "Support";
+          presence.textContent = typing ? otherLabel + " is typing…" :
+            (other.length ? otherLabel + " is online" : otherLabel + " is currently offline");
         }
       } else if (data.type === "status") {
         conversationStatus = data.status;

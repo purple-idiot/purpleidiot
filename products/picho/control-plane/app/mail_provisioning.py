@@ -5,7 +5,8 @@ idempotent, authenticated lifecycle requests to a separately operated mail
 provisioner. Until that adapter is configured, jobs remain safely queued.
 """
 from __future__ import annotations
-import hashlib, hmac, json, os, socket, time, urllib.error, urllib.request
+import base64, hashlib, hmac, json, os, socket, time, urllib.error, urllib.request
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from uuid import uuid4
 import psycopg
 from psycopg.rows import dict_row
@@ -18,6 +19,7 @@ ACTIONS = {
     "mailbox_reactivate": ("POST", "/v1/mailboxes/{resource_id}/reactivate"),
     "mailbox_delete": ("DELETE", "/v1/mailboxes/{resource_id}"),
     "alias_create": ("POST", "/v1/aliases"),
+    "domain_dkim_configure": ("POST", "/v1/domains/{resource_id}/dkim"),
 }
 
 def connect():
@@ -53,7 +55,17 @@ def adapter_request(job):
         raise RuntimeError("mail_provisioner_not_configured")
     method,path=ACTIONS[job["action"]]
     path=path.replace("{resource_id}",str(job["resource_id"]))
-    body=json.dumps(job["payload"],separators=(",",":"),sort_keys=True).encode()
+    payload=dict(job["payload"])
+    if job["action"]=="domain_dkim_configure":
+        encoded_key=os.getenv("PICHO_MAIL_DKIM_ENCRYPTION_KEY","")
+        key=base64.urlsafe_b64decode(encoded_key+"="*((4-len(encoded_key)%4)%4))
+        if len(key)!=32:
+            raise RuntimeError("mail_dkim_encryption_key_not_configured")
+        nonce=base64.b64decode(payload.pop("private_key_nonce"))
+        ciphertext=base64.b64decode(payload.pop("private_key_ciphertext"))
+        payload["private_key_pem"]=AESGCM(key).decrypt(
+            nonce,ciphertext,payload["domain_name"].encode()).decode("utf-8")
+    body=json.dumps(payload,separators=(",",":"),sort_keys=True).encode()
     timestamp=str(int(time.time()))
     signature=hmac.new(token.encode(),timestamp.encode()+b"."+body,hashlib.sha256).hexdigest()
     request=urllib.request.Request(base+path,data=body,
@@ -79,8 +91,14 @@ def finish_job(job,worker_id,error_code=None):
                 if mailbox_status:
                     cur.execute("UPDATE picho_mailboxes SET status=%s,updated_at=NOW() WHERE id=%s AND tenant_id=%s",
                         (mailbox_status,job["resource_id"],job["tenant_id"]))
+                if job["action"]=="domain_dkim_configure":
+                    cur.execute("UPDATE picho_mail_domains SET dkim_status='configured',updated_at=NOW() WHERE id=%s AND tenant_id=%s",
+                        (job["resource_id"],job["tenant_id"]))
             else:
                 dead=int(job["attempts"])>=12
+                if dead and job["action"]=="domain_dkim_configure":
+                    cur.execute("UPDATE picho_mail_domains SET dkim_status='failed',updated_at=NOW() WHERE id=%s AND tenant_id=%s",
+                        (job["resource_id"],job["tenant_id"]))
                 delay=min(3600,30*(2**min(int(job["attempts"])-1,7)))
                 cur.execute("""UPDATE picho_mail_provisioning_jobs
                   SET status=%s,lease_owner=NULL,lease_expires_at=NULL,
@@ -96,7 +114,7 @@ def process_one(worker_id):
     try:
         adapter_request(job)
         finish_job(job,worker_id)
-    except (urllib.error.URLError,TimeoutError,RuntimeError,ValueError) as exc:
+    except Exception as exc:
         code=str(exc).split()[0][:80] or "mail_provisioner_error"
         finish_job(job,worker_id,code)
     return True

@@ -13,6 +13,11 @@ submission inet  n       -       n       -       -       smtpd
   -o smtpd_relay_restrictions=permit_sasl_authenticated,reject
   -o smtpd_recipient_restrictions=permit_sasl_authenticated,reject
   -o smtpd_client_restrictions=permit_sasl_authenticated,reject
+  # Initial authenticated-submission abuse guardrails (per client IP / anvil window).
+  -o smtpd_client_connection_rate_limit=20
+  -o smtpd_client_connection_count_limit=10
+  -o smtpd_client_message_rate_limit=60
+  -o smtpd_client_recipient_rate_limit=100
 
 pickup     unix  n       -       n       60      1       pickup
 cleanup    unix  n       -       n       -       0       cleanup

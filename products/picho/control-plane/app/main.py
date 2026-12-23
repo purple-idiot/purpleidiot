@@ -27,6 +27,7 @@ from app.publishing import enqueue_publication, publication_status, rollback_rel
 from app.security import enforce_login_rate_limit, enforce_registration_rate_limit, enforce_verification_resend_rate_limit
 from app.email_delivery import send_verification_email
 from app.tickets import (create_ticket, list_customer_tickets, list_admin_tickets, get_ticket, add_ticket_reply, update_ticket)
+from app.support_operations import notification_summary, list_notifications, retry_dead_notification
 
 app = FastAPI(
     title="Picho Hosting Control Plane",
@@ -485,6 +486,32 @@ def admin_ticket_reply(ticket_id: UUID, request: AdminTicketReplyRequest,
     if reply is None:
         raise HTTPException(status_code=404, detail="ticket_not_found")
     return reply
+
+
+@app.get("/api/v1/admin/support/notifications/summary", tags=["admin support"])
+def admin_support_notification_summary(identity: dict = Depends(operator_identity)) -> dict[str, int]:
+    return notification_summary()
+
+
+@app.get("/api/v1/admin/support/notifications", tags=["admin support"])
+def admin_support_notifications(
+    status: str | None = Query(default=None, pattern=r"^(pending|processing|sent|dead)$"),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=100000),
+    identity: dict = Depends(operator_identity),
+) -> list[dict[str, object]]:
+    return list_notifications(status=status, limit=limit, offset=offset)
+
+
+@app.post("/api/v1/admin/support/notifications/{notification_id}/retry", tags=["admin support"])
+def admin_retry_support_notification(
+    notification_id: UUID,
+    identity: dict = Depends(operator_identity),
+) -> dict[str, object]:
+    event = retry_dead_notification(notification_id)
+    if event is None:
+        raise HTTPException(status_code=409, detail="notification_not_dead_or_not_found")
+    return event
 
 
 @app.post("/api/v1/deployments", status_code=202, tags=["deployments"])

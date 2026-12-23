@@ -285,12 +285,12 @@ def admin_retry_mail_job(job_id:UUID,who=Depends(operator)):
 @router.get("/api/v1/customer/mail/settings")
 def customer_mail_settings(who=Depends(customer)):
     return {
-        "imap_host":os.getenv("PICHO_MAIL_HOSTNAME") or None,
+        "imap_host":os.getenv("PICHO_MAIL_HOSTNAME") if os.getenv("PICHO_MAIL_SERVICE_ENABLED","false").lower()=="true" else None,
         "imap_port":993,
         "imap_security":"SSL/TLS",
-        "smtp_host":os.getenv("PICHO_MAIL_HOSTNAME") or None,
+        "smtp_host":os.getenv("PICHO_MAIL_HOSTNAME") if os.getenv("PICHO_MAIL_SERVICE_ENABLED","false").lower()=="true" else None,
         "smtp_port":587,
         "smtp_security":"STARTTLS",
-        "webmail_url":os.getenv("PICHO_WEBMAIL_URL") or None,
-        "service_configured":bool(os.getenv("PICHO_MAIL_HOSTNAME")),
+        "webmail_url":(os.getenv("PICHO_WEBMAIL_URL") or None) if os.getenv("PICHO_MAIL_SERVICE_ENABLED","false").lower()=="true" else None,
+        "service_configured":os.getenv("PICHO_MAIL_SERVICE_ENABLED","false").lower()=="true" and bool(os.getenv("PICHO_MAIL_HOSTNAME")),
     }

@@ -40,7 +40,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 
 ### PH-05 — Customer identity and workspace foundation
 
-- Customer registration and credential exchange with salted PBKDF2-HMAC-SHA256 password hashes.
+- Customer registration and credential exchange with salted SHA512-CRYPT password hashes.
 - Short-lived signed customer tokens carrying a tenant identifier.
 - Initial owner membership and tenant workspace creation.
 - Tenant-scoped website project records with shared/dedicated plan selection.
@@ -235,7 +235,7 @@ PH-05 through PH-10.3.4.3 are MVP foundations, not a public production launch. A
 
 - Migration 018 adds tenant-scoped mail domains, mailbox credential records, quotas, aliases and audit events.
 - Customer APIs support registering/listing mail domains, creating/listing mailboxes, changing mailbox passwords, changing quotas, suspending/reactivating and soft-deleting mailboxes, and creating/listing aliases.
-- Mailbox passwords are stored only as salted PBKDF2-HMAC-SHA256 hashes; plaintext passwords are never returned by APIs.
+- Mailbox passwords are stored only as salted SHA512-CRYPT hashes; plaintext passwords are never returned by APIs.
 - Mailbox/domain operations enforce tenant scope in SQL and customer/operator role boundaries at the API.
 - Operator APIs expose aggregate mailbox counts and lifecycle audit metadata.
 - Mailbox creation is blocked until the mail domain reaches verified/active state. DNS verification and mail-server provisioning are later milestones.

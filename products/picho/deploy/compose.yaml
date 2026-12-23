@@ -163,7 +163,6 @@ services:
       - /run
       - /tmp
       - /var/log/rspamd
-      - /var/lib/rspamd
     cap_drop:
       - ALL
     security_opt:

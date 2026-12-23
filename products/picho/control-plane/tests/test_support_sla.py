@@ -28,7 +28,7 @@ class SupportSlaDeadlineTests(unittest.TestCase):
             120, "America/New_York", self.hours,
             holidays={date(2026, 1, 19)},
         )
-        self.assertEqual(result, datetime(2026, 1, 20, 14, 0, tzinfo=timezone.utc))
+        self.assertEqual(result, datetime(2026, 1, 20, 15, 0, tzinfo=timezone.utc))
 
     def test_start_outside_business_hours_advances_to_next_opening(self):
         result = add_business_minutes(

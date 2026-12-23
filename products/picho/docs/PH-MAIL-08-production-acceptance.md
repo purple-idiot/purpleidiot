@@ -9,23 +9,25 @@ This milestone requires a separately operated mail host or cluster. It is intent
 ## Required architecture
 
 - Postfix provides inbound SMTP and authenticated outbound submission.
-- Postfix provides inbound SMTP and authenticated outbound submission.
-- Dovecot provides IMAP over TLS and SQL-backed mailbox authentication using the stored SHA512-CRYPT (`$6# PH-MAIL-08 — Production acceptance runbook
-
-## Status and scope
-
-**Not production-qualified.** This runbook defines the evidence required before Picho Mail can be enabled for customers. The control-plane mailbox, DNS, DKIM, provisioning queue, and console foundations do not constitute a working mail service. Do not set `PICHO_MAIL_SERVICE_ENABLED=true` or start customer provisioning against an unqualified adapter.
-
-This milestone requires a separately operated mail host or cluster. It is intentionally independent of the Picho Hosting web tier; no mail VPS or public mail ingress is provisioned by this repository change.
-
-## Required architecture
-
-- Postfix provides inbound SMTP and authenticated outbound submission.
-) hashes. PH-MAIL-02 supplies the isolated Dovecot service and SQL integration; it is not a live-service qualification.
-- Rspamd provides spam filtering and policy enforcement; DKIM signing must use the domain key installed by the adapter.
-- PH-MAIL-03 now includes a private HTTPS adapter service, HMAC-authenticated requests, durable idempotency records, atomic Postfix map updates, and encrypted-DKIM-key installation. It is reachable only from the mail-provisioner worker over the isolated mail bridge; production qualification remains pending.
+- Dovecot provides IMAP over TLS and SQL-backed mailbox authentication using stored SHA512-CRYPT (`$6$`) hashes. PH-MAIL-02 supplies the isolated Dovecot service and SQL integration; it is not live-service qualification.
+- Rspamd provides spam filtering and policy enforcement; DKIM signing must use domain keys installed by the adapter.
+- PH-MAIL-03 provides a private HTTPS adapter, reachable only from the Picho mail-provisioner worker over the isolated mail bridge.
 - Roundcube (or another separately qualified webmail client) is optional and must be deployed behind HTTPS with its own authentication/session security review.
-- PostgreSQL remains the control-plane source of truth. The adapter must be idempotent and reconcile actual mail-server state safely.
+- PostgreSQL remains the control-plane source of truth. The adapter is idempotent and reconciles mail-server state without database or Docker-socket access.
+
+## PH-MAIL-03 — Private HTTPS provisioning adapter
+
+**Implementation status: adapter code and isolated service implemented; runtime acceptance pending.**
+
+- Worker requests use HTTPS, bearer authentication, HMAC-SHA256 signatures, timestamp freshness checks and idempotency keys.
+- The adapter enforces a 5-minute timestamp window, constant-time comparisons, a 1 MiB request limit and idempotency conflict detection.
+- The adapter has no PostgreSQL or Docker socket access. It maintains Postfix texthash maps using locked, atomic file replacement and stores idempotency records in persistent SQLite.
+- Mailbox create/suspend/reactivate/delete and alias operations update the virtual maps. Password and quota changes are sourced directly from the control-plane database, which Dovecot reads.
+- DKIM private keys are installed atomically with mode 0600 in a separate persistent volume for later signing integration.
+- The adapter is opt-in under the Compose `mail` profile and has no published host port. Its TLS certificate must be trusted by the worker and include the configured adapter DNS alias in its SAN.
+- Suspend, reactivate and delete requests are enriched by the worker with mailbox identity from tenant-scoped database records.
+
+Runtime acceptance must verify signed requests, replay handling, map permissions, all mailbox lifecycle operations, DKIM key custody, TLS trust and recovery after adapter restart.
 
 ## PH-MAIL-02 — Dovecot IMAP, SQL authentication and LMTP
 

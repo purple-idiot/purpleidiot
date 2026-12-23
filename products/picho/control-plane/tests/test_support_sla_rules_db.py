@@ -1,6 +1,6 @@
 import os
 import unittest
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from app.support_sla_rules import list_sla_rule_audit, list_sla_rules, save_sla_rule, _connect
 
@@ -22,11 +22,11 @@ class SupportSlaRuleAdminDatabaseTests(unittest.TestCase):
             self.assertTrue(created["enabled"])
             updated = save_sla_rule(priority, metric, trigger, threshold, level, False,
                                     "sla-admin-integration@example.test",
-                                    rule_id=__import__("uuid").UUID(rule_id))
+                                    rule_id=UUID(rule_id))
             self.assertFalse(updated["enabled"])
             self.assertTrue(any(rule["id"] == rule_id for rule in list_sla_rules()))
             events = list_sla_rule_audit(__import__("uuid").UUID(rule_id), limit=10)
-            self.assertEqual([event["action"] for event in events], ["disabled", "created"])
+            self.assertEqual(sorted(event["action"] for event in events), ["created", "disabled"])
             self.assertEqual(events[0]["previous_values"]["enabled"], True)
             self.assertEqual(events[0]["new_values"]["enabled"], False)
         finally:

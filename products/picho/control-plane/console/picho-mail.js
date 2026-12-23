@@ -47,13 +47,19 @@
     const host=document.getElementById("page-content");if(!host)return;
     host.innerHTML='<div class="panel"><div class="empty">Loading mail operations…</div></div>';
     try{
-      const [overview,jobs,audit]=await Promise.all([
-        api("/api/v1/admin/mail/overview"),api("/api/v1/admin/mail/provisioning-jobs?limit=50"),api("/api/v1/admin/mail/audit?limit=50")]);
+      const [overview,jobs,audit,domains,boxes]=await Promise.all([
+        api("/api/v1/admin/mail/overview"),api("/api/v1/admin/mail/provisioning-jobs?limit=50"),
+        api("/api/v1/admin/mail/audit?limit=50"),api("/api/v1/admin/mail/domains?limit=100"),
+        api("/api/v1/admin/mail/mailboxes?limit=100")]);
       const stat=(label,value)=>'<div class="stat"><div class="stat-head"><span>'+label+'</span></div><div class="stat-value">'+esc(value)+'</div></div>';
       const jobRows=jobs.length?'<div class="table-wrap"><table><thead><tr><th>TIME</th><th>ACTION</th><th>RESOURCE</th><th>STATUS</th><th>ATTEMPTS</th><th>ERROR</th></tr></thead><tbody>'+jobs.map(j=>'<tr><td>'+esc(date(j.created_at))+'</td><td>'+esc(j.action)+'</td><td><code>'+esc(j.resource_id)+'</code></td><td>'+esc(j.status)+'</td><td>'+esc(j.attempts)+'</td><td>'+esc(j.last_error_code||"—")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>No provisioning jobs have been queued.</p></div>';
       const auditRows=audit.length?'<div class="table-wrap"><table><thead><tr><th>TIME</th><th>TENANT</th><th>ACTION</th><th>RESOURCE</th></tr></thead><tbody>'+audit.map(a=>'<tr><td>'+esc(date(a.occurred_at))+'</td><td><code>'+esc(a.tenant_id)+'</code></td><td>'+esc(a.action)+'</td><td><code>'+esc(a.resource_id)+'</code></td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>No mail audit events.</p></div>';
+      const domainRows=domains.length?'<div class="table-wrap"><table><thead><tr><th>TENANT</th><th>DOMAIN</th><th>STATUS</th><th>DNS</th></tr></thead><tbody>'+domains.map(d=>'<tr><td>'+esc(d.tenant_name)+'</td><td>'+esc(d.domain_name)+'</td><td>'+esc(d.status)+'</td><td>'+esc(d.dns_status||"unchecked")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>No mail domains registered.</p></div>';
+      const boxRows=boxes.length?'<div class="table-wrap"><table><thead><tr><th>TENANT</th><th>MAILBOX</th><th>STATUS</th><th>QUOTA</th><th>ACTION</th></tr></thead><tbody>'+boxes.map(b=>'<tr><td>'+esc(b.tenant_name)+'</td><td>'+esc(b.local_part+"@"+b.domain_name)+'</td><td>'+esc(b.status)+'</td><td>'+esc((Number(b.quota_bytes)/1073741824).toFixed(2))+' GB</td><td>'+(b.status==="active"?'<button class="btn" data-mail-admin-suspend="'+esc(b.id)+'">Suspend</button>':'<button class="btn" data-mail-admin-reactivate="'+esc(b.id)+'">Reactivate</button>')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>No mailboxes registered.</p></div>';
       host.innerHTML='<div class="notice"><b>Provisioner:</b> '+(overview.provisioning_enabled?"Configured":"Not configured — queued jobs will not be dispatched")+'</div>'+
         '<div class="grid">'+stat("DOMAINS",overview.domains)+stat("MAILBOXES",overview.mailboxes)+stat("SUSPENDED",overview.suspended_mailboxes)+stat("PENDING JOBS",overview.pending_jobs)+stat("PROCESSING",overview.processing_jobs)+stat("DEAD LETTERS",overview.dead_jobs)+'</div>'+
+        panel("Mail domains","Tenant ownership and DNS verification status.",domainRows)+
+        panel("Mailbox inventory","Operator lifecycle controls.",boxRows)+
         panel("Provisioning queue","Mailbox lifecycle operations and adapter delivery status.",jobRows)+
         panel("Mail audit","Tenant-scoped lifecycle metadata. Credentials and message contents are excluded.",auditRows);
     }catch(e){host.innerHTML='<div class="notice">Could not load mail operations: '+esc(e.message)+'</div>';}

@@ -52,7 +52,7 @@ The opt-in `postfix` service is built from Debian Bookworm and is attached only 
 ### Listener and relay policy
 
 - TCP/25 accepts inbound SMTP for domains present in the adapter-managed virtual-domain map.
-- TCP/587 is authenticated submission only. It requires TLS encryption and Dovecot SASL over the private mail-bridge listener `dovecot:12345`. The listener is reachable only on the isolated mail network.
+- TCP/587 is authenticated submission only. It requires TLS encryption and Dovecot SASL over the dedicated shared Unix socket `private/dovecot-auth/auth`; no network authentication listener is exposed.
 - Unauthenticated relay is denied by `reject_unauth_destination`; trusted networks are limited to loopback. The container network is not treated as an authenticated relay.
 - TLS is TLS 1.2 or newer. SMTP reception offers opportunistic TLS; submission requires encryption. The entrypoint refuses to start if the mounted certificate or private key is absent.
 - Mail for virtual domains is handed to Dovecot over LMTP at `dovecot:24`. Dovecot stores Maildir data in the shared persistent `picho_mail_vmail` volume.

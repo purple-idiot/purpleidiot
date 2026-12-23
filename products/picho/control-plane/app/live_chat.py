@@ -240,7 +240,7 @@ def touch_live_chat_presence(conversation_id: UUID, principal_email: str,
                    SELECT c.id,%s,%s,%s,NOW(),
                           CASE WHEN %s THEN NOW()+INTERVAL '4 seconds' ELSE NULL END
                    FROM picho_live_chat_conversations c
-                   WHERE c.id=%s AND (%s IS NULL OR c.tenant_id=%s)
+                   WHERE c.id=%s AND (%s::uuid IS NULL OR c.tenant_id=%s)
                      AND c.status <> 'closed'
                    ON CONFLICT (conversation_id,principal_role,principal_email)
                    DO UPDATE SET last_seen_at=NOW(),

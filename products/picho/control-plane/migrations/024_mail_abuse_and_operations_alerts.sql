@@ -58,6 +58,8 @@ CREATE TABLE IF NOT EXISTS picho_mail_ops_alerts (
     last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     acknowledged_by TEXT,
     acknowledged_at TIMESTAMPTZ,
+    notification_retried_by TEXT,
+    notification_retried_at TIMESTAMPTZ,
     resolved_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

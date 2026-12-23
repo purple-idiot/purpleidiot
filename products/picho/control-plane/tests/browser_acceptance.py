@@ -225,7 +225,7 @@ def main() -> int:
                     raise AssertionError("Published static index.html was not created")
                 complete_publication(job)
                 customer.locator("#picho-refresh-releases").click()
-                customer.locator("#picho-release-list").get_by_text("Live").wait_for()
+                customer.locator("#picho-release-list").get_by_text("Live", exact=True).first.wait_for()
 
                 # A separate browser session verifies the operator console independently.
                 operator = context.new_page()

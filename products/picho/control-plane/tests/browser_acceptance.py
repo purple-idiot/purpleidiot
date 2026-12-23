@@ -18,6 +18,12 @@ from email import message_from_string
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
+# The test is launched from the control-plane directory, but Python places
+# tests/ at sys.path[0]. Add the application root for the in-process worker import.
+CONTROL_PLANE_ROOT = Path(__file__).resolve().parents[1]
+if str(CONTROL_PLANE_ROOT) not in sys.path:
+    sys.path.insert(0, str(CONTROL_PLANE_ROOT))
+
 import psycopg
 from aiosmtpd.controller import Controller
 from playwright.sync_api import sync_playwright

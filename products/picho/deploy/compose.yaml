@@ -99,6 +99,41 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  notification-worker:
+    build:
+      context: ../control-plane
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    command: ["python", "-m", "app.support_notifications"]
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: picho
+      PGUSER: picho
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+      PICHO_EMAIL_SMTP_HOST: ${PICHO_EMAIL_SMTP_HOST:-}
+      PICHO_EMAIL_SMTP_PORT: ${PICHO_EMAIL_SMTP_PORT:-587}
+      PICHO_EMAIL_SMTP_USERNAME: ${PICHO_EMAIL_SMTP_USERNAME:-}
+      PICHO_EMAIL_SMTP_PASSWORD: ${PICHO_EMAIL_SMTP_PASSWORD:-}
+      PICHO_EMAIL_SMTP_SSL: ${PICHO_EMAIL_SMTP_SSL:-false}
+      PICHO_EMAIL_SMTP_STARTTLS: ${PICHO_EMAIL_SMTP_STARTTLS:-true}
+      PICHO_EMAIL_FROM: ${PICHO_EMAIL_FROM:-}
+      PICHO_SUPPORT_EMAIL: ${PICHO_SUPPORT_EMAIL:-}
+      PICHO_PUBLIC_BASE_URL: ${PICHO_PUBLIC_BASE_URL:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - picho_data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
   origin:
     build:
       context: ../control-plane

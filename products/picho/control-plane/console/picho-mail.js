@@ -52,7 +52,7 @@
         api("/api/v1/admin/mail/audit?limit=50"),api("/api/v1/admin/mail/domains?limit=100"),
         api("/api/v1/admin/mail/mailboxes?limit=100")]);
       const stat=(label,value)=>'<div class="stat"><div class="stat-head"><span>'+label+'</span></div><div class="stat-value">'+esc(value)+'</div></div>';
-      const jobRows=jobs.length?'<div class="table-wrap"><table><thead><tr><th>TIME</th><th>ACTION</th><th>RESOURCE</th><th>STATUS</th><th>ATTEMPTS</th><th>ERROR</th></tr></thead><tbody>'+jobs.map(j=>'<tr><td>'+esc(date(j.created_at))+'</td><td>'+esc(j.action)+'</td><td><code>'+esc(j.resource_id)+'</code></td><td>'+esc(j.status)+'</td><td>'+esc(j.attempts)+'</td><td>'+esc(j.last_error_code||"—")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>No provisioning jobs have been queued.</p></div>';
+      const jobRows=jobs.length?'<div class="table-wrap"><table><thead><tr><th>TIME</th><th>ACTION</th><th>RESOURCE</th><th>STATUS</th><th>ATTEMPTS</th><th>ERROR</th></tr></thead><tbody>'+jobs.map(j=>'<tr><td>'+esc(date(j.created_at))+'</td><td>'+esc(j.action)+'</td><td><code>'+esc(j.resource_id)+'</code></td><td>'+esc(j.status)+'</td><td>'+esc(j.attempts)+'</td><td>'+esc(j.last_error_code||"—")+(j.status==="dead"?' <button class="btn" data-mail-retry="'+esc(j.id)+'">Retry</button>':'')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>No provisioning jobs have been queued.</p></div>';
       const auditRows=audit.length?'<div class="table-wrap"><table><thead><tr><th>TIME</th><th>TENANT</th><th>ACTION</th><th>RESOURCE</th></tr></thead><tbody>'+audit.map(a=>'<tr><td>'+esc(date(a.occurred_at))+'</td><td><code>'+esc(a.tenant_id)+'</code></td><td>'+esc(a.action)+'</td><td><code>'+esc(a.resource_id)+'</code></td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>No mail audit events.</p></div>';
       const domainRows=domains.length?'<div class="table-wrap"><table><thead><tr><th>TENANT</th><th>DOMAIN</th><th>STATUS</th><th>DNS</th></tr></thead><tbody>'+domains.map(d=>'<tr><td>'+esc(d.tenant_name)+'</td><td>'+esc(d.domain_name)+'</td><td>'+esc(d.status)+'</td><td>'+esc(d.dns_status||"unchecked")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>No mail domains registered.</p></div>';
       const boxRows=boxes.length?'<div class="table-wrap"><table><thead><tr><th>TENANT</th><th>MAILBOX</th><th>STATUS</th><th>QUOTA</th><th>ACTION</th></tr></thead><tbody>'+boxes.map(b=>'<tr><td>'+esc(b.tenant_name)+'</td><td>'+esc(b.local_part+"@"+b.domain_name)+'</td><td>'+esc(b.status)+'</td><td>'+esc((Number(b.quota_bytes)/1073741824).toFixed(2))+' GB</td><td>'+(b.status==="active"?'<button class="btn" data-mail-admin-suspend="'+esc(b.id)+'">Suspend</button>':'<button class="btn" data-mail-admin-reactivate="'+esc(b.id)+'">Reactivate</button>')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>No mailboxes registered.</p></div>';
@@ -82,11 +82,17 @@
     }catch(err){notify(err.message,true);}
   });
   document.addEventListener("click",async e=>{
-    const b=e.target.closest("[data-mail-challenge],[data-mail-verify],[data-mail-dns-status],[data-mail-password],[data-mail-quota],[data-mail-suspend],[data-mail-reactivate],[data-mail-delete]");
+    const b=e.target.closest("[data-mail-challenge],[data-mail-verify],[data-mail-dns-status],[data-mail-password],[data-mail-quota],[data-mail-suspend],[data-mail-reactivate],[data-mail-delete],[data-mail-admin-suspend],[data-mail-admin-reactivate],[data-mail-retry]");
     if(!b)return;
     try{
-      const id=encodeURIComponent(b.dataset.mailChallenge||b.dataset.mailVerify||b.dataset.mailDnsStatus||b.dataset.mailPassword||b.dataset.mailQuota||b.dataset.mailSuspend||b.dataset.mailReactivate||b.dataset.mailDelete);
-      if(b.dataset.mailChallenge){const r=await api("/api/v1/customer/mail/domains/"+id+"/dns/challenge",{method:"POST"});const out=document.getElementById("mail-dns-output");out.hidden=false;out.innerHTML="<b>Publish this DNS TXT record:</b><br>Name: <code>"+esc(r.record_name)+"</code><br>Value: <code>"+esc(r.record_value)+"</code>";}
+      const id=encodeURIComponent(b.dataset.mailChallenge||b.dataset.mailVerify||b.dataset.mailDnsStatus||b.dataset.mailPassword||b.dataset.mailQuota||b.dataset.mailSuspend||b.dataset.mailReactivate||b.dataset.mailDelete||b.dataset.mailAdminSuspend||b.dataset.mailAdminReactivate||b.dataset.mailRetry);
+      if(b.dataset.mailAdminSuspend||b.dataset.mailAdminReactivate){
+        const action=b.dataset.mailAdminSuspend?"suspend":"reactivate";
+        await api("/api/v1/admin/mail/mailboxes/"+id+"/"+action,{method:"POST"});
+        notify("Operator "+action+" queued.");renderMail();
+      }
+      else if(b.dataset.mailRetry){await api("/api/v1/admin/mail/provisioning-jobs/"+id+"/retry",{method:"POST"});notify("Provisioning job requeued.");renderMail();}
+      else if(b.dataset.mailChallenge){const r=await api("/api/v1/customer/mail/domains/"+id+"/dns/challenge",{method:"POST"});const out=document.getElementById("mail-dns-output");out.hidden=false;out.innerHTML="<b>Publish this DNS TXT record:</b><br>Name: <code>"+esc(r.record_name)+"</code><br>Value: <code>"+esc(r.record_value)+"</code>";}
       else if(b.dataset.mailVerify){const r=await api("/api/v1/customer/mail/domains/"+id+"/dns/verify",{method:"POST"});notify(r.verified?"Domain ownership verified.":"TXT record not found yet.",!r.verified);renderMail();}
       else if(b.dataset.mailDnsStatus){const r=await api("/api/v1/customer/mail/domains/"+id+"/dns/status");const out=document.getElementById("mail-dns-output");out.hidden=false;out.textContent=JSON.stringify(r,null,2);}
       else if(b.dataset.mailPassword){const password=prompt("Enter a new mailbox password (14+ characters):");if(password){await api("/api/v1/customer/mail/mailboxes/"+id+"/password",{method:"PATCH",body:JSON.stringify({password})});notify("Password update queued.");}}

@@ -112,7 +112,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 
 ### PH-10.3.4.5 — SLA lifecycle integration
 
-**Implementation added; qualification pending.** This milestone wires SLA initialization and state transitions into the ticket transaction path.
+**Qualification: passed — GitHub Actions run #433 passed all four jobs, including 114 control-plane tests and seven PostgreSQL ticket/SLA integration tests.** This milestone wires SLA initialization and state transitions into the ticket transaction path.
 
 - New tickets resolve an enabled tenant-specific SLA policy by priority, falling back to the platform policy for that priority.
 - Response and resolution deadlines are calculated using the policy's business calendar (or the tenant/platform default calendar) and stored with an immutable per-ticket target snapshot.
@@ -123,7 +123,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 - Priority changes select the matching tenant/platform policy, refresh the target snapshot and recalculate outstanding deadlines.
 - SLA audit events are written in the same transaction as ticket lifecycle changes and retain actor attribution.
 - The operator dashboard exposes paused tickets as a distinct bucket and does not misclassify their frozen deadlines as active breaches.
-- Added lifecycle unit coverage for initialization, first-response idempotency, pause, resume and resolution. Full CI/PostgreSQL qualification is pending.
+- Lifecycle coverage verifies initialization, first-response idempotency, pause/resume, resolution/reopening, priority recalculation and paused-dashboard classification.
 
 **Operational prerequisite:** configure enabled SLA policies for every ticket priority and an enabled business calendar with working intervals before accepting support tickets. No target values or business hours are invented or seeded.
 

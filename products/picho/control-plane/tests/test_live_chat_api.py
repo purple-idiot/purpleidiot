@@ -80,10 +80,13 @@ class LiveChatApiTests(unittest.TestCase):
             "author_email": "customer@example.test", "author_role": "customer",
             "body": "Can someone help?", "created_at": "2026-12-23T00:00:00Z",
         }
-        with patch("app.main.consume_live_chat_socket_ticket", return_value=ticket),              patch("app.main.get_live_chat_conversation", return_value=self.conversation),              patch("app.main.add_live_chat_message") as add,              patch("app.main.list_live_chat_messages_after", side_effect=[[message], []]):
+        with patch("app.main.consume_live_chat_socket_ticket", return_value=ticket),              patch("app.main.get_live_chat_conversation", return_value=self.conversation),              patch("app.main.add_live_chat_message") as add,              patch("app.main.list_live_chat_messages_after", side_effect=[[message], []]),              patch("app.main.touch_live_chat_presence"),              patch("app.main.list_live_chat_presence", return_value=[]):
             with self.client.websocket_connect(
                 "/api/v1/live-chat/ws?token=single-use&after=4") as socket:
                 self.assertEqual(socket.receive_json()["type"], "connected")
+                self.assertEqual(socket.receive_json()["type"], "presence")
+                socket.send_json({"type": "typing", "active": True})
+                self.assertEqual(socket.receive_json()["type"], "typing_ack")
                 socket.send_json({"type": "message", "body": "Can someone help?"})
                 self.assertEqual(socket.receive_json()["type"], "accepted")
                 event = socket.receive_json()

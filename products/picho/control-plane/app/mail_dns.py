@@ -11,6 +11,15 @@ from app.mail_admin import connect, customer, enqueue_provisioning, audit
 
 router=APIRouter(tags=["mail dns"])
 
+def dkim_txt_matches(record, expected_public_key):
+    tags={}
+    for item in record.strip('"').split(";"):
+        if "=" in item:
+            key,value=item.split("=",1)
+            tags[key.strip().lower()]=value.strip().replace(" ","")
+    return tags.get("v","").upper()=="DKIM1" and bool(expected_public_key) and tags.get("p","")==expected_public_key
+
+
 def txt_values(name):
     try:
         answers=dns.resolver.resolve(name,"TXT",lifetime=5)
@@ -79,10 +88,7 @@ def mail_dns_status(domain_id:UUID,who=Depends(customer)):
     selector=domain["dkim_selector"] or os.getenv("PICHO_MAIL_DKIM_SELECTOR","picho")
     dkim_records=txt_values(selector+"._domainkey."+name)
     expected_public_key=(domain["dkim_public_key"] or "").replace(" ","")
-    dkim=[x for x in dkim_records
-          if "v=DKIM1" in x.upper() and "P=" in x.upper()
-          and expected_public_key
-          and "".join(x.split()).replace('"',"").split("p=",1)[-1].split(";",1)[0].strip()==expected_public_key]
+    dkim=[x for x in dkim_records if dkim_txt_matches(x,expected_public_key)]
     expected=(os.getenv("PICHO_MAIL_HOSTNAME","").rstrip(".").lower() if os.getenv("PICHO_MAIL_SERVICE_ENABLED","false").lower()=="true" else "")
     checks={
         "ownership":{"ok":domain["status"] in ("verified","active"),"detail":"Domain ownership TXT challenge"},

@@ -83,7 +83,7 @@ The initial product is **Picho Hosting**. Business email is a later product mile
 ### PH-10.3.2 — Durable support email notifications
 
 - Support-ticket events write notification records to a PostgreSQL outbox in the same transaction as ticket creation or reply persistence.
-- A separate least-privilege worker sends generic email notifications for new tickets, customer replies and public operator replies.
+- A separate least-privilege `notification-worker` Compose service sends generic email notifications for new tickets, customer replies and public operator replies.
 - Private operator notes never create notifications; email bodies contain ticket metadata and a console link, not conversation text.
 - Outbox claims use row locks and `SKIP LOCKED`; expired leases can be reclaimed after worker failure.
 - SMTP failures are retried with exponential backoff and eventually moved to a dead state for operator inspection.

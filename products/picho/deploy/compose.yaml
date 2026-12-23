@@ -126,6 +126,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mail-adapter:
+        condition: service_healthy
     networks:
       - picho_data
       - picho_mail
@@ -155,7 +157,9 @@ services:
       - ${PICHO_MAIL_TLS_DIR:-./mail-tls}:/run/picho-mail/tls:ro
       - picho_mail_vmail:/var/mail/vhosts
     networks:
-      - picho_mail
+      picho_mail:
+        aliases:
+          - ${PICHO_MAIL_ADAPTER_DNS_ALIAS:-mail-adapter.example.invalid}
     read_only: true
     tmpfs:
       - /tmp

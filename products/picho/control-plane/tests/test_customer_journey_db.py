@@ -28,7 +28,7 @@ def site_archive(body: bytes) -> bytes:
     return stream.getvalue()
 
 
-class CustomerJourneyPostgresTests(unittest.TestCase):
+@unittest.skipUnless(os.getenv("PICHO_RUN_DB_INTEGRATION") == "1",\n                     "requires dedicated PostgreSQL integration job")\nclass CustomerJourneyPostgresTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.env = patch.dict(os.environ, {

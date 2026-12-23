@@ -17,11 +17,20 @@ class DovecotConfigTests(unittest.TestCase):
     def test_dovecot_uses_tenant_scoped_sha512_crypt_database_queries(self):
         sql = (DEPLOY / "dovecot" / "dovecot-sql.conf.ext").read_text()
         self.assertIn("default_pass_scheme = SHA512-CRYPT", sql)
+        self.assertIn("user=picho_mail_auth", sql)
         self.assertIn("b.password_hash AS password", sql)
         self.assertIn("d.tenant_id=b.tenant_id", sql)
         self.assertIn("b.status='active'", sql)
         self.assertIn("d.status IN ('verified','active')", sql)
         self.assertIn("b.quota_bytes", sql)
+
+    def test_dovecot_database_role_is_read_only_and_column_scoped(self):
+        migration = (ROOT / "migrations" / "022_mail_auth_readonly_role.sql").read_text()
+        self.assertIn("CREATE ROLE picho_mail_auth LOGIN", migration)
+        self.assertIn("GRANT SELECT (id, tenant_id, domain_id, local_part, password_hash, quota_bytes, status)", migration)
+        self.assertIn("GRANT SELECT (id, tenant_id, domain_name, status)", migration)
+        self.assertNotIn("GRANT INSERT", migration)
+        self.assertNotIn("GRANT UPDATE", migration)
 
     def test_dovecot_exposes_internal_lmtp_and_sasl_endpoints(self):
         config = (DEPLOY / "dovecot" / "dovecot.conf").read_text()
@@ -36,6 +45,7 @@ class DovecotConfigTests(unittest.TestCase):
         self.assertIn("picho_mail_vmail:/var/mail/vhosts", block)
         self.assertIn("picho_mail", block)
         self.assertIn("picho_data", block)
+        self.assertIn("PICHO_MAIL_AUTH_DB_PASSWORD", block)
         self.assertNotIn("\n    ports:", block)
         self.assertIn('expose:', block)
         self.assertIn('"993"', block)

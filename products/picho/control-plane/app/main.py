@@ -152,6 +152,7 @@ def platform_info() -> dict[str, object]:
         "customer_email_verification": "required_before_customer_session",
         "support_ticketing_enabled": True,
         "support_email_operations_dashboard_enabled": True,
+        "support_sla_dashboard_enabled": True,
         "live_support_chat_enabled": False,
         "mfa": "not_enabled",
         "customer_workspaces_enabled": True,

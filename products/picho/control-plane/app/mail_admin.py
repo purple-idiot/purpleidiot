@@ -90,10 +90,11 @@ def add_mailbox(domain_id:UUID,req:MailboxIn,who=Depends(customer)):
     if not LOCAL.fullmatch(local): raise HTTPException(422,"invalid_mailbox_local_part")
     with connect() as db:
         with db.cursor() as c:
-            c.execute("SELECT id,status FROM picho_mail_domains WHERE id=%s AND tenant_id=%s FOR UPDATE",(domain_id,who["tenant_id"]))
+            c.execute("SELECT id,status,dns_status FROM picho_mail_domains WHERE id=%s AND tenant_id=%s FOR UPDATE",(domain_id,who["tenant_id"]))
             domain=c.fetchone()
             if not domain: raise HTTPException(404,"mail_domain_not_found")
             if domain["status"] not in ("verified","active"): raise HTTPException(409,"mail_domain_not_ready")
+            if domain["dns_status"]!="verified": raise HTTPException(409,"mail_domain_dns_not_ready")
             c.execute("SELECT 1 FROM picho_mail_aliases WHERE domain_id=%s AND local_part=%s",(domain_id,local))
             if c.fetchone(): raise HTTPException(409,"mail_address_already_exists")
             try:
@@ -180,10 +181,11 @@ def add_alias(domain_id:UUID,req:AliasIn,who=Depends(customer)):
         raise HTTPException(422,"invalid_mail_alias")
     with connect() as db:
         with db.cursor() as c:
-            c.execute("SELECT status FROM picho_mail_domains WHERE id=%s AND tenant_id=%s FOR UPDATE",(domain_id,who["tenant_id"]))
+            c.execute("SELECT status,dns_status FROM picho_mail_domains WHERE id=%s AND tenant_id=%s FOR UPDATE",(domain_id,who["tenant_id"]))
             d=c.fetchone()
             if not d: raise HTTPException(404,"mail_domain_not_found")
             if d["status"] not in ("verified","active"): raise HTTPException(409,"mail_domain_not_ready")
+            if d["dns_status"]!="verified": raise HTTPException(409,"mail_domain_dns_not_ready")
             c.execute("SELECT 1 FROM picho_mailboxes WHERE domain_id=%s AND local_part=%s AND status NOT IN ('deleted','deleting')",(domain_id,local))
             if c.fetchone(): raise HTTPException(409,"mail_address_already_exists")
             try:
@@ -331,6 +333,10 @@ def admin_mail_domain_action(domain_id:UUID,action:str,who=Depends(operator)):
                 return {"status":"suspended","mailboxes_queued":len(mailboxes)}
             if domain["status"]!="suspended":
                 raise HTTPException(409,"mail_domain_not_suspended")
+            cur.execute("SELECT dns_status FROM picho_mail_domains WHERE id=%s",(domain_id,))
+            dns_state=cur.fetchone()["dns_status"]
+            if dns_state!="verified":
+                raise HTTPException(409,"mail_domain_dns_not_ready")
             cur.execute("UPDATE picho_mail_domains SET status='verified',updated_at=NOW() WHERE id=%s",(domain_id,))
             cur.execute("""SELECT id FROM picho_mailboxes WHERE domain_id=%s AND status IN ('suspended','suspending','provisioning') FOR UPDATE""",(domain_id,))
             mailboxes=cur.fetchall()

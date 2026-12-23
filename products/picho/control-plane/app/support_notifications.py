@@ -113,10 +113,17 @@ def process_one() -> bool:
     return True
 
 
+def delivery_configured() -> bool:
+    """Leave events pending until all required mail-routing settings exist."""
+    return all(os.getenv(key, "").strip() for key in (
+        "PICHO_EMAIL_SMTP_HOST", "PICHO_EMAIL_FROM", "PICHO_SUPPORT_EMAIL"
+    )) and os.getenv("PICHO_PUBLIC_BASE_URL", "").strip().startswith(("https://", "http://"))
+
+
 def run_worker() -> None:
     while True:
         try:
-            if not process_one():
+            if not delivery_configured() or not process_one():
                 time.sleep(POLL_SECONDS)
         except (KeyboardInterrupt, SystemExit):
             raise

@@ -21,7 +21,7 @@ def create_mail_dns_challenge(domain_id:UUID,who=Depends(customer)):
     token=secrets.token_urlsafe(32)
     with connect() as db:
         with db.cursor() as cur:
-            cur.execute("""UPDATE picho_mail_domains SET verification_token=%s,dns_status='pending',
+            cur.execute("""UPDATE picho_mail_domains SET verification_token=%s,verification_expires_at=NOW()+INTERVAL '24 hours',dns_status='pending',
                 dns_checked_at=NULL,dns_report='{}'::jsonb,updated_at=NOW()
                 WHERE id=%s AND tenant_id=%s RETURNING domain_name""",
                 (token,domain_id,who["tenant_id"]))
@@ -36,17 +36,19 @@ def create_mail_dns_challenge(domain_id:UUID,who=Depends(customer)):
 def verify_mail_domain(domain_id:UUID,who=Depends(customer)):
     with connect() as db:
         with db.cursor() as cur:
-            cur.execute("SELECT domain_name,verification_token FROM picho_mail_domains WHERE id=%s AND tenant_id=%s",
+            cur.execute("SELECT domain_name,verification_token,verification_expires_at FROM picho_mail_domains WHERE id=%s AND tenant_id=%s",
                         (domain_id,who["tenant_id"]))
             row=cur.fetchone()
             if not row: raise HTTPException(404,"mail_domain_not_found")
             if not row["verification_token"]:
                 raise HTTPException(409,"mail_dns_challenge_not_created")
+            if not row["verification_expires_at"] or row["verification_expires_at"] < __import__("datetime").datetime.now(__import__("datetime").timezone.utc):
+                raise HTTPException(409,"mail_dns_challenge_expired")
             values=txt_values("_picho-mail-verification."+row["domain_name"])
             expected="picho-mail-verification="+row["verification_token"]
             if expected not in values:
                 return {"status":"pending","verified":False,"record_name":"_picho-mail-verification."+row["domain_name"]}
-            cur.execute("""UPDATE picho_mail_domains SET status='verified',verification_token=NULL,
+            cur.execute("""UPDATE picho_mail_domains SET status='verified',verification_token=NULL,verification_expires_at=NULL,
                 dns_status='verified',dns_checked_at=NOW(),updated_at=NOW()
                 WHERE id=%s AND tenant_id=%s RETURNING id,domain_name,status""",
                 (domain_id,who["tenant_id"]))

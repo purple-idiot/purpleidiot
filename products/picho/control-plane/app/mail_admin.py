@@ -81,7 +81,7 @@ def add_domain(req:DomainIn,who=Depends(customer)):
 def domains(who=Depends(customer)):
     with connect() as db:
         with db.cursor() as c:
-            c.execute("SELECT id,domain_name,status,dns_status,dns_checked_at,created_at,updated_at FROM picho_mail_domains WHERE tenant_id=%s ORDER BY created_at DESC",(who["tenant_id"],))
+            c.execute("SELECT id,domain_name,status,dns_status,dns_checked_at,dkim_status,created_at,updated_at FROM picho_mail_domains WHERE tenant_id=%s ORDER BY created_at DESC",(who["tenant_id"],))
             return [record(x) for x in c.fetchall()]
 
 @router.post("/api/v1/customer/mail/domains/{domain_id}/mailboxes",status_code=201)
@@ -236,7 +236,7 @@ def admin_mail_domains(limit:int=100,who=Depends(operator)):
     with connect() as db:
         with db.cursor() as cur:
             cur.execute("""SELECT d.id,d.tenant_id,t.name AS tenant_name,d.domain_name,d.status,
-                d.dns_status,d.dns_checked_at,d.created_at,d.updated_at
+                d.dns_status,d.dns_checked_at,d.dkim_status,d.created_at,d.updated_at
                 FROM picho_mail_domains d JOIN picho_tenants t ON t.id=d.tenant_id
                 ORDER BY d.created_at DESC LIMIT %s""",(limit,))
             return [record(x) for x in cur.fetchall()]

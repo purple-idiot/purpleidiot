@@ -153,7 +153,7 @@ def add_ticket_reply(ticket_id: UUID, tenant_id: str | None, email: str,
                        VALUES (%s,%s,%s,%s,%s,%s,%s::jsonb)""",
                     (uuid4(), f"ticket-reply:{reply['id']}", ticket_id,
                      recipient_kind, recipient_email, event_type,
-                     __import__("json").dumps({"subject": ticket["subject"]})),
+                     json.dumps({"subject": ticket["subject"]})),
                 )
             next_status = "waiting_customer" if role == "operator" and not internal_note else (
                 "open" if role == "customer" else ticket["status"])

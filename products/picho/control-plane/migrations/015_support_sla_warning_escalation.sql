@@ -6,7 +6,9 @@ ALTER TABLE picho_support_ticket_sla
 -- Preserve monitoring for tickets created before this migration.
 UPDATE picho_support_ticket_sla AS sla
 SET business_calendar_id = COALESCE(
-    policy.business_calendar_id,
+    (SELECT policy.business_calendar_id
+       FROM picho_support_sla_policies AS policy
+      WHERE policy.id=sla.policy_id),
     (SELECT calendar.id
        FROM picho_support_business_calendars AS calendar
       WHERE calendar.enabled=TRUE AND calendar.is_default=TRUE
@@ -19,7 +21,6 @@ SET business_calendar_id = COALESCE(
       LIMIT 1)
 )
 FROM picho_support_tickets AS ticket
-LEFT JOIN picho_support_sla_policies AS policy ON policy.id=sla.policy_id
 WHERE ticket.id=sla.ticket_id AND sla.business_calendar_id IS NULL;
 
 ALTER TABLE picho_support_sla_audit_events

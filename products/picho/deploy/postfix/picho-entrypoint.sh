@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 
-install -d -o root -g root -m 0755 /etc/postfix/maps /var/lib/postfix /var/spool/postfix/private
+install -d -o root -g 10001 -m 0770 /etc/postfix/maps
+install -d -o root -g root -m 0755 /var/lib/postfix /var/spool/postfix/private
 for map in virtual_domains virtual_mailboxes virtual_aliases; do
   test -f "/etc/postfix/maps/$map" || : > "/etc/postfix/maps/$map"
 done

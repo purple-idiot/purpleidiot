@@ -1,8 +1,8 @@
-name: Picho Hosting — PH-01 to PH-10.3.4.4
+name: Picho Hosting — PH-01 to PH-10.3.4.5
 
 on:
   push:
-    branches: [feature/picho-hosting]
+    branches: [feature/picho-hosting, feature/picho-ph10-3-4-5-sla-lifecycle]
     paths:
       - "products/picho/**"
       - "sdks/python/picho-hosting/**"

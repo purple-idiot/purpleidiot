@@ -167,7 +167,15 @@ def claim_alert() -> dict[str, Any] | None:
             return {key: str(value) if key == "id" else value for key, value in row.items()}
 
 
+def delivery_configured() -> bool:
+    return all(os.getenv(key, "").strip() for key in (
+        "PICHO_EMAIL_SMTP_HOST", "PICHO_EMAIL_FROM", "PICHO_SUPPORT_EMAIL"
+    ))
+
+
 def deliver_one() -> bool:
+    if not delivery_configured():
+        return False
     alert = claim_alert()
     if alert is None:
         return False

@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS picho_mail_domains (
  UNIQUE(tenant_id,domain_name), UNIQUE(id,tenant_id), CHECK(domain_name=LOWER(domain_name)),
  CHECK(domain_name ~ '^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$')
 );
-CREATE UNIQUE INDEX IF NOT EXISTS picho_mail_domains_active_name_uq ON picho_mail_domains(domain_name) WHERE status IN ('verified','active');
+CREATE UNIQUE INDEX IF NOT EXISTS picho_mail_domains_active_name_uq ON picho_mail_domains(domain_name) WHERE status IN ('verified','active','suspended');
 CREATE INDEX IF NOT EXISTS picho_mail_domains_tenant_idx ON picho_mail_domains(tenant_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS picho_mailboxes (
  id UUID PRIMARY KEY, tenant_id UUID NOT NULL, domain_id UUID NOT NULL, local_part TEXT NOT NULL,

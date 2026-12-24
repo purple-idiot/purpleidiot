@@ -83,5 +83,40 @@ class CustomerDomainApiTests(unittest.TestCase):
 
 
 
+
+class OperatorDomainApiTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(app)
+        token = issue_access_token("operator@example.test", "operator",
+            "test-only-secret-with-at-least-32-bytes")
+        self.headers = {"Authorization": "Bearer " + token}
+
+    def tearDown(self):
+        self.client.close()
+
+    @patch("app.main.admin_delete_domain", return_value=True)
+    def test_operator_can_delete_pending_domain(self, delete_domain):
+        domain_id = uuid4()
+        response = self.client.delete(f"/api/v1/admin/domains/{domain_id}", headers=self.headers)
+        self.assertEqual(response.status_code, 200)
+        delete_domain.assert_called_once_with(domain_id, force=False)
+
+    @patch("app.main.admin_delete_domain", return_value=True)
+    def test_operator_must_explicitly_force_delete_verified_domain(self, delete_domain):
+        domain_id = uuid4()
+        response = self.client.delete(f"/api/v1/admin/domains/{domain_id}?force=true", headers=self.headers)
+        self.assertEqual(response.status_code, 200)
+        delete_domain.assert_called_once_with(domain_id, force=True)
+
+    def test_operator_domain_delete_requires_operator_identity(self):
+        domain_id = uuid4()
+        customer_token = issue_access_token("customer@example.test", "customer",
+            "test-only-secret-with-at-least-32-bytes", tenant_id=str(uuid4()))
+        response = self.client.delete(f"/api/v1/admin/domains/{domain_id}",
+            headers={"Authorization": "Bearer " + customer_token})
+        self.assertEqual(response.status_code, 403)
+
+
+
 if __name__ == "__main__":
     unittest.main()

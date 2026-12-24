@@ -6,6 +6,21 @@
 
 This milestone requires a separately operated mail host or cluster. It is intentionally independent of the Picho Hosting web tier; no mail VPS or public mail ingress is provisioned by this repository change.
 
+## Operator preflight tooling
+
+Before starting the isolated mail profile, run the read-only host preflight from the deploy directory:
+
+```bash
+cd products/picho/deploy
+bash -n mail-production-preflight.sh
+./mail-production-preflight.sh
+```
+
+The script requires the deployment `.env`, Docker Compose, OpenSSL, and DNS utilities. It checks that mail remains disabled, required secrets are non-placeholder values with the expected structure, mail and adapter certificate/key pairs match and cover their configured hostnames, certificates have more than 30 days remaining, the canonical mail hostname has an IPv4 A record with matching PTR, and both normal and mail-profile Compose configurations render. It never prints secret values and never starts a container or changes DNS/firewall state.
+
+A successful preflight is only a host-configuration gate. It does not prove certificate-chain trust from the running containers, SMTP/IMAP behavior, mailbox authentication, external delivery, SPF/DKIM/DMARC alignment, abuse controls, or backup restoration. Those still require the runtime evidence below. The mail host and adapter certificates must also chain to trusted CAs in the actual service containers.
+
+
 ## Required architecture
 
 - Postfix provides inbound SMTP and authenticated outbound submission.

@@ -27,7 +27,7 @@ from app.deployments import create_deployment, get_deployment, list_deployments,
 from app.customers import (authenticate_customer, create_customer, create_customer_pending_verification, create_pending_customer_verification_for_email, verify_customer_email_token, create_site, list_sites, list_customers, list_tenants, list_all_sites, get_workspace)
 from app.schemas import DeploymentRequest
 from app.releases import MAX_ARCHIVE_BYTES, list_releases, select_release, store_release
-from app.domains import create_domain, list_domains, list_all_domains, verify_domain
+from app.domains import create_domain, list_domains, list_all_domains, verify_domain, regenerate_domain_token, delete_pending_domain, admin_delete_domain
 from app.publishing import enqueue_publication, publication_status, rollback_release
 from app.security import enforce_login_rate_limit, enforce_registration_rate_limit, enforce_verification_resend_rate_limit
 from app.email_delivery import send_verification_email
@@ -247,6 +247,28 @@ def customer_verify_domain(domain_id: UUID, identity: dict = Depends(customer_id
     if result is None:
         raise HTTPException(status_code=404, detail="domain_not_found")
     return result
+
+
+@app.post("/api/v1/customer/domains/{domain_id}/regenerate-token", tags=["customer domains"])
+def customer_regenerate_domain_token(domain_id: UUID, identity: dict = Depends(customer_identity)) -> dict[str, object]:
+    result = regenerate_domain_token(identity["tenant_id"], domain_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="pending_domain_not_found")
+    return result
+
+
+@app.delete("/api/v1/customer/domains/{domain_id}", tags=["customer domains"])
+def customer_delete_domain(domain_id: UUID, identity: dict = Depends(customer_identity)) -> dict[str, object]:
+    if not delete_pending_domain(identity["tenant_id"], domain_id):
+        raise HTTPException(status_code=409, detail="domain_not_found_or_already_verified")
+    return {"deleted": True, "domain_id": str(domain_id)}
+
+
+@app.delete("/api/v1/admin/domains/{domain_id}", tags=["admin"])
+def operator_delete_domain(domain_id: UUID, force: bool = Query(default=False), identity: dict = Depends(operator_identity)) -> dict[str, object]:
+    if not admin_delete_domain(domain_id, force=force):
+        raise HTTPException(status_code=404, detail="domain_not_found_or_force_required")
+    return {"deleted": True, "domain_id": str(domain_id)}
 
 @app.post("/api/v1/customer/sites/{site_id}/releases", status_code=201, tags=["customer releases"])
 async def customer_upload_release(

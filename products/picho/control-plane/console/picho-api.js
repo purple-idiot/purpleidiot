@@ -190,7 +190,7 @@
     document.getElementById("navigation").innerHTML=navMarkup();
     document.getElementById("heading-actions").innerHTML='<button class="btn" id="picho-admin-refresh">Refresh</button>';
     document.getElementById("page-content").innerHTML='<div class="panel"><div class="panel-head"><div><div class="panel-title">'+config.title+'</div><div class="panel-sub">Live records from the operator API.</div></div></div><div id="picho-admin-list" style="padding:0 20px 20px">Loading…</div></div>';
-    async function load(){const host=document.getElementById("picho-admin-list");try{const rows=await api(config.url);host.innerHTML=rows.length?'<div class="table-wrap"><table><thead><tr>'+config.heads.map(h=>'<th>'+h+'</th>').join("")+'</tr></thead><tbody>'+rows.map(x=>'<tr>'+config.cells(x).map(v=>'<td>'+esc(v??"—")+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>':'<div class="empty"><h3>No '+config.title.toLowerCase()+' yet</h3><p>New records will appear here when created.</p></div>';}catch(error){host.innerHTML='<p class="notice api-error">'+esc(error.message)+'</p>';}}
+    async function load(){const host=document.getElementById("picho-admin-list");try{const rows=await api(config.url);host.innerHTML=rows.length?'<div class="table-wrap"><table><thead><tr>'+config.heads.map(h=>'<th>'+h+'</th>').join("")+(page==="domains"?"<th>ACTION</th>":"")+'</tr></thead><tbody>'+rows.map(x=>'<tr>'+config.cells(x).map(v=>'<td>'+esc(v??"—")+'</td>').join("")+(page==="domains"?'<td><button class="btn" data-admin-delete-domain="'+esc(x.id)+'" data-domain-status="'+esc(x.status)+'">Delete</button></td>':"")+'</tr>').join("")+'</tbody></table></div>':'<div class="empty"><h3>No '+config.title.toLowerCase()+' yet</h3><p>New records will appear here when created.</p></div>';}catch(error){host.innerHTML='<p class="notice api-error">'+esc(error.message)+'</p>';}}
     await load();
     const refresh=document.getElementById("picho-admin-refresh");if(refresh)refresh.onclick=load;
   }
@@ -405,6 +405,8 @@
     if(event.target.closest("#picho-refresh-deployments"))loadDeployments();
     const openSiteReleases=event.target.closest("[data-open-site-releases]");
     if(openSiteReleases){sessionStorage.setItem("picho.release.site",openSiteReleases.dataset.openSiteReleases);state.page="releases";window.renderPage();return;}
+    const adminDeleteDomain=event.target.closest("[data-admin-delete-domain]");
+    if(adminDeleteDomain){const verified=adminDeleteDomain.dataset.domainStatus==="verified";const warning=verified?"This is a VERIFIED domain. Force-delete its registration? This may affect live routing.":"Delete this pending domain registration?";if(!confirm(warning))return;const force=verified?"?force=true":"";api("/api/v1/admin/domains/"+encodeURIComponent(adminDeleteDomain.dataset.adminDeleteDomain)+force,{method:"DELETE"}).then(()=>{message("Domain registration deleted.");adminCollectionView("domains");}).catch(error=>message(error.message,true));return;}
     const verifyDomain=event.target.closest("[data-verify-domain]");
     if(verifyDomain){api("/api/v1/customer/domains/"+encodeURIComponent(verifyDomain.dataset.verifyDomain)+"/verify",{method:"POST"}).then(result=>{if(result.status==="verified")message("Domain ownership verified.");else message("TXT challenge not found yet. Check your DNS record and try again.",true);loadCustomerDomains();}).catch(error=>message(error.message,true));}
     const regenerateDomain=event.target.closest("[data-regenerate-domain]");

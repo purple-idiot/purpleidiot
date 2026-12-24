@@ -233,6 +233,21 @@
       }
     }
   });
+  document.addEventListener("input", event => {
+    if (event.target.id !== "live-chat-body") return;
+    const now = Date.now();
+    if (now - lastTypingSent < 1200) return;
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    socket.send(JSON.stringify({type:"typing",active:true}));
+    lastTypingSent = now;
+  });
+  document.addEventListener("focusout", event => {
+    if (event.target.id !== "live-chat-body") return;
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({type:"typing",active:false}));
+    }
+    lastTypingSent = 0;
+  });
   document.addEventListener("submit", event => {
     if (event.target.id !== "live-chat-send") return;
     event.preventDefault();
@@ -244,6 +259,8 @@
     }
     const body = input.value.trim();
     if (!body) return;
+    socket.send(JSON.stringify({type:"typing",active:false}));
+    lastTypingSent = 0;
     socket.send(JSON.stringify({type:"message",body}));
     input.value = "";
   });

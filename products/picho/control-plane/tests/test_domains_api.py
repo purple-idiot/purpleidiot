@@ -61,7 +61,7 @@ class CustomerDomainApiTests(unittest.TestCase):
         response = self.client.post(f"/api/v1/customer/domains/{domain_id}/regenerate-token",
                                     headers=self.headers)
         self.assertEqual(response.status_code, 200)
-        regenerate.assert_called_once_with(self.tenant_id, domain_id)
+        regenerate.assert_called_once_with(self.tenant_id, domain_id, "customer@example.test")
 
     @patch("app.main.delete_pending_domain", return_value=True)
     def test_customer_can_delete_pending_domain(self, delete_domain):
@@ -69,7 +69,7 @@ class CustomerDomainApiTests(unittest.TestCase):
         response = self.client.delete(f"/api/v1/customer/domains/{domain_id}", headers=self.headers)
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["deleted"])
-        delete_domain.assert_called_once_with(self.tenant_id, domain_id)
+        delete_domain.assert_called_once_with(self.tenant_id, domain_id, "customer@example.test")
 
     @patch("app.main.delete_pending_domain", return_value=False)
     def test_customer_cannot_delete_verified_or_missing_domain(self, delete_domain):
@@ -99,14 +99,14 @@ class OperatorDomainApiTests(unittest.TestCase):
         domain_id = uuid4()
         response = self.client.delete(f"/api/v1/admin/domains/{domain_id}", headers=self.headers)
         self.assertEqual(response.status_code, 200)
-        delete_domain.assert_called_once_with(domain_id, force=False)
+        delete_domain.assert_called_once_with(domain_id, actor="operator@example.test", force=False)
 
     @patch("app.main.admin_delete_domain", return_value=True)
     def test_operator_must_explicitly_force_delete_verified_domain(self, delete_domain):
         domain_id = uuid4()
         response = self.client.delete(f"/api/v1/admin/domains/{domain_id}?force=true", headers=self.headers)
         self.assertEqual(response.status_code, 200)
-        delete_domain.assert_called_once_with(domain_id, force=True)
+        delete_domain.assert_called_once_with(domain_id, actor="operator@example.test", force=True)
 
     def test_operator_domain_delete_requires_operator_identity(self):
         domain_id = uuid4()

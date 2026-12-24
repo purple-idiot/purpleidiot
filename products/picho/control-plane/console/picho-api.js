@@ -271,7 +271,7 @@
     try{
       const rows=await api("/api/v1/customer/domains");
       host.innerHTML=rows.length?'<div class="table-wrap"><table><thead><tr><th>DOMAIN</th><th>WEBSITE</th><th>STATUS</th><th>DNS TXT RECORD</th><th></th></tr></thead><tbody>'+
-        rows.map(d=>'<tr><td>'+esc(d.hostname)+'</td><td>'+esc(d.site_name)+'</td><td>'+esc(d.status)+'</td><td><small>_picho-verification.'+esc(d.hostname)+'</small><br><code>'+esc(d.verification_token)+'</code></td><td>'+(d.status==="verified"?"Verified":'<button class="btn" data-verify-domain="'+esc(d.id)+'">Verify DNS</button>')+'</td></tr>').join("")+
+        rows.map(d=>'<tr><td>'+esc(d.hostname)+'</td><td>'+esc(d.site_name)+'</td><td>'+esc(d.status)+'</td><td><small>_picho-verification.'+esc(d.hostname)+'</small><br><code>'+esc(d.verification_token)+'</code></td><td>'+(d.status==="verified"?"Verified":'<button class="btn" data-verify-domain="'+esc(d.id)+'">Verify DNS</button> <button class="btn" data-regenerate-domain="'+esc(d.id)+'">New TXT token</button> <button class="btn" data-delete-domain="'+esc(d.id)+'">Delete</button>')+'</td></tr>').join("")+
         '</tbody></table></div>':'<div class="empty"><h3>No domains connected</h3><p>Add a custom hostname to receive a DNS verification challenge.</p></div>';
     }catch(error){host.innerHTML='<p class="notice api-error">'+esc(error.message)+'</p>';}
   }
@@ -407,6 +407,10 @@
     if(openSiteReleases){sessionStorage.setItem("picho.release.site",openSiteReleases.dataset.openSiteReleases);state.page="releases";window.renderPage();return;}
     const verifyDomain=event.target.closest("[data-verify-domain]");
     if(verifyDomain){api("/api/v1/customer/domains/"+encodeURIComponent(verifyDomain.dataset.verifyDomain)+"/verify",{method:"POST"}).then(result=>{if(result.status==="verified")message("Domain ownership verified.");else message("TXT challenge not found yet. Check your DNS record and try again.",true);loadCustomerDomains();}).catch(error=>message(error.message,true));}
+    const regenerateDomain=event.target.closest("[data-regenerate-domain]");
+    if(regenerateDomain){if(!confirm("Generate a new TXT verification token? Replace the old TXT value in your DNS provider."))return;api("/api/v1/customer/domains/"+encodeURIComponent(regenerateDomain.dataset.regenerateDomain)+"/regenerate-token",{method:"POST"}).then(()=>{message("New TXT token generated. Update your DNS record.");loadCustomerDomains();}).catch(error=>message(error.message,true));}
+    const deleteDomain=event.target.closest("[data-delete-domain]");
+    if(deleteDomain){if(!confirm("Delete this pending domain registration? This cannot be undone."))return;api("/api/v1/customer/domains/"+encodeURIComponent(deleteDomain.dataset.deleteDomain),{method:"DELETE"}).then(()=>{message("Pending domain registration deleted.");loadCustomerDomains();}).catch(error=>message(error.message,true));}
     const publishRelease=event.target.closest("[data-publish-release]");
     if(publishRelease){const siteId=document.getElementById("release-site")?.value;const releaseId=publishRelease.dataset.publishRelease;if(siteId&&releaseId){publishRelease.disabled=true;api("/api/v1/customer/sites/"+encodeURIComponent(siteId)+"/releases/"+encodeURIComponent(releaseId)+"/publish",{method:"POST"}).then(result=>{message(result.status==="queued"?"Publication queued. Your current live release remains active until publishing succeeds.":"Release activated.");loadReleaseRows(siteId);}).catch(error=>message(error.message,true));}}
     const rollbackRelease=event.target.closest("[data-rollback-release]");

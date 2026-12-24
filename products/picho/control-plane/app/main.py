@@ -251,7 +251,7 @@ def customer_verify_domain(domain_id: UUID, identity: dict = Depends(customer_id
 
 @app.post("/api/v1/customer/domains/{domain_id}/regenerate-token", tags=["customer domains"])
 def customer_regenerate_domain_token(domain_id: UUID, identity: dict = Depends(customer_identity)) -> dict[str, object]:
-    result = regenerate_domain_token(identity["tenant_id"], domain_id)
+    result = regenerate_domain_token(identity["tenant_id"], domain_id, identity["sub"])
     if result is None:
         raise HTTPException(status_code=404, detail="pending_domain_not_found")
     return result
@@ -259,14 +259,14 @@ def customer_regenerate_domain_token(domain_id: UUID, identity: dict = Depends(c
 
 @app.delete("/api/v1/customer/domains/{domain_id}", tags=["customer domains"])
 def customer_delete_domain(domain_id: UUID, identity: dict = Depends(customer_identity)) -> dict[str, object]:
-    if not delete_pending_domain(identity["tenant_id"], domain_id):
+    if not delete_pending_domain(identity["tenant_id"], domain_id, identity["sub"]):
         raise HTTPException(status_code=409, detail="domain_not_found_or_already_verified")
     return {"deleted": True, "domain_id": str(domain_id)}
 
 
 @app.delete("/api/v1/admin/domains/{domain_id}", tags=["admin"])
 def operator_delete_domain(domain_id: UUID, force: bool = Query(default=False), identity: dict = Depends(operator_identity)) -> dict[str, object]:
-    if not admin_delete_domain(domain_id, force=force):
+    if not admin_delete_domain(domain_id, actor=identity["sub"], force=force):
         raise HTTPException(status_code=404, detail="domain_not_found_or_force_required")
     return {"deleted": True, "domain_id": str(domain_id)}
 

@@ -52,6 +52,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Check PH-MAIL-08 preflight shell syntax
+        run: bash -n products/picho/deploy/mail-production-preflight.sh
       - name: Build and validate isolated Postfix image
         run: |
           docker build -t picho-postfix:ci products/picho/deploy/postfix

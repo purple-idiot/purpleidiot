@@ -53,5 +53,35 @@ class CustomerDomainApiTests(unittest.TestCase):
         self.assertEqual(response.status_code,401)
 
 
+    @patch("app.main.regenerate_domain_token")
+    def test_customer_can_regenerate_pending_token(self, regenerate):
+        domain_id = uuid4()
+        regenerate.return_value = {"id": str(domain_id), "hostname": "www.example.com",
+                                   "verification_token": "picho-verify=new-token", "status": "pending"}
+        response = self.client.post(f"/api/v1/customer/domains/{domain_id}/regenerate-token",
+                                    headers=self.headers)
+        self.assertEqual(response.status_code, 200)
+        regenerate.assert_called_once_with(self.tenant_id, domain_id)
+
+    @patch("app.main.delete_pending_domain", return_value=True)
+    def test_customer_can_delete_pending_domain(self, delete_domain):
+        domain_id = uuid4()
+        response = self.client.delete(f"/api/v1/customer/domains/{domain_id}", headers=self.headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["deleted"])
+        delete_domain.assert_called_once_with(self.tenant_id, domain_id)
+
+    @patch("app.main.delete_pending_domain", return_value=False)
+    def test_customer_cannot_delete_verified_or_missing_domain(self, delete_domain):
+        response = self.client.delete(f"/api/v1/customer/domains/{uuid4()}", headers=self.headers)
+        self.assertEqual(response.status_code, 409)
+
+    def test_customer_domain_recovery_routes_require_customer_identity(self):
+        domain_id = uuid4()
+        self.assertEqual(self.client.delete(f"/api/v1/customer/domains/{domain_id}").status_code, 401)
+        self.assertEqual(self.client.post(f"/api/v1/customer/domains/{domain_id}/regenerate-token").status_code, 401)
+
+
+
 if __name__ == "__main__":
     unittest.main()

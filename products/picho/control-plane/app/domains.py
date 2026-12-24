@@ -95,33 +95,57 @@ def list_all_domains() -> list[dict[str, Any]]:
             return list(cursor.fetchall())
 
 
-def regenerate_domain_token(tenant_id: str, domain_id: UUID) -> dict[str, Any] | None:
-    """Rotate a pending domain's DNS ownership challenge."""
+def regenerate_domain_token(tenant_id: str, domain_id: UUID, actor: str) -> dict[str, Any] | None:
+    """Rotate a pending domain's DNS ownership challenge and audit the change."""
     token = "picho-verify=" + secrets.token_urlsafe(24)
     with _connect() as connection:
         with connection.cursor() as cursor:
             cursor.execute("""UPDATE picho_domains SET verification_token=%s
                 WHERE tenant_id=%s AND id=%s AND status='pending'
-                RETURNING id,hostname,verification_token,status,verified_at""",
+                RETURNING id,tenant_id,hostname,verification_token,status,verified_at""",
                 (token, tenant_id, str(domain_id)))
-            return cursor.fetchone()
+            record = cursor.fetchone()
+            if record is None:
+                return None
+            cursor.execute("""INSERT INTO picho_domain_audit
+                (domain_id,tenant_id,hostname,action,actor)
+                VALUES (%s,%s,%s,'verification_token_regenerated',%s)""",
+                (str(domain_id), record["tenant_id"], record["hostname"], actor))
+            return record
 
 
-def delete_pending_domain(tenant_id: str, domain_id: UUID) -> bool:
+def delete_pending_domain(tenant_id: str, domain_id: UUID, actor: str) -> bool:
     """Delete only an unverified domain owned by the authenticated tenant."""
     with _connect() as connection:
         with connection.cursor() as cursor:
-            cursor.execute("DELETE FROM picho_domains WHERE tenant_id=%s AND id=%s AND status='pending' RETURNING id",
-                (tenant_id, str(domain_id)))
-            return cursor.fetchone() is not None
+            cursor.execute("""DELETE FROM picho_domains
+                WHERE tenant_id=%s AND id=%s AND status='pending'
+                RETURNING id,tenant_id,hostname""", (tenant_id, str(domain_id)))
+            record = cursor.fetchone()
+            if record is None:
+                return False
+            cursor.execute("""INSERT INTO picho_domain_audit
+                (domain_id,tenant_id,hostname,action,actor)
+                VALUES (%s,%s,%s,'pending_domain_deleted',%s)""",
+                (str(domain_id), record["tenant_id"], record["hostname"], actor))
+            return True
 
 
-def admin_delete_domain(domain_id: UUID, force: bool = False) -> bool:
+def admin_delete_domain(domain_id: UUID, actor: str, force: bool = False) -> bool:
     """Operator deletion; verified domains require an explicit force flag."""
     with _connect() as connection:
         with connection.cursor() as cursor:
             if force:
-                cursor.execute("DELETE FROM picho_domains WHERE id=%s RETURNING id", (str(domain_id),))
+                cursor.execute("""DELETE FROM picho_domains WHERE id=%s
+                    RETURNING id,tenant_id,hostname""", (str(domain_id),))
             else:
-                cursor.execute("DELETE FROM picho_domains WHERE id=%s AND status='pending' RETURNING id", (str(domain_id),))
-            return cursor.fetchone() is not None
+                cursor.execute("""DELETE FROM picho_domains WHERE id=%s AND status='pending'
+                    RETURNING id,tenant_id,hostname""", (str(domain_id),))
+            record = cursor.fetchone()
+            if record is None:
+                return False
+            cursor.execute("""INSERT INTO picho_domain_audit
+                (domain_id,tenant_id,hostname,action,actor)
+                VALUES (%s,%s,%s,'operator_domain_deleted',%s)""",
+                (str(domain_id), record["tenant_id"], record["hostname"], actor))
+            return True
